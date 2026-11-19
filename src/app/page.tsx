@@ -9,11 +9,22 @@ import Work from '@/components/sections/Work';
 import Deliverables from '@/components/sections/Deliverables';
 import Approach from '@/components/sections/Approach';
 import Studio from '@/components/sections/Studio';
-import Engagements from '@/components/sections/Engagements';
+import Shopify from '@/components/sections/Shopify';
+import Pricing from '@/components/sections/Pricing';
 import Faq from '@/components/sections/Faq';
 import Contact from '@/components/sections/Contact';
 import Footer from '@/components/sections/Footer';
 import MotionKit from '@/components/MotionKit';
+
+/** A white band between dark sections. Its background opens out to full width as it arrives (see MotionKit). */
+function Light({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="band light">
+      <div className="band__bg" aria-hidden="true" />
+      {children}
+    </div>
+  );
+}
 
 export default function Home() {
   return (
@@ -23,15 +34,14 @@ export default function Home() {
       <main id="main">
         <Hero />
         <Partners />
-        <Thesis />
+        <Shopify />
+        <Light><Thesis /></Light>
         <Services />
         <AI />
         <Work />
-        <Deliverables />
-        <Approach />
+        <Light><Deliverables /><Approach /></Light>
         <Studio />
-        <Engagements />
-        <Faq />
+        <Light><Pricing /><Faq /></Light>
         <Contact />
       </main>
       <Footer />

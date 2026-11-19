@@ -235,7 +235,7 @@ export default function AI() {
       board.addEventListener('pointermove', onMove);
       board.addEventListener('pointerleave', onLeave);
 
-      if (!reduce) gsap.to(view, { intro: 1, duration: 2.2, ease: 'power3.out', scrollTrigger: { trigger: board, start: 'top 75%', once: true } });
+      if (!reduce) gsap.to(view, { intro: 1, duration: 2.2, ease: 'power3.out', scrollTrigger: { trigger: board, start: 'top 75%', once: true, toggleActions: 'play play none none' } });
 
       /* Auto-advance until the visitor picks one */
       const timer = window.setInterval(() => {
@@ -258,7 +258,7 @@ export default function AI() {
       <div className="ai__glow" aria-hidden="true" />
       <div className="wrap sec">
         <div className="head">
-          <p className="index" data-reveal><b>02</b><span className="index__t">Wispa AI · specialist practice</span></p>
+          <p className="index" data-reveal><b>04</b><span className="index__t">Wispa AI · specialist practice</span></p>
           <h2 className="h2" id="ai-h">From AI curiosity to operating <em>advantage.</em></h2>
           <p className="lead" data-reveal>We identify where intelligence can create real value, then design and deploy the experience, workflow and governance around it.</p>
         </div>

@@ -33,7 +33,7 @@ export function splitReveal(el: Element | null, opts: { delay?: number; start?: 
         duration: 1.45,
         stagger: 0.1,
         delay: opts.delay ?? 0,
-        scrollTrigger: opts.immediate ? undefined : { trigger: el, start: opts.start ?? 'top 86%', once: true },
+        scrollTrigger: opts.immediate ? undefined : { trigger: el, start: opts.start ?? 'top 86%', once: true, toggleActions: 'play play none none' },
       });
     },
   });
@@ -60,14 +60,12 @@ export function batchReveal(scope: Element | null) {
   const els = scope.querySelectorAll<HTMLElement>('[data-reveal]');
   if (!els.length) return;
   gsap.set(els, { autoAlpha: 0, y: 40 });
-  ScrollTrigger.batch(els, {
-    start: 'top 90%',
-    once: true,
-    onEnter: (batch) => {
-      gsap.to(batch, { autoAlpha: 1, y: 0, duration: 1.35, stagger: 0.09, overwrite: true });
-      batch.forEach((b, i) => b.querySelectorAll<HTMLElement>('.index__t').forEach((t) => scramble(t, 0.1 + i * 0.09)));
-    },
-  });
+  const show = (batch: Element[]) => {
+    gsap.to(batch, { autoAlpha: 1, y: 0, duration: 1.35, stagger: 0.09, overwrite: true });
+    batch.forEach((b, i) => b.querySelectorAll<HTMLElement>('.index__t').forEach((t) => scramble(t, 0.1 + i * 0.09)));
+  };
+  /* onLeave too, so a jump straight past the section (an anchor link, a reload mid-page) still reveals it. */
+  ScrollTrigger.batch(els, { start: 'top 90%', once: true, onEnter: show, onLeave: show });
 }
 
 export { gsap, ScrollTrigger, SplitText, useGSAP };

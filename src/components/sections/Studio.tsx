@@ -127,11 +127,11 @@ export default function Studio() {
 
       if (!reduce) {
         const st = { trigger: el, start: 'top bottom', end: 'bottom top', scrub: true };
-        gsap.to(view, { intro: 1, duration: 2.4, ease: 'power3.out', scrollTrigger: { trigger: vis, start: 'top 70%', once: true } });
+        gsap.to(view, { intro: 1, duration: 2.4, ease: 'power3.out', scrollTrigger: { trigger: vis, start: 'top 70%', once: true, toggleActions: 'play play none none' } });
         gsap.to(view, { scroll: 1, ease: 'none', scrollTrigger: st });
         gsap.fromTo('.studio__tag--a', { y: 60 }, { y: -60, ease: 'none', scrollTrigger: st });
         gsap.fromTo('.studio__tag--b', { y: -40 }, { y: 70, ease: 'none', scrollTrigger: st });
-        gsap.from('.studio__principles li', { autoAlpha: 0, x: -30, stagger: 0.1, duration: 1.2, scrollTrigger: { trigger: '.studio__principles', start: 'top 85%', once: true } });
+        gsap.from('.studio__principles li', { autoAlpha: 0, x: -30, stagger: 0.1, duration: 1.2, scrollTrigger: { trigger: '.studio__principles', start: 'top 85%', once: true, toggleActions: 'play play none none' } });
       }
       return () => { setRunning(false); ro.disconnect(); io.disconnect(); };
     },
@@ -146,7 +146,7 @@ export default function Studio() {
         <div className="studio__tag studio__tag--b"><strong>05</strong>Disciplines<br />one team</div>
       </div>
       <div className="studio__copy sec">
-        <p className="index" data-reveal><b>06</b><span className="index__t">The studio</span></p>
+        <p className="index" data-reveal><b>08</b><span className="index__t">The studio</span></p>
         <h2 className="h2" id="studio-h">Senior minds. Close collaboration. <em>No relay race.</em></h2>
         <p className="lead" data-reveal>The people in the room are the people doing the work. We assemble a focused senior team around the challenge and keep strategy connected to every decision through launch.</p>
         <ol className="studio__principles">

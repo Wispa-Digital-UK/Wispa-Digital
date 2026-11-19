@@ -26,7 +26,7 @@ export default function Thesis() {
   return (
     <section className="sec thesis" ref={root} aria-labelledby="thesis-h">
       <div className="wrap thesis__grid">
-        <p className="index" data-reveal><b>00</b><span className="index__t">What makes Wispa different</span></p>
+        <p className="index" data-reveal><b>02</b><span className="index__t">What makes Wispa different</span></p>
         <div className="thesis__copy">
           <h2 className="thesis__text" id="thesis-h">
             The digital world doesn’t need another agency producing disconnected deliverables. It needs a team that can see the whole system.

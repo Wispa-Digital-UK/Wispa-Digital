@@ -185,7 +185,7 @@ export default function Services() {
     <section className="sec services" id="services" ref={root} aria-labelledby="svc-h">
       <div className="wrap">
         <div className="head">
-          <p className="index" data-reveal><b>01</b><span className="index__t">Connected capabilities</span></p>
+          <p className="index" data-reveal><b>03</b><span className="index__t">Connected capabilities</span></p>
           <h2 className="h2" id="svc-h">One partner for the entire digital value chain.</h2>
           <p className="lead" data-reveal>Bring us a sharp problem or a complex transformation. We build the exact team and system needed to move it forward.</p>
         </div>

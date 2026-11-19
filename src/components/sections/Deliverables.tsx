@@ -130,14 +130,14 @@ export default function Deliverables() {
     <section className="deliverables" ref={root} aria-labelledby="dl-h">
       <div className="dl-pin">
         <div className="wrap dl-head">
-          <p className="index"><b>04</b><span className="index__t">What we make</span></p>
+          <p className="index"><b>06</b><span className="index__t">What we make</span></p>
           <h2 className="h2" id="dl-h">From defining idea to every detail that ships.</h2>
           <div className="dl-count" aria-hidden="true"><span /></div>
         </div>
         <div className="dl-rail">
           {deliverables.map((d, i) => (
             <article key={d.title} className="dl-card">
-              <div className="dl-card__in">
+              <div className="dl-card__in ink">
                 <div className="dl-stage" aria-hidden="true"><Scene k={d.icon} /></div>
                 <div className="dl-body">
                   <div className="dl-meta"><span>0{i + 1}</span><span>{KIND[d.icon]}</span></div>

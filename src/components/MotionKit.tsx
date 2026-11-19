@@ -1,12 +1,18 @@
 'use client';
 
-import { useGSAP, gsap, reducedMotion } from '@/lib/gsap';
+import { useGSAP, gsap, ScrollTrigger, reducedMotion } from '@/lib/gsap';
 
 /** Page-wide motion that isn't owned by one section:
-    magnetic buttons, and dark feature panels that open out to full width as they arrive. */
+    magnetic buttons, panels that open out to full width as they arrive, and light/dark tone switching. */
 export default function MotionKit() {
   useGSAP(() => {
-    if (reducedMotion()) return;
+    /* While a light band sits under the nav (or the middle of the screen, for the cursor), they switch to light tokens. */
+    const nav = document.querySelector('.nav');
+    const tones = Array.from(document.querySelectorAll<HTMLElement>('.band.light')).flatMap((b) => [
+      ScrollTrigger.create({ trigger: b, start: 'top 44px', end: 'bottom 44px', toggleClass: { targets: nav ? [nav] : [], className: 'on-light' } }),
+      ScrollTrigger.create({ trigger: b, start: 'top center', end: 'bottom center', toggleClass: { targets: document.documentElement, className: 'on-light' } }),
+    ]);
+    if (reducedMotion()) return () => tones.forEach((t) => t.kill());
     const offs: Array<() => void> = [];
 
     /* Magnetic buttons (fine pointers only) */
@@ -34,7 +40,8 @@ export default function MotionKit() {
     mm.add({ wide: '(min-width: 1001px)', narrow: '(max-width: 1000px)' }, (c) => {
       const inset = c.conditions?.wide ? '2.6%' : '3.5%';
       const round = c.conditions?.wide ? '44px' : '28px';
-      document.querySelectorAll<HTMLElement>('main .feature').forEach((el) => {
+      /* Light bands open the same way; only their background is clipped, so pinned content inside is untouched. */
+      document.querySelectorAll<HTMLElement>('main .feature, main .band__bg').forEach((el) => {
         gsap.fromTo(el, { clipPath: `inset(0% ${inset} 0% ${inset} round ${round})` }, {
           clipPath: 'inset(0% 0% 0% 0% round 0px)', ease: 'none',
           scrollTrigger: { trigger: el, start: 'top bottom', end: 'top 18%', scrub: 0.4 },
@@ -42,7 +49,7 @@ export default function MotionKit() {
       });
     });
 
-    return () => { offs.forEach((f) => f()); mm.revert(); };
+    return () => { offs.forEach((f) => f()); mm.revert(); tones.forEach((t) => t.kill()); };
   });
 
   return null;

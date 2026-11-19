@@ -24,8 +24,8 @@
   --feature-bg: #070d16;
 }
 
-/* Feature panels (AI, studio, contact) stay dark in both themes. */
-.feature {
+/* Feature panels (AI, studio, contact) are dark; .ink gives any element the dark tokens. */
+.feature, .ink {
   color-scheme: dark;
   --bg: var(--feature-bg);
   --bg-2: #0a1320;
@@ -41,9 +41,34 @@
   --accent-ink: #02171a;
   --glow: rgba(92, 227, 223, 0.18);
   --grid: rgba(156, 220, 226, 0.05);
-  background: var(--bg);
-  color: var(--fg);
 }
+.feature { background: var(--bg); color: var(--fg); }
+.ink { color: var(--fg); }
+
+/* Light bands: white sections between the dark ones. The nav and cursor take these tokens
+   while a light band is under them. */
+.light, .nav.on-light, html.on-light .cursor {
+  color-scheme: light;
+  --bg: #f3f6f6;
+  --bg-2: #e9eeee;
+  --surface: #ffffff;
+  --surface-2: #e6eded;
+  --line: rgba(6, 24, 32, 0.1);
+  --line-2: rgba(6, 24, 32, 0.18);
+  --fg: #060b10;
+  --fg-2: #34424c;
+  --muted: #687681;
+  --accent: #087c82;
+  --accent-2: #14b3bb;
+  --accent-ink: #ffffff;
+  --glow: rgba(20, 179, 187, 0.16);
+  --grid: rgba(6, 24, 32, 0.05);
+  --shadow: 0 30px 70px -40px rgba(6, 24, 32, 0.35);
+}
+.light { color: var(--fg); }
+.band { position: relative; isolation: isolate; }
+.band__bg { position: absolute; inset: 0; z-index: -1; background: var(--bg); pointer-events: none; }
+.light .logo__word, .nav.on-light .logo__word { background: linear-gradient(180deg, #17b4bc, #076a70); -webkit-background-clip: text; background-clip: text; }
 
 :root {
   --gut: clamp(20px, 4.2vw, 72px);

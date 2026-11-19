@@ -2,11 +2,11 @@
    package and should be confirmed by Wispa before launch. */
 
 export const nav = [
+  { href: '#shopify', label: 'Shopify' },
   { href: '#services', label: 'Capabilities' },
-  { href: '#ai', label: 'AI services' },
+  { href: '#ai', label: 'AI' },
   { href: '#work', label: 'Work' },
-  { href: '#approach', label: 'Approach' },
-  { href: '#studio', label: 'Studio' },
+  { href: '#pricing', label: 'Pricing' },
 ];
 
 export const clients = ['Furniture Instore', 'Sofa Direct', 'Interior Shop Fitter', 'Coventry MOT Centre'];
@@ -60,6 +60,42 @@ export const steps = [
 ];
 
 export const principles = ['Clear thinking before decoration', 'Real work, visible early', 'Technology in the creative conversation', 'Capability that stays with your team'];
+
+/* Wispa's Shopify speciality: the theme and the app, built by one team as one system. */
+export const shopify = [
+  {
+    key: 'theme', tab: 'Theme', kicker: 'Custom Shopify themes', title: 'Storefronts built from scratch, not bent from templates.',
+    text: 'Online Store 2.0 themes designed around your products and written in clean, documented Liquid, so your team can change any page without breaking the brand.',
+    items: ['Bespoke theme design and build', 'Sections and blocks your team can edit', 'Speed and Core Web Vitals', 'Collection, product and configurator pages', 'Theme rebuilds and migrations'],
+    stack: ['Liquid', 'Online Store 2.0', 'Metafields', 'Accessibility'], cta: 'Plan a custom theme',
+  },
+  {
+    key: 'app', tab: 'App', kicker: 'Custom Shopify apps', title: 'Apps that do what off-the-shelf plugins can’t.',
+    text: 'Private and public apps, theme app extensions and checkout extensions, built around the way your store actually runs rather than the way a plugin assumes it does.',
+    items: ['Custom and private apps', 'Theme app extensions', 'Checkout extensions and Shopify Functions', 'ERP, PIM and inventory integrations', 'Admin tools and automations'],
+    stack: ['Admin GraphQL API', 'Polaris', 'Webhooks', 'Functions'], cta: 'Scope a custom app',
+  },
+  {
+    key: 'both', tab: 'Together', kicker: 'Theme + app, one team', title: 'The storefront and the engine, designed as one system.',
+    text: 'Because one team builds both, your app’s features arrive in the theme as native blocks, the data model is shared, and nothing feels bolted on.',
+    items: ['One design system across theme and app', 'App blocks that feel native to the theme', 'Shared data model and metafields', 'One roadmap and one point of contact'],
+    stack: ['Theme', 'App', 'One release plan'], cta: 'Talk about a full build',
+  },
+];
+
+/* DRAFT PRICES: placeholders for layout only. Wispa must confirm every figure before launch. */
+export const pricing = {
+  build: [
+    { name: 'Shopify theme', text: 'A custom Online Store 2.0 theme, designed and built around your catalogue.', price: '4,500', unit: 'one-off', items: ['Discovery and UX', 'Custom design system', 'Editable sections and blocks', 'Speed and accessibility pass', 'Launch support'] },
+    { name: 'Theme + app', text: 'The storefront and a custom app, built together as one system.', price: '9,500', unit: 'one-off', featured: true, tag: 'Our speciality', items: ['Everything in Shopify theme', 'Custom app and admin tools', 'Theme app blocks', 'Integrations (ERP, PIM, stock)', 'One roadmap and team'] },
+    { name: 'Shopify app', text: 'A custom or private app for the workflow plugins can’t handle.', price: '6,000', unit: 'one-off', items: ['Workflow and data mapping', 'Custom or private app', 'Admin UI in Polaris', 'Webhooks and integrations', 'Documentation and handover'] },
+  ],
+  monthly: [
+    { name: 'Growth', text: 'Search and content that compound, month after month.', price: '1,200', unit: 'per month', items: ['Technical and local SEO', 'Content plan and production', 'Monthly reporting', 'Store health checks', 'Rolling monthly'] },
+    { name: 'Studio', text: 'Design, content, SEO and Shopify development on tap.', price: '2,800', unit: 'per month', featured: true, tag: 'Best balance', items: ['Everything in Growth', 'Shopify development hours', 'Social and product creative', 'CRO experiments', 'Dedicated lead'] },
+    { name: 'Embedded', text: 'A senior multidisciplinary team working as part of yours.', price: '5,500', unit: 'per month', items: ['Everything in Studio', 'Design, dev, content, SEO and AI', 'AI content workflows', 'Weekly planning', 'Quarterly strategy'] },
+  ],
+};
 
 export const engagements = [
   { tag: 'Focused', title: 'Strategy sprint', text: 'Resolve a high-value question, align the team and leave with a tangible direction.', items: ['2–4 weeks', 'Senior core team', 'Decision-ready output'], cta: 'Bring us the question' },

@@ -16,7 +16,7 @@ export default function Contact() {
       if (reducedMotion()) return;
       const h = el.querySelector('.contact__title')!;
       const split = SplitText.create(h, { type: 'lines,chars', mask: 'lines', linesClass: 'split-line' });
-      gsap.from(split.chars, { yPercent: 120, rotate: 6, stagger: 0.012, duration: 1.2, scrollTrigger: { trigger: h, start: 'top 82%', once: true } });
+      gsap.from(split.chars, { yPercent: 120, rotate: 6, stagger: 0.012, duration: 1.2, scrollTrigger: { trigger: h, start: 'top 82%', once: true, toggleActions: 'play play none none' } });
 
       /* Rings that answer the pointer */
       const glow = el.querySelector<HTMLElement>('.contact__glow')!;
@@ -33,7 +33,7 @@ export default function Contact() {
     <section className="feature contact" id="contact" ref={root} aria-labelledby="contact-h">
       <div className="contact__glow" aria-hidden="true"><i /><i /><i /></div>
       <div className="wrap sec contact__in">
-        <p className="index" data-reveal><b>09</b><span className="index__t">Have a serious ambition?</span></p>
+        <p className="index" data-reveal><b>11</b><span className="index__t">Have a serious ambition?</span></p>
         <h2 className="contact__title display" id="contact-h">Let’s build the thing your competitors <em>won’t see coming.</em></h2>
         <div className="contact__row">
           <a className="btn contact__cta" href="mailto:hello@wispadigital.com" data-magnetic><Roll text="Start a conversation" /><span className="arrow"><Arrow /></span></a>

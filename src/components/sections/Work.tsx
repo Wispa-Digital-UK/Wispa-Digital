@@ -46,7 +46,7 @@ export default function Work() {
     <section className="sec work" id="work" ref={root} aria-labelledby="work-h">
       <div className="wrap">
         <div className="head work__head">
-          <p className="index" data-reveal><b>03</b><span className="index__t">Selected engagements</span></p>
+          <p className="index" data-reveal><b>05</b><span className="index__t">Selected engagements</span></p>
           <h2 className="h2" id="work-h">Work designed to keep working.</h2>
           <div className="work__ctrl" data-reveal>
             <button type="button" aria-label="Previous case" onClick={() => go(idx - 1)}><Arrow dir="w" /></button>
