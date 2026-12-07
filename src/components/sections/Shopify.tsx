@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { gsap, ScrollTrigger, useGSAP, splitReveal, batchReveal, reducedMotion } from '@/lib/gsap';
 import { createShopArt } from '@/lib/shopifyArt';
@@ -16,7 +17,7 @@ const LOOK = [
 
 /** Wispa's Shopify speciality: custom themes and custom apps, presented as two layers of one system.
     Desktop pins and scroll moves Theme → App → Together; the switch jumps between them. */
-export default function Shopify() {
+export default function Shopify({ n = '01' }: { n?: string }) {
   const root = useRef<HTMLElement>(null);
   const [active, setActive] = useState(0);
   const activeRef = useRef(0);
@@ -85,7 +86,7 @@ export default function Shopify() {
     <section className="sec shop" id="shopify" ref={root} aria-labelledby="shop-h">
       <div className="wrap">
         <div className="head shop-head">
-          <p className="index" data-reveal><b>01</b><span className="index__t">Our speciality · Shopify</span></p>
+          <p className="index" data-reveal><b>{n}</b><span className="index__t">Our speciality · Shopify</span></p>
           <h2 className="h2" id="shop-h">Shopify, built from the storefront <em>to the engine.</em></h2>
           <p className="lead" data-reveal>Custom themes and custom apps are what we do best. Commission either, or have one team build both as a single system.</p>
         </div>
@@ -109,7 +110,7 @@ export default function Shopify() {
                   <ul className="shop-panel__list">{s.items.map((x, j) => <li key={x} style={{ '--j': j } as React.CSSProperties}>{x}</li>)}</ul>
                   <div className="shop-panel__foot">
                     <span className="shop-panel__stack">{s.stack.join(' · ')}</span>
-                    <a className="btn btn--sm" href="#contact" data-magnetic tabIndex={i === active ? 0 : -1}><Roll text={s.cta} /><span className="arrow"><Arrow /></span></a>
+                    <Link className="btn btn--sm" href="/contact" data-magnetic tabIndex={i === active ? 0 : -1}><Roll text={s.cta} /><span className="arrow"><Arrow /></span></Link>
                   </div>
                 </div>
               ))}

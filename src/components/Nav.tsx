@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { nav } from '@/lib/content';
 import { Arrow, Logo } from './Icons';
 import Roll from './Roll';
@@ -8,6 +10,8 @@ import Roll from './Roll';
 export default function Nav() {
   const ref = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+  const on = (href: string) => pathname === href || pathname.startsWith(href + '/');
 
   useEffect(() => {
     let last = 0;
@@ -21,17 +25,7 @@ export default function Nav() {
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
-
-    /* Mark the link for the section in view */
-    const links = Array.from(ref.current?.querySelectorAll<HTMLAnchorElement>('.nav__links a') ?? []);
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((e) => {
-        if (!e.isIntersecting) return;
-        links.forEach((a) => a.classList.toggle('is-active', a.getAttribute('href') === `#${e.target.id}`));
-      });
-    }, { rootMargin: '-45% 0px -50% 0px' });
-    document.querySelectorAll('main section[id]').forEach((s) => io.observe(s));
-    return () => { window.removeEventListener('scroll', onScroll); io.disconnect(); };
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   useEffect(() => {
@@ -46,13 +40,13 @@ export default function Nav() {
   return (
     <header className={`nav${open ? ' is-open' : ''}`} ref={ref}>
       <div className="wrap nav__in">
-        <a className="nav__brand" href="#top" aria-label="Wispa Digital, home"><Logo /></a>
+        <Link className="nav__brand" href="/" aria-label="Wispa Digital, home"><Logo /></Link>
         <nav className="nav__links" aria-label="Primary">
           {nav.map((n) => (
-            <a key={n.href} href={n.href}><Roll text={n.label} /></a>
+            <Link key={n.href} href={n.href} className={on(n.href) ? 'is-active' : undefined} aria-current={on(n.href) ? 'page' : undefined}><Roll text={n.label} /></Link>
           ))}
         </nav>
-        <a className="btn btn--sm nav__cta" href="#contact" data-magnetic><Roll text="Start a project" /><span className="arrow"><Arrow /></span></a>
+        <Link className="btn btn--sm nav__cta" href="/contact" data-magnetic><Roll text="Start a project" /><span className="arrow"><Arrow /></span></Link>
         <button className="nav__burger" type="button" aria-expanded={open} aria-controls="menu" aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen((o) => !o)}>
           <i /><i />
         </button>
@@ -60,11 +54,11 @@ export default function Nav() {
       <div className="menu" id="menu" aria-hidden={!open}>
         <nav className="wrap menu__in" aria-label="Mobile">
           {nav.map((n, i) => (
-            <a key={n.href} href={n.href} style={{ transitionDelay: open ? `${0.08 + i * 0.05}s` : '0s' }} onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}>
+            <Link key={n.href} href={n.href} style={{ transitionDelay: open ? `${0.08 + i * 0.05}s` : '0s' }} onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}>
               <small>0{i + 1}</small>{n.label}
-            </a>
+            </Link>
           ))}
-          <a className="btn" href="#contact" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><Roll text="Start a project" /><span className="arrow"><Arrow /></span></a>
+          <Link className="btn" href="/contact" onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}><Roll text="Start a project" /><span className="arrow"><Arrow /></span></Link>
         </nav>
       </div>
     </header>

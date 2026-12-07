@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { gsap, useGSAP, reducedMotion } from '@/lib/gsap';
 import { nav } from '@/lib/content';
+import Link from 'next/link';
 import { Logo } from '../Icons';
 
 export default function Footer() {
@@ -32,12 +33,12 @@ export default function Footer() {
         </div>
         <nav className="footer__col" aria-label="Footer">
           <span>Explore</span>
-          {nav.map((n) => <a key={n.href} href={n.href}>{n.label}</a>)}
+          {nav.map((n) => <Link key={n.href} href={n.href}>{n.label}</Link>)}
         </nav>
         <div className="footer__col">
           <span>Contact</span>
           <a href="mailto:hello@wispadigital.com">hello@wispadigital.com</a>
-          <a href="#contact">Start a project</a>
+          <Link href="/contact">Start a project</Link>
         </div>
         <div className="footer__col">
           <span>Local time</span>

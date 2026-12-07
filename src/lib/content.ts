@@ -2,11 +2,11 @@
    package and should be confirmed by Wispa before launch. */
 
 export const nav = [
-  { href: '#shopify', label: 'Shopify' },
-  { href: '#services', label: 'Capabilities' },
-  { href: '#ai', label: 'AI' },
-  { href: '#work', label: 'Work' },
-  { href: '#pricing', label: 'Pricing' },
+  { href: '/services', label: 'Services' },
+  { href: '/case-studies', label: 'Case studies' },
+  { href: '/about', label: 'About' },
+  { href: '/careers', label: 'Careers' },
+  { href: '/contact', label: 'Contact' },
 ];
 
 export const clients = ['Furniture Instore', 'Sofa Direct', 'Interior Shop Fitter', 'Coventry MOT Centre'];
@@ -110,3 +110,44 @@ export const faqs = [
   { q: 'Where does AI fit into a typical engagement?', a: 'Only where it creates genuine leverage: an agent in the customer journey, a knowledge tool, workflow automation or a governed content-production system.' },
   { q: 'How quickly can we start?', a: 'For the right brief, we can usually begin with a focused discovery or strategy sprint, then shape the wider engagement once the direction and team are clear.' },
 ];
+
+/* ───────── Inner pages ───────── */
+
+/* Services page: the five departments as the user described them. Descriptions are service copy, not claims. */
+export const departmentsDetail = [
+  { key: 'design', n: '01', name: 'Design', line: 'Social, product, video and AI-assisted creative.', text: 'Visual systems and creative that make a brand recognisable everywhere it shows up, from a product page to a ten-second story.', items: ['Social media creative', 'Product imagery and lifestyle scenes', 'Video and motion', 'AI-assisted creative', 'Brand and design systems'] },
+  { key: 'development', n: '02', name: 'Development', line: 'Custom builds and Shopify commerce.', text: 'Fast, maintainable websites and stores, built from scratch or on Shopify, with the integrations a real business runs on.', items: ['Custom Shopify themes', 'Custom Shopify apps', 'Custom websites and web apps', 'Integrations and automations', 'Performance and accessibility'] },
+  { key: 'content', n: '03', name: 'Content', line: 'Copy, campaigns and always-on content.', text: 'Words and campaigns that give people a reason to choose you, planned as a system so there is always something worth publishing.', items: ['Website and product copy', 'Campaign concepts', 'Content calendars', 'Email and lifecycle', 'Editorial and blog'] },
+  { key: 'seo', n: '04', name: 'SEO', line: 'Technical, content and local search.', text: 'Search work that compounds: a site search engines can read, content people are looking for, and local visibility where it matters.', items: ['Technical SEO audits', 'Site structure and schema', 'Content and keyword strategy', 'Local SEO', 'Reporting'] },
+  { key: 'ai', n: '05', name: 'AI', line: 'Agents, automation and creative AI.', text: 'Applied AI where it creates real leverage: assistants with clear behaviour, workflows that remove busywork and governed creative production.', items: ['Custom agents and copilots', 'Workflow automation', 'Creative AI pipelines', 'Knowledge and RAG systems', 'Rapid AI prototypes'] },
+];
+
+/* Case studies page. Only facts already in this file or in the client's own design files. */
+export const caseStudies = [
+  { id: 'furniture-instore', client: 'Furniture Instore', kind: 'Ongoing partnership', art: 'fis' as const, title: 'Turning a large product catalogue into a connected commerce and content system.', text: 'Wispa works across ecommerce experience, product storytelling, campaign systems and AI-enabled asset production, keeping a complex retail brand clear, consistent and commercially useful.', scope: ['Commerce UX & CRO', 'Campaign creative', 'AI product imagery', 'Content operations'], disciplines: ['Design', 'Development', 'Content', 'AI'] },
+  { id: 'sofa-direct', client: 'Sofa Direct', kind: 'Brand & digital experience', art: 'sd' as const, title: 'Rebuilding a value-led sofa brand around confidence, clarity and conversion.', text: 'A connected redesign spanning the visual system, homepage, collection journeys, product detail experience, modular-sofa configuration and developer-ready foundations.', scope: ['Brand evolution', 'UX & conversion', 'Modular PDP', 'Design system'], disciplines: ['Design', 'Development'] },
+  { id: 'interior-shop-fitters', client: 'Interior Shop Fitters', kind: 'Website & social design', art: 'isf' as const, title: 'A commercial fit-out brand, designed like a fit-out drawing.', text: 'A complete website and social system in a “site-spec brutalism” language: ink rules on a hard grid, hi-vis orange and spec-sheet labels. A long-form homepage, fifteen inner pages, three hero directions and Instagram templates in four directions.', scope: ['Design system', 'Homepage + 15 inner pages', 'Before / after compare', 'Social templates'], disciplines: ['Design', 'Content'] },
+  { id: 'ai-production-studio', client: 'Wispa AI Production Studio', kind: 'Internal capability', art: 'engine' as const, title: 'Turning product information into a repeatable, on-brand creative engine.', text: 'Wispa’s AI production workflows connect product data, brand rules, creative direction, image and video generation, review and delivery, without sacrificing fidelity.', scope: ['Creative AI direction', 'Prompt systems', 'Workflow automation', 'Quality governance'], disciplines: ['AI', 'Design'] },
+];
+
+/* DRAFT: careers copy. No open roles are claimed; confirm the hiring process before launch. */
+export const careers = {
+  disciplines: [
+    { name: 'Design', roles: 'Social, product and motion designers' },
+    { name: 'Development', roles: 'Shopify and front-end developers' },
+    { name: 'Content', roles: 'Writers and content strategists' },
+    { name: 'SEO', roles: 'Technical and content SEO specialists' },
+    { name: 'AI', roles: 'AI engineers and creative technologists' },
+  ],
+  steps: [
+    { t: 'Send your work', d: 'A portfolio, a repo, a few pieces you are proud of and a note on what you want to do next.' },
+    { t: 'A conversation', d: 'We talk through your work, how you think and the kind of problems you enjoy.' },
+    { t: 'Meet the team', d: 'You meet the people you would work with day to day.' },
+    { t: 'Decision', d: 'A clear yes or no, with honest feedback either way.' },
+  ],
+};
+
+export const contactOptions = {
+  needs: ['Shopify theme', 'Shopify app', 'Website', 'Design', 'Content', 'SEO', 'AI', 'Not sure yet'],
+  timing: ['As soon as possible', 'In 1–3 months', 'In 3+ months', 'Just exploring'],
+};

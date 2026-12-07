@@ -4,7 +4,7 @@ import { useRef } from 'react';
 import { gsap, SplitText, useGSAP, reducedMotion, batchReveal } from '@/lib/gsap';
 
 /** Statement that lights up word by word as you scroll, with a seal that turns with you. */
-export default function Thesis() {
+export default function Thesis({ n = '02' }: { n?: string }) {
   const root = useRef<HTMLElement>(null);
 
   useGSAP(
@@ -26,7 +26,7 @@ export default function Thesis() {
   return (
     <section className="sec thesis" ref={root} aria-labelledby="thesis-h">
       <div className="wrap thesis__grid">
-        <p className="index" data-reveal><b>02</b><span className="index__t">What makes Wispa different</span></p>
+        <p className="index" data-reveal><b>{n}</b><span className="index__t">What makes Wispa different</span></p>
         <div className="thesis__copy">
           <h2 className="thesis__text" id="thesis-h">
             The digital world doesn’t need another agency producing disconnected deliverables. It needs a team that can see the whole system.

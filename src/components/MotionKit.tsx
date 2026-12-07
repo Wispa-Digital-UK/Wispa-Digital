@@ -5,6 +5,7 @@ import { useGSAP, gsap, ScrollTrigger, reducedMotion } from '@/lib/gsap';
 /** Page-wide motion that isn't owned by one section:
     magnetic buttons, panels that open out to full width as they arrive, and light/dark tone switching. */
 export default function MotionKit() {
+  /* Mounted at the end of each page, so it sets up after that page has hydrated and cleans up when it unmounts. */
   useGSAP(() => {
     /* While a light band sits under the nav (or the middle of the screen, for the cursor), they switch to light tokens. */
     const nav = document.querySelector('.nav');

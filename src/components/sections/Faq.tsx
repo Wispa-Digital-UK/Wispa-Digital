@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { useGSAP, splitReveal, batchReveal } from '@/lib/gsap';
 import { faqs } from '@/lib/content';
 
-export default function Faq() {
+export default function Faq({ n = '10' }: { n?: string }) {
   const root = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(0);
 
@@ -14,7 +14,7 @@ export default function Faq() {
     <section className="sec faq" ref={root} aria-labelledby="faq-h">
       <div className="wrap faq__grid">
         <div className="faq__intro">
-          <p className="index" data-reveal><b>10</b><span className="index__t">Common questions</span></p>
+          <p className="index" data-reveal><b>{n}</b><span className="index__t">Common questions</span></p>
           <h2 className="h2" id="faq-h">Before we start building.</h2>
           <p className="lead" data-reveal>Clear answers to the things ambitious teams usually want to know first.</p>
         </div>

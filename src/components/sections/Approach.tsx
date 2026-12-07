@@ -5,7 +5,7 @@ import { gsap, ScrollTrigger, useGSAP, splitReveal, batchReveal, reducedMotion }
 import { steps } from '@/lib/content';
 
 /** Steps open as they reach the middle of the screen; the rail fills with scroll. */
-export default function Approach() {
+export default function Approach({ n = '07' }: { n?: string }) {
   const root = useRef<HTMLElement>(null);
   const [active, setActive] = useState(0);
 
@@ -29,7 +29,7 @@ export default function Approach() {
     <section className="sec approach" id="approach" ref={root} aria-labelledby="ap-h">
       <div className="wrap ap-grid">
         <div className="ap-side">
-          <p className="index" data-reveal><b>07</b><span className="index__t">How we work</span></p>
+          <p className="index" data-reveal><b>{n}</b><span className="index__t">How we work</span></p>
           <h2 className="h2" id="ap-h">Enough process to create certainty. Enough freedom to create something new.</h2>
           <div className="ap-big" aria-hidden="true">0{active + 1}</div>
         </div>

@@ -12,7 +12,7 @@ const PLACES = [
 ];
 
 /** A dotted globe that turns with scroll, with a signal travelling Islamabad → UK. */
-export default function Studio() {
+export default function Studio({ n = '08' }: { n?: string }) {
   const root = useRef<HTMLElement>(null);
 
   useGSAP(
@@ -146,7 +146,7 @@ export default function Studio() {
         <div className="studio__tag studio__tag--b"><strong>05</strong>Disciplines<br />one team</div>
       </div>
       <div className="studio__copy sec">
-        <p className="index" data-reveal><b>08</b><span className="index__t">The studio</span></p>
+        <p className="index" data-reveal><b>{n}</b><span className="index__t">The studio</span></p>
         <h2 className="h2" id="studio-h">Senior minds. Close collaboration. <em>No relay race.</em></h2>
         <p className="lead" data-reveal>The people in the room are the people doing the work. We assemble a focused senior team around the challenge and keep strategy connected to every decision through launch.</p>
         <ol className="studio__principles">

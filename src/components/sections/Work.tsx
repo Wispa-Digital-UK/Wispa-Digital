@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { gsap, useGSAP, splitReveal, batchReveal, reducedMotion } from '@/lib/gsap';
 import { cases } from '@/lib/content';
@@ -52,6 +53,7 @@ export default function Work() {
             <button type="button" aria-label="Previous case" onClick={() => go(idx - 1)}><Arrow dir="w" /></button>
             <span aria-live="polite"><b>0{idx + 1}</b> / 0{cases.length}</span>
             <button type="button" aria-label="Next case" onClick={() => go(idx + 1)}><Arrow dir="e" /></button>
+            <Link className="link work__all" href="/case-studies"><Roll text="All case studies" /> <Arrow /></Link>
           </div>
         </div>
         <div className="cases" data-reveal data-cursor="Next" onClick={(e) => { if (!(e.target as Element).closest('a,button')) go(idx + 1); }}>
@@ -62,7 +64,7 @@ export default function Work() {
                 <h3>{c.title}</h3>
                 <p>{c.text}</p>
                 <ul>{c.items.map((x) => <li key={x}>{x}</li>)}</ul>
-                <a className="link" href="#contact" tabIndex={i === idx ? 0 : -1}><Roll text={c.cta} /> <Arrow /></a>
+                <Link className="link" href="/contact" tabIndex={i === idx ? 0 : -1}><Roll text={c.cta} /> <Arrow /></Link>
               </div>
               <div className="case__art"><div className={`art art--${c.art}`}><CaseArt kind={c.art} active={i === idx} /></div></div>
             </article>
