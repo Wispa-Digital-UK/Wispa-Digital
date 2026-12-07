@@ -520,7 +520,7 @@
 .footer__time { font: 700 26px/1 var(--display); color: var(--accent); }
 .footer__col small { color: var(--muted); }
 .footer__mark { overflow: hidden; margin-top: 56px; font: 800 clamp(120px, 26vw, 420px)/0.9 var(--display); letter-spacing: -0.06em; text-align: center; color: transparent; user-select: none; }
-.footer__mark span { display: inline-block; padding: 0.02em 0.03em 0.06em; margin: 0 -0.03em -0.06em; background: linear-gradient(180deg, rgba(92, 227, 223, 0.26), rgba(92, 227, 223, 0.04) 94%); -webkit-background-clip: text; background-clip: text; }
+.footer__mark span { display: inline-block; translate: 0 calc(var(--rise, 0) * 1%); padding: 0.02em 0.03em 0.06em; margin: 0 -0.03em -0.06em; background: linear-gradient(180deg, rgba(92, 227, 223, 0.26), rgba(92, 227, 223, 0.04) 94%); -webkit-background-clip: text; background-clip: text; }
 
 /* ───────────────────────── Responsive ───────────────────────── */
 @media (max-width: 1180px) {

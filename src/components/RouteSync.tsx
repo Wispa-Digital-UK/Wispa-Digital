@@ -17,8 +17,10 @@ export default function RouteSync() {
       if (lenis) lenis.scrollTo(0, { immediate: true, force: true });
       else window.scrollTo(0, 0);
     }
-    const t1 = requestAnimationFrame(() => ScrollTrigger.refresh());
+    // pages create their triggers after the layout's (footer): sort so pins are measured first
+    const t1 = requestAnimationFrame(() => { ScrollTrigger.sort(); ScrollTrigger.refresh(); });
     const t2 = window.setTimeout(() => {
+      ScrollTrigger.sort();
       ScrollTrigger.refresh();
       const el = hash ? document.querySelector<HTMLElement>(hash) : null;
       if (el && lenis) lenis.scrollTo(el, { offset: -80, immediate: true, force: true });

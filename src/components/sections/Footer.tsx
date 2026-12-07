@@ -12,9 +12,12 @@ export default function Footer() {
   /* The wordmark's letters rise into place as the page ends. */
   useGSAP(() => {
     if (reducedMotion()) return;
-    gsap.fromTo('.footer__mark span', { yPercent: 70, opacity: 0 }, {
-      yPercent: 0, opacity: 1, ease: 'none', stagger: 0.08,
-      scrollTrigger: { trigger: '.footer__mark', start: 'top bottom', end: 'bottom bottom+=90', scrub: 0.6 },
+    // The rise is a CSS variable, not a transform: when ScrollTrigger re-measures after navigation, GSAP
+    // re-reads transforms from the matrix and would bake the half-risen offset in as pixels.
+    gsap.fromTo('.footer__mark span', { '--rise': 70, opacity: 0 }, {
+      '--rise': 0, opacity: 1, ease: 'none', stagger: 0.08,
+      // lives in the layout, so it is created before each page's pins: measure it after them
+      scrollTrigger: { trigger: '.footer__mark', start: 'top bottom', end: 'bottom bottom+=90', scrub: 0.6, refreshPriority: -1 },
     });
   }, { scope: root });
   useEffect(() => {

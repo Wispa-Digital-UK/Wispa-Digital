@@ -40,7 +40,7 @@ export default function ContactForm() {
           </div>
           <div className="cform__row">
             <label className="field"><span>Company</span><input name="company" autoComplete="organization" /></label>
-            <label className="field"><span>Website <em>(optional)</em></span><input name="website" type="url" placeholder="https://" /></label>
+            <label className="field"><span>Website <em>(optional)</em></span><input name="website" inputMode="url" placeholder="yourcompany.com" autoComplete="url" /></label>
           </div>
           <fieldset className="pills">
             <legend>What do you need?</legend>
