@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+import Roll from '../Roll';
 import { useRef, useState } from 'react';
 import { gsap, ScrollTrigger, useGSAP, splitReveal, batchReveal, reducedMotion } from '@/lib/gsap';
 import { services } from '@/lib/content';
@@ -187,7 +189,10 @@ export default function Services() {
         <div className="head">
           <p className="index" data-reveal><b>03</b><span className="index__t">Connected capabilities</span></p>
           <h2 className="h2" id="svc-h">One partner for the entire digital value chain.</h2>
-          <p className="lead" data-reveal>Bring us a sharp problem or a complex transformation. We build the exact team and system needed to move it forward.</p>
+          <div className="svc-lead" data-reveal>
+            <p className="lead">Bring us a sharp problem or a complex transformation. We build the exact team and system needed to move it forward.</p>
+            <Link className="link" href="/services"><Roll text="Explore our services" /> <Arrow /></Link>
+          </div>
         </div>
         <div className="svc-stage">
           <div className="svc-vis" aria-hidden="true" data-reveal>

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { gsap, useGSAP, splitReveal, batchReveal, reducedMotion } from '@/lib/gsap';
 import { pricing } from '@/lib/content';
@@ -83,13 +84,13 @@ export default function Pricing() {
                 <span className="price__unit price__swap">{p.unit}</span>
               </div>
               <ul className="price__list">{p.items.map((x) => <li key={x} className="price__swap">{x}</li>)}</ul>
-              <a className={p.featured ? 'btn btn--sm' : 'btn btn--sm btn--ghost'} href="#contact" data-magnetic><Roll text="Get a quote" /><span className="arrow"><Arrow /></span></a>
+              <Link className={p.featured ? 'btn btn--sm' : 'btn btn--sm btn--ghost'} href="/contact" data-magnetic><Roll text="Get a quote" /><span className="arrow"><Arrow /></span></Link>
             </article>
           ))}
         </div>
         <div className="price-note" data-reveal>
           <p><span className="price-note__dot" aria-hidden="true" />Prices exclude VAT. Larger catalogues, integrations and custom features are scoped individually.</p>
-          <a className="link" href="#contact"><Roll text="Book a free discovery call" /><Arrow /></a>
+          <Link className="link" href="/contact"><Roll text="Book a free discovery call" /><Arrow /></Link>
         </div>
       </div>
     </section>

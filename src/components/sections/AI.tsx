@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { gsap, useGSAP, splitReveal, batchReveal, reducedMotion } from '@/lib/gsap';
 import { ai } from '@/lib/content';
@@ -282,7 +283,7 @@ export default function AI() {
               <ul>{d.items.map((x) => <li key={x}>{x}</li>)}</ul>
             </div>
             <div className="ai-detail__bar">{ai.map((_, i) => <i key={i} className={i === active ? 'on' : ''} />)}</div>
-            <a className="btn btn--sm" href="#contact" data-magnetic><Roll text="Explore an AI engagement" /><span className="arrow"><Arrow /></span></a>
+            <Link className="btn btn--sm" href="/contact" data-magnetic><Roll text="Explore an AI engagement" /><span className="arrow"><Arrow /></span></Link>
           </div>
         </div>
       </div>

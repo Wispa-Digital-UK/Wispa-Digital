@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { gsap, useGSAP, reducedMotion } from '@/lib/gsap';
 import { nav } from '@/lib/content';
+import Link from 'next/link';
 import { Logo } from '../Icons';
 
 export default function Footer() {
@@ -11,9 +12,12 @@ export default function Footer() {
   /* The wordmark's letters rise into place as the page ends. */
   useGSAP(() => {
     if (reducedMotion()) return;
-    gsap.fromTo('.footer__mark span', { yPercent: 70, opacity: 0 }, {
-      yPercent: 0, opacity: 1, ease: 'none', stagger: 0.08,
-      scrollTrigger: { trigger: '.footer__mark', start: 'top bottom', end: 'bottom bottom+=90', scrub: 0.6 },
+    // The rise is a CSS variable, not a transform: when ScrollTrigger re-measures after navigation, GSAP
+    // re-reads transforms from the matrix and would bake the half-risen offset in as pixels.
+    gsap.fromTo('.footer__mark span', { '--rise': 70, opacity: 0 }, {
+      '--rise': 0, opacity: 1, ease: 'none', stagger: 0.08,
+      // lives in the layout, so it is created before each page's pins: measure it after them
+      scrollTrigger: { trigger: '.footer__mark', start: 'top bottom', end: 'bottom bottom+=90', scrub: 0.6, refreshPriority: -1 },
     });
   }, { scope: root });
   useEffect(() => {
@@ -32,12 +36,12 @@ export default function Footer() {
         </div>
         <nav className="footer__col" aria-label="Footer">
           <span>Explore</span>
-          {nav.map((n) => <a key={n.href} href={n.href}>{n.label}</a>)}
+          {nav.map((n) => <Link key={n.href} href={n.href}>{n.label}</Link>)}
         </nav>
         <div className="footer__col">
           <span>Contact</span>
           <a href="mailto:hello@wispadigital.com">hello@wispadigital.com</a>
-          <a href="#contact">Start a project</a>
+          <Link href="/contact">Start a project</Link>
         </div>
         <div className="footer__col">
           <span>Local time</span>

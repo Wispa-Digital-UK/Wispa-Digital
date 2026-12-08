@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { gsap, ScrollTrigger, SplitText, useGSAP, reducedMotion } from '@/lib/gsap';
 import { departments } from '@/lib/content';
@@ -184,7 +185,7 @@ export default function Hero() {
           <div className="hero__bottom">
             <p className="lead">We unite strategy, brand, digital products, engineering, growth and applied AI into one senior team.</p>
             <div className="hero__actions">
-              <a className="btn" href="#contact" data-magnetic><Roll text="Build with Wispa" /><span className="arrow"><Arrow /></span></a>
+              <Link className="btn" href="/contact" data-magnetic><Roll text="Build with Wispa" /><span className="arrow"><Arrow /></span></Link>
               <a className="link" href="#work"><Roll text="See our work" /> <Arrow dir="s" /></a>
             </div>
           </div>
