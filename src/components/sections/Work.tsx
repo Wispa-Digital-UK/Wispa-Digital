@@ -1,11 +1,12 @@
-'use client';
+"use client";
 
-import { useRef, useState } from 'react';
-import { gsap, useGSAP, splitReveal, batchReveal, reducedMotion } from '@/lib/gsap';
-import { cases } from '@/lib/content';
-import { Arrow } from '../Icons';
-import CaseArt from '../CaseArt';
-import Roll from '../Roll';
+import { useRef, useState } from "react";
+import CaseArt from "@/components/CaseArt";
+import { Arrow } from "@/components/Icons";
+import { SectionHead } from "@/components/site/SectionHead";
+import { TextLink } from "@/components/site/TextLink";
+import { cases } from "@/lib/content";
+import { gsap, useGSAP, splitReveal, batchReveal, reducedMotion } from "@/lib/gsap";
 
 export default function Work() {
   const root = useRef<HTMLElement>(null);
@@ -18,58 +19,105 @@ export default function Work() {
     const n = (next + cases.length) % cases.length;
     if (n === idx) return;
     const dir = next > idx || (idx === cases.length - 1 && n === 0 && next !== idx - 1) ? 1 : -1;
-    const all = el.querySelectorAll<HTMLElement>('.case');
+    const all = el.querySelectorAll<HTMLElement>("[data-case]");
     const out = all[idx], inn = all[n];
     if (reducedMotion()) { setIdx(n); return; }
     busy.current = true;
-    gsap.set(inn, { zIndex: 2, visibility: 'visible' });
+    gsap.set(inn, { zIndex: 2, visibility: "visible" });
     gsap.set(out, { zIndex: 1 });
-    const tl = gsap.timeline({ onComplete: () => { gsap.set(out, { visibility: 'hidden', clearProps: 'clipPath' }); busy.current = false; } });
-    tl.fromTo(inn, { clipPath: dir > 0 ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0%)', duration: 1.15, ease: 'expo.inOut' })
-      .fromTo(inn.querySelectorAll('.case__copy > *'), { y: 40, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1, stagger: 0.06 }, 0.45)
-      .fromTo(inn.querySelector('.art'), { scale: 1.12 }, { scale: 1, duration: 1.6 }, 0)
-      .to(out.querySelector('.art'), { xPercent: -12 * dir, duration: 1.15, ease: 'expo.inOut' }, 0)
-      .set(out.querySelector('.art'), { xPercent: 0 });
+    const tl = gsap.timeline({ onComplete: () => { gsap.set(out, { visibility: "hidden", clearProps: "clipPath" }); busy.current = false; } });
+    tl.fromTo(inn, { clipPath: dir > 0 ? "inset(0 0 0 100%)" : "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0%)", duration: 1.15, ease: "expo.inOut" })
+      .fromTo(inn.querySelectorAll("[data-case-copy] > *"), { y: 40, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1, stagger: 0.06 }, 0.45)
+      .fromTo(inn.querySelector("[data-art]"), { scale: 1.12 }, { scale: 1, duration: 1.6 }, 0)
+      .to(out.querySelector("[data-art]"), { xPercent: -12 * dir, duration: 1.15, ease: "expo.inOut" }, 0)
+      .set(out.querySelector("[data-art]"), { xPercent: 0 });
     setIdx(n);
   };
 
   useGSAP(
     () => {
       const el = root.current!;
-      splitReveal(el.querySelector('.h2'));
+      splitReveal(el.querySelector("#work-h"));
       batchReveal(el);
     },
     { scope: root },
   );
 
   return (
-    <section className="sec work" id="work" ref={root} aria-labelledby="work-h">
+    <section className="relative section-y" id="work" ref={root} aria-labelledby="work-h">
       <div className="wrap">
-        <div className="head work__head">
-          <p className="index" data-reveal><b>05</b><span className="index__t">Selected engagements</span></p>
-          <h2 className="h2" id="work-h">Work designed to keep working.</h2>
-          <div className="work__ctrl" data-reveal>
-            <button type="button" aria-label="Previous case" onClick={() => go(idx - 1)}><Arrow dir="w" /></button>
-            <span aria-live="polite"><b>0{idx + 1}</b> / 0{cases.length}</span>
-            <button type="button" aria-label="Next case" onClick={() => go(idx + 1)}><Arrow dir="e" /></button>
+        <SectionHead
+          n="05"
+          label="Selected engagements"
+          title="Work designed to keep working."
+          titleId="work-h"
+          className="grid-cols-[minmax(0,1.5fr)_auto] max-md:grid-cols-[minmax(0,1.5fr)_auto] max-sm:grid-cols-1"
+        >
+          <div className="flex items-center gap-4 text-[13px] leading-none font-semibold text-muted tabular-nums" data-reveal>
+            <CaseButton label="Previous case" dir="w" onClick={() => go(idx - 1)} />
+            <span aria-live="polite"><b className="text-fg">0{idx + 1}</b> / 0{cases.length}</span>
+            <CaseButton label="Next case" dir="e" onClick={() => go(idx + 1)} />
+            <TextLink href="/case-studies" label="All case studies" className="ml-[18px] text-[14.5px]" />
           </div>
-        </div>
-        <div className="cases" data-reveal data-cursor="Next" onClick={(e) => { if (!(e.target as Element).closest('a,button')) go(idx + 1); }}>
+        </SectionHead>
+        <div
+          className="relative grid cursor-pointer overflow-hidden rounded-panel shadow-[inset_0_0_0_1px_var(--line)]"
+          data-reveal
+          data-cursor="Next"
+          onClick={(e) => { if (!(e.target as Element).closest("a,button")) go(idx + 1); }}
+        >
           {cases.map((c, i) => (
-            <article key={c.client} className={`case${i === idx ? ' is-on' : ''}`} aria-hidden={i !== idx} style={{ visibility: i === idx ? 'visible' : 'hidden' }}>
-              <div className="case__copy">
-                <div className="case__meta"><span>{c.client}</span><i>{c.kind}</i></div>
-                <h3>{c.title}</h3>
-                <p>{c.text}</p>
-                <ul>{c.items.map((x) => <li key={x}>{x}</li>)}</ul>
-                <a className="link" href="#contact" tabIndex={i === idx ? 0 : -1}><Roll text={c.cta} /> <Arrow /></a>
+            <article
+              key={c.client}
+              data-case
+              className="grid min-h-[680px] grid-cols-[minmax(0,0.9fr)_minmax(0,1.2fr)] bg-surface [grid-area:1/1] max-lg:grid-cols-[minmax(0,1fr)]"
+              aria-hidden={i !== idx}
+              style={{ visibility: i === idx ? "visible" : "hidden" }}
+            >
+              <div data-case-copy className="flex cursor-auto flex-col p-[clamp(28px,3.4vw,56px)]">
+                <div className="flex justify-between gap-4 type-label tracking-[0.18em]">
+                  <span>{c.client}</span>
+                  <i className="text-muted not-italic">{c.kind}</i>
+                </div>
+                <h3 className="mt-[clamp(40px,6vw,88px)] mb-6 font-display text-[clamp(30px,3.1vw,52px)] leading-[1.04] font-bold tracking-[-0.042em] text-balance">
+                  {c.title}
+                </h3>
+                <p className="text-[16px] text-fg-2">{c.text}</p>
+                <ul className="mt-7 mb-8 grid grid-cols-[1fr_1fr] gap-x-5 max-sm:grid-cols-[minmax(0,1fr)]">
+                  {c.items.map((x) => (
+                    <li key={x} className="border-t border-line py-3 text-[12px] leading-[1.3] font-semibold tracking-[0.08em] text-fg-2 uppercase">
+                      {x}
+                    </li>
+                  ))}
+                </ul>
+                <TextLink href="/contact" label={c.cta} tabIndex={i === idx ? 0 : -1} className="mt-auto self-start [&_svg]:size-3.5" />
               </div>
-              <div className="case__art"><div className={`art art--${c.art}`}><CaseArt kind={c.art} active={i === idx} /></div></div>
+              <div className="relative overflow-hidden max-lg:-order-1 max-lg:min-h-[420px] max-sm:min-h-[340px]">
+                <CaseArt kind={c.art} active={i === idx} />
+              </div>
             </article>
           ))}
-          <div className="cases__progress" aria-hidden="true"><span style={{ transform: `scaleX(${(idx + 1) / cases.length})` }} /></div>
+          <div className="absolute inset-x-0 bottom-0 z-3 h-0.5 bg-line" aria-hidden="true">
+            <span
+              className="block h-full origin-left bg-accent transition-transform duration-1000 ease-out-expo"
+              style={{ transform: `scaleX(${(idx + 1) / cases.length})` }}
+            />
+          </div>
         </div>
       </div>
     </section>
+  );
+}
+
+function CaseButton({ label, dir, onClick }: { label: string; dir: "w" | "e"; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      className="grid size-14 place-items-center rounded-full shadow-[inset_0_0_0_1px_var(--line-2)] [transition:background_0.4s_var(--ease-out-expo),color_0.4s] hover:bg-fg hover:text-canvas [&_svg]:size-4"
+    >
+      <Arrow dir={dir} />
+    </button>
   );
 }

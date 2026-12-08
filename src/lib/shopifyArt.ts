@@ -43,7 +43,7 @@ export function createShopArt(canvas: HTMLCanvasElement) {
   const packets = Array.from({ length: 26 }, (_, i) => ({ tr: i % traces.length, k: Math.random(), sp: 0.12 + Math.random() * 0.18, dir: i % 3 === 0 ? -1 : 1 }));
 
   const size = () => {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     w = canvas.clientWidth; h = canvas.clientHeight;
     canvas.width = w * dpr; canvas.height = h * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

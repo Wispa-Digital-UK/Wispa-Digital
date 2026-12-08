@@ -1,0 +1,147 @@
+import "server-only";
+import { cacheLife, cacheTag } from "next/cache";
+import { query, queryOne, transaction } from "@/lib/db";
+import { NotFoundError, rethrowUnique } from "@/lib/errors";
+import { assertCan } from "@/lib/permissions";
+import { cacheTags } from "@/lib/revalidate";
+import { readingMinutes } from "@/lib/rich-text";
+import type { BlogPostInput } from "@/lib/validations/content";
+import { BLOG_POSTS_TABLE, TEAM_MEMBERS_TABLE, toBlogPost, type BlogPost, type BlogPostRow } from "@/models/content";
+import { logActivity } from "@/services/activity-log";
+import { deleteItem, jsonb } from "@/services/shared";
+import type { AdminActor } from "@/types/auth";
+
+const ENTITY = "blog_post";
+const SLUG_TAKEN = "Another post already uses this slug.";
+
+const selectWithAuthor = `
+  select p.*, a.name as author_name, a.role as author_role, a.photo as author_photo
+  from ${BLOG_POSTS_TABLE} p
+  left join ${TEAM_MEMBERS_TABLE} a on a.id = p.author_id`;
+
+// --- Public (cached) -----------------------------------------------------------
+// Scheduled posts go live when published_at passes, so these entries expire
+// every few minutes as well as on save.
+
+export async function listPublishedPosts(options: { tag?: string; limit?: number } = {}): Promise<BlogPost[]> {
+  "use cache";
+  cacheTag(cacheTags.posts);
+  cacheLife("minutes");
+  const params: unknown[] = [];
+  let tagFilter = "";
+  if (options.tag) {
+    params.push(options.tag);
+    tagFilter = `and $${params.length} = any(p.tags)`;
+  }
+  const limit = options.limit ? `limit ${Math.min(Math.max(options.limit, 1), 100)}` : "";
+  const rows = await query<BlogPostRow>(
+    `${selectWithAuthor}
+     where p.status = 'published' and p.published_at <= now() ${tagFilter}
+     order by p.published_at desc ${limit}`,
+    params,
+  );
+  return rows.map(toBlogPost);
+}
+
+export async function getPublishedPost(slug: string): Promise<BlogPost | null> {
+  "use cache";
+  cacheTag(cacheTags.posts, cacheTags.item("posts", slug));
+  cacheLife("minutes");
+  const row = await queryOne<BlogPostRow>(
+    `${selectWithAuthor} where p.slug = $1 and p.status = 'published' and p.published_at <= now()`,
+    [slug],
+  );
+  return row ? toBlogPost(row) : null;
+}
+
+// --- Admin ---------------------------------------------------------------------
+
+export async function listPosts(_actor: AdminActor): Promise<BlogPost[]> {
+  const rows = await query<BlogPostRow>(
+    `${selectWithAuthor} order by coalesce(p.published_at, p.updated_at) desc`,
+  );
+  return rows.map(toBlogPost);
+}
+
+export async function getPost(_actor: AdminActor, id: string): Promise<BlogPost | null> {
+  const row = await queryOne<BlogPostRow>(`${selectWithAuthor} where p.id = $1`, [id]);
+  return row ? toBlogPost(row) : null;
+}
+
+/** Publishing without a date means "now". */
+function publishedAt(input: BlogPostInput): Date | null {
+  if (input.status === "draft") return input.publishedAt;
+  return input.publishedAt ?? new Date();
+}
+
+function values(input: BlogPostInput): unknown[] {
+  return [
+    input.slug,
+    input.title,
+    input.excerpt,
+    jsonb(input.cover),
+    jsonb(input.body),
+    input.authorId,
+    input.tags,
+    input.status,
+    publishedAt(input),
+    readingMinutes(input.body),
+    input.seoTitle,
+    input.seoDescription,
+  ];
+}
+
+function summaryFor(verb: string, row: BlogPostRow): string {
+  const scheduled = row.status === "published" && row.published_at && row.published_at > new Date();
+  return `${verb} post “${row.title}”${scheduled ? " (scheduled)" : ""}`;
+}
+
+export async function createPost(actor: AdminActor, input: BlogPostInput): Promise<BlogPost> {
+  assertCan(actor, "content:write");
+  try {
+    return await transaction(async (client) => {
+      const row = await queryOne<BlogPostRow>(
+        `insert into ${BLOG_POSTS_TABLE}
+           (slug, title, excerpt, cover, body, author_id, tags, status, published_at, reading_minutes, seo_title, seo_description)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) returning *`,
+        values(input),
+        client,
+      );
+      if (!row) throw new Error("Insert returned no row");
+      await logActivity(client, actor, { action: "create", entityType: ENTITY, entityId: row.id, summary: summaryFor("Created", row) });
+      return toBlogPost(row);
+    });
+  } catch (error) {
+    rethrowUnique(error, "slug", SLUG_TAKEN);
+  }
+}
+
+export async function updatePost(
+  actor: AdminActor,
+  id: string,
+  input: BlogPostInput,
+): Promise<{ post: BlogPost; previousSlug: string }> {
+  assertCan(actor, "content:write");
+  try {
+    return await transaction(async (client) => {
+      const previous = await queryOne<{ slug: string }>(`select slug from ${BLOG_POSTS_TABLE} where id = $1 for update`, [id], client);
+      if (!previous) throw new NotFoundError();
+      const row = await queryOne<BlogPostRow>(
+        `update ${BLOG_POSTS_TABLE} set
+           slug = $1, title = $2, excerpt = $3, cover = $4, body = $5, author_id = $6, tags = $7,
+           status = $8, published_at = $9, reading_minutes = $10, seo_title = $11, seo_description = $12
+         where id = $13 returning *`,
+        [...values(input), id],
+        client,
+      );
+      if (!row) throw new NotFoundError();
+      await logActivity(client, actor, { action: "update", entityType: ENTITY, entityId: id, summary: summaryFor("Updated", row) });
+      return { post: toBlogPost(row), previousSlug: previous.slug };
+    });
+  } catch (error) {
+    rethrowUnique(error, "slug", SLUG_TAKEN);
+  }
+}
+
+export const deletePost = (actor: AdminActor, id: string) =>
+  deleteItem(actor, id, { table: BLOG_POSTS_TABLE, entityType: ENTITY, labelColumn: "title", hasSlug: true });

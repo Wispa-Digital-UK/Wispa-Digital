@@ -1,0 +1,75 @@
+import "server-only";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { env } from "@/lib/env";
+
+let client: SupabaseClient | undefined;
+
+/** Service-role Supabase client, used for Storage only (never sent to the browser). */
+function supabase(): SupabaseClient {
+  if (!client) {
+    const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } = env();
+    client = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+  }
+  return client;
+}
+
+export function mediaBucket(): string {
+  return env().SUPABASE_MEDIA_BUCKET;
+}
+
+export function privateBucket(): string {
+  return env().SUPABASE_PRIVATE_BUCKET;
+}
+
+export function publicUrl(bucket: string, path: string): string {
+  return supabase().storage.from(bucket).getPublicUrl(path).data.publicUrl;
+}
+
+/** A one-time URL the browser can PUT a file to, so large files skip our server. */
+export async function createSignedUpload(
+  bucket: string,
+  path: string,
+): Promise<{ signedUrl: string; path: string }> {
+  const { data, error } = await supabase().storage.from(bucket).createSignedUploadUrl(path);
+  if (error || !data) throw new Error(`Could not create upload URL: ${error?.message ?? "unknown error"}`);
+  return { signedUrl: data.signedUrl, path: data.path };
+}
+
+/** True when an object exists at `path`. */
+export async function objectExists(bucket: string, path: string): Promise<boolean> {
+  const { data, error } = await supabase().storage.from(bucket).exists(path);
+  if (error) return false;
+  return data;
+}
+
+export async function uploadObject(
+  bucket: string,
+  path: string,
+  body: Blob,
+  contentType: string,
+): Promise<void> {
+  const { error } = await supabase().storage.from(bucket).upload(path, body, { contentType, upsert: false });
+  if (error) throw new Error(`Upload failed: ${error.message}`);
+}
+
+export async function removeObjects(bucket: string, paths: string[]): Promise<void> {
+  if (paths.length === 0) return;
+  const { error } = await supabase().storage.from(bucket).remove(paths);
+  if (error) throw new Error(`Could not delete file: ${error.message}`);
+}
+
+/** Short-lived download link for a private file. */
+export async function signedDownloadUrl(
+  bucket: string,
+  path: string,
+  filename: string,
+  expiresInSeconds = 600,
+): Promise<string> {
+  const { data, error } = await supabase()
+    .storage.from(bucket)
+    .createSignedUrl(path, expiresInSeconds, { download: filename });
+  if (error || !data) throw new Error(`Could not sign download URL: ${error?.message ?? "unknown error"}`);
+  return data.signedUrl;
+}

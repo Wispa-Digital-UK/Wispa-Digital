@@ -1,0 +1,160 @@
+/**
+ * Seeds the owner account, default site settings and starter content.
+ * Safe to re-run: content is only inserted into empty tables.
+ * Usage: npm run db:seed
+ */
+import type { Client } from "pg";
+import {
+  seedCaseStudies,
+  seedJobs,
+  seedPosts,
+  seedServices,
+  seedTeam,
+  seedTechnologies,
+  seedTestimonials,
+} from "../src/config/seed/content";
+import { siteDefaults } from "../src/config/site";
+import { readingMinutes } from "../src/lib/rich-text";
+import { upsertAdminUser } from "./lib/admin-user";
+import { connect, requireEnv } from "./lib/db";
+
+async function isEmpty(client: Client, table: string): Promise<boolean> {
+  const result = await client.query<{ empty: boolean }>(`select not exists (select 1 from ${table}) as empty`);
+  return result.rows[0].empty;
+}
+
+async function seedTable(client: Client, table: string, insert: () => Promise<number>) {
+  if (!(await isEmpty(client, table))) {
+    console.log(`  · ${table}: has data, skipped`);
+    return;
+  }
+  const count = await insert();
+  console.log(`  ✓ ${table}: ${count} row(s)`);
+}
+
+async function main() {
+  const client = await connect();
+  try {
+    // Owner account
+    const email = requireEnv("SEED_OWNER_EMAIL");
+    const status = await upsertAdminUser(client, {
+      email,
+      name: process.env.SEED_OWNER_NAME || "Site owner",
+      password: requireEnv("SEED_OWNER_PASSWORD"),
+      role: "owner",
+      resetPassword: false,
+    });
+    console.log(`✓ Owner ${status}: ${email}`);
+
+    // Site settings: fill only fields that are still at their empty defaults
+    await client.query(
+      `update site_settings set
+         site_name = case when site_name = '' then $1 else site_name end,
+         contact_email = case when contact_email = '' then $2 else contact_email end,
+         seo_title = case when seo_title = '' then $3 else seo_title end,
+         seo_description = case when seo_description = '' then $4 else seo_description end
+       where id = 1`,
+      [siteDefaults.siteName, siteDefaults.contactEmail, siteDefaults.seoTitle, siteDefaults.seoDescription],
+    );
+    console.log("✓ Site settings");
+
+    console.log("Starter content:");
+    await seedTable(client, "services", async () => {
+      for (const [index, s] of seedServices.entries()) {
+        await client.query(
+          `insert into services (slug, title, icon, short_description, body, deliverables, sort_order, is_published)
+           values ($1, $2, $3, $4, $5, $6, $7, true)`,
+          [s.slug, s.title, s.icon, s.shortDescription, JSON.stringify(s.body), s.deliverables, index],
+        );
+      }
+      return seedServices.length;
+    });
+
+    await seedTable(client, "case_studies", async () => {
+      for (const [index, c] of seedCaseStudies.entries()) {
+        await client.query(
+          `insert into case_studies
+             (slug, title, client_name, summary, challenge, solution, results, metrics, tags, year, is_featured, sort_order, is_published)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, true)`,
+          [
+            c.slug,
+            c.title,
+            c.clientName,
+            c.summary,
+            JSON.stringify(c.challenge),
+            JSON.stringify(c.solution),
+            JSON.stringify(c.results),
+            JSON.stringify(c.metrics),
+            c.tags,
+            c.year,
+            c.isFeatured,
+            index,
+          ],
+        );
+      }
+      return seedCaseStudies.length;
+    });
+
+    await seedTable(client, "team_members", async () => {
+      for (const [index, t] of seedTeam.entries()) {
+        await client.query(`insert into team_members (name, role, bio, sort_order) values ($1, $2, $3, $4)`, [
+          t.name,
+          t.role,
+          t.bio,
+          index,
+        ]);
+      }
+      return seedTeam.length;
+    });
+
+    await seedTable(client, "testimonials", async () => {
+      for (const [index, t] of seedTestimonials.entries()) {
+        await client.query(
+          `insert into testimonials (quote, author_name, author_role, company, case_study_id, sort_order)
+           values ($1, $2, $3, $4, (select id from case_studies where client_name = $4 limit 1), $5)`,
+          [t.quote, t.authorName, t.authorRole, t.company, index],
+        );
+      }
+      return seedTestimonials.length;
+    });
+
+    await seedTable(client, "technologies", async () => {
+      for (const [index, t] of seedTechnologies.entries()) {
+        await client.query(`insert into technologies (name, category, sort_order) values ($1, $2, $3)`, [t.name, t.category, index]);
+      }
+      return seedTechnologies.length;
+    });
+
+    await seedTable(client, "job_openings", async () => {
+      for (const [index, j] of seedJobs.entries()) {
+        await client.query(
+          `insert into job_openings (slug, title, department, location, employment_type, work_mode, summary, body, sort_order, is_open)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, true)`,
+          [j.slug, j.title, j.department, j.location, j.employmentType, j.workMode, j.summary, JSON.stringify(j.body), index],
+        );
+      }
+      return seedJobs.length;
+    });
+
+    await seedTable(client, "blog_posts", async () => {
+      for (const [index, p] of seedPosts.entries()) {
+        await client.query(
+          `insert into blog_posts (slug, title, excerpt, body, tags, status, published_at, reading_minutes, author_id)
+           values ($1, $2, $3, $4, $5, 'published', now() - ($6 || ' days')::interval, $7,
+                   (select id from team_members order by sort_order limit 1))`,
+          [p.slug, p.title, p.excerpt, JSON.stringify(p.body), p.tags, String(index * 7 + 1), readingMinutes(p.body)],
+        );
+      }
+      return seedPosts.length;
+    });
+
+    console.log("✓ Seed complete.");
+  } finally {
+    await client.end();
+  }
+}
+
+main().catch((error: unknown) => {
+  console.error(error instanceof Error ? error.message : error);
+  process.exit(1);
+});

@@ -62,7 +62,7 @@ export function batchReveal(scope: Element | null) {
   gsap.set(els, { autoAlpha: 0, y: 40 });
   const show = (batch: Element[]) => {
     gsap.to(batch, { autoAlpha: 1, y: 0, duration: 1.35, stagger: 0.09, overwrite: true });
-    batch.forEach((b, i) => b.querySelectorAll<HTMLElement>('.index__t').forEach((t) => scramble(t, 0.1 + i * 0.09)));
+    batch.forEach((b, i) => b.querySelectorAll<HTMLElement>('[data-scramble]').forEach((t) => scramble(t, 0.1 + i * 0.09)));
   };
   /* onLeave too, so a jump straight past the section (an anchor link, a reload mid-page) still reveals it. */
   ScrollTrigger.batch(els, { start: 'top 90%', once: true, onEnter: show, onLeave: show });

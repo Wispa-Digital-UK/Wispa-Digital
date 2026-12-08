@@ -1,49 +1,77 @@
-'use client';
+"use client";
 
-import { useRef } from 'react';
-import { gsap, SplitText, useGSAP, batchReveal, reducedMotion } from '@/lib/gsap';
-import { Arrow } from '../Icons';
-import Marquee from '../Marquee';
-import Roll from '../Roll';
+import { useRef } from "react";
+import Marquee from "@/components/Marquee";
+import { ButtonLink } from "@/components/site/Button";
+import { Eyebrow } from "@/components/site/Eyebrow";
+import { TextLink } from "@/components/site/TextLink";
+import { gsap, SplitText, useGSAP, batchReveal, reducedMotion } from "@/lib/gsap";
 
-export default function Contact() {
+const RINGS = [
+  "size-[40vw] bg-[radial-gradient(circle,rgb(25_195_204/0.18),transparent_62%)]",
+  "size-[62vw] border border-[rgb(92_227_223/0.14)] animate-breathe",
+  "size-[88vw] border border-[rgb(92_227_223/0.14)] animate-breathe [animation-delay:1.2s]",
+];
+
+export default function Contact({ n = "11" }: { n?: string }) {
   const root = useRef<HTMLElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
+  const glow = useRef<HTMLDivElement>(null);
 
   useGSAP(
     () => {
       const el = root.current!;
       batchReveal(el);
       if (reducedMotion()) return;
-      const h = el.querySelector('.contact__title')!;
-      const split = SplitText.create(h, { type: 'lines,chars', mask: 'lines', linesClass: 'split-line' });
-      gsap.from(split.chars, { yPercent: 120, rotate: 6, stagger: 0.012, duration: 1.2, scrollTrigger: { trigger: h, start: 'top 82%', once: true, toggleActions: 'play play none none' } });
+      const h = title.current!;
+      const split = SplitText.create(h, { type: "lines,chars", mask: "lines", linesClass: "split-line" });
+      gsap.from(split.chars, { yPercent: 120, rotate: 6, stagger: 0.012, duration: 1.2, scrollTrigger: { trigger: h, start: "top 82%", once: true, toggleActions: "play play none none" } });
 
       /* Rings that answer the pointer */
-      const glow = el.querySelector<HTMLElement>('.contact__glow')!;
-      const gx = gsap.quickTo(glow, 'x', { duration: 1.6, ease: 'power3' });
-      const gy = gsap.quickTo(glow, 'y', { duration: 1.6, ease: 'power3' });
+      const gx = gsap.quickTo(glow.current, "x", { duration: 1.6, ease: "power3" });
+      const gy = gsap.quickTo(glow.current, "y", { duration: 1.6, ease: "power3" });
       const sec = (e: PointerEvent) => { const r = el.getBoundingClientRect(); gx(e.clientX - r.left - r.width / 2); gy(e.clientY - r.top - r.height / 2); };
-      el.addEventListener('pointermove', sec);
-      return () => { split.revert(); el.removeEventListener('pointermove', sec); };
+      el.addEventListener("pointermove", sec);
+      return () => { split.revert(); el.removeEventListener("pointermove", sec); };
     },
     { scope: root },
   );
 
   return (
-    <section className="feature contact" id="contact" ref={root} aria-labelledby="contact-h">
-      <div className="contact__glow" aria-hidden="true"><i /><i /><i /></div>
-      <div className="wrap sec contact__in">
-        <p className="index" data-reveal><b>11</b><span className="index__t">Have a serious ambition?</span></p>
-        <h2 className="contact__title display" id="contact-h">Let’s build the thing your competitors <em>won’t see coming.</em></h2>
-        <div className="contact__row">
-          <a className="btn contact__cta" href="mailto:hello@wispadigital.com" data-magnetic><Roll text="Start a conversation" /><span className="arrow"><Arrow /></span></a>
-          <dl className="contact__meta" data-reveal>
-            <div><dt>New business</dt><dd><a className="link" href="mailto:hello@wispadigital.com"><Roll text="hello@wispadigital.com" /></a></dd></div>
-            <div><dt>Base</dt><dd>Islamabad, working worldwide</dd></div>
+    <section className="relative isolate overflow-hidden theme-dark bg-canvas text-fg" data-feature id="contact" ref={root} aria-labelledby="contact-h">
+      <div className="pointer-events-none absolute top-1/2 left-1/2 -z-1 size-0" aria-hidden="true" ref={glow}>
+        {RINGS.map((ring) => (
+          <i key={ring} className={`absolute top-1/2 left-1/2 -translate-1/2 rounded-full ${ring}`} />
+        ))}
+      </div>
+      <div className="wrap relative section-y pb-[clamp(64px,7vw,100px)]">
+        <Eyebrow n={n} data-reveal>
+          Have a serious ambition?
+        </Eyebrow>
+        <h2 className="mt-9 mb-[clamp(48px,6vw,84px)] max-w-[13em] type-display text-[clamp(48px,7.6vw,132px)] leading-[1.06] tracking-[-0.055em]" id="contact-h" ref={title}>
+          Let’s build the thing your competitors <em>won’t see coming.</em>
+        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-8 border-t border-line-2 pt-9">
+          <ButtonLink href="/contact" label="Start a conversation" size="lg" />
+          <dl className="flex gap-[clamp(32px,5vw,88px)] max-sm:flex-col max-sm:gap-6" data-reveal>
+            <div>
+              <dt className="mb-2.5 type-label text-muted">New business</dt>
+              <dd className="text-[17px]">
+                <TextLink href="mailto:hello@wispadigital.com" label="hello@wispadigital.com" arrow={false} />
+              </dd>
+            </div>
+            <div>
+              <dt className="mb-2.5 type-label text-muted">Base</dt>
+              <dd className="text-[17px]">Islamabad, working worldwide</dd>
+            </div>
           </dl>
         </div>
       </div>
-      <Marquee className="contact__marquee" items={['Strategy', 'Brand', 'Commerce', 'Content', 'Engineering', 'Applied AI']} speed={70} />
+      <Marquee
+        className="border-t border-line bg-canvas py-5.5 font-display text-[clamp(48px,7vw,120px)] leading-none font-extrabold tracking-[-0.05em] text-canvas [-webkit-text-stroke:2.4px_rgb(156_220_226/0.4)] [paint-order:stroke_fill] [&_svg]:size-[34px]"
+        items={["Strategy", "Brand", "Commerce", "Content", "Engineering", "Applied AI"]}
+        speed={70}
+      />
     </section>
   );
 }

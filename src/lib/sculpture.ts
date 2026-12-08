@@ -265,7 +265,7 @@ export function createSculpture(canvas: HTMLCanvasElement, theme: Theme, count: 
 
   const resize = () => {
     w = canvas.clientWidth || 1; h = canvas.clientHeight || 1;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     renderer.setPixelRatio(dpr);
     renderer.setSize(w, h, false);
     camera.aspect = w / h; camera.updateProjectionMatrix();

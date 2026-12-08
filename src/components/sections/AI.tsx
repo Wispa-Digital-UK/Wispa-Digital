@@ -1,11 +1,12 @@
-'use client';
+"use client";
 
-import { useRef, useState } from 'react';
-import { gsap, useGSAP, splitReveal, batchReveal, reducedMotion } from '@/lib/gsap';
-import { ai } from '@/lib/content';
-import { Arrow } from '../Icons';
-import Marquee from '../Marquee';
-import Roll from '../Roll';
+import { useRef, useState } from "react";
+import Marquee from "@/components/Marquee";
+import { ButtonLink } from "@/components/site/Button";
+import { SectionHead } from "@/components/site/SectionHead";
+import { ai } from "@/lib/content";
+import { gsap, useGSAP, splitReveal, batchReveal, reducedMotion } from "@/lib/gsap";
+import { cn } from "@/lib/utils";
 
 type V3 = [number, number, number];
 
@@ -38,6 +39,9 @@ function buildNetwork(surface: number, inner: number) {
     and the chosen one is fed by a live beam from the part of the network facing it. */
 export default function AI() {
   const root = useRef<HTMLElement>(null);
+  const boardRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
   const activeRef = useRef(0);
   const userRef = useRef(0);
@@ -47,21 +51,21 @@ export default function AI() {
     if (i === activeRef.current) return;
     activeRef.current = i;
     setActive(i);
-    const panel = root.current?.querySelector('.ai-detail__swap');
+    const panel = panelRef.current;
     if (panel && !reducedMotion()) gsap.fromTo(panel.children, { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.9, stagger: 0.06 });
   };
 
   useGSAP(
     () => {
       const el = root.current!;
-      splitReveal(el.querySelector('.h2'));
+      splitReveal(el.querySelector("#ai-h"));
       batchReveal(el);
       const reduce = reducedMotion();
-      const board = el.querySelector<HTMLElement>('.ai-board')!;
-      const nodes = Array.from(el.querySelectorAll<HTMLElement>('.ai-node'));
-      const canvas = el.querySelector<HTMLCanvasElement>('.ai-canvas')!;
-      const ctx = canvas.getContext('2d')!;
-      const small = window.matchMedia('(max-width: 640px)').matches;
+      const board = boardRef.current!;
+      const nodes = Array.from(el.querySelectorAll<HTMLElement>("[data-ai-node]"));
+      const canvas = canvasRef.current!;
+      const ctx = canvas.getContext("2d")!;
+      const small = window.matchMedia("(max-width: 640px)").matches;
       const net = buildNetwork(small ? 150 : 230, small ? 26 : 44);
       const P = net.pts.length;
       const proj = new Float32Array(P * 2), dep = new Float32Array(P), lights = new Float32Array(P); // refreshed each frame
@@ -69,7 +73,7 @@ export default function AI() {
       let w = 0, h = 0, dpr = 1, R = 1, raf = 0, running = false, t = 0, last = performance.now();
       const view = { rx: 0.32, ry: 0, orbit: 0, intro: reduce ? 1 : 0, mx: 0, my: 0 };
       const size = () => {
-        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        dpr = Math.min(window.devicePixelRatio || 1, 1.5);
         w = board.offsetWidth; h = board.offsetHeight; R = Math.min(w, h) * (small ? 0.24 : 0.25);
         canvas.width = w * dpr; canvas.height = h * dpr;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -102,7 +106,7 @@ export default function AI() {
 
         // glow at the core
         const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 1.7);
-        g.addColorStop(0, `rgba(25,195,204,${0.22 * k})`); g.addColorStop(1, 'rgba(25,195,204,0)');
+        g.addColorStop(0, `rgba(25,195,204,${0.22 * k})`); g.addColorStop(1, "rgba(25,195,204,0)");
         ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
 
         // orbit + capability positions
@@ -192,7 +196,7 @@ export default function AI() {
           n.style.transform = `translate(${x - w / 2}px, ${y - h / 2}px) scale(${on ? Math.max(1, sc) : sc})`;
           n.style.opacity = String(on ? 1 : (0.42 + (z + 1.7) / 3.4 * 0.58) * k);
           n.style.zIndex = String(z > 0 || on ? 3 : 1);
-          n.style.filter = z < -0.2 && !on ? `blur(${Math.min(1.4, -z * 0.9).toFixed(2)}px)` : 'none';
+          n.style.filter = z < -0.2 && !on ? `blur(${Math.min(1.4, -z * 0.9).toFixed(2)}px)` : "none";
         });
       };
 
@@ -228,14 +232,14 @@ export default function AI() {
       io.observe(board);
 
       /* Pointer tilts the sphere */
-      const tx = gsap.quickTo(view, 'mx', { duration: 1.4, ease: 'power3' });
-      const ty = gsap.quickTo(view, 'my', { duration: 1.4, ease: 'power3' });
+      const tx = gsap.quickTo(view, "mx", { duration: 1.4, ease: "power3" });
+      const ty = gsap.quickTo(view, "my", { duration: 1.4, ease: "power3" });
       const onMove = (e: PointerEvent) => { const r = board.getBoundingClientRect(); tx((e.clientX - r.left) / r.width - 0.5); ty((e.clientY - r.top) / r.height - 0.5); };
       const onLeave = () => { tx(0); ty(0); };
-      board.addEventListener('pointermove', onMove);
-      board.addEventListener('pointerleave', onLeave);
+      board.addEventListener("pointermove", onMove);
+      board.addEventListener("pointerleave", onLeave);
 
-      if (!reduce) gsap.to(view, { intro: 1, duration: 2.2, ease: 'power3.out', scrollTrigger: { trigger: board, start: 'top 75%', once: true, toggleActions: 'play play none none' } });
+      if (!reduce) gsap.to(view, { intro: 1, duration: 2.2, ease: "power3.out", scrollTrigger: { trigger: board, start: "top 75%", once: true, toggleActions: "play play none none" } });
 
       /* Auto-advance until the visitor picks one */
       const timer = window.setInterval(() => {
@@ -246,7 +250,7 @@ export default function AI() {
 
       return () => {
         setRunning(false); ro.disconnect(); io.disconnect(); clearInterval(timer);
-        board.removeEventListener('pointermove', onMove); board.removeEventListener('pointerleave', onLeave);
+        board.removeEventListener("pointermove", onMove); board.removeEventListener("pointerleave", onLeave);
       };
     },
     { scope: root },
@@ -254,39 +258,94 @@ export default function AI() {
 
   const d = ai[active];
   return (
-    <section className="feature ai" id="ai" ref={root} aria-labelledby="ai-h">
-      <div className="ai__glow" aria-hidden="true" />
-      <div className="wrap sec">
-        <div className="head">
-          <p className="index" data-reveal><b>04</b><span className="index__t">Wispa AI · specialist practice</span></p>
-          <h2 className="h2" id="ai-h">From AI curiosity to operating <em>advantage.</em></h2>
-          <p className="lead" data-reveal>We identify where intelligence can create real value, then design and deploy the experience, workflow and governance around it.</p>
-        </div>
-        <div className="ai-lab">
-          <div className="ai-board" data-reveal>
-            <canvas className="ai-canvas" aria-hidden="true" />
-            <div className="ai-board__meta" aria-hidden="true"><span>W/AI</span><span>Applied intelligence</span></div>
-            <div className="ai-nodes" role="tablist" aria-label="AI capabilities">
-              {ai.map((n, i) => (
-                <button key={n.key} type="button" role="tab" aria-selected={i === active} aria-controls="ai-detail" className={`ai-node${i === active ? ' is-on' : ''}`} onClick={() => go(i, true)}>
-                  <i>0{i + 1}</i><span>{n.short}</span>
-                </button>
-              ))}
+    <section className="relative overflow-hidden theme-dark bg-canvas text-fg" data-feature id="ai" ref={root} aria-labelledby="ai-h">
+      <div
+        className="pointer-events-none absolute -top-[20vw] -right-[24vw] size-[70vw] rounded-full bg-[radial-gradient(circle,rgb(25_195_204/0.18),transparent_62%)]"
+        aria-hidden="true"
+      />
+      <div className="wrap relative section-y pb-[clamp(64px,7vw,110px)]">
+        <SectionHead n="04" label="Wispa AI · specialist practice" title={<>From AI curiosity to operating <em>advantage.</em></>} titleId="ai-h">
+          <p className="type-lead max-w-[30em]" data-reveal>
+            We identify where intelligence can create real value, then design and deploy the experience, workflow and governance around it.
+          </p>
+        </SectionHead>
+        <div className="grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] items-stretch gap-[clamp(24px,4vw,64px)] max-lg:grid-cols-[minmax(0,1fr)]">
+          <div
+            ref={boardRef}
+            className="relative min-h-[600px] overflow-hidden rounded-panel bg-canvas-2 bg-[radial-gradient(circle_at_50%_50%,rgb(25_195_204/0.12),transparent_60%)] shadow-[inset_0_0_0_1px_var(--line)] max-sm:min-h-[480px]"
+            data-reveal
+          >
+            <canvas ref={canvasRef} className="absolute inset-0 size-full" aria-hidden="true" />
+            <div className="pointer-events-none absolute right-[26px] bottom-[22px] left-[26px] flex justify-between type-label text-[10.5px] text-muted" aria-hidden="true">
+              <span className="font-display text-[15px] font-extrabold tracking-[-0.01em] text-fg">W/AI</span>
+              <span>Applied intelligence</span>
+            </div>
+            <div className="absolute inset-0" role="tablist" aria-label="AI capabilities">
+              {ai.map((n, i) => {
+                const on = i === active;
+                return (
+                  <button
+                    key={n.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={on}
+                    aria-controls="ai-detail"
+                    data-ai-node
+                    className={cn(
+                      "absolute top-1/2 left-1/2 inline-flex h-[42px] -translate-1/2 items-center gap-2.5 rounded-full pr-4 pl-2 text-[13.5px] leading-none font-semibold whitespace-nowrap transition-[background,color,box-shadow] duration-400 ease-[ease] will-change-transform max-sm:h-9 max-sm:pr-3 max-sm:pl-1.5 max-sm:text-[12px]",
+                      on
+                        ? "bg-accent text-accent-ink shadow-[0_10px_40px_rgb(92_227_223/0.35)]"
+                        : "bg-surface/88 shadow-[inset_0_0_0_1px_var(--line-2)] hover:shadow-[inset_0_0_0_1px_var(--accent)]",
+                    )}
+                    onClick={() => go(i, true)}
+                  >
+                    <i
+                      className={cn(
+                        "grid size-7 place-items-center rounded-full text-[10.5px] leading-none font-semibold text-accent not-italic max-sm:size-6",
+                        on ? "bg-accent-ink" : "bg-surface-2",
+                      )}
+                    >
+                      0{i + 1}
+                    </i>
+                    <span>{n.short}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
-          <div className="ai-detail" id="ai-detail" role="tabpanel" data-reveal>
-            <div className="ai-detail__top"><span>0{active + 1} / 06</span><span>Wispa AI module</span></div>
-            <div className="ai-detail__swap">
-              <h3>{d.title}</h3>
-              <p>{d.text}</p>
-              <ul>{d.items.map((x) => <li key={x}>{x}</li>)}</ul>
+          <div className="flex flex-col rounded-panel bg-surface p-[clamp(24px,2.6vw,40px)] shadow-[inset_0_0_0_1px_var(--line)]" id="ai-detail" role="tabpanel" data-reveal>
+            <div className="flex justify-between border-b border-line pb-5 type-label tracking-[0.18em] text-muted">
+              <span className="text-accent">0{active + 1} / 06</span>
+              <span>Wispa AI module</span>
             </div>
-            <div className="ai-detail__bar">{ai.map((_, i) => <i key={i} className={i === active ? 'on' : ''} />)}</div>
-            <a className="btn btn--sm" href="#contact" data-magnetic><Roll text="Explore an AI engagement" /><span className="arrow"><Arrow /></span></a>
+            <div ref={panelRef}>
+              <h3 className="mt-[clamp(32px,4vw,56px)] font-display text-[clamp(30px,2.7vw,44px)] leading-[1.04] font-bold tracking-[-0.04em]">{d.title}</h3>
+              <p className="mt-[18px] text-fg-2">{d.text}</p>
+              <ul className="mt-[26px]">
+                {d.items.map((x) => (
+                  <li
+                    key={x}
+                    className="flex gap-3 border-t border-line py-[13px] text-[15px] before:mt-[9px] before:size-1.5 before:flex-none before:rounded-full before:bg-accent"
+                  >
+                    {x}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="mt-auto mb-[22px] flex gap-1.5 pt-[30px]">
+              {ai.map((_, i) => (
+                <i key={i} className={cn("h-0.5 flex-1 transition-colors duration-400 ease-[ease]", i === active ? "bg-accent" : "bg-line-2")} />
+              ))}
+            </div>
+            <ButtonLink href="/contact" label="Explore an AI engagement" size="sm" className="self-start" />
           </div>
         </div>
       </div>
-      <Marquee className="ai__marquee" items={['AI strategy', 'Custom agents', 'Creative pipelines', 'Workflow automation', 'Knowledge systems', 'Rapid prototyping']} speed={44} />
+      <Marquee
+        className="border-t border-line py-[26px] font-display text-[clamp(22px,2.2vw,34px)] leading-none font-bold tracking-[-0.03em] text-fg-2 uppercase"
+        items={["AI strategy", "Custom agents", "Creative pipelines", "Workflow automation", "Knowledge systems", "Rapid prototyping"]}
+        speed={44}
+      />
     </section>
   );
 }

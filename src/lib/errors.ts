@@ -1,0 +1,41 @@
+/** Thrown by services; `runAction` turns these into friendly ActionResults. */
+export class PermissionError extends Error {
+  constructor(message = "You don't have permission to do that.") {
+    super(message);
+    this.name = "PermissionError";
+  }
+}
+
+export class NotFoundError extends Error {
+  constructor(message = "That item no longer exists.") {
+    super(message);
+    this.name = "NotFoundError";
+  }
+}
+
+/** A user-facing rule was broken, e.g. removing the last owner. */
+export class ConflictError extends Error {
+  constructor(
+    message: string,
+    readonly field?: string,
+  ) {
+    super(message);
+    this.name = "ConflictError";
+  }
+}
+
+interface PgError {
+  code?: string;
+  constraint?: string;
+}
+
+/** Postgres unique_violation (23505). */
+export function isUniqueViolation(error: unknown): boolean {
+  return typeof error === "object" && error !== null && (error as PgError).code === "23505";
+}
+
+/** Rethrows a unique violation as a ConflictError on `field`. */
+export function rethrowUnique(error: unknown, field: string, message: string): never {
+  if (isUniqueViolation(error)) throw new ConflictError(message, field);
+  throw error;
+}
