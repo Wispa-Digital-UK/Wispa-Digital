@@ -1,0 +1,134 @@
+import "server-only";
+import { cacheTag } from "next/cache";
+import { query, queryOne, transaction } from "@/lib/db";
+import { NotFoundError, rethrowUnique } from "@/lib/errors";
+import { assertCan } from "@/lib/permissions";
+import { cacheTags } from "@/lib/revalidate";
+import type { CaseStudyInput } from "@/lib/validations/content";
+import { CASE_STUDIES_TABLE, toCaseStudy, type CaseStudy, type CaseStudyRow } from "@/models/content";
+import { logActivity } from "@/services/activity-log";
+import { deleteItem, jsonb, moveItem, nextSortOrder, setFlag } from "@/services/shared";
+import type { AdminActor } from "@/types/auth";
+
+const ENTITY = "case_study";
+const SLUG_TAKEN = "Another case study already uses this slug.";
+
+// --- Public (cached) -----------------------------------------------------------
+
+export async function listPublishedCaseStudies(options: { featuredOnly?: boolean } = {}): Promise<CaseStudy[]> {
+  "use cache";
+  cacheTag(cacheTags.caseStudies);
+  const rows = await query<CaseStudyRow>(
+    `select * from ${CASE_STUDIES_TABLE}
+     where is_published ${options.featuredOnly ? "and is_featured" : ""}
+     order by sort_order, title`,
+  );
+  return rows.map(toCaseStudy);
+}
+
+export async function getPublishedCaseStudy(slug: string): Promise<CaseStudy | null> {
+  "use cache";
+  cacheTag(cacheTags.caseStudies, cacheTags.item("caseStudies", slug));
+  const row = await queryOne<CaseStudyRow>(`select * from ${CASE_STUDIES_TABLE} where slug = $1 and is_published`, [slug]);
+  return row ? toCaseStudy(row) : null;
+}
+
+// --- Admin ---------------------------------------------------------------------
+
+export async function listCaseStudies(_actor: AdminActor): Promise<CaseStudy[]> {
+  const rows = await query<CaseStudyRow>(`select * from ${CASE_STUDIES_TABLE} order by sort_order, title`);
+  return rows.map(toCaseStudy);
+}
+
+export async function listCaseStudyOptions(_actor: AdminActor): Promise<Array<{ id: string; label: string }>> {
+  const rows = await query<{ id: string; title: string; client_name: string }>(
+    `select id, title, client_name from ${CASE_STUDIES_TABLE} order by client_name, title`,
+  );
+  return rows.map((row) => ({ id: row.id, label: `${row.client_name}: ${row.title}` }));
+}
+
+export async function getCaseStudy(_actor: AdminActor, id: string): Promise<CaseStudy | null> {
+  const row = await queryOne<CaseStudyRow>(`select * from ${CASE_STUDIES_TABLE} where id = $1`, [id]);
+  return row ? toCaseStudy(row) : null;
+}
+
+function values(input: CaseStudyInput): unknown[] {
+  return [
+    input.slug,
+    input.title,
+    input.clientName,
+    input.summary,
+    jsonb(input.cover),
+    jsonb(input.challenge),
+    jsonb(input.solution),
+    jsonb(input.results),
+    jsonb(input.metrics),
+    jsonb(input.gallery),
+    input.tags,
+    input.year,
+    input.projectUrl,
+    input.isFeatured,
+    input.isPublished,
+    input.seoTitle,
+    input.seoDescription,
+  ];
+}
+
+export async function createCaseStudy(actor: AdminActor, input: CaseStudyInput): Promise<CaseStudy> {
+  assertCan(actor, "content:write");
+  try {
+    return await transaction(async (client) => {
+      const sortOrder = await nextSortOrder(client, CASE_STUDIES_TABLE);
+      const row = await queryOne<CaseStudyRow>(
+        `insert into ${CASE_STUDIES_TABLE}
+           (slug, title, client_name, summary, cover, challenge, solution, results, metrics, gallery, tags,
+            year, project_url, is_featured, is_published, seo_title, seo_description, sort_order)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18) returning *`,
+        [...values(input), sortOrder],
+        client,
+      );
+      if (!row) throw new Error("Insert returned no row");
+      await logActivity(client, actor, { action: "create", entityType: ENTITY, entityId: row.id, summary: `Created case study “${row.title}”` });
+      return toCaseStudy(row);
+    });
+  } catch (error) {
+    rethrowUnique(error, "slug", SLUG_TAKEN);
+  }
+}
+
+export async function updateCaseStudy(
+  actor: AdminActor,
+  id: string,
+  input: CaseStudyInput,
+): Promise<{ caseStudy: CaseStudy; previousSlug: string }> {
+  assertCan(actor, "content:write");
+  try {
+    return await transaction(async (client) => {
+      const previous = await queryOne<{ slug: string }>(`select slug from ${CASE_STUDIES_TABLE} where id = $1 for update`, [id], client);
+      if (!previous) throw new NotFoundError();
+      const row = await queryOne<CaseStudyRow>(
+        `update ${CASE_STUDIES_TABLE} set
+           slug = $1, title = $2, client_name = $3, summary = $4, cover = $5, challenge = $6, solution = $7,
+           results = $8, metrics = $9, gallery = $10, tags = $11, year = $12, project_url = $13,
+           is_featured = $14, is_published = $15, seo_title = $16, seo_description = $17
+         where id = $18 returning *`,
+        [...values(input), id],
+        client,
+      );
+      if (!row) throw new NotFoundError();
+      await logActivity(client, actor, { action: "update", entityType: ENTITY, entityId: id, summary: `Updated case study “${row.title}”` });
+      return { caseStudy: toCaseStudy(row), previousSlug: previous.slug };
+    });
+  } catch (error) {
+    rethrowUnique(error, "slug", SLUG_TAKEN);
+  }
+}
+
+const tableOptions = { table: CASE_STUDIES_TABLE, entityType: ENTITY, labelColumn: "title" } as const;
+
+export const deleteCaseStudy = (actor: AdminActor, id: string) => deleteItem(actor, id, { ...tableOptions, hasSlug: true });
+export const moveCaseStudy = (actor: AdminActor, id: string, direction: "up" | "down") => moveItem(actor, id, direction, tableOptions);
+export const setCaseStudyPublished = (actor: AdminActor, id: string, value: boolean) =>
+  setFlag(actor, id, value, { ...tableOptions, column: "is_published" });
+export const setCaseStudyFeatured = (actor: AdminActor, id: string, value: boolean) =>
+  setFlag(actor, id, value, { ...tableOptions, column: "is_featured" });

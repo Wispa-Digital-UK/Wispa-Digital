@@ -17,7 +17,7 @@ export const viewport: Viewport = {
   themeColor: '#04070c',
 };
 
-export default function RootLayout({ children }: LayoutProps<'/'>) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en-GB" data-theme="ink" className={`${display.variable} ${body.variable}`}>
       <body>
