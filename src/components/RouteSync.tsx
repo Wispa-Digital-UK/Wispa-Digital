@@ -1,16 +1,18 @@
-'use client';
+"use client";
 
-import { useEffect } from 'react';
-import { usePathname } from 'next/navigation';
-import { ScrollTrigger } from '@/lib/gsap';
+import { useEffect } from "react";
+import { usePathname } from "next/navigation";
+import { ScrollTrigger } from "@/lib/gsap";
 
 /** On client-side navigation: start the new page at the top (unless a #hash asks otherwise), clear the
-    light/dark tone classes the last page left behind, and re-measure every scroll animation once it has laid out. */
+    light/dark tone state the last page left behind, and re-measure every scroll animation once it has laid out. */
 export default function RouteSync() {
   const pathname = usePathname();
   useEffect(() => {
-    document.documentElement.classList.remove('on-light');
-    document.querySelector('.nav')?.classList.remove('on-light', 'is-hidden');
+    document.documentElement.classList.remove("on-light");
+    const nav = document.querySelector("[data-nav]");
+    nav?.classList.remove("on-light");
+    nav?.removeAttribute("data-hidden");
     const hash = window.location.hash;
     const lenis = window.__lenis;
     if (!hash) {

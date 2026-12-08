@@ -34,8 +34,8 @@ export async function upsertAdminUser(client: Client, input: AdminUserInput): Pr
     const account = await client.query("select id from accounts where user_id = $1 and provider_id = 'credential'", [userId]);
     if (account.rowCount === 0) {
       await client.query(
-        "insert into accounts (user_id, account_id, provider_id, password) values ($1, $1::text, 'credential', $2)",
-        [userId, passwordHash],
+        "insert into accounts (user_id, account_id, provider_id, password) values ($1, $2, 'credential', $3)",
+        [userId, userId, passwordHash],
       );
     } else if (input.resetPassword) {
       await client.query("update accounts set password = $2, updated_at = now() where user_id = $1 and provider_id = 'credential'", [

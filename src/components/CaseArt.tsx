@@ -1,13 +1,14 @@
-'use client';
+"use client";
 
-import { useEffect, useRef } from 'react';
-import { reducedMotion } from '@/lib/gsap';
+import { useEffect, useRef } from "react";
+import { reducedMotion } from "@/lib/gsap";
+import { cn } from "@/lib/utils";
 
 /* Generative pieces for the case studies. Each one shows what the work does rather than imitating
    a screenshot: a catalogue organising itself into a connected system, modular sofas rebuilding
    themselves in 3D, product data turning into finished, checked assets. All follow the pointer. */
 
-export type CaseKind = 'fis' | 'sd' | 'engine';
+export type CaseKind = "fis" | "sd" | "engine";
 type Ptr = { x: number; y: number }; // pointer, -0.5…0.5, smoothed
 type Draw = (ctx: CanvasRenderingContext2D, t: number, ptr: Ptr) => void;
 type Fonts = { display: string; body: string };
@@ -18,21 +19,21 @@ const outExpo = (x: number) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x));
 const inOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const outBack = (x: number) => { const c = 1.6; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
-const rgb = (h: string) => { const m = h.replace('#', '').match(/.{2}/g)!; return m.map((x) => parseInt(x, 16)); };
+const rgb = (h: string) => { const m = h.replace("#", "").match(/.{2}/g)!; return m.map((x) => parseInt(x, 16)); };
 const mixRgb = (a: number[], b: number[], k: number) => a.map((v, i) => lerp(v, b[i], k));
 const css = (c: number[], a = 1, mul = 1) => `rgba(${Math.round(c[0] * mul)},${Math.round(c[1] * mul)},${Math.round(c[2] * mul)},${a})`;
 
-function label(ctx: CanvasRenderingContext2D, f: Fonts, text: string, x: number, y: number, colour: string, align: CanvasTextAlign = 'left', size = 10.5) {
+function label(ctx: CanvasRenderingContext2D, f: Fonts, text: string, x: number, y: number, colour: string, align: CanvasTextAlign = "left", size = 10.5) {
   ctx.font = `600 ${size}px ${f.body}`;
   ctx.textAlign = align;
   ctx.fillStyle = colour;
-  ctx.fillText(text.toUpperCase().split('').join('  '), x, y);
+  ctx.fillText(text.toUpperCase().split("").join("  "), x, y);
 }
 function footer(ctx: CanvasRenderingContext2D, f: Fonts, w: number, h: number, left: string, right: string, k: number) {
-  label(ctx, f, left, 28, h - 30, 'rgba(237,244,246,0.6)');
-  label(ctx, f, right, w - 28, h - 30, '#8cefeb', 'right');
-  ctx.fillStyle = 'rgba(237,244,246,0.12)'; ctx.fillRect(28, h - 20, w - 56, 1);
-  ctx.fillStyle = '#5ce3df'; ctx.fillRect(28, h - 20, (w - 56) * k, 1);
+  label(ctx, f, left, 28, h - 30, "rgba(237,244,246,0.6)");
+  label(ctx, f, right, w - 28, h - 30, "#8cefeb", "right");
+  ctx.fillStyle = "rgba(237,244,246,0.12)"; ctx.fillRect(28, h - 20, w - 56, 1);
+  ctx.fillStyle = "#5ce3df"; ctx.fillRect(28, h - 20, (w - 56) * k, 1);
 }
 
 /* A small camera: yaw around the vertical axis, pitch to look down, optional perspective. */
@@ -53,9 +54,9 @@ function camera(cx: number, cy: number, F: number, dist = Infinity) {
 }
 
 /* ───────── Furniture Instore: catalogue → collections → connected content system ───────── */
-const TONES = ['#eef8f7', '#a7f2ee', '#3fd0d5', '#13909b', '#24525c'].map(rgb);
-const COLL = ['#8cefeb', '#2fc9cf', '#138f99', '#d9f3f1'].map(rgb);
-const COLL_NAMES = ['Living', 'Dining', 'Bedroom', 'Outdoor'];
+const TONES = ["#eef8f7", "#a7f2ee", "#3fd0d5", "#13909b", "#24525c"].map(rgb);
+const COLL = ["#8cefeb", "#2fc9cf", "#138f99", "#d9f3f1"].map(rgb);
+const COLL_NAMES = ["Living", "Dining", "Bedroom", "Outdoor"];
 
 function catalogue(w: number, h: number, f: Fonts): Draw {
   const wide = w > 560;
@@ -93,15 +94,15 @@ function catalogue(w: number, h: number, f: Fonts): Draw {
     if (glow > 0.02) { ctx.shadowColor = `rgba(92,227,223,${0.8 * glow})`; ctx.shadowBlur = 30 * glow; }
     ctx.fillStyle = css(col, 1, shade);
     ctx.beginPath(); ctx.roundRect(0, 0, 1, 1, 0.16); ctx.fill();
-    ctx.shadowColor = 'transparent';
+    ctx.shadowColor = "transparent";
     if (up && prod) {
       // sofa silhouette, drawn in tile units
-      ctx.fillStyle = col[0] > 160 ? 'rgba(6,30,38,0.5)' : 'rgba(234,246,245,0.72)';
+      ctx.fillStyle = col[0] > 160 ? "rgba(6,30,38,0.5)" : "rgba(234,246,245,0.72)";
       ctx.beginPath(); ctx.roundRect(0.2, 0.34, 0.6, 0.18, 0.06); ctx.fill();
       ctx.beginPath(); ctx.roundRect(0.14, 0.44, 0.12, 0.22, 0.04); ctx.roundRect(0.74, 0.44, 0.12, 0.22, 0.04); ctx.fill();
       ctx.beginPath(); ctx.roundRect(0.26, 0.52, 0.48, 0.12, 0.03); ctx.fill();
     } else if (!up) {
-      ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(0.14, 0.78, 0.36, 0.06);
+      ctx.fillStyle = "rgba(255,255,255,0.22)"; ctx.fillRect(0.14, 0.78, 0.36, 0.06);
     }
     ctx.restore();
   };
@@ -110,14 +111,14 @@ function catalogue(w: number, h: number, f: Fonts): Draw {
     const T = t % P;
     ctx.clearRect(0, 0, w, h);
     cam.set(-0.2 * Math.sin(t * 0.21) + ptr.x * 0.5, 0.96 + ptr.y * 0.16);
-    const phase = T < 2.4 ? 'Catalogue' : T < 4.6 ? 'Collections' : T < 7.6 ? 'Connected' : T < 10.4 ? 'Campaigns' : 'Next season';
+    const phase = T < 2.4 ? "Catalogue" : T < 4.6 ? "Collections" : T < 7.6 ? "Connected" : T < 10.4 ? "Campaigns" : "Next season";
 
     // floor: a soft pool of light and a dot grid
     const [fx, fy, , fs] = cam.p(0, 0, 0);
     const pool = ctx.createRadialGradient(fx, fy, 0, fx, fy, fs * Wd * 0.75);
-    pool.addColorStop(0, 'rgba(92,227,223,0.14)'); pool.addColorStop(1, 'rgba(92,227,223,0)');
+    pool.addColorStop(0, "rgba(92,227,223,0.14)"); pool.addColorStop(1, "rgba(92,227,223,0)");
     ctx.fillStyle = pool; ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = 'rgba(156,220,226,0.22)';
+    ctx.fillStyle = "rgba(156,220,226,0.22)";
     for (let gx = -cols / 2 - 1; gx <= cols / 2 + 1; gx++) for (let gz = -rows / 2 - 1; gz <= rows / 2 + 1; gz++) {
       const [px, py, , ps] = cam.p(gx * G, 0, gz * G); ctx.fillRect(px - ps * 0.02, py - ps * 0.02, ps * 0.04, ps * 0.04);
     }
@@ -177,15 +178,15 @@ function catalogue(w: number, h: number, f: Fonts): Draw {
         if (pop > 0) {
           ctx.fillStyle = css(COLL[b % COLL.length], 1); ctx.beginPath(); ctx.arc(hx, hy, 5 * pop, 0, TAU); ctx.fill();
           ctx.strokeStyle = `rgba(140,239,235,${0.4 * pop})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(hx, hy, 11 * pop, 0, TAU); ctx.stroke();
-          label(ctx, f, COLL_NAMES[b % COLL_NAMES.length], hx, hy - 18, `rgba(237,244,246,${0.85 * clamp(pop)})`, 'center', 9.5);
+          label(ctx, f, COLL_NAMES[b % COLL_NAMES.length], hx, hy - 18, `rgba(237,244,246,${0.85 * clamp(pop)})`, "center", 9.5);
         }
       });
       const tp = outBack(clamp((T - 6.2) / 0.7)) * live;
       if (tp > 0) {
         const halo = ctx.createRadialGradient(tx, ty, 0, tx, ty, 60 * tp);
-        halo.addColorStop(0, 'rgba(92,227,223,0.35)'); halo.addColorStop(1, 'rgba(92,227,223,0)');
+        halo.addColorStop(0, "rgba(92,227,223,0.35)"); halo.addColorStop(1, "rgba(92,227,223,0)");
         ctx.fillStyle = halo; ctx.fillRect(tx - 70, ty - 70, 140, 140);
-        ctx.fillStyle = '#5ce3df'; ctx.beginPath(); ctx.arc(tx, ty, 8 * tp, 0, TAU); ctx.fill();
+        ctx.fillStyle = "#5ce3df"; ctx.beginPath(); ctx.arc(tx, ty, 8 * tp, 0, TAU); ctx.fill();
         for (let r = 0; r < 2; r++) {
           const q = (t * 0.7 + r * 0.5) % 1;
           ctx.strokeStyle = `rgba(92,227,223,${(1 - q) * 0.6 * tp})`; ctx.lineWidth = 1.2;
@@ -193,27 +194,27 @@ function catalogue(w: number, h: number, f: Fonts): Draw {
         }
         // channels the system publishes to, orbiting it
         const ck = outBack(clamp((T - 7.6) / 0.8)) * live;
-        if (ck > 0) ['Web', 'Social', 'Email', 'Ads'].forEach((c, j) => {
+        if (ck > 0) ["Web", "Social", "Email", "Ads"].forEach((c, j) => {
           const a = t * 0.5 + (j * TAU) / 4;
           const ox = tx + Math.cos(a) * ts * 2.6 * ck, oy = ty + Math.sin(a) * ts * 0.9 * ck;
           ctx.font = `600 10px ${f.body}`;
           const tw = ctx.measureText(c.toUpperCase()).width + 18;
           ctx.globalAlpha = clamp(ck) * (0.55 + 0.45 * (Math.sin(a) * 0.5 + 0.5));
-          ctx.fillStyle = 'rgba(6,24,32,0.9)'; ctx.strokeStyle = 'rgba(92,227,223,0.6)';
+          ctx.fillStyle = "rgba(6,24,32,0.9)"; ctx.strokeStyle = "rgba(92,227,223,0.6)";
           ctx.beginPath(); ctx.roundRect(ox - tw / 2, oy - 11, tw, 22, 11); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = '#c8fffc'; ctx.textAlign = 'center'; ctx.fillText(c.toUpperCase(), ox, oy + 3.5);
+          ctx.fillStyle = "#c8fffc"; ctx.textAlign = "center"; ctx.fillText(c.toUpperCase(), ox, oy + 3.5);
           ctx.globalAlpha = 1;
         });
         // the node's name sits on a plate above everything orbiting it
         ctx.font = `600 10px ${f.body}`;
-        const lw = ctx.measureText('CONTENT SYSTEM').width + 34;
+        const lw = ctx.measureText("CONTENT SYSTEM").width + 34;
         ctx.globalAlpha = clamp(tp);
-        ctx.fillStyle = 'rgba(4,16,24,0.85)'; ctx.beginPath(); ctx.roundRect(tx - lw / 2, ty - 46, lw, 22, 11); ctx.fill();
-        label(ctx, f, 'Content system', tx, ty - 31, '#edf4f6', 'center', 10);
+        ctx.fillStyle = "rgba(4,16,24,0.85)"; ctx.beginPath(); ctx.roundRect(tx - lw / 2, ty - 46, lw, 22, 11); ctx.fill();
+        label(ctx, f, "Content system", tx, ty - 31, "#edf4f6", "center", 10);
         ctx.globalAlpha = 1;
       }
     }
-    footer(ctx, f, w, h, 'Furniture Instore', phase, T / P);
+    footer(ctx, f, w, h, "Furniture Instore", phase, T / P);
   };
 }
 
@@ -222,12 +223,12 @@ type M = { x: number; y: number; w: number; h: number; b: [number, number, numbe
 const mod = (x: number, y: number, w = 1, h = 1, b: [number, number, number, number] = [1, 0, 0, 0]): M => ({ x, y, w, h, b, a: 1 });
 const arm = (x: number, y: number, w = 0.32, h = 1): M => ({ x, y, w, h, b: [0, 0, 0, 0], a: 1 });
 const CONFIGS: Array<{ name: string; code: string; m: Array<M | null> }> = [
-  { name: 'Three seater', code: '3S', m: [arm(0, 0), mod(0.32, 0), mod(1.32, 0), mod(2.32, 0), arm(3.32, 0), null, null, null] },
-  { name: 'Corner group', code: '2C2', m: [arm(0, 0), mod(0.32, 0), mod(1.32, 0), mod(2.32, 0, 1, 1, [1, 1, 0, 0]), mod(2.32, 1, 1, 1, [0, 1, 0, 0]), mod(2.32, 2, 1, 1, [0, 1, 0, 0]), arm(2.32, 3, 1, 0.32), null] },
-  { name: 'Chaise', code: '3C1', m: [arm(0, 0), mod(0.32, 0), mod(1.32, 0), mod(2.32, 0, 1.08, 1.95), null, null, null, null] },
-  { name: 'U-shape', code: 'U4', m: [mod(0, 0, 1, 1, [1, 0, 0, 1]), mod(1, 0), mod(2, 0), mod(3, 0, 1, 1, [1, 1, 0, 0]), mod(0, 1, 1, 1, [0, 0, 0, 1]), mod(3, 1, 1, 1, [0, 1, 0, 0]), arm(0, 2, 1, 0.32), arm(3, 2, 1, 0.32)] },
+  { name: "Three seater", code: "3S", m: [arm(0, 0), mod(0.32, 0), mod(1.32, 0), mod(2.32, 0), arm(3.32, 0), null, null, null] },
+  { name: "Corner group", code: "2C2", m: [arm(0, 0), mod(0.32, 0), mod(1.32, 0), mod(2.32, 0, 1, 1, [1, 1, 0, 0]), mod(2.32, 1, 1, 1, [0, 1, 0, 0]), mod(2.32, 2, 1, 1, [0, 1, 0, 0]), arm(2.32, 3, 1, 0.32), null] },
+  { name: "Chaise", code: "3C1", m: [arm(0, 0), mod(0.32, 0), mod(1.32, 0), mod(2.32, 0, 1.08, 1.95), null, null, null, null] },
+  { name: "U-shape", code: "U4", m: [mod(0, 0, 1, 1, [1, 0, 0, 1]), mod(1, 0), mod(2, 0), mod(3, 0, 1, 1, [1, 1, 0, 0]), mod(0, 1, 1, 1, [0, 0, 0, 1]), mod(3, 1, 1, 1, [0, 1, 0, 0]), arm(0, 2, 1, 0.32), arm(3, 2, 1, 0.32)] },
 ];
-const FABRICS = [['#d6cbbd', '#b0a291'], ['#a6ad96', '#818972'], ['#c69c86', '#9d7561'], ['#9aa5ae', '#737e88']].map((p) => p.map(rgb));
+const FABRICS = [["#d6cbbd", "#b0a291"], ["#a6ad96", "#818972"], ["#c69c86", "#9d7561"], ["#9aa5ae", "#737e88"]].map((p) => p.map(rgb));
 const isArm = (m: M) => (m.a > 0 && Math.min(m.w, m.h) < 0.5 ? 1 : 0);
 
 function modular(w: number, h: number, f: Fonts): Draw {
@@ -261,7 +262,7 @@ function modular(w: number, h: number, f: Fonts): Draw {
     g.addColorStop(0, css(b.top, 1, 1.08)); g.addColorStop(1, css(b.top, 1, 0.94));
     ctx.fillStyle = g;
     ctx.beginPath(); tq.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,0.08)"; ctx.lineWidth = 1; ctx.stroke();
     ctx.globalAlpha = 1;
   };
 
@@ -273,9 +274,9 @@ function modular(w: number, h: number, f: Fonts): Draw {
     // floor
     const [fx, fy] = cam.p(0, 0, 0);
     const pool = ctx.createRadialGradient(fx, fy, 0, fx, fy, U * 3.6);
-    pool.addColorStop(0, 'rgba(255,240,225,0.12)'); pool.addColorStop(1, 'rgba(255,240,225,0)');
+    pool.addColorStop(0, "rgba(255,240,225,0.12)"); pool.addColorStop(1, "rgba(255,240,225,0)");
     ctx.fillStyle = pool; ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = 'rgba(237,244,246,0.06)'; ctx.lineWidth = 1;
+    ctx.strokeStyle = "rgba(237,244,246,0.06)"; ctx.lineWidth = 1;
     for (let g = -3; g <= 3; g++) {
       let [a1, b1] = cam.p(g, 0, -3), [a2, b2] = cam.p(g, 0, 3);
       ctx.beginPath(); ctx.moveTo(a1, b1); ctx.lineTo(a2, b2); ctx.stroke();
@@ -288,7 +289,7 @@ function modular(w: number, h: number, f: Fonts): Draw {
     for (let i = 0; i < 8; i++) {
       const A = layouts[prev][i] as M, B = layouts[ci][i] as M;
       const k = inOut(clamp((local - i * 0.07) / MOVE));
-      const m: M = { x: lerp(A.x, B.x, k), y: lerp(A.y, B.y, k), w: lerp(A.w, B.w, k), h: lerp(A.h, B.h, k), a: lerp(A.a, B.a, k), b: A.b.map((v, j) => lerp(v, B.b[j], k)) as M['b'] };
+      const m: M = { x: lerp(A.x, B.x, k), y: lerp(A.y, B.y, k), w: lerp(A.w, B.w, k), h: lerp(A.h, B.h, k), a: lerp(A.a, B.a, k), b: A.b.map((v, j) => lerp(v, B.b[j], k)) as M["b"] };
       if (m.a < 0.02) continue;
       const moving = Math.abs(A.x - B.x) + Math.abs(A.y - B.y) + Math.abs(A.w - B.w) + Math.abs(A.h - B.h) > 0.01;
       const lift = moving ? Math.sin(k * Math.PI) * 0.55 : 0;
@@ -319,7 +320,7 @@ function modular(w: number, h: number, f: Fonts): Draw {
       ctx.save();
       ctx.globalAlpha = m.a * (0.55 - lift * 0.6);
       ctx.filter = `blur(${6 + lift * 22}px)`;
-      ctx.fillStyle = '#000';
+      ctx.fillStyle = "#000";
       ctx.beginPath(); q.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.fill();
       ctx.restore();
     });
@@ -327,20 +328,20 @@ function modular(w: number, h: number, f: Fonts): Draw {
 
     // caption + swatches
     const c = CONFIGS[ci];
-    label(ctx, f, 'Build your set', 28, 40, 'rgba(237,244,246,0.55)');
-    label(ctx, f, `Module ${String(ci + 1).padStart(2, '0')} / 04`, w - 28, 40, 'rgba(237,244,246,0.4)', 'right');
+    label(ctx, f, "Build your set", 28, 40, "rgba(237,244,246,0.55)");
+    label(ctx, f, `Module ${String(ci + 1).padStart(2, "0")} / 04`, w - 28, 40, "rgba(237,244,246,0.4)", "right");
     const ty = h - 34, rise = outExpo(clamp(local / 0.8));
     ctx.save();
     ctx.beginPath(); ctx.rect(0, ty - 40, w, 48); ctx.clip();
     ctx.font = `700 ${Math.round(Math.min(30, w * 0.045))}px ${f.display}`;
-    ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(237,244,246,0.95)';
+    ctx.textAlign = "left"; ctx.fillStyle = "rgba(237,244,246,0.95)";
     ctx.fillText(c.name, 28, ty + (1 - rise) * 40);
     ctx.restore();
-    label(ctx, f, `Sofa Direct · ${c.code}`, 28, h - 70, 'rgba(206,214,200,0.75)');
+    label(ctx, f, `Sofa Direct · ${c.code}`, 28, h - 70, "rgba(206,214,200,0.75)");
     FABRICS.forEach((fab, i) => {
       const x = w - 28 - (FABRICS.length - 1 - i) * 30, y = h - 42;
       ctx.beginPath(); ctx.arc(x, y, 9, 0, TAU); ctx.fillStyle = css(fab[0]); ctx.fill();
-      if (i === ci) { ctx.beginPath(); ctx.arc(x, y, 13.5, 0, TAU); ctx.strokeStyle = 'rgba(237,244,246,0.85)'; ctx.lineWidth = 1.2; ctx.stroke(); }
+      if (i === ci) { ctx.beginPath(); ctx.arc(x, y, 13.5, 0, TAU); ctx.strokeStyle = "rgba(237,244,246,0.85)"; ctx.lineWidth = 1.2; ctx.stroke(); }
     });
   };
 }
@@ -359,7 +360,7 @@ function pipeline(w: number, h: number, f: Fonts): Draw {
   // output frames, 2 × 2 on the right
   const fx0 = w * (narrow ? 0.6 : 0.66), fx1 = w - 28, fy0 = h * 0.15, fy1 = h * 0.76;
   const gap = 12, vgap = 34, fw = (fx1 - fx0 - gap) / 2, fh = (fy1 - fy0 - vgap) / 2;
-  const frames = ['Static', 'Carousel', 'Video', 'Ad'].map((name, i) => ({ name, x: fx0 + (i % 2) * (fw + gap), y: fy0 + Math.floor(i / 2) * (fh + vgap) }));
+  const frames = ["Static", "Carousel", "Video", "Ad"].map((name, i) => ({ name, x: fx0 + (i % 2) * (fw + gap), y: fy0 + Math.floor(i / 2) * (fh + vgap) }));
   const CYCLE = 6.4, STEP = CYCLE / 4;
   const x0 = w * 0.05;
   const inY = [-0.9, 0, 0.9].map((k) => cy + k * R * 1.05);
@@ -370,26 +371,26 @@ function pipeline(w: number, h: number, f: Fonts): Draw {
 
   const art = (ctx: CanvasRenderingContext2D, kind: number, x: number, y: number, ww: number, hh: number, t: number) => {
     const g = ctx.createLinearGradient(x, y, x + ww, y + hh);
-    const hue = [['#0f5f6c', '#5ce3df'], ['#1b3d58', '#8cefeb'], ['#0c3f4a', '#2fc9cf'], ['#173e4e', '#a7f2ee']][kind];
+    const hue = [["#0f5f6c", "#5ce3df"], ["#1b3d58", "#8cefeb"], ["#0c3f4a", "#2fc9cf"], ["#173e4e", "#a7f2ee"]][kind];
     g.addColorStop(0, hue[0]); g.addColorStop(1, hue[1]);
     ctx.fillStyle = g; ctx.fillRect(x, y, ww, hh);
-    ctx.fillStyle = 'rgba(4,19,31,0.55)';
+    ctx.fillStyle = "rgba(4,19,31,0.55)";
     if (kind === 0 || kind === 3) {
       const u = Math.min(ww, hh) / 100, sx = x + ww / 2, sy = y + hh * (kind === 3 ? 0.42 : 0.56);
       ctx.beginPath(); ctx.roundRect(sx - 34 * u, sy - 12 * u, 68 * u, 18 * u, 5 * u); ctx.roundRect(sx - 42 * u, sy - 2 * u, 14 * u, 22 * u, 4 * u); ctx.roundRect(sx + 28 * u, sy - 2 * u, 14 * u, 22 * u, 4 * u); ctx.roundRect(sx - 28 * u, sy + 6 * u, 56 * u, 12 * u, 3 * u); ctx.fill();
-      if (kind === 3) { ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillRect(x + 10, y + hh - 26, ww * 0.42, 5); ctx.beginPath(); ctx.roundRect(x + ww - 52, y + hh - 30, 42, 16, 8); ctx.fill(); }
+      if (kind === 3) { ctx.fillStyle = "rgba(255,255,255,0.85)"; ctx.fillRect(x + 10, y + hh - 26, ww * 0.42, 5); ctx.beginPath(); ctx.roundRect(x + ww - 52, y + hh - 30, 42, 16, 8); ctx.fill(); }
     } else if (kind === 1) {
       const pw = (ww - 24) / 3;
       for (let i = 0; i < 3; i++) { ctx.fillStyle = `rgba(4,19,31,${0.25 + i * 0.12})`; ctx.beginPath(); ctx.roundRect(x + 6 + i * (pw + 6), y + 8, pw, hh - 16, 4); ctx.fill(); }
       const k = (t * 0.6) % 3;
-      ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.arc(x + ww / 2 - 8 + Math.floor(k) * 8, y + hh - 5, 1.6, 0, TAU); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.beginPath(); ctx.arc(x + ww / 2 - 8 + Math.floor(k) * 8, y + hh - 5, 1.6, 0, TAU); ctx.fill();
     } else {
       ctx.beginPath(); ctx.arc(x + ww / 2, y + hh / 2, Math.min(ww, hh) * 0.16, 0, TAU); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.fillStyle = "rgba(255,255,255,0.92)";
       const s = Math.min(ww, hh) * 0.07, px = x + ww / 2 + s * 0.2, py = y + hh / 2;
       ctx.beginPath(); ctx.moveTo(px - s, py - s * 1.1); ctx.lineTo(px + s * 1.1, py); ctx.lineTo(px - s, py + s * 1.1); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(x + 8, y + hh - 8, ww - 16, 2);
-      ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillRect(x + 8, y + hh - 8, (ww - 16) * ((t * 0.15) % 1), 2);
+      ctx.fillStyle = "rgba(255,255,255,0.25)"; ctx.fillRect(x + 8, y + hh - 8, ww - 16, 2);
+      ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.fillRect(x + 8, y + hh - 8, (ww - 16) * ((t * 0.15) % 1), 2);
     }
   };
 
@@ -401,7 +402,7 @@ function pipeline(w: number, h: number, f: Fonts): Draw {
     const proj = (p: number[]): [number, number, number] => { const x = p[0] * cyaw - p[2] * syaw, z = p[0] * syaw + p[2] * cyaw, y = p[1] * ct - z * st, zz = p[1] * st + z * ct; return [cx + x * R, cy + y * R, zz]; };
 
     // inputs: product data cards along three lanes, absorbed into the core as sparks
-    ctx.setLineDash([2, 6]); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(92,227,223,0.2)';
+    ctx.setLineDash([2, 6]); ctx.lineWidth = 1; ctx.strokeStyle = "rgba(92,227,223,0.2)";
     for (let l = 0; l < 3; l++) { ctx.beginPath(); for (let k = 0; k <= 24; k++) { const [x, y] = inPath(l, k / 24); if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.stroke(); }
     ctx.setLineDash([]);
     const first = Math.floor((t - TRAVEL) / SPAWN), lastI = Math.floor(t / SPAWN);
@@ -413,9 +414,9 @@ function pipeline(w: number, h: number, f: Fonts): Draw {
       const [x, y] = inPath(lane, inOut(p));
       const a = clamp(p * 5) * clamp((1 - p) * 8), sc = 1 - clamp((p - 0.8) * 4) * 0.6;
       ctx.globalAlpha = a;
-      ctx.fillStyle = '#0d2233'; ctx.strokeStyle = 'rgba(156,220,226,0.6)'; ctx.lineWidth = 1;
+      ctx.fillStyle = "#0d2233"; ctx.strokeStyle = "rgba(156,220,226,0.6)"; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.roundRect(x - 16 * sc, y - 11 * sc, 32 * sc, 22 * sc, 3); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = 'rgba(156,220,226,0.7)';
+      ctx.fillStyle = "rgba(156,220,226,0.7)";
       ctx.fillRect(x - 11 * sc, y - 5 * sc, 8 * sc, 8 * sc); ctx.fillRect(x - 0 * sc, y - 5 * sc, 11 * sc, 1.6); ctx.fillRect(x, y - 1 * sc, 9 * sc, 1.4); ctx.fillRect(x, y + 3 * sc, 6 * sc, 1.4);
       ctx.globalAlpha = 1;
       if (p > 0.92) pulse = Math.max(pulse, (p - 0.92) * 12);
@@ -430,7 +431,7 @@ function pipeline(w: number, h: number, f: Fonts): Draw {
 
     // core: a turning network sphere inside two tilted orbit rings
     const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 2.3);
-    halo.addColorStop(0, `rgba(25,195,204,${0.3 + pulse * 0.15})`); halo.addColorStop(1, 'rgba(25,195,204,0)');
+    halo.addColorStop(0, `rgba(25,195,204,${0.3 + pulse * 0.15})`); halo.addColorStop(1, "rgba(25,195,204,0)");
     ctx.fillStyle = halo; ctx.fillRect(cx - R * 2.3, cy - R * 2.3, R * 4.6, R * 4.6);
     const P2 = pts.map(proj);
     edges.forEach(([a, b]) => {
@@ -445,32 +446,32 @@ function pipeline(w: number, h: number, f: Fonts): Draw {
     });
     [[1.45, 0.9, 0.5], [1.7, -0.6, -0.4]].forEach(([rr, sp, tl]) => {
       ctx.save(); ctx.translate(cx, cy); ctx.rotate(tl);
-      ctx.strokeStyle = 'rgba(92,227,223,0.22)'; ctx.lineWidth = 1;
+      ctx.strokeStyle = "rgba(92,227,223,0.22)"; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.ellipse(0, 0, R * rr, R * rr * 0.32, 0, 0, TAU); ctx.stroke();
       for (let k = 0; k < 3; k++) {
         const a = t * sp + (k * TAU) / 3;
-        ctx.fillStyle = Math.sin(a) > 0 ? '#c8fffc' : 'rgba(92,227,223,0.45)';
+        ctx.fillStyle = Math.sin(a) > 0 ? "#c8fffc" : "rgba(92,227,223,0.45)";
         ctx.beginPath(); ctx.arc(Math.cos(a) * R * rr, Math.sin(a) * R * rr * 0.32, Math.sin(a) > 0 ? 2.6 : 1.6, 0, TAU); ctx.fill();
       }
       ctx.restore();
     });
     if (pulse > 0) { ctx.beginPath(); ctx.arc(cx, cy, R * (1.05 + pulse * 0.6), 0, TAU); ctx.strokeStyle = `rgba(200,255,252,${(1 - pulse) * 0.5})`; ctx.lineWidth = 1.2; ctx.stroke(); }
-    label(ctx, f, 'Wispa engine', cx, cy + R * 1.95, '#5ce3df', 'center');
-    label(ctx, f, 'Product data', x0, inY[0] - R * 0.5, 'rgba(156,220,226,0.75)');
+    label(ctx, f, "Wispa engine", cx, cy + R * 1.95, "#5ce3df", "center");
+    label(ctx, f, "Product data", x0, inY[0] - R * 0.5, "rgba(156,220,226,0.75)");
 
     // outputs: each frame is generated, reviewed, then delivered, one after another
     frames.forEach((fr, i) => {
       const local = ((t - i * STEP) % CYCLE + CYCLE) % CYCLE;
       const gen = clamp((local - 0.3) / 1.4), rev = clamp((local - 1.9) / 1), done = local > 3, out = clamp((local - 5.7) / 0.6);
       // frame shell
-      ctx.strokeStyle = 'rgba(156,220,226,0.22)'; ctx.lineWidth = 1;
-      ctx.fillStyle = 'rgba(8,22,34,0.8)';
+      ctx.strokeStyle = "rgba(156,220,226,0.22)"; ctx.lineWidth = 1;
+      ctx.fillStyle = "rgba(8,22,34,0.8)";
       ctx.beginPath(); ctx.roundRect(fr.x, fr.y, fw, fh, 10); ctx.fill(); ctx.stroke();
       // beam from the core while generating
       if (gen > 0 && gen < 1) {
         const tx = fr.x + fw / 2, ty = fr.y + fh * gen;
         const g = ctx.createLinearGradient(cx, cy, tx, ty);
-        g.addColorStop(0, 'rgba(92,227,223,0)'); g.addColorStop(1, 'rgba(92,227,223,0.55)');
+        g.addColorStop(0, "rgba(92,227,223,0)"); g.addColorStop(1, "rgba(92,227,223,0.55)");
         ctx.strokeStyle = g; ctx.lineWidth = 1.4;
         ctx.beginPath(); ctx.moveTo(cx + R * 1.05, cy); ctx.quadraticCurveTo((cx + tx) / 2, cy, tx - fw / 2, ty); ctx.stroke();
       }
@@ -481,12 +482,12 @@ function pipeline(w: number, h: number, f: Fonts): Draw {
         ctx.globalAlpha = 1 - out;
         art(ctx, i, fr.x + 5, fr.y + 5, fw - 10, fh - 10, t);
         ctx.restore();
-        if (gen < 1) { ctx.fillStyle = 'rgba(200,255,252,0.9)'; ctx.fillRect(fr.x + 5, fr.y + 5 + (fh - 10) * inOut(gen) - 1, fw - 10, 1.5); }
+        if (gen < 1) { ctx.fillStyle = "rgba(200,255,252,0.9)"; ctx.fillRect(fr.x + 5, fr.y + 5 + (fh - 10) * inOut(gen) - 1, fw - 10, 1.5); }
       }
       // review: a scan box checks it against the brand rules
       if (rev > 0 && rev < 1) {
         const sy = fr.y + 5 + (fh - 10) * rev;
-        ctx.strokeStyle = 'rgba(98,228,196,0.8)'; ctx.lineWidth = 1;
+        ctx.strokeStyle = "rgba(98,228,196,0.8)"; ctx.lineWidth = 1;
         ctx.strokeRect(fr.x + 9, Math.max(fr.y + 9, sy - 16), fw - 18, 16);
       }
       if (done) {
@@ -494,27 +495,34 @@ function pipeline(w: number, h: number, f: Fonts): Draw {
         if (b > 0) {
           const bx = fr.x + fw - 16, by = fr.y + 16;
           ctx.fillStyle = `rgba(98,228,196,${clamp(b)})`; ctx.beginPath(); ctx.arc(bx, by, 8 * b, 0, TAU); ctx.fill();
-          ctx.strokeStyle = '#04131f'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(bx - 3.2 * b, by); ctx.lineTo(bx - 0.8 * b, by + 2.6 * b); ctx.lineTo(bx + 3.6 * b, by - 2.6 * b); ctx.stroke();
+          ctx.strokeStyle = "#04131f"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(bx - 3.2 * b, by); ctx.lineTo(bx - 0.8 * b, by + 2.6 * b); ctx.lineTo(bx + 3.6 * b, by - 2.6 * b); ctx.stroke();
         }
       }
-      label(ctx, f, fr.name, fr.x + 2, fr.y + fh + 16, done && out < 1 ? 'rgba(237,244,246,0.85)' : 'rgba(237,244,246,0.4)', 'left', 9.5);
+      label(ctx, f, fr.name, fr.x + 2, fr.y + fh + 16, done && out < 1 ? "rgba(237,244,246,0.85)" : "rgba(237,244,246,0.4)", "left", 9.5);
     });
 
     // the workflow, step by step
-    const steps = ['Data', 'Generate', 'Review', 'Deliver'], si = Math.floor((t % CYCLE) / STEP);
+    const steps = ["Data", "Generate", "Review", "Deliver"], si = Math.floor((t % CYCLE) / STEP);
     const sx0 = 28, sx1 = w - 28, sy = h - 58, span = (sx1 - sx0) / (steps.length - 1);
-    ctx.strokeStyle = 'rgba(237,244,246,0.12)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(sx0, sy); ctx.lineTo(sx1, sy); ctx.stroke();
-    ctx.strokeStyle = '#5ce3df'; ctx.beginPath(); ctx.moveTo(sx0, sy); ctx.lineTo(sx0 + span * ((t % CYCLE) / STEP), sy); ctx.stroke();
+    ctx.strokeStyle = "rgba(237,244,246,0.12)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(sx0, sy); ctx.lineTo(sx1, sy); ctx.stroke();
+    ctx.strokeStyle = "#5ce3df"; ctx.beginPath(); ctx.moveTo(sx0, sy); ctx.lineTo(sx0 + span * ((t % CYCLE) / STEP), sy); ctx.stroke();
     steps.forEach((s, i) => {
       const x = sx0 + span * i, on = i <= si;
-      ctx.fillStyle = on ? '#5ce3df' : '#0b1a28'; ctx.strokeStyle = on ? '#5ce3df' : 'rgba(237,244,246,0.25)';
+      ctx.fillStyle = on ? "#5ce3df" : "#0b1a28"; ctx.strokeStyle = on ? "#5ce3df" : "rgba(237,244,246,0.25)";
       ctx.beginPath(); ctx.arc(x, sy, i === si ? 5 : 3.5, 0, TAU); ctx.fill(); ctx.stroke();
-      label(ctx, f, s, x, sy + 22, i === si ? '#c8fffc' : 'rgba(237,244,246,0.45)', i === 0 ? 'left' : i === steps.length - 1 ? 'right' : 'center', 9.5);
+      label(ctx, f, s, x, sy + 22, i === si ? "#c8fffc" : "rgba(237,244,246,0.45)", i === 0 ? "left" : i === steps.length - 1 ? "right" : "center", 9.5);
     });
   };
 }
 
 const FACTORY: Record<CaseKind, (w: number, h: number, f: Fonts) => Draw> = { fis: catalogue, sd: modular, engine: pipeline };
+
+const BACKDROP: Record<CaseKind, string> = {
+  fis: "bg-[radial-gradient(110%_80%_at_85%_0%,rgb(47_201_207/0.32),transparent_60%),linear-gradient(160deg,#0b3540,#04121b_78%)]",
+  sd: "bg-[radial-gradient(90%_75%_at_50%_42%,#2c3632,#111816_78%)]",
+  engine:
+    "bg-[#06101d] bg-[radial-gradient(70%_60%_at_50%_46%,rgb(25_195_204/0.12),transparent_70%),linear-gradient(rgb(92_227_223/0.06)_1px,transparent_1px),linear-gradient(90deg,rgb(92_227_223/0.06)_1px,transparent_1px)] [background-size:auto,40px_40px,40px_40px]",
+};
 
 export default function CaseArt({ kind, active }: { kind: CaseKind; active: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -522,20 +530,20 @@ export default function CaseArt({ kind, active }: { kind: CaseKind; active: bool
 
   useEffect(() => {
     activeRef.current = active;
-    window.dispatchEvent(new Event('wispa:case'));
+    window.dispatchEvent(new Event("wispa:case"));
   }, [active]);
 
   useEffect(() => {
     const canvas = ref.current!;
-    const ctx = canvas.getContext('2d')!;
+    const ctx = canvas.getContext("2d")!;
     const reduce = reducedMotion();
     const root = getComputedStyle(document.documentElement);
-    const fonts: Fonts = { display: root.getPropertyValue('--font-display').trim() || 'Manrope, sans-serif', body: root.getPropertyValue('--font-body').trim() || 'DM Sans, sans-serif' };
+    const fonts: Fonts = { display: root.getPropertyValue("--font-site-display").trim() || "Manrope, sans-serif", body: root.getPropertyValue("--font-site-body").trim() || "DM Sans, sans-serif" };
     const ptr: Ptr = { x: 0, y: 0 }, target: Ptr = { x: 0, y: 0 };
     let draw: Draw = () => {};
     let raf = 0, running = false, visible = false, t = 1.2, last = 0;
     const size = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       const w = canvas.clientWidth, h = canvas.clientHeight;
       if (!w || !h) return;
       canvas.width = w * dpr; canvas.height = h * dpr;
@@ -558,20 +566,24 @@ export default function CaseArt({ kind, active }: { kind: CaseKind; active: bool
     const host = canvas.parentElement ?? canvas;
     const move = (e: PointerEvent) => { const r = host.getBoundingClientRect(); target.x = (e.clientX - r.left) / r.width - 0.5; target.y = (e.clientY - r.top) / r.height - 0.5; };
     const leave = () => { target.x = 0; target.y = 0; };
-    host.addEventListener('pointermove', move); host.addEventListener('pointerleave', leave);
+    host.addEventListener("pointermove", move); host.addEventListener("pointerleave", leave);
     size();
     document.fonts?.ready.then(size);
     const ro = new ResizeObserver(size); ro.observe(canvas);
     const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; sync(); });
     io.observe(canvas);
-    window.addEventListener('wispa:case', sync);
-    document.addEventListener('visibilitychange', sync);
+    window.addEventListener("wispa:case", sync);
+    document.addEventListener("visibilitychange", sync);
     return () => {
       running = false; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect();
-      host.removeEventListener('pointermove', move); host.removeEventListener('pointerleave', leave);
-      window.removeEventListener('wispa:case', sync); document.removeEventListener('visibilitychange', sync);
+      host.removeEventListener("pointermove", move); host.removeEventListener("pointerleave", leave);
+      window.removeEventListener("wispa:case", sync); document.removeEventListener("visibilitychange", sync);
     };
   }, [kind]);
 
-  return <canvas ref={ref} className="case-canvas" aria-hidden="true" />;
+  return (
+    <div data-art className={cn("absolute inset-0 overflow-hidden", BACKDROP[kind])}>
+      <canvas ref={ref} className="absolute inset-0 size-full" aria-hidden="true" />
+    </div>
+  );
 }

@@ -180,7 +180,7 @@ export function createPageArt(canvas: HTMLCanvasElement, variant: ArtVariant) {
   const frame = MAKE[variant]();
   let w = 0, h = 0, raf = 0, running = false, t = 0, last = 0, px = 0, py = 0, tx = 0, ty = 0;
   const size = () => {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     w = canvas.clientWidth; h = canvas.clientHeight;
     canvas.width = w * dpr; canvas.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   };

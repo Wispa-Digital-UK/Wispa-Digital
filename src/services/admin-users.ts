@@ -60,8 +60,8 @@ export async function createAdmin(actor: AdminActor, input: CreateAdminInput): P
     );
     if (!user) throw new Error("Insert returned no row");
     await client.query(
-      `insert into accounts (user_id, account_id, provider_id, password) values ($1, $1::text, 'credential', $2)`,
-      [user.id, passwordHash],
+      `insert into accounts (user_id, account_id, provider_id, password) values ($1, $2, 'credential', $3)`,
+      [user.id, user.id, passwordHash],
     );
     await client.query(`insert into ${ADMINS_TABLE} (user_id, role, created_by) values ($1, $2, $3)`, [
       user.id,
@@ -187,8 +187,8 @@ async function setCredentialPassword(client: Queryable, userId: string, password
   );
   if (result.rowCount === 0) {
     await client.query(
-      `insert into accounts (user_id, account_id, provider_id, password) values ($1, $1::text, 'credential', $2)`,
-      [userId, passwordHash],
+      `insert into accounts (user_id, account_id, provider_id, password) values ($1, $2, 'credential', $3)`,
+      [userId, userId, passwordHash],
     );
   }
 }

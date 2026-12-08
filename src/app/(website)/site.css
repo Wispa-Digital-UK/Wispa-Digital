@@ -1,0 +1,372 @@
+@import "tailwindcss";
+
+/* The admin has its own stylesheet; keep its classes out of this bundle. */
+
+/*
+ * Colour comes from a small set of variables. A section switches palette by applying
+ * `theme-dark` or `theme-light`, and every utility below follows.
+ */
+:root {
+  color-scheme: dark;
+  --bg: #04070c;
+  --bg-2: #070c14;
+  --surface: #0b121c;
+  --surface-2: #101a26;
+  --line: rgb(156 220 226 / 0.1);
+  --line-2: rgb(156 220 226 / 0.2);
+  --fg: #edf4f6;
+  --fg-2: #c2ced6;
+  --muted: #7e8f9d;
+  --accent: #5ce3df;
+  --accent-2: #19c3cc;
+  --accent-ink: #02171a;
+  --glow: rgb(92 227 223 / 0.16);
+  --grid: rgb(156 220 226 / 0.05);
+  --shadow: 0 30px 80px -40px rgb(0 0 0 / 0.9);
+  --logo-from: #8af1ec;
+  --logo-to: #13c2cc;
+  --gut: clamp(20px, 4.2vw, 72px);
+  --max: 1440px;
+}
+
+@utility theme-dark {
+  color-scheme: dark;
+  --bg: #070d16;
+  --bg-2: #0a1320;
+  --surface: #0d1724;
+  --surface-2: #122030;
+  --line: rgb(156 220 226 / 0.11);
+  --line-2: rgb(156 220 226 / 0.22);
+  --fg: #edf4f6;
+  --fg-2: #c2ced6;
+  --muted: #8395a3;
+  --accent: #5ce3df;
+  --accent-2: #19c3cc;
+  --accent-ink: #02171a;
+  --glow: rgb(92 227 223 / 0.18);
+  --grid: rgb(156 220 226 / 0.05);
+  --logo-from: #8af1ec;
+  --logo-to: #13c2cc;
+}
+
+@utility theme-light {
+  color-scheme: light;
+  --bg: #f3f6f6;
+  --bg-2: #e9eeee;
+  --surface: #ffffff;
+  --surface-2: #e6eded;
+  --line: rgb(6 24 32 / 0.1);
+  --line-2: rgb(6 24 32 / 0.18);
+  --fg: #060b10;
+  --fg-2: #34424c;
+  --muted: #687681;
+  --accent: #087c82;
+  --accent-2: #14b3bb;
+  --accent-ink: #ffffff;
+  --glow: rgb(20 179 187 / 0.16);
+  --grid: rgb(6 24 32 / 0.05);
+  --shadow: 0 30px 70px -40px rgb(6 24 32 / 0.35);
+  --logo-from: #17b4bc;
+  --logo-to: #076a70;
+}
+
+@theme inline {
+  --color-canvas: var(--bg);
+  --color-canvas-2: var(--bg-2);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-line-2: var(--line-2);
+  --color-fg: var(--fg);
+  --color-fg-2: var(--fg-2);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
+  --color-accent-ink: var(--accent-ink);
+  --color-glow: var(--glow);
+  --color-grid: var(--grid);
+
+  --font-sans: var(--font-site-body), "DM Sans", system-ui, sans-serif;
+  --font-display: var(--font-site-display), "Manrope", system-ui, sans-serif;
+
+  --shadow-panel: var(--shadow);
+}
+
+@theme {
+  /* The site was laid out at these widths; md and up are not Tailwind's defaults. */
+  --breakpoint-xs: 37.5rem;
+  --breakpoint-md: 56.25rem;
+  --breakpoint-lg: 62.5rem;
+  --breakpoint-xl: 73.75rem;
+  --breakpoint-2xl: 80rem;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-swing: cubic-bezier(0.7, 0, 0.2, 1);
+
+  --radius-panel: 28px;
+
+  --animate-nudge: nudge 0.55s var(--ease-out-expo);
+  --animate-line-in: line-in 0.7s 0.3s var(--ease-out-expo) forwards;
+  --animate-turn: turn 14s linear infinite;
+  --animate-wheel: wheel 2s var(--ease-out-expo) infinite;
+  --animate-seal-glow: seal-glow 3.6s ease-in-out infinite;
+  --animate-transmit: transmit 2.4s var(--ease-out-expo) infinite;
+  --animate-breathe: breathe 7s ease-in-out infinite;
+  --animate-guide: guide 7s var(--ease-out-expo) infinite;
+  --animate-arc: arc 7s var(--ease-out-expo) infinite;
+  --animate-swatch: swatch 7s var(--ease-out-expo) infinite;
+  --animate-reflow: reflow 9s var(--ease-swing) infinite;
+  --animate-carousel: carousel 9s var(--ease-swing) infinite;
+  --animate-drop: drop 3s ease-in infinite;
+  --animate-bump: bump 3s var(--ease-out-expo) infinite;
+  --animate-count: count 9s steps(1) infinite;
+  --animate-fan-a: fan-a 7s var(--ease-out-expo) infinite;
+  --animate-fan-b: fan-b 7s var(--ease-out-expo) infinite;
+  --animate-fan-c: fan-c 7s var(--ease-out-expo) infinite;
+  --animate-typing: typing 0.9s ease-in-out infinite;
+  --animate-msg-user: msg-user 7.5s var(--ease-out-expo) infinite;
+  --animate-msg-typing: msg-typing 7.5s var(--ease-out-expo) infinite;
+  --animate-msg-bot: msg-bot 7.5s var(--ease-out-expo) infinite;
+  --animate-feed: feed 6.6s linear infinite;
+
+  @keyframes nudge {
+    49% { transform: translate(140%, -140%); }
+    50% { transform: translate(-140%, 140%); }
+  }
+  @keyframes line-in {
+    from { transform: scaleX(0); transform-origin: left; }
+    to { transform: scaleX(1); transform-origin: left; }
+  }
+  @keyframes turn {
+    to { transform: rotate(360deg); }
+  }
+  @keyframes wheel {
+    0% { transform: translateY(0); opacity: 1; }
+    70% { transform: translateY(9px); opacity: 0; }
+    100% { opacity: 0; }
+  }
+  @keyframes seal-glow {
+    50% { opacity: 0.45; transform: scale(0.92); }
+  }
+  @keyframes transmit {
+    0%, 100% { opacity: 0.18; }
+    18%, 45% { opacity: 1; filter: drop-shadow(0 0 6px var(--accent)); }
+  }
+  @keyframes breathe {
+    50% { transform: scale(1.06); opacity: 0.5; }
+  }
+
+  /* Deliverables scenes. Lengths are in em: 1em is 1% of the stage. */
+  @keyframes guide {
+    0% { stroke-dashoffset: 400; opacity: 1; }
+    35%, 82% { stroke-dashoffset: 0; opacity: 1; }
+    100% { stroke-dashoffset: 0; opacity: 0; }
+  }
+  @keyframes arc {
+    0%, 18% { opacity: 0; transform: translateY(3px); }
+    30%, 84% { opacity: 1; transform: none; }
+    100% { opacity: 0; }
+  }
+  @keyframes swatch {
+    0%, 20% { opacity: 0; transform: translateY(4em) scale(0.6); }
+    32%, 84% { opacity: 1; transform: none; }
+    100% { opacity: 0; }
+  }
+  @keyframes reflow {
+    0%, 22% { width: 120em; }
+    33%, 55% { width: 76em; }
+    66%, 88% { width: 40em; }
+    100% { width: 120em; }
+  }
+  @keyframes carousel {
+    0%, 24% { transform: translateX(0); }
+    33%, 57% { transform: translateX(-40em); }
+    66%, 90% { transform: translateX(-80em); }
+    100% { transform: translateX(-120em); }
+  }
+  @keyframes drop {
+    0%, 34% { opacity: 0; transform: none; }
+    40% { opacity: 1; transform: none; }
+    62% { opacity: 1; transform: translate(52em, 30em) scale(0.6); }
+    66%, 100% { opacity: 0; transform: translate(52em, 30em) scale(0.3); }
+  }
+  @keyframes bump {
+    0%, 62% { transform: none; }
+    68% { transform: scale(1.14); }
+    80%, 100% { transform: none; }
+  }
+  @keyframes count {
+    0%, 21% { transform: translateY(-75%); }
+    22%, 54% { transform: translateY(0); }
+    55%, 87% { transform: translateY(-25%); }
+    88%, 100% { transform: translateY(-50%); }
+  }
+  @keyframes fan-a {
+    0%, 12% { transform: none; }
+    30%, 80% { transform: translateX(-44em) rotate(-7deg); }
+    96%, 100% { transform: none; }
+  }
+  @keyframes fan-b {
+    0%, 12% { transform: none; }
+    30%, 80% { transform: translateY(-4em) scale(1.04); }
+    96%, 100% { transform: none; }
+  }
+  @keyframes fan-c {
+    0%, 12% { transform: none; }
+    30%, 80% { transform: translate(44em, 10em) rotate(6deg); }
+    96%, 100% { transform: none; }
+  }
+  @keyframes typing {
+    50% { transform: translateY(-1.2em); opacity: 0.4; }
+  }
+  @keyframes msg-user {
+    0%, 4% { opacity: 0; transform: translateY(4em); }
+    12%, 88% { opacity: 1; transform: none; }
+    100% { opacity: 0; }
+  }
+  @keyframes msg-typing {
+    0%, 14% { opacity: 0; transform: translateY(4em); }
+    20%, 40% { opacity: 1; transform: none; }
+    44%, 100% { opacity: 0; transform: none; }
+  }
+  @keyframes msg-bot {
+    0%, 42% { opacity: 0; transform: translateY(4em); }
+    52%, 88% { opacity: 1; transform: none; }
+    100% { opacity: 0; }
+  }
+  @keyframes feed {
+    0% { transform: translateX(-80em); background: #101c27; color: rgb(156 220 226 / 0.35); box-shadow: inset 0 0 0 1px rgb(156 220 226 / 0.2); opacity: 0; }
+    8% { opacity: 1; }
+    49% { background: #101c27; color: rgb(156 220 226 / 0.35); box-shadow: inset 0 0 0 1px rgb(156 220 226 / 0.2); }
+    51% { background: #0f3a47; color: #5ce3df; box-shadow: inset 0 0 0 1px #5ce3df, 0 0 3em rgb(92 227 223 / 0.35); }
+    92% { opacity: 1; }
+    100% { transform: translateX(80em); background: #0f3a47; color: #5ce3df; box-shadow: inset 0 0 0 1px #5ce3df; opacity: 0; }
+  }
+}
+
+/* Layout */
+@utility wrap {
+  width: min(100% - 2 * var(--gut), var(--max));
+  margin-inline: auto;
+}
+
+@utility section-y {
+  padding-block: clamp(104px, 11vw, 176px);
+}
+
+/* Type. These combinations repeat across every section. */
+@utility type-display {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 0.98;
+
+  & em {
+    font-style: normal;
+    color: var(--accent);
+  }
+}
+
+@utility type-h2 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(40px, 5.1vw, 86px);
+  line-height: 1;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+
+  & em {
+    font-style: normal;
+    color: var(--accent);
+  }
+}
+
+@utility type-lead {
+  font-size: clamp(17px, 1.3vw, 20px);
+  line-height: 1.55;
+  color: var(--fg-2);
+}
+
+/* Small uppercase label: meta rows, captions, column headings. */
+@utility type-label {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+/* Outlined numerals drawn in the page colour, used as large background figures. */
+@utility type-outline {
+  color: var(--bg);
+  -webkit-text-stroke: 2px var(--line-2);
+  paint-order: stroke fill;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+
+  .lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+  }
+
+  .lenis.lenis-stopped {
+    overflow: clip;
+  }
+
+  body {
+    @apply bg-canvas font-sans text-[17px] leading-[1.6] text-fg antialiased max-sm:text-base;
+    overflow-x: clip;
+    transition:
+      background-color 0.5s var(--ease-out-expo),
+      color 0.5s var(--ease-out-expo);
+  }
+
+  /* Tailwind 4 resets buttons to the default cursor; this site always showed a pointer. */
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    @apply rounded-md outline-2 outline-offset-4 outline-accent;
+  }
+
+  ::selection {
+    @apply bg-accent text-accent-ink;
+  }
+
+  /* The nav and cursor take the light palette while a light band is under them (MotionKit). */
+  [data-nav].on-light,
+  html.on-light [data-cursor-root] {
+    @apply theme-light;
+  }
+
+  /* Wrappers that GSAP SplitText inserts; they need room for descenders. */
+  .split-line {
+    padding-bottom: 0.14em;
+    margin-bottom: -0.14em;
+  }
+
+  .split-line-mask {
+    padding-bottom: 0.16em;
+    margin-bottom: -0.16em;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
