@@ -16,7 +16,7 @@ const current = (): AdminTheme => (root().dataset.theme === "dark" ? "dark" : "l
 
 /** The admin colour theme, kept on <html> (the theme variables read it) and in localStorage. */
 export function useAdminTheme(): [theme: AdminTheme, toggle: () => void] {
-  const theme = useSyncExternalStore(subscribe, current, () => "light" as const);
+  const theme = useSyncExternalStore(subscribe, current, () => "dark" as const);
 
   const toggle = useCallback(() => {
     const next: AdminTheme = current() === "dark" ? "light" : "dark";
