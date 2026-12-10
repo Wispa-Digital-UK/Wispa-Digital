@@ -1,5 +1,5 @@
 import type { AdminRole } from "@/types/auth";
-import type { SiteSettingsValues } from "@/types/config";
+import type { MediaKind, SiteSettingsValues } from "@/types/config";
 import type { ImageRef, SocialLink } from "@/types/content";
 
 // --- Admin users -------------------------------------------------------------
@@ -24,6 +24,14 @@ export interface AdminUser {
 
 // --- Media -------------------------------------------------------------------
 
+/** One compressed size of a library image, stored next to the others under the image's folder. */
+export interface MediaVariant {
+  width: number;
+  height: number;
+  path: string;
+  sizeBytes: number;
+}
+
 export interface MediaRow {
   id: string;
   bucket: string;
@@ -35,6 +43,13 @@ export interface MediaRow {
   width: number | null;
   height: number | null;
   alt: string;
+  kind: MediaKind;
+  original_size_bytes: number | null;
+  variants: MediaVariant[];
+  blur_data_url: string | null;
+  poster: ImageRef | null;
+  /** numeric comes back from pg as a string. */
+  duration_seconds: string | null;
   uploaded_by: string | null;
   created_at: Date;
 }
@@ -45,10 +60,18 @@ export interface MediaItem {
   path: string;
   filename: string;
   mimeType: string;
+  /** For optimised images, the largest WebP size; `originalSizeBytes` is what was uploaded. */
   sizeBytes: number;
   width: number | null;
   height: number | null;
   alt: string;
+  kind: MediaKind;
+  originalSizeBytes: number | null;
+  /** Widths of the WebP sizes, smallest first; empty for files served as uploaded. */
+  variantWidths: number[];
+  blur: string | null;
+  poster: ImageRef | null;
+  durationSeconds: number | null;
   createdAt: string;
 }
 
@@ -70,6 +93,9 @@ export interface SiteSettingsRow {
   robots_index: boolean;
   twitter_handle: string | null;
   google_site_verification: string | null;
+  canonical_url: string | null;
+  robots_block_ai: boolean;
+  robots_disallow: string[];
   announcement_enabled: boolean;
   announcement_text: string | null;
   announcement_href: string | null;

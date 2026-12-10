@@ -7,10 +7,11 @@ import { MediaThumb } from "@/components/admin/MediaThumb";
 import { MediaUploader } from "@/components/admin/MediaUploader";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Card } from "@/components/ui/card";
+import { thumbnailOf } from "@/lib/media-kinds";
 import { cn } from "@/lib/utils";
 import type { MediaLibraryProps } from "@/types/admin";
 
-/** Media Library browser: upload, inspect, edit alt text, copy URL, delete. */
+/** Media Library browser: upload, inspect, edit alt text or a video's poster, copy URL, delete. */
 export function MediaLibrary({ items }: MediaLibraryProps) {
   const router = useRouter();
   const [selectedId, setSelectedId] = useState<string | null>(items[0]?.id ?? null);
@@ -20,6 +21,7 @@ export function MediaLibrary({ items }: MediaLibraryProps) {
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="space-y-5">
         <MediaUploader
+          accept="any"
           onUploaded={(uploaded) => {
             setSelectedId(uploaded[0]?.id ?? null);
             router.refresh();
@@ -27,7 +29,7 @@ export function MediaLibrary({ items }: MediaLibraryProps) {
         />
         {items.length === 0 ? (
           <Card>
-            <EmptyState title="No images here yet" description="Upload images above, or clear the search to see the whole library." />
+            <EmptyState title="Nothing here yet" description="Upload images or videos above, or clear the search to see the whole library." />
           </Card>
         ) : (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
@@ -43,8 +45,9 @@ export function MediaLibrary({ items }: MediaLibraryProps) {
                   )}
                 >
                   <MediaThumb
-                    src={item.url}
+                    src={thumbnailOf(item)}
                     alt={item.alt || item.filename}
+                    video={item.kind === "video"}
                     className="aspect-square shadow-xs transition-[border-color,box-shadow] duration-150 group-hover:border-ink-300 group-hover:shadow-raised"
                     sizes="200px"
                   />
@@ -58,7 +61,7 @@ export function MediaLibrary({ items }: MediaLibraryProps) {
 
       <aside aria-label="Selected file" className="lg:sticky lg:top-6 lg:self-start">
         {selected ? <MediaDetails key={selected.id} item={selected} onDeleted={() => setSelectedId(null)} /> : (
-          <Card className="p-6 text-center text-sm text-ink-500">Select an image to see its details.</Card>
+          <Card className="p-6 text-center text-sm text-ink-500">Select a file to see its details.</Card>
         )}
       </aside>
     </div>

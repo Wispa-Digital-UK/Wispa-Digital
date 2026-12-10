@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { FilterTabs } from "@/components/admin/FilterTabs";
 import { MediaLibrary } from "@/components/admin/MediaLibrary";
 import { Input } from "@/components/ui/Input";
 import { Pagination } from "@/components/ui/Pagination";
@@ -8,6 +9,7 @@ import { requirePermission } from "@/lib/session";
 import { listHref } from "@/lib/url";
 import { firstParam, parsePage } from "@/lib/utils";
 import { listMedia } from "@/services/media";
+import type { MediaKind } from "@/types/config";
 
 export const metadata: Metadata = { title: "Media library" };
 
@@ -15,18 +17,22 @@ export default async function MediaPage({ searchParams }: PageProps<"/admin/medi
   const actor = await requirePermission("media:manage");
   const params = await searchParams;
   const search = firstParam(params.q)?.trim().slice(0, 100) || undefined;
+  const rawKind = firstParam(params.type);
+  const kind: MediaKind | undefined = rawKind === "image" || rawKind === "video" ? rawKind : undefined;
   const page = parsePage(params.page);
-  const result = await listMedia(actor, { page, search });
+  const result = await listMedia(actor, { page, search, kind });
 
-  const href = (p: number) => listHref("/admin/media", { q: search, page: p });
+  const href = (p: number) => listHref("/admin/media", { q: search, type: kind, page: p });
+  const kindHref = (filter?: MediaKind) => listHref("/admin/media", { q: search, type: filter });
 
   return (
     <>
       <AdminPageHeader
         title="Media library"
-        description="Every image used on the site. Files are stored in Supabase Storage and picked from any image field."
+        description="Every image and video used on the site. Images are optimised to WebP on upload; files live in Supabase Storage."
         actions={
           <form role="search" action="/admin/media" className="flex gap-2">
+            {kind ? <input type="hidden" name="type" value={kind} /> : null}
             <label htmlFor="media-search" className="sr-only">
               Search media
             </label>
@@ -34,7 +40,16 @@ export default async function MediaPage({ searchParams }: PageProps<"/admin/medi
           </form>
         }
       />
-      <MediaLibrary key={`${search ?? ""}-${page}`} items={result.items} />
+      <FilterTabs
+        label="Filter media"
+        className="mb-5 border-0 p-0 sm:p-0"
+        tabs={[
+          { label: "All", href: kindHref(), active: !kind },
+          { label: "Images", href: kindHref("image"), active: kind === "image" },
+          { label: "Videos", href: kindHref("video"), active: kind === "video" },
+        ]}
+      />
+      <MediaLibrary key={`${search ?? ""}-${kind ?? ""}-${page}`} items={result.items} />
       {result.total > result.pageSize ? (
         <Card className="mt-6">
           <Pagination page={result.page} pageSize={result.pageSize} total={result.total} hrefFor={href} />

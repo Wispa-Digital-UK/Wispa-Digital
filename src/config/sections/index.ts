@@ -19,6 +19,9 @@ import { principlesSection } from "./principles";
 import { servicesSection } from "./services";
 import { shopifySection } from "./shopify";
 import { studioSection } from "./studio";
+import { teamSection } from "./team";
+import { techStackSection } from "./tech-stack";
+import { testimonialsSection } from "./testimonials";
 import { thesisSection } from "./thesis";
 import { workSection } from "./work";
 
@@ -41,6 +44,9 @@ export const sectionDefinitions = {
   principles: principlesSection,
   deptStrip: deptStripSection,
   clients: clientsSection,
+  team: teamSection,
+  testimonials: testimonialsSection,
+  techStack: techStackSection,
   departments: departmentsSection,
   disciplines: disciplinesSection,
   hiring: hiringSection,

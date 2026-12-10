@@ -86,7 +86,7 @@ Data flows one way: `app/` → `services/` → `models/` + `lib/db`. Client comp
 
 ## 3. Request flow and security
 
-1. **`src/proxy.ts`** redirects `/admin/*` to `/login?next=…` when there is no Better Auth session cookie, and sends `/login` to `/admin` when there is one. It's an optimistic check only.
+1. **`src/proxy.ts`** redirects `/admin/*` to `/login?next=…` when there is no Better Auth session cookie, and sends `/login` to `/admin` when there is one. It's an optimistic check only. Its matcher also catches addresses **no route answers** (never real pages, assets or `/api`): for those it asks `/api/seo/resolve` (a cached lookup, 2 s timeout) and returns a real 307/308 if a redirect is saved; otherwise the request falls through to the 404 page and the miss is logged after the response. `/blog/*` is left to the post page, which calls `redirectOrNotFound()` from `generateMetadata`, so crawlers get the real status.
 2. **`requireAdmin()`** (`src/lib/session.ts`) is the real gate. It validates the session with Better Auth **and** requires a row in `admins`. It runs on every admin page and at the start of every Server Action.
 3. **Services** call `assertCan(actor, permission)` before every protected read and mutation (`src/lib/permissions.ts`). Pages use `requirePermission()`, and the nav hides what a role can't open:
    - **Owner**: everything, including `settings:write` and `users:manage`.
@@ -143,20 +143,34 @@ and it posts clicks back (`wispa:select`), both checked for same origin. Nothing
 which validates, writes the row, logs activity and revalidates the page. Undo/redo (Ctrl+Z / Ctrl+Shift+Z),
 Ctrl+S, an unsaved-changes guard and reset-to-defaults are built in.
 
-### Images
+### Images and video
 
-Every image field stores an `ImageRef` (`{ src, alt, width, height, mediaId }`) as jsonb, and is picked through the **Media Library picker** (`ImagePicker` / `MediaPicker`). A typed URL is allowed as a fallback.
+Every image field stores an `ImageRef` (`{ src, alt, width, height, mediaId, blur }`) as jsonb, and is picked through the **Media Library picker** (`ImagePicker` / `MediaPicker`). A typed URL is allowed as a fallback. Video fields store a `VideoRef` (library video or YouTube link, title, poster).
 
-Uploads go straight from the browser to Storage, so large files never pass through Next:
-1. A Server Action issues a signed upload URL.
-2. The browser PUTs the file to it.
-3. A second Server Action records the `media` row.
+Uploads go straight from the browser to Storage, so large files never pass through Next (Vercel's body limit is 4.5 MB):
+1. A Server Action issues a signed upload URL (images up to 10 MB, MP4/WebM video up to 15 MB: the free Supabase plan has 1 GB storage and 5 GB egress).
+2. The browser PUTs the file to it. For a video it first captures a poster frame in the browser and uploads it as an image.
+3. `finalizeMediaUpload` records the `media` row. For a raster image it runs **sharp** (`lib/image-processing.ts`): EXIF rotation, metadata stripped, WebP at quality 82 in widths 640/1024/1600/2048 (never wider than the original), a 16 px blur placeholder for opaque images. The variants go to `uploads/YYYY/MM/<uuid>/<width>.webp` with a one-year cache header and the original is deleted. SVG, GIF and animated images are stored as uploaded. Videos are not re-encoded (no ffmpeg on the server); upload them already compressed.
 
-Deleting an image that's still in use asks for confirmation first.
+Rendering: `CmsImage` (`lib/image-props.ts`) uses `getImageProps` with `variantLoader`, which picks the right stored width from the URL alone, so there's no image optimiser and no database lookup. `preload` is for the one LCP image only. `CmsVideo` is a plain `<video preload="none">` (or a lazy muted loop in `ambient` mode); YouTube links render a `YouTubeFacade` that loads the player only on click.
+
+Deleting a file that's still in use (including as a video poster) asks for confirmation first.
+
+### SEO Hub (`/admin/seo`)
+
+- **Overview**: health score from `services/seo-audit.ts` (site settings, title/description lengths for live pages and posts, duplicates, broken internal links, logged 404s, image alt text, video posters), each issue linking to its fix, plus the Search Console card (sample data until the API is connected: `lib/search-console.ts`).
+- **Search listings**: bulk editor for every page and post (title, description, post address) with length meters and a live Google preview. Changing a live post's address adds a redirect automatically (`recordMove`).
+- **Structured data**: JSON-LD entries (Organization, LocalBusiness, FAQPage, Service) for every page or one page, built from forms (`lib/json-ld.ts`), printed by `components/site/StructuredData` from a cached read. Every page also gets a `WebSite` entry; posts keep their automatic `BlogPosting`.
+- **Redirects**: 301-style permanent (308) or temporary (307) redirects with hit counts, plus the 404 log (`seo_not_found`, pruned after 90 days, capped at 2,000 rows, referrers kept only if they are web addresses) with one-click "Redirect".
+- **Settings**: defaults, title template, share image, canonical address, indexing switch, AI-crawler blocking, extra paths kept out of robots.txt and the sitemap (`lib/robots.ts` builds both the file and the admin preview).
+
+### Team, testimonials and tech stack on the site
+
+The `team`, `testimonials` and `techStack` sections (allowed on every page, added from the page editor) list the published rows of those admin collections. On public pages they are **server components**: the list is read through the cached service and rendered to HTML, and only the small `RevealSection` wrapper is client code, so a page that doesn't use them ships nothing extra. The editor's preview renders in the browser, so it gets all three lists from `PreviewDocument` and uses the `*Preview` wrappers.
 
 ## 5. Database
 
-Migration: `supabase/migrations/20261207000000_init.sql`. All ids are uuid except `activity_log.id`, which is a bigint identity.
+Migrations: `supabase/migrations/*.sql`, applied in name order by `npm run db:migrate` (starting with `20261207000000_init.sql`; `20261212…_media_video_variants` adds video and image variants to `media`; `20261213…_seo_hub` adds `seo_redirects`, `seo_schemas`, `seo_not_found` and the new SEO settings columns). All ids are uuid except `activity_log.id`, which is a bigint identity.
 
 | Table | Purpose / key columns |
 |---|---|
@@ -217,9 +231,9 @@ Checks: `npm run lint`, `npm run typecheck`, `npx next build`.
 | `/admin/team`, `/admin/testimonials`, `/admin/technologies` | CRUD, visibility toggle, reorder |
 | `/admin/careers` | Job openings CRUD: requirements list, open toggle, closing date |
 | `/admin/applications` | Applicant tracking: a board with a column per stage (New, Shortlisted, Interviewing, Selected, Rejected), drag to move, per-stage lists, job filter. `?open=<id>` opens the applicant drawer: stage, 1–5 rating, team notes, CV download (10-minute signed URL), delete |
-| `/admin/seo` | SEO health check (score, issues with links to fix them), default title/description/template, share image, indexing switch, Search Console verification, sitemap overview |
+| `/admin/seo` | SEO Hub: Overview (health score and fixes, Search Console card), Search listings (bulk title/description/address editor), Structured data (JSON-LD builder), Redirects (with the 404 log), Settings (defaults, canonical address, robots.txt and sitemap control) |
 | `/admin/enquiries` | Inbox: filter, view, mark handled, delete |
-| `/admin/media` | Upload, browse, search, edit alt text, copy URL, delete (warns if the image is in use) |
+| `/admin/media` | Upload images (optimised to WebP sizes on upload) and videos (with a poster frame), filter by type, search, edit alt text or video title and poster, copy URL, delete (warns if the file is in use) |
 | `/admin/settings` | Owners only: logo, favicon, contact details, social links, announcement bar |
 | `/admin/users` | Owners only: create admins, change roles, reset passwords, remove. The last owner can't be removed or demoted. |
 | `/admin/activity` | Read-only audit log with an entity filter |
@@ -243,5 +257,5 @@ Checks: `npm run lint`, `npm run typecheck`, `npx next build`.
 - **Phase 2:**
   - Remove `gsap`, `@gsap/react`, `lenis`, `three` and the old components.
 - **Phase 5:** accessibility audit, favicon from Site Settings.
-- **Later:** website traffic on the dashboard (needs an analytics source), Google Search Console data via its API (needs a service account).
+- **Later:** website traffic on the dashboard (needs an analytics source), Google Search Console data via its API (needs a service account; the Overview card shows sample data until then), public detail pages for services and case studies (the admin collections exist; the public pages are still edited in the page editor).
 - **To confirm with Wispa:** every line marked `DRAFT` in `src/config/sections/*` and `src/config/seed/*`, plus the contact details in `src/config/site.ts`.

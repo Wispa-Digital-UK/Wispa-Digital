@@ -2,7 +2,8 @@ import type { ComponentProps, ReactNode } from "react";
 import type { CaseKind } from "@/types/canvas";
 import type { ClassNameProps } from "@/types/common";
 import type { RichTextDoc } from "@/types/content";
-import type { BlogPost } from "@/types/models/content";
+import type { BlogPost, TeamMember, Technology, Testimonial } from "@/types/models/content";
+import type { SectionContent, SectionType } from "@/types/page-builder";
 
 export type SiteButtonVariant = "solid" | "ghost";
 
@@ -112,3 +113,28 @@ export interface PostMetaProps extends ClassNameProps {
 export interface PostArticleProps {
   params: Promise<{ slug: string }>;
 }
+
+export interface StructuredDataProps {
+  /** "site" for the entries every page carries (plus the WebSite entry), or "page:<key>". */
+  target: string;
+}
+
+/** The list inside a team, testimonial or tech-stack section, once there is something to show. */
+interface CollectionSectionProps<T extends SectionType> {
+  n: string;
+  content: SectionContent<T>;
+}
+
+export interface TeamGridProps extends CollectionSectionProps<"team"> {
+  members: TeamMember[];
+}
+
+export interface TestimonialGridProps extends CollectionSectionProps<"testimonials"> {
+  items: Testimonial[];
+}
+
+export interface TechStackListProps extends CollectionSectionProps<"techStack"> {
+  items: Technology[];
+}
+
+export type RevealSectionProps = Omit<ComponentProps<"section">, "ref">;

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { ImageRef, RichTextDoc, RichTextNode } from "@/types/content";
+import type { ImageRef, RichTextDoc, RichTextNode, VideoRef } from "@/types/content";
 
 /** Parses a JSON string posted by a hidden input; non-strings pass through. */
 function parseJson(value: unknown): unknown {
@@ -74,9 +74,31 @@ export const imageRefSchema: z.ZodType<ImageRef> = z.object({
   width: z.number().int().positive().nullable(),
   height: z.number().int().positive().nullable(),
   mediaId: z.uuid().nullable(),
+  blur: z
+    .string()
+    .max(2000)
+    .regex(/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/)
+    .nullable()
+    .optional(),
 });
 
 export const imageField = () => json(imageRefSchema.nullable().optional().transform((v) => v ?? null));
+
+export const videoRefSchema: z.ZodType<VideoRef> = z.object({
+  src: z
+    .string()
+    .trim()
+    .min(1, "Video is required")
+    .max(1000)
+    .refine((v) => /^https:\/\/\S+$/i.test(v) || /^\/(?!\/)\S*$/.test(v), "Video must be a full https:// URL or a /path"),
+  title: z.string().trim().max(200, "Title is too long"),
+  poster: imageRefSchema.nullable(),
+  width: z.number().int().positive().nullable(),
+  height: z.number().int().positive().nullable(),
+  mediaId: z.uuid().nullable(),
+});
+
+export const videoField = () => json(videoRefSchema.nullable().optional().transform((v) => v ?? null));
 
 const markSchema = z.object({
   type: z.string().max(40),

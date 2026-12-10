@@ -12,7 +12,11 @@ import Partners from "@/components/sections/Partners";
 import Services from "@/components/sections/Services";
 import Shopify from "@/components/sections/Shopify";
 import Studio from "@/components/sections/Studio";
+import Team from "@/components/sections/Team";
+import TechStack from "@/components/sections/TechStack";
+import Testimonials from "@/components/sections/Testimonials";
 import Thesis from "@/components/sections/Thesis";
+import { StructuredData } from "@/components/site/StructuredData";
 import { pageMetadata, sectionRuns } from "@/lib/page-builder";
 import { getPageDocument } from "@/services/page-builder";
 import type { AllowedSection, SectionComponents } from "@/types/page-builder";
@@ -29,6 +33,9 @@ const sections: SectionComponents<AllowedSection<"services">> = {
   principles: Principles,
   studio: Studio,
   clients: Clients,
+  team: Team,
+  testimonials: Testimonials,
+  techStack: TechStack,
   faq: Faq,
   contact: Contact,
 };
@@ -43,6 +50,7 @@ export default async function ServicesPage() {
     <main id="main">
       <PageSections runs={sectionRuns(document)} components={sections} />
       <MotionKit />
+      <StructuredData target="page:services" />
     </main>
   );
 }

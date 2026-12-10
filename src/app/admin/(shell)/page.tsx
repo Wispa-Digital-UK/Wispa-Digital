@@ -40,7 +40,7 @@ import { recentActivity } from "@/services/activity-log";
 import { countApplicationsByStatus, listRecentApplications } from "@/services/careers";
 import { getDashboardCounts, getDashboardTrends, TREND_DAYS } from "@/services/dashboard";
 import { listEnquiries } from "@/services/enquiries";
-import { getSeoAudit } from "@/services/seo";
+import { getSeoAudit } from "@/services/seo-audit";
 import type { DashboardQuickAction, HeroAction, HeroChip, StatCardProps } from "@/types/admin";
 
 export const metadata: Metadata = { title: "Dashboard" };

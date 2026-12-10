@@ -132,15 +132,15 @@ export function TrendChart({ days, series }: TrendChartProps) {
 
         {index !== null && width ? (
           <div
-            className="pointer-events-none absolute top-0 z-10 w-44 rounded-xl bg-ink-950 px-3.5 py-3 text-card shadow-lift"
+            className="pointer-events-none absolute top-0 z-10 w-44 rounded-xl bg-ink-950 px-3.5 py-3 text-card shadow-lift dark:bg-ink-50 dark:text-ink-950 dark:ring-1 dark:ring-ink-200 dark:ring-inset"
             style={{ left: tipLeft ? x(index) - 12 : x(index) + 12, transform: tipLeft ? "translateX(-100%)" : undefined }}
           >
-            <p className="text-xs font-medium text-card/70">{index === last ? "Today" : longDay(days[index])}</p>
+            <p className="text-xs font-medium opacity-70">{index === last ? "Today" : longDay(days[index])}</p>
             <ul className="mt-2 space-y-1.5">
               {series.map((s) => (
                 <li key={s.label} className="flex items-center gap-2 text-[13px]">
-                  <span className="size-2 rounded-full ring-2 ring-card/20" style={{ backgroundColor: s.color }} aria-hidden="true" />
-                  <span className="flex-1 text-card/85">{s.label}</span>
+                  <span className="size-2 rounded-full ring-2 ring-card/20 dark:ring-ink-950/20" style={{ backgroundColor: s.color }} aria-hidden="true" />
+                  <span className="flex-1 opacity-85">{s.label}</span>
                   <span className="font-semibold tabular-nums">{s.values[index]}</span>
                 </li>
               ))}
@@ -149,29 +149,32 @@ export function TrendChart({ days, series }: TrendChartProps) {
         ) : null}
       </div>
 
-      <table className="sr-only">
-        <caption>Daily counts, last {days.length} days</caption>
-        <thead>
-          <tr>
-            <th scope="col">Day</th>
-            {series.map((s) => (
-              <th key={s.label} scope="col">
-                {s.label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {days.map((day, i) => (
-            <tr key={day}>
-              <th scope="row">{longDay(day)}</th>
+      {/* Wrapped: browsers don't clip a table's caption along with the table, so sr-only on the table leaks it. */}
+      <div className="sr-only">
+        <table>
+          <caption>Daily counts, last {days.length} days</caption>
+          <thead>
+            <tr>
+              <th scope="col">Day</th>
               {series.map((s) => (
-                <td key={s.label}>{s.values[i]}</td>
+                <th key={s.label} scope="col">
+                  {s.label}
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {days.map((day, i) => (
+              <tr key={day}>
+                <th scope="row">{longDay(day)}</th>
+                {series.map((s) => (
+                  <td key={s.label}>{s.values[i]}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

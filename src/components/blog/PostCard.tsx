@@ -1,6 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
 import { Arrow } from "@/components/icons";
+import { CmsImage } from "@/components/ui/CmsImage";
 import { cn } from "@/lib/utils";
 import type { PostCardProps } from "@/types/site";
 import { PostMeta } from "./PostMeta";
@@ -19,9 +19,8 @@ export function PostCard({ post, featured = false }: PostCardProps) {
     >
       {post.cover ? (
         <div className={cn("relative aspect-[16/10] overflow-hidden bg-surface-2", featured && "lg:aspect-auto lg:min-h-full")}>
-          <Image
-            src={post.cover.src}
-            alt={post.cover.alt}
+          <CmsImage
+            image={post.cover}
             fill
             sizes={featured ? "(min-width: 64rem) 55vw, 100vw" : "(min-width: 64rem) 33vw, 100vw"}
             className="object-cover transition-transform duration-700 ease-out-expo group-hover:scale-[1.03]"

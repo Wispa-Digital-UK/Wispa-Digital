@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { PageDocument, PageKey, PageSeo, SectionInstance, SectionType } from "@/types/page-builder";
+import type { PageDocument, PageKey, PageSeo, SectionCollections, SectionInstance, SectionType } from "@/types/page-builder";
 
 /** Width the preview renders at. */
 export type EditorDevice = "desktop" | "tablet" | "mobile";
@@ -104,6 +104,7 @@ export interface PreviewFrameProps {
 
 export interface PreviewCanvasProps {
   initial: PageDocument;
+  collections: SectionCollections;
 }
 
 export interface SectionFrameProps {

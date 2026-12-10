@@ -1,6 +1,6 @@
 import { emptyDoc } from "@/lib/rich-text";
 import { isRecord } from "@/lib/utils";
-import type { ImageRef, RichTextDoc } from "@/types/content";
+import type { ImageRef, RichTextDoc, VideoRef } from "@/types/content";
 import type { ContentValues } from "@/types/forms";
 import type { FieldMap, FieldSpec } from "@/types/pages";
 
@@ -8,6 +8,7 @@ import type { FieldMap, FieldSpec } from "@/types/pages";
 export function blankValue(spec: FieldSpec): unknown {
   switch (spec.kind) {
     case "image":
+    case "video":
       return null;
     case "richtext":
       return emptyDoc();
@@ -33,6 +34,8 @@ export function blankItem(fields: FieldMap): ContentValues {
 export const textValue = (value: unknown): string => (typeof value === "string" ? value : "");
 
 export const imageValue = (value: unknown): ImageRef | null => (isRecord(value) ? (value as unknown as ImageRef) : null);
+
+export const videoValue = (value: unknown): VideoRef | null => (isRecord(value) ? (value as unknown as VideoRef) : null);
 
 export const richTextValue = (value: unknown): RichTextDoc =>
   isRecord(value) && value.type === "doc" ? (value as unknown as RichTextDoc) : emptyDoc();

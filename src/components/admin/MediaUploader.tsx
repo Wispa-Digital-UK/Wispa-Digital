@@ -3,11 +3,22 @@
 import { CheckCircle2, Loader2, UploadCloud, XCircle } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { useMediaUpload } from "@/hooks/useMediaUpload";
+import { acceptFor } from "@/lib/media-kinds";
 import { cn } from "@/lib/utils";
-import type { MediaUploaderProps } from "@/types/admin";
+import type { MediaUploaderProps, UploadProgress } from "@/types/admin";
 
-/** Drop zone + file button. Uploads straight to Supabase Storage. */
-export function MediaUploader({ onUploaded, multiple = true, compact = false }: MediaUploaderProps) {
+const PROMPTS = { image: "Drop images here", video: "Drop a video here", any: "Drop images or videos here" } as const;
+
+const LIMITS = {
+  image: "PNG, JPG, WebP, GIF, AVIF, SVG or ICO · up to 10 MB · optimised to WebP automatically",
+  video: "MP4 or WebM · up to 15 MB · for longer videos use a YouTube link",
+  any: "Images up to 10 MB, optimised to WebP · MP4 or WebM video up to 15 MB",
+} as const;
+
+const STATUS_TEXT: Partial<Record<UploadProgress["status"], string>> = { optimising: "optimising…", saving: "saving…" };
+
+/** Drop zone + file button. Uploads straight to Supabase Storage; images are then optimised on the server. */
+export function MediaUploader({ onUploaded, multiple = true, compact = false, accept = "image" }: MediaUploaderProps) {
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -46,14 +57,14 @@ export function MediaUploader({ onUploaded, multiple = true, compact = false }: 
           {uploading ? <Loader2 className="size-5 animate-spin text-accent-600" /> : <UploadCloud className="size-5 text-ink-500" />}
         </span>
         <span className="mt-3 text-sm font-medium text-ink-900">
-          {uploading ? "Uploading…" : <>Drop images here or <span className="text-accent-700 underline underline-offset-2">browse</span></>}
+          {uploading ? "Uploading…" : <>{PROMPTS[accept]} or <span className="text-accent-700 underline underline-offset-2">browse</span></>}
         </span>
-        <span className="mt-1 text-xs text-ink-500">PNG, JPG, WebP, GIF, AVIF, SVG or ICO · up to 10 MB</span>
+        <span className="mt-1 text-xs text-ink-500">{LIMITS[accept]}</span>
         <input
           ref={inputRef}
           id={inputId}
           type="file"
-          accept="image/*,.ico"
+          accept={acceptFor(accept)}
           multiple={multiple}
           disabled={uploading}
           className="sr-only"
@@ -65,7 +76,7 @@ export function MediaUploader({ onUploaded, multiple = true, compact = false }: 
         <ul className="mt-3 space-y-1.5" aria-live="polite">
           {progress.map((item, index) => (
             <li key={`${item.name}-${index}`} className="flex items-center gap-2 text-[13px]">
-              {item.status === "uploading" ? (
+              {item.status !== "done" && item.status !== "error" ? (
                 <Loader2 className="size-4 animate-spin text-ink-400" aria-hidden="true" />
               ) : item.status === "done" ? (
                 <CheckCircle2 className="size-4 text-success-600" aria-hidden="true" />
@@ -73,6 +84,7 @@ export function MediaUploader({ onUploaded, multiple = true, compact = false }: 
                 <XCircle className="size-4 text-danger-600" aria-hidden="true" />
               )}
               <span className="truncate text-ink-800">{item.name}</span>
+              {STATUS_TEXT[item.status] ? <span className="shrink-0 text-ink-500">{STATUS_TEXT[item.status]}</span> : null}
               {item.error ? <span className="text-danger-600">: {item.error}</span> : null}
             </li>
           ))}

@@ -1,12 +1,14 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { query, queryOne, transaction } from "@/lib/db";
+import { postPath } from "@/lib/blog";
 import { NotFoundError, rethrowUnique } from "@/lib/errors";
 import { assertCan } from "@/lib/permissions";
 import { cacheTags } from "@/lib/revalidate";
 import { readingMinutes } from "@/lib/rich-text";
 import { BLOG_POSTS_TABLE, TEAM_MEMBERS_TABLE, toBlogPost } from "@/models/content";
 import { logActivity } from "@/services/activity-log";
+import { recordMove } from "@/services/seo-redirects";
 import { deleteItem, jsonb } from "@/services/shared";
 import type { AdminActor } from "@/types/auth";
 import type { SlugRow } from "@/types/db";
@@ -138,7 +140,11 @@ export async function updatePost(
   assertCan(actor, "content:write");
   try {
     return await transaction(async (client) => {
-      const previous = await queryOne<SlugRow>(`select slug from ${BLOG_POSTS_TABLE} where id = $1 for update`, [id], client);
+      const previous = await queryOne<SlugRow & { live: boolean }>(
+        `select slug, (status = 'published' and published_at <= now()) as live from ${BLOG_POSTS_TABLE} where id = $1 for update`,
+        [id],
+        client,
+      );
       if (!previous) throw new NotFoundError();
       const row = await queryOne<BlogPostRow>(
         `update ${BLOG_POSTS_TABLE} set
@@ -149,6 +155,8 @@ export async function updatePost(
         client,
       );
       if (!row) throw new NotFoundError();
+      // A live post that changes address keeps its old links and search ranking through a redirect.
+      if (previous.live && previous.slug !== row.slug) await recordMove(client, actor, postPath(previous.slug), postPath(row.slug));
       await logActivity(client, actor, { action: "update", entityType: ENTITY, entityId: id, summary: summaryFor("Updated", row) });
       return { post: toBlogPost(row), previousSlug: previous.slug };
     });

@@ -22,6 +22,9 @@ import Studio from "@/components/sections/Studio";
 import Thesis from "@/components/sections/Thesis";
 import Work from "@/components/sections/Work";
 import type { SectionComponents } from "@/types/page-builder";
+import { TeamPreview } from "./TeamPreview";
+import { TechStackPreview } from "./TechStackPreview";
+import { TestimonialsPreview } from "./TestimonialsPreview";
 
 /**
  * Every section, for the editor's preview only, which can show any page. Public pages import just
@@ -45,6 +48,9 @@ export const allSections: SectionComponents = {
   principles: Principles,
   deptStrip: DeptStrip,
   clients: Clients,
+  team: TeamPreview,
+  testimonials: TestimonialsPreview,
+  techStack: TechStackPreview,
   departments: Departments,
   disciplines: Disciplines,
   hiring: Hiring,
