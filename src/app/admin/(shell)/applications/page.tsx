@@ -98,22 +98,21 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/adm
         ) : board ? (
           <AtsBoard board={board} counts={counts} openHref={openHref} received={received} stageHref={tabHrefs} />
         ) : list && status ? (
-          <section aria-labelledby="stage-list" className="overflow-hidden rounded-3xl bg-card shadow-soft ring-1 ring-line">
-            <header className="flex items-center gap-2 border-b border-line px-5 py-4">
-              <span className={`size-2 rounded-full ${atsStages[status].dot}`} aria-hidden="true" />
-              <h2 id="stage-list" className="text-sm font-semibold">
-                {atsStages[status].label}
-              </h2>
-              <span className="text-xs text-ink-500">· {atsStages[status].hint}</span>
-            </header>
-            {list.items.length ? (
-              <>
-                <ApplicantsTable applications={list.items} openHref={openHref} />
-                <Pagination page={list.page} pageSize={list.pageSize} total={list.total} hrefFor={(p) => href({ status, job: jobId, page: p })} />
-              </>
-            ) : (
-              <EmptyState title={`No one is ${atsStages[status].label.toLowerCase()}`} description="Move applicants here from the board or their drawer." />
-            )}
+          <section aria-label={`${atsStages[status].label} applicants`} className="overflow-hidden rounded-3xl bg-card shadow-soft ring-1 ring-line">
+            <ApplicantsTable
+              applications={list.items}
+              openHref={openHref}
+              title={
+                <>
+                  <span className={`size-2 rounded-full ${atsStages[status].dot}`} aria-hidden="true" />
+                  {atsStages[status].label}
+                  <span className="text-xs font-normal text-ink-500">· {atsStages[status].hint}</span>
+                </>
+              }
+              serverPage={{ total: list.total, offset: (list.page - 1) * list.pageSize }}
+              footer={<Pagination page={list.page} pageSize={list.pageSize} total={list.total} hrefFor={(p) => href({ status, job: jobId, page: p })} />}
+              empty={<EmptyState title={`No one is ${atsStages[status].label.toLowerCase()}`} description="Move applicants here from the board or their drawer." />}
+            />
           </section>
         ) : null}
       </div>

@@ -1,3 +1,5 @@
+"use client";
+
 import { Badge } from "@/components/ui/Badge";
 import { capitalize } from "@/lib/text";
 import type { StatusBadgeProps } from "@/types/admin";

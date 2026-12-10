@@ -1,3 +1,5 @@
+"use client";
+
 import { atsStages } from "@/config/ats";
 import { cn } from "@/lib/utils";
 import type { StageChipProps } from "@/types/admin";

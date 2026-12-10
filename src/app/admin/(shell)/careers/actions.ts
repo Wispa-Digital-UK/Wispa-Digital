@@ -4,11 +4,10 @@ import { redirect } from "next/navigation";
 import { formObject, runAction } from "@/lib/actions";
 import { revalidateEntity } from "@/lib/revalidate";
 import { requireAdmin } from "@/lib/session";
-import { parseDirection, parseFlag, parseId } from "@/lib/validations/actions";
+import { parseFlag, parseId, parsePosition } from "@/lib/validations/actions";
 import { jobOpeningSchema } from "@/lib/validations/content";
 import { createJob, deleteJob, moveJob, setJobOpen, updateJob } from "@/services/careers";
 import type { ActionResult, ActionState } from "@/types/actions";
-import type { MoveDirection } from "@/types/common";
 
 export async function createJobAction(_prev: ActionState, formData: FormData): Promise<ActionResult> {
   return runAction(async () => {
@@ -46,10 +45,10 @@ export async function setJobOpenAction(id: string, value: boolean): Promise<Acti
   });
 }
 
-export async function moveJobAction(id: string, direction: MoveDirection): Promise<ActionResult> {
+export async function moveJobAction(id: string, position: number): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await requireAdmin();
-    await moveJob(actor, parseId(id), parseDirection(direction));
+    await moveJob(actor, parseId(id), parsePosition(position));
     revalidateEntity("jobs");
     return { ok: true };
   });

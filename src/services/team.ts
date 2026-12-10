@@ -8,7 +8,6 @@ import { TEAM_MEMBERS_TABLE, toTeamMember } from "@/models/content";
 import { logActivity } from "@/services/activity-log";
 import { deleteItem, jsonb, moveItem, nextSortOrder, setFlag } from "@/services/shared";
 import type { AdminActor } from "@/types/auth";
-import type { MoveDirection } from "@/types/common";
 import type { TeamMember, TeamMemberRow } from "@/types/models/content";
 import type { EntityOption } from "@/types/services";
 import type { TeamMemberInput } from "@/types/validations";
@@ -80,6 +79,6 @@ export async function updateTeamMember(actor: AdminActor, id: string, input: Tea
 const tableOptions = { table: TEAM_MEMBERS_TABLE, entityType: ENTITY, labelColumn: "name" } as const;
 
 export const deleteTeamMember = (actor: AdminActor, id: string) => deleteItem(actor, id, { ...tableOptions, hasSlug: false });
-export const moveTeamMember = (actor: AdminActor, id: string, direction: MoveDirection) => moveItem(actor, id, direction, tableOptions);
+export const moveTeamMember = (actor: AdminActor, id: string, position: number) => moveItem(actor, id, position, tableOptions);
 export const setTeamMemberPublished = (actor: AdminActor, id: string, value: boolean) =>
   setFlag(actor, id, value, { ...tableOptions, column: "is_published" });

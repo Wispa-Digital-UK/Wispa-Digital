@@ -31,6 +31,8 @@ export function Modal({ open, onClose, title, description, size = "md", footer, 
       }}
       className={cn(
         "m-auto w-[calc(100%-2rem)] overflow-hidden rounded-panel border border-line bg-card p-0 text-ink-900 shadow-lift backdrop:bg-night/40 backdrop:backdrop-blur-sm",
+        // A dialog inherits text styles from where it sits in the DOM (e.g. a right-aligned table cell), so reset them.
+        "text-start whitespace-normal",
         "open:animate-fade-in",
         sizes[size],
       )}

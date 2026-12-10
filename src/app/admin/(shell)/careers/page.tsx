@@ -2,13 +2,15 @@ import { Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { ActionButton, FlagToggle, MoveButtons } from "@/components/admin/row-actions";
+import { DataTable, DeleteAction, EditAction, RecordCell, TableActions, ViewAction } from "@/components/admin/data-table";
+import { JobDetails } from "@/components/admin/details";
+import { FlagToggle } from "@/components/admin/row-actions";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { Card } from "@/components/ui/card";
-import { Table, TD, TH, THead, TR } from "@/components/ui/table";
 import { employmentTypes, labelFor, workModes } from "@/config/options";
 import { requirePermission } from "@/lib/session";
+import { plural } from "@/lib/text";
 import { formatDate } from "@/lib/utils";
 import { listJobs } from "@/services/careers";
 import { deleteJobAction, moveJobAction, setJobOpenAction } from "./actions";
@@ -35,64 +37,79 @@ export default async function JobsAdminPage() {
           </>
         }
       />
-      <Card>
-        {jobs.length === 0 ? (
-          <EmptyState title="No job openings" description="When you're hiring, add a role here." action={<LinkButton href="/admin/careers/new">Add an opening</LinkButton>} />
-        ) : (
-          <Table>
-            <THead>
-              <tr>
-                <TH className="w-20">Order</TH>
-                <TH>Role</TH>
-                <TH>Open</TH>
-                <TH>Closes</TH>
-                <TH>Applications</TH>
-                <TH className="text-right">Actions</TH>
-              </tr>
-            </THead>
-            <tbody>
-              {jobs.map((job, index) => (
-                <TR key={job.id}>
-                  <TD>
-                    <MoveButtons label={job.title} action={moveJobAction.bind(null, job.id)} isFirst={index === 0} isLast={index === jobs.length - 1} />
-                  </TD>
-                  <TD>
-                    <Link href={`/admin/careers/${job.id}`} className="font-medium text-ink-950 hover:text-accent-700">
-                      {job.title}
-                    </Link>
-                    <p className="text-xs text-ink-500">
-                      {job.department} · {job.location} · {labelFor(employmentTypes, job.employmentType)} · {labelFor(workModes, job.workMode)}
-                    </p>
-                  </TD>
-                  <TD>
-                    <FlagToggle checked={job.isOpen} label={`Open: ${job.title}`} action={setJobOpenAction.bind(null, job.id)} />
-                  </TD>
-                  <TD className="text-ink-600">{job.closesAt ? formatDate(job.closesAt) : "—"}</TD>
-                  <TD>
-                    <Link href={`/admin/applications?job=${job.id}`} className="text-accent-700 hover:underline">
-                      {job.applicationCount}
-                    </Link>
-                  </TD>
-                  <TD>
-                    <div className="flex justify-end gap-2">
-                      <LinkButton href={`/admin/careers/${job.id}`} variant="secondary" size="sm">
-                        Edit
-                      </LinkButton>
-                      <ActionButton
-                        action={deleteJobAction.bind(null, job.id)}
-                        variant="ghost"
-                        ariaLabel={`Delete ${job.title}`}
-                        confirm={{ title: "Delete this job opening?", body: <><strong>{job.title}</strong> will be removed. Existing applications are kept.</> }}
-                      >
-                        Delete
-                      </ActionButton>
-                    </div>
-                  </TD>
-                </TR>
-              ))}
-            </tbody>
-          </Table>
-        )}
+      <Card className="overflow-hidden">
+        <DataTable
+          caption="Job openings"
+          title="Job openings"
+          rows={jobs}
+          rowKey={(job) => job.id}
+          searchText={(job) =>
+            `${job.title} ${job.department} ${job.location} ${labelFor(employmentTypes, job.employmentType)} ${labelFor(workModes, job.workMode)}`
+          }
+          reorder={(job) => ({ label: job.title, action: moveJobAction.bind(null, job.id) })}
+          empty={<EmptyState title="No job openings" description="When you're hiring, add a role here." action={<LinkButton href="/admin/careers/new">Add an opening</LinkButton>} />}
+          columns={[
+            {
+              key: "role",
+              header: "Role",
+              sortValue: (job) => job.title,
+              cell: (job) => (
+                <RecordCell
+                  title={job.title}
+                  href={`/admin/careers/${job.id}`}
+                  subtitle={`${job.department} · ${job.location} · ${labelFor(employmentTypes, job.employmentType)} · ${labelFor(workModes, job.workMode)}`}
+                />
+              ),
+            },
+            {
+              key: "open",
+              header: "Open",
+              sortValue: (job) => (job.isOpen ? 1 : 0),
+              cell: (job) => <FlagToggle checked={job.isOpen} label={`Open: ${job.title}`} action={setJobOpenAction.bind(null, job.id)} />,
+            },
+            {
+              key: "closes",
+              header: "Closes",
+              hideBelow: "lg",
+              cellClassName: "whitespace-nowrap text-ink-600",
+              sortValue: (job) => job.closesAt,
+              cell: (job) => (job.closesAt ? formatDate(job.closesAt) : "—"),
+            },
+            {
+              key: "applications",
+              header: "Applications",
+              hideBelow: "md",
+              sortValue: (job) => job.applicationCount,
+              cell: (job) => (
+                <Link
+                  href={`/admin/applications?job=${job.id}`}
+                  aria-label={`${plural(job.applicationCount, "application")} for ${job.title}`}
+                  className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-accent-50 px-2 text-xs font-semibold text-accent-700 ring-1 ring-accent-100 transition-colors duration-150 ring-inset hover:bg-accent-100"
+                >
+                  {job.applicationCount}
+                </Link>
+              ),
+            },
+          ]}
+          actions={(job) => (
+            <TableActions label={job.title}>
+              <ViewAction label={job.title} title={job.title} description={`${job.department} · ${job.location}`} editHref={`/admin/careers/${job.id}`}>
+                <JobDetails job={job} />
+              </ViewAction>
+              <EditAction href={`/admin/careers/${job.id}`} label={job.title} />
+              <DeleteAction
+                action={deleteJobAction.bind(null, job.id)}
+                label={job.title}
+                title="Delete this job opening?"
+                body={
+                  <>
+                    <strong>{job.title}</strong> will be removed. Existing applications are kept.
+                  </>
+                }
+              />
+            </TableActions>
+          )}
+        />
       </Card>
     </>
   );

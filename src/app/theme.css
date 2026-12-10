@@ -298,6 +298,13 @@
   [data-theme="dark"] ::selection {
     @apply bg-accent-300 text-on-accent;
   }
+
+  /* While a table row is dragged (useRowReorder): one grabbing cursor over everything, and no text selection. */
+  [data-row-dragging],
+  [data-row-dragging] * {
+    cursor: grabbing !important;
+    user-select: none !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

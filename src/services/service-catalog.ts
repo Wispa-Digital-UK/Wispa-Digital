@@ -8,7 +8,6 @@ import { SERVICES_TABLE, toService } from "@/models/content";
 import { logActivity } from "@/services/activity-log";
 import { deleteItem, jsonb, moveItem, nextSortOrder, setFlag } from "@/services/shared";
 import type { AdminActor } from "@/types/auth";
-import type { MoveDirection } from "@/types/common";
 import type { SlugRow } from "@/types/db";
 import type { Service, ServiceRow } from "@/types/models/content";
 import type { SavedService } from "@/types/services";
@@ -126,6 +125,6 @@ export async function updateService(
 const tableOptions = { table: SERVICES_TABLE, entityType: ENTITY, labelColumn: "title" } as const;
 
 export const deleteService = (actor: AdminActor, id: string) => deleteItem(actor, id, { ...tableOptions, hasSlug: true });
-export const moveService = (actor: AdminActor, id: string, direction: MoveDirection) => moveItem(actor, id, direction, tableOptions);
+export const moveService = (actor: AdminActor, id: string, position: number) => moveItem(actor, id, position, tableOptions);
 export const setServicePublished = (actor: AdminActor, id: string, value: boolean) =>
   setFlag(actor, id, value, { ...tableOptions, column: "is_published" });

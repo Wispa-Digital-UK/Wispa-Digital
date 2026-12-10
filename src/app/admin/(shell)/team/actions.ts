@@ -4,11 +4,10 @@ import { redirect } from "next/navigation";
 import { formObject, runAction } from "@/lib/actions";
 import { revalidateEntity } from "@/lib/revalidate";
 import { requireAdmin } from "@/lib/session";
-import { parseDirection, parseFlag, parseId } from "@/lib/validations/actions";
+import { parseFlag, parseId, parsePosition } from "@/lib/validations/actions";
 import { teamMemberSchema } from "@/lib/validations/content";
 import { createTeamMember, deleteTeamMember, moveTeamMember, setTeamMemberPublished, updateTeamMember } from "@/services/team";
 import type { ActionResult, ActionState } from "@/types/actions";
-import type { MoveDirection } from "@/types/common";
 
 export async function createTeamMemberAction(_prev: ActionState, formData: FormData): Promise<ActionResult> {
   return runAction(async () => {
@@ -47,10 +46,10 @@ export async function setTeamMemberPublishedAction(id: string, value: boolean): 
   });
 }
 
-export async function moveTeamMemberAction(id: string, direction: MoveDirection): Promise<ActionResult> {
+export async function moveTeamMemberAction(id: string, position: number): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await requireAdmin();
-    await moveTeamMember(actor, parseId(id), parseDirection(direction));
+    await moveTeamMember(actor, parseId(id), parsePosition(position));
     revalidateEntity("team");
     return { ok: true };
   });

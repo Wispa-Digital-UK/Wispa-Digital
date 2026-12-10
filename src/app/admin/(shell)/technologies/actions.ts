@@ -4,11 +4,10 @@ import { redirect } from "next/navigation";
 import { formObject, runAction } from "@/lib/actions";
 import { revalidateEntity } from "@/lib/revalidate";
 import { requireAdmin } from "@/lib/session";
-import { parseDirection, parseFlag, parseId } from "@/lib/validations/actions";
+import { parseFlag, parseId, parsePosition } from "@/lib/validations/actions";
 import { technologySchema } from "@/lib/validations/content";
 import { createTechnology, deleteTechnology, moveTechnology, setTechnologyPublished, updateTechnology } from "@/services/technologies";
 import type { ActionResult, ActionState } from "@/types/actions";
-import type { MoveDirection } from "@/types/common";
 
 export async function createTechnologyAction(_prev: ActionState, formData: FormData): Promise<ActionResult> {
   return runAction(async () => {
@@ -46,10 +45,10 @@ export async function setTechnologyPublishedAction(id: string, value: boolean): 
   });
 }
 
-export async function moveTechnologyAction(id: string, direction: MoveDirection): Promise<ActionResult> {
+export async function moveTechnologyAction(id: string, position: number): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await requireAdmin();
-    await moveTechnology(actor, parseId(id), parseDirection(direction));
+    await moveTechnology(actor, parseId(id), parsePosition(position));
     revalidateEntity("technologies");
     return { ok: true };
   });

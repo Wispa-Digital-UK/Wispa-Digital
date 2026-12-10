@@ -8,7 +8,6 @@ import { TESTIMONIALS_TABLE, toTestimonial } from "@/models/content";
 import { logActivity } from "@/services/activity-log";
 import { deleteItem, jsonb, moveItem, nextSortOrder, setFlag } from "@/services/shared";
 import type { AdminActor } from "@/types/auth";
-import type { MoveDirection } from "@/types/common";
 import type { Testimonial, TestimonialRow } from "@/types/models/content";
 import type { PublishedTestimonialsQuery } from "@/types/services";
 import type { TestimonialInput } from "@/types/validations";
@@ -83,6 +82,6 @@ export async function updateTestimonial(actor: AdminActor, id: string, input: Te
 const tableOptions = { table: TESTIMONIALS_TABLE, entityType: ENTITY, labelColumn: "author_name" } as const;
 
 export const deleteTestimonial = (actor: AdminActor, id: string) => deleteItem(actor, id, { ...tableOptions, hasSlug: false });
-export const moveTestimonial = (actor: AdminActor, id: string, direction: MoveDirection) => moveItem(actor, id, direction, tableOptions);
+export const moveTestimonial = (actor: AdminActor, id: string, position: number) => moveItem(actor, id, position, tableOptions);
 export const setTestimonialPublished = (actor: AdminActor, id: string, value: boolean) =>
   setFlag(actor, id, value, { ...tableOptions, column: "is_published" });

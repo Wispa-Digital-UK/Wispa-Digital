@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import type { ColumnAlign, ColumnBreakpoint, DataTableColumnBase, TableActionTone } from "@/types/admin";
 import type { ButtonSize, ButtonVariant } from "@/types/ui";
 
 const buttonBase =
@@ -35,6 +36,61 @@ export const controlClasses =
 
 /** Small uppercase label above grouped nav items and stat captions. */
 export const eyebrowClasses = "text-[11px] font-semibold tracking-[0.08em] text-ink-500 uppercase";
+
+const columnAlign: Record<ColumnAlign, string> = {
+  left: "text-left",
+  center: "text-center",
+  right: "text-right",
+};
+
+const columnHidden: Record<ColumnBreakpoint, string> = {
+  sm: "max-sm:hidden",
+  md: "max-md:hidden",
+  lg: "max-lg:hidden",
+  xl: "max-xl:hidden",
+};
+
+/** Alignment, responsive visibility and custom classes of a data-table column, for its header and cells alike. */
+export function columnClasses({ align, hideBelow, className }: Pick<DataTableColumnBase, "align" | "hideBelow" | "className">): string {
+  return cn(align && columnAlign[align], hideBelow && columnHidden[hideBelow], className);
+}
+
+const tableActionTones: Record<TableActionTone, string> = {
+  neutral: "hover:border-ink-300 hover:bg-ink-50 hover:text-ink-950 active:bg-ink-100",
+  danger: "hover:border-danger-600/40 hover:bg-danger-50 hover:text-danger-600 active:bg-danger-100",
+};
+
+/** Outlined pill icon button in a table's Actions column (view, edit, delete…); `group/action` drives its tooltip. */
+export function tableActionClasses(tone: TableActionTone = "neutral"): string {
+  return cn(
+    "group/action relative inline-grid h-8 w-10 shrink-0 place-items-center rounded-full border border-line bg-card text-ink-600 shadow-xs",
+    "transition-[background-color,border-color,color] duration-150",
+    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500",
+    "disabled:pointer-events-none disabled:opacity-40 [&>svg]:size-4 [&>svg]:shrink-0",
+    tableActionTones[tone],
+  );
+}
+
+/** A slot in a pager: page numbers and the previous/next arrows. The current page is outlined in the accent. */
+export function pageItemClasses(active = false): string {
+  return cn(
+    "inline-grid h-8 min-w-8 place-items-center rounded-lg border px-2 text-[13px] font-medium tabular-nums transition-colors duration-150",
+    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500 [&>svg]:size-4",
+    "aria-disabled:pointer-events-none aria-disabled:opacity-40 disabled:pointer-events-none disabled:opacity-40",
+    active ? "border-accent-500 bg-card text-accent-700 shadow-xs" : "border-transparent text-ink-700 hover:bg-ink-100 hover:text-ink-950",
+  );
+}
+
+/**
+ * From tablet width the Actions column sticks to the right edge so its buttons stay in view while the table
+ * scrolls sideways; a soft shadow shows only while columns are hidden under it (`data-overflow` on the table).
+ * On phones it scrolls with the rest, so it never covers the record's name.
+ */
+export const stickyActionsClasses =
+  "md:sticky md:right-0 md:group-data-[overflow=true]/table:shadow-[-10px_0_12px_-12px_rgb(6_11_16/0.28)]";
+
+/** "Showing 1–20 of 45" beside a pager. */
+export const pageSummaryClasses = "text-[13px] text-ink-500 tabular-nums";
 
 /** Columns of the dashboard's row lists: who, what, when, and the open arrow. */
 export const dashboardRowColumns =
