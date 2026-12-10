@@ -1,17 +1,18 @@
 "use client";
 
 import { AdminForm } from "@/components/admin/AdminForm";
-import { EditorLayout, FormSection } from "@/components/admin/FormSection";
+import { EditorLayout } from "@/components/admin/EditorLayout";
+import { FormSection } from "@/components/admin/FormSection";
+import { RichTextField } from "@/components/admin/RichTextField";
 import { SelectField, SlugField, SwitchField, TextareaField, TextField } from "@/components/admin/fields";
 import { ImageField, TagsField } from "@/components/admin/json-fields";
-import { RichTextField } from "@/components/admin/RichTextEditor";
 import { SeoFields } from "@/components/forms/SeoFields";
 import { serviceIcons } from "@/config/options";
 import { emptyDoc } from "@/lib/rich-text";
-import type { Service } from "@/models/content";
-import type { FormAction } from "@/types/actions";
+import type { EntityFormProps } from "@/types/forms";
+import type { Service } from "@/types/models/content";
 
-export function ServiceForm({ action, initial }: { action: FormAction; initial?: Service }) {
+export function ServiceForm({ action, initial }: EntityFormProps<Service>) {
   return (
     <AdminForm action={action} submitLabel={initial ? "Save changes" : "Create service"}>
       <EditorLayout

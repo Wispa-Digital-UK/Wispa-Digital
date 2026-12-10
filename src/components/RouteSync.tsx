@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { ScrollTrigger } from "@/lib/gsap";
+import { loadedMotion } from "@/lib/motion";
 
 /** On client-side navigation: start the new page at the top (unless a #hash asks otherwise), clear the
     light/dark tone state the last page left behind, and re-measure every scroll animation once it has laid out. */
@@ -19,11 +19,16 @@ export default function RouteSync() {
       if (lenis) lenis.scrollTo(0, { immediate: true, force: true });
       else window.scrollTo(0, 0);
     }
-    // pages create their triggers after the layout's (footer): sort so pins are measured first
-    const t1 = requestAnimationFrame(() => { ScrollTrigger.sort(); ScrollTrigger.refresh(); });
+    // pages create their triggers after the layout's (footer): sort so pins are measured first.
+    // Before GSAP has loaded there are no triggers to measure.
+    const remeasure = () => {
+      const st = loadedMotion()?.ScrollTrigger;
+      st?.sort();
+      st?.refresh();
+    };
+    const t1 = requestAnimationFrame(remeasure);
     const t2 = window.setTimeout(() => {
-      ScrollTrigger.sort();
-      ScrollTrigger.refresh();
+      remeasure();
       const el = hash ? document.querySelector<HTMLElement>(hash) : null;
       if (el && lenis) lenis.scrollTo(el, { offset: -80, immediate: true, force: true });
       else if (el) el.scrollIntoView();

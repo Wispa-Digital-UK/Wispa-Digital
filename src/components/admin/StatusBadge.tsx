@@ -1,4 +1,7 @@
-import { Badge, type BadgeTone } from "@/components/ui/Badge";
+import { Badge } from "@/components/ui/Badge";
+import { capitalize } from "@/lib/text";
+import type { StatusBadgeProps } from "@/types/admin";
+import type { BadgeTone } from "@/types/ui";
 
 const tones: Record<string, BadgeTone> = {
   published: "success",
@@ -12,9 +15,26 @@ const tones: Record<string, BadgeTone> = {
   hidden: "neutral",
   closed: "neutral",
   owner: "accent",
+  admin: "warning",
+  hr: "success",
   editor: "neutral",
+  // Hiring stages.
+  shortlisted: "accent",
+  interviewing: "warning",
+  selected: "success",
+  rejected: "neutral",
+  // Activity log actions.
+  create: "success",
+  publish: "success",
+  upload: "accent",
+  update: "accent",
+  delete: "danger",
 };
 
-export function StatusBadge({ status, label }: { status: string; label?: string }) {
-  return <Badge tone={tones[status] ?? "neutral"}>{label ?? status.charAt(0).toUpperCase() + status.slice(1)}</Badge>;
+export function StatusBadge({ status, label }: StatusBadgeProps) {
+  return (
+    <Badge tone={tones[status] ?? "neutral"} dot>
+      {label ?? capitalize(status)}
+    </Badge>
+  );
 }

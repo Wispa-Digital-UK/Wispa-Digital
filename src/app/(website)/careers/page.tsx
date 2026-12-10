@@ -1,49 +1,45 @@
 import type { Metadata } from "next";
 import MotionKit from "@/components/MotionKit";
+import { PageSections } from "@/components/page-builder/PageSections";
 import PageHero from "@/components/PageHero";
+import Apply from "@/components/pages/Apply";
+import Clients from "@/components/pages/Clients";
+import Disciplines from "@/components/pages/Disciplines";
+import Hiring from "@/components/pages/Hiring";
 import Principles from "@/components/pages/Principles";
-import { Disciplines, Hiring, Apply } from "@/components/pages/CareersBits";
-import Light from "@/components/Light";
-import { ButtonLink } from "@/components/site/Button";
+import Contact from "@/components/sections/Contact";
+import Faq from "@/components/sections/Faq";
+import Partners from "@/components/sections/Partners";
+import Studio from "@/components/sections/Studio";
+import Thesis from "@/components/sections/Thesis";
+import { pageMetadata, sectionRuns } from "@/lib/page-builder";
+import { getPageDocument } from "@/services/page-builder";
+import type { AllowedSection, SectionComponents } from "@/types/page-builder";
 
-export const metadata: Metadata = {
-  title: "Careers",
-  description: "Join a senior, multidisciplinary team across design, development, content, SEO and AI.",
+/** The sections this page can hold (its template's `allowed` list); only these ship with the page. */
+const sections: SectionComponents<AllowedSection<"careers">> = {
+  pageHero: PageHero,
+  disciplines: Disciplines,
+  hiring: Hiring,
+  apply: Apply,
+  partners: Partners,
+  thesis: Thesis,
+  principles: Principles,
+  studio: Studio,
+  clients: Clients,
+  faq: Faq,
+  contact: Contact,
 };
 
-export default function CareersPage() {
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMetadata("careers", (await getPageDocument("careers")).seo);
+}
+
+export default async function CareersPage() {
+  const document = await getPageDocument("careers");
   return (
     <main id="main">
-      <PageHero
-        crumb="Careers"
-        index="00"
-        label="Careers"
-        art="careers"
-        title={
-          <>
-            Build what’s next, <em>with us.</em>
-          </>
-        }
-        lead="We’re a senior, multidisciplinary team across design, development, content, SEO and AI. If you care about craft and like working close to the people you build for, we’d like to meet you."
-      >
-        <ButtonLink href="mailto:hello@wispadigital.com?subject=Careers%20at%20Wispa" label="Send your work" />
-      </PageHero>
-      <Light>
-        <Principles
-          n="01"
-          label="How we work"
-          title={
-            <>
-              The way we work, <em>day to day.</em>
-            </>
-          }
-        />
-      </Light>
-      <Disciplines n="02" />
-      <Light>
-        <Hiring n="03" />
-      </Light>
-      <Apply />
+      <PageSections runs={sectionRuns(document)} components={sections} />
       <MotionKit />
     </main>
   );

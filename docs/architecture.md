@@ -11,7 +11,7 @@ Marketing site + admin CMS for Wispa Digital. Updated after each build phase.
 | Concern | Choice |
 |---|---|
 | Framework | Next.js 16.4 App Router, `cacheComponents: true`, React 19.3, TypeScript strict |
-| Styling | Tailwind CSS 4, tokens in `src/app/theme.css` (navy `#0B1220`, accent `#5B8CFF`, off-white `#F7F8FA`, 12px radius) |
+| Styling | Tailwind CSS 4. Admin tokens in `src/app/theme.css`, taken from the site: ink `#04070c`, accent teal `#5ce3df`, light and dark themes (toggle in the top bar, system setting by default) |
 | Fonts | Geist (headings) + Inter (body) via `next/font` (`src/lib/fonts.ts`) |
 | Database | Supabase Postgres through `pg` (pooled), queries only in `src/services/` and `src/lib/` |
 | Validation | Zod 4 on every Server Action input |
@@ -30,24 +30,57 @@ src/
   app/
     theme.css               Tailwind + design tokens (imported by each root layout)
     (website)/              OLD one-page site, still live until phase 2 replaces it
-    admin/                  admin root layout + one folder per section (page.tsx, actions.ts)
+    (website)/preview/[key] the editor's live preview (admins only, noindex)
+    admin/                  root layout (document only); (shell)/ = sidebar + one folder per section
+                            (page.tsx, actions.ts); (editor)/pages/[key] = full-screen page editor
     login/                  admin sign-in (own root layout)
     api/auth/[...all]/      Better Auth handler (the only route handler)
-  components/
-    ui/                     primitives: Button, Card, Input/Select/Switch, FormField, Badge,
-                            Table, Modal, Pagination, EmptyState, CmsImage, Logo
-    admin/                  shell, nav, AdminForm, fields, json-fields, MediaPicker,
-                            MediaLibrary, RichTextEditor, row actions, StatusBadge…
-    forms/                  one form per entity + LoginForm + PageContentForm
+  components/               one component per file; a family imported together is a folder + index.ts
+    ui/                     admin primitives: Button, LinkButton, Input, Textarea, Select, Checkbox,
+                            Switch, FormField, Badge, Modal, Pagination, EmptyState, CmsImage, Logo,
+                            card/, table/
+    icons/                  Arrow, Star, Signal
+    site/                   public-site primitives: Button, ButtonLink, SiteLink, TextLink, Eyebrow,
+                            SectionHead, Logo, Roll
+    sections/               home sections (deliverables/ holds the Deliverables scenes)
+    pages/                  inner-page blocks (DeptStrip, Clients, Disciplines, Hiring, Apply…)
+    admin/                  shell, nav, AdminForm, fields/, json-fields/, row-actions/,
+                            rich-text-editor/, MediaPicker, MediaLibrary, StatusBadge…
+    forms/                  one form per entity + LoginForm; ContentFieldEditor/ContentListEditor
+                            render page-builder fields
+    page-builder/           PageSections (renders a page's sections), editor/ (the page editor:
+                            top bar, section list, settings, live preview frame), preview/ (the
+                            canvas inside the preview iframe + the all-sections map)
   config/                   admin-nav, options (enums), site defaults,
-                            pages/* (editable copy specs + defaults), seed/* (starter content)
+                            sections/* (one definition per section type: fields + default copy),
+                            pages/* (page templates: allowed sections + starting layout),
+                            seed/* (starter content)
   lib/                      env, db, auth, session (DAL), permissions, storage, revalidate,
-                            actions (runAction), page-fields, rich-text, rate-limit, validations/*
-  models/                   row types, table constants, row → domain mappers
+                            actions (runAction), page-fields, rich-text, rate-limit, validations/*,
+                            plus shared helpers: math, canvas, color, device, pointer, scroll,
+                            ui-classes, site-button, form-fields, page-content, text, url, images,
+                            motion (lazy GSAP loader), idle, interaction, intro,
+                            and the canvas art (caseArt, pageArt, shopifyArt, sculpture, flowFields,
+                            neuralNetwork)
+  models/                   table constants and row → domain mappers
   services/                 all business logic + SQL (server-only)
-  types/                    ImageRef, RichTextDoc, ActionResult, AdminRole…
-  hooks/                    useMediaUpload, useCopyToClipboard, useIsClient
+  types/                    every type and props interface lives here, never in component or lib
+                            files: common (ClassNameProps, SelectOption…), ui, site, sections,
+                            admin, forms, canvas, models/*, services, validations, pages, config…
+  hooks/                    useMediaUpload, useFieldError(s), useAnyError, useFormPending,
+                            useSectionReveal, useMotion, useCopyToClipboard, useIsClient
 ```
+
+**Public-site performance.** GSAP and Lenis are not in the first load. `lib/gsap` is only ever imported
+through `loadMotion()` (`lib/motion`), which runs on the visitor's first pointer move, touch, wheel or key.
+Section animations go through `useMotion(setup, { scope })`; the setup receives `{ gsap, ScrollTrigger,
+splitReveal, … }` and runs in an idle moment or when its section nears the viewport. Until then the
+markup shows in its final state. The home loader and both heroes' entrances are CSS keyframes in
+`site.css`; an inline script in the website layout sets `html[data-intro=skip]` when the loader shouldn't play.
+The hero's WebGL sculpture also loads on first interaction. A handler that animates outside a setup uses
+`loadedMotion()` and skips the animation if GSAP isn't in yet.
+Inside the editor preview the same script sets `html[data-preview]` (`isPreview()` in `lib/device`), which
+turns off `useMotion` setups, Lenis and the custom cursor, so copy can change under them safely.
 
 Data flows one way: `app/` → `services/` → `models/` + `lib/db`. Client components import Server Actions, never services.
 
@@ -55,9 +88,11 @@ Data flows one way: `app/` → `services/` → `models/` + `lib/db`. Client comp
 
 1. **`src/proxy.ts`** redirects `/admin/*` to `/login?next=…` when there is no Better Auth session cookie, and sends `/login` to `/admin` when there is one. It's an optimistic check only.
 2. **`requireAdmin()`** (`src/lib/session.ts`) is the real gate. It validates the session with Better Auth **and** requires a row in `admins`. It runs on every admin page and at the start of every Server Action.
-3. **Services** call `assertCan(actor, permission)` before every mutation (`src/lib/permissions.ts`):
-   - Editors have `content:write`, `media:manage`, `settings:write`, `inbox:manage` and `activity:read`.
-   - Owners have all of those plus `users:manage`.
+3. **Services** call `assertCan(actor, permission)` before every protected read and mutation (`src/lib/permissions.ts`). Pages use `requirePermission()`, and the nav hides what a role can't open:
+   - **Owner**: everything, including `settings:write` and `users:manage`.
+   - **Admin**: `careers:manage` (jobs and applicants), `inbox:manage` (enquiries), `seo:manage`, `media:manage`, `activity:read`.
+   - **HR**: `careers:manage` only (Applicants and Job openings).
+   - **Editor**: `content:write` (pages, services, case studies, blog, team, testimonials, technologies), `media:manage`, `activity:read`.
 4. **Login** (`src/app/login/actions.ts`):
    - Checks that the email belongs to an admin.
    - Rate-limits attempts per IP and per email (in memory, per server instance).
@@ -67,7 +102,7 @@ Data flows one way: `app/` → `services/` → `models/` + `lib/db`. Client comp
 With Cache Components, reading cookies outside `<Suspense>` is a build error. That's why:
 - The admin layout's shell is static.
 - The nav and user menu stream inside `<Suspense>`.
-- Pages render under `app/admin/loading.tsx`.
+- Pages render under `app/admin/(shell)/loading.tsx` (the editor under its own `loading.tsx`).
 
 ## 4. Editing → live site
 
@@ -79,20 +114,34 @@ Every admin mutation:
 
 Public reads in services use `'use cache'` + `cacheTag(...)`, so they're cached until the next save:
 - `listPublishedServices`
-- `getPageContent`
+- `getPageDocument`
 - `getSiteSettings`
 - and the others like them.
 
 Blog reads also use `cacheLife("minutes")`, so scheduled posts appear on time. Phase 2 pages only need to call these functions.
 
-### Editable page copy
+### Page builder (Shopify-style editor)
 
-Each page's copy is described once in `src/config/pages/*.ts`, with `definePage` + field builders `f.text`, `f.textarea`, `f.link`, `f.image`, `f.richtext` and `f.list`. That one spec drives three things:
-- the admin editor (`PageContentForm`),
-- the server validator (`groupsSchema`),
-- the TypeScript type of the content (`PageContent<"home">`).
+Every public page is a list of **sections**. A section type is defined once in `src/config/sections/*.ts`
+with `defineSection` and the field builders `f.text`, `f.textarea`, `f.link`, `f.image`, `f.richtext`,
+`f.select` and `f.list` (`fixed: true` when the design needs an exact number of items). The definition
+holds its label, icon, default copy and default tone (dark or light), and drives:
+- the editor's settings panel (`ContentFieldEditor`),
+- the server validator (`parseDocument` in `lib/page-builder`),
+- the component's props (`SectionProps<"faq">` → `{ n, content }`).
 
-The DB (`page_content.content`) stores what admins save. `getPageContent()` merges it field by field over the config defaults. A field added later shows its default until someone edits it.
+A **page template** (`src/config/pages/*.ts`) lists the section types that page may use and its starting
+layout. The DB row (`page_content.content`) stores a `PageDocument`: `{ sections: [{ id, type, hidden,
+tone, settings }], seo }`. `getPageDocument()` (cached, tag per page) resolves it over the defaults, so a
+field added later shows its default until someone edits it. `sectionRuns()` numbers visible sections in
+order and groups light ones into one `<Light>` band; `PageSections` renders them. Each public page imports
+only the section components its template allows, so a page ships no code for sections it can't show.
+
+**Editor** (`/admin/pages/[key]`): section list (drag to reorder, show/hide, add), live preview and settings
+panel. The preview is an iframe of `/preview/[key]`; the editor posts every change to it (`wispa:document`)
+and it posts clicks back (`wispa:select`), both checked for same origin. Nothing is public until **Save**,
+which validates, writes the row, logs activity and revalidates the page. Undo/redo (Ctrl+Z / Ctrl+Shift+Z),
+Ctrl+S, an unsaved-changes guard and reset-to-defaults are built in.
 
 ### Images
 
@@ -160,28 +209,39 @@ Checks: `npm run lint`, `npm run typecheck`, `npx next build`.
 
 | Route | What it does |
 |---|---|
-| `/admin` | Counts, new enquiries, recent activity |
-| `/admin/pages`, `/admin/pages/[key]` | Edit copy for Home, About, Services, Work, Technologies, Careers, Blog, Contact, Privacy, Terms. Each page has its own SEO fields and a reset-to-defaults option. |
+| `/admin` | Role-aware: hero with live clock and what's waiting, inbox chart, stat cards (enquiries, applications, live posts, SEO health), hiring pipeline, recent applicants and enquiries (rows open in place), activity |
+| `/admin/pages`, `/admin/pages/[key]` | Visual page editor for Home, About, Services, Case studies, Careers and Contact: edit text and images, reorder, hide, add or remove sections, live preview on desktop/tablet/mobile, SEO fields, reset to defaults. |
 | `/admin/services` | CRUD, publish toggle, reorder |
 | `/admin/work` | Case studies CRUD: cover, gallery, metrics, tags, featured, publish, reorder |
 | `/admin/blog` | Posts: draft/published/scheduled, author (team member), cover, rich text body, tags |
 | `/admin/team`, `/admin/testimonials`, `/admin/technologies` | CRUD, visibility toggle, reorder |
-| `/admin/careers` | Job openings CRUD, open toggle, closing date |
-| `/admin/applications` | Inbox: filter, view, mark reviewed, download CV (10-minute signed URL), delete |
+| `/admin/careers` | Job openings CRUD: requirements list, open toggle, closing date |
+| `/admin/applications` | Applicant tracking: a board with a column per stage (New, Shortlisted, Interviewing, Selected, Rejected), drag to move, per-stage lists, job filter. `?open=<id>` opens the applicant drawer: stage, 1–5 rating, team notes, CV download (10-minute signed URL), delete |
+| `/admin/seo` | SEO health check (score, issues with links to fix them), default title/description/template, share image, indexing switch, Search Console verification, sitemap overview |
 | `/admin/enquiries` | Inbox: filter, view, mark handled, delete |
 | `/admin/media` | Upload, browse, search, edit alt text, copy URL, delete (warns if the image is in use) |
-| `/admin/settings` | Logo, favicon, contact details, social links, SEO defaults, announcement bar |
+| `/admin/settings` | Owners only: logo, favicon, contact details, social links, announcement bar |
 | `/admin/users` | Owners only: create admins, change roles, reset passwords, remove. The last owner can't be removed or demoted. |
 | `/admin/activity` | Read-only audit log with an entity filter |
 | `/admin/account` | Change your own password (signs out other devices) |
+
+### Public forms
+
+- **Contact** (`/contact`) saves to `contact_enquiries`.
+- **Apply** (`/careers/apply`, static) lists open roles and takes a CV: the browser asks `requestCvUploadAction` for a one-time URL, uploads the file straight to the private bucket, then `submitApplicationAction` saves the application. Both forms have a honeypot, a per-minute limit in memory and an hourly limit per hashed IP in the database.
+- **SEO**: the website layout's metadata, `robots.txt` and `sitemap.xml` read the SEO settings and page dates through `"use cache"`, so they stay static until SEO or a page is saved.
+
+### Blog
+
+- **`/blog`** (static) lists published posts, newest first and wider. **`/blog/[slug]`** prerenders the 20 newest posts at build; older or new ones render on their first visit and are cached from then on. Both refresh when a post is saved, and every few minutes for scheduled posts.
+- Post bodies are rendered on the server by `components/site/RichText` (no editor code on the page); links keep only http(s), mailto, tel and relative URLs. Each post page carries `BlogPosting` JSON-LD, and every post is in `sitemap.xml`.
+- The footer's Explore list is `footerNav` in `lib/content.ts`: the header nav plus Blog.
 
 ## 8. Pending
 
 - **Phase 1:** public design system (`components/ui` additions, `components/layout` header/footer/nav), motion (`motion` package, reduced-motion aware).
 - **Phase 2:**
-  - Build the public route group to replace `src/app/(website)/`, using the cached service reads and `getPageContent()`.
-  - Public contact and application forms: services to create enquiries and applications (honeypot + `ip_hash` rate limit, CV upload to the private bucket).
-  - Server-side Tiptap renderer.
   - Remove `gsap`, `@gsap/react`, `lenis`, `three` and the old components.
-- **Phase 5:** accessibility audit, metadata/OG images per page, `sitemap.ts`, `robots.ts`, favicon from Site Settings.
-- **To confirm with Wispa:** every line marked `DRAFT` in `src/config/pages/*` and `src/config/seed/*`, plus the contact details in `src/config/site.ts`.
+- **Phase 5:** accessibility audit, favicon from Site Settings.
+- **Later:** website traffic on the dashboard (needs an analytics source), Google Search Console data via its API (needs a service account).
+- **To confirm with Wispa:** every line marked `DRAFT` in `src/config/sections/*` and `src/config/seed/*`, plus the contact details in `src/config/site.ts`.

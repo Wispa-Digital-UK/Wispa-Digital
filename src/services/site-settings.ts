@@ -4,11 +4,12 @@ import { siteDefaults } from "@/config/site";
 import { queryOne, transaction } from "@/lib/db";
 import { assertCan } from "@/lib/permissions";
 import { cacheTags } from "@/lib/revalidate";
-import type { SiteSettingsInput } from "@/lib/validations/system";
-import { SITE_SETTINGS_TABLE, toSiteSettings, type SiteSettings, type SiteSettingsRow } from "@/models/system";
+import { SITE_SETTINGS_TABLE, toSiteSettings } from "@/models/system";
 import { logActivity } from "@/services/activity-log";
 import { jsonb } from "@/services/shared";
 import type { AdminActor } from "@/types/auth";
+import type { SiteSettings, SiteSettingsRow } from "@/types/models/system";
+import type { SiteSettingsInput } from "@/types/validations";
 
 async function readSettings(): Promise<SiteSettings> {
   const row = await queryOne<SiteSettingsRow>(`select * from ${SITE_SETTINGS_TABLE} where id = 1`);
@@ -33,13 +34,12 @@ export async function updateSiteSettings(actor: AdminActor, input: SiteSettingsI
     await client.query(
       `insert into ${SITE_SETTINGS_TABLE} (
          id, site_name, logo, favicon, contact_email, contact_phone, address, social_links,
-         seo_title, seo_description, og_image, announcement_enabled, announcement_text, announcement_href, updated_by
-       ) values (1, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+         announcement_enabled, announcement_text, announcement_href, updated_by
+       ) values (1, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
        on conflict (id) do update set
          site_name = excluded.site_name, logo = excluded.logo, favicon = excluded.favicon,
          contact_email = excluded.contact_email, contact_phone = excluded.contact_phone, address = excluded.address,
-         social_links = excluded.social_links, seo_title = excluded.seo_title, seo_description = excluded.seo_description,
-         og_image = excluded.og_image, announcement_enabled = excluded.announcement_enabled,
+         social_links = excluded.social_links, announcement_enabled = excluded.announcement_enabled,
          announcement_text = excluded.announcement_text, announcement_href = excluded.announcement_href,
          updated_by = excluded.updated_by`,
       [
@@ -50,9 +50,6 @@ export async function updateSiteSettings(actor: AdminActor, input: SiteSettingsI
         input.contactPhone,
         input.address,
         jsonb(input.socialLinks),
-        input.seoTitle,
-        input.seoDescription,
-        jsonb(input.ogImage),
         input.announcementEnabled,
         input.announcementText,
         input.announcementHref,

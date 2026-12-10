@@ -1,14 +1,14 @@
 "use client";
 
 import { AdminForm } from "@/components/admin/AdminForm";
-import { EditorLayout, FormSection } from "@/components/admin/FormSection";
+import { EditorLayout } from "@/components/admin/EditorLayout";
+import { FormSection } from "@/components/admin/FormSection";
 import { SwitchField, TextareaField, TextField } from "@/components/admin/fields";
 import { ImageField, ObjectListField } from "@/components/admin/json-fields";
 import { socialPlatforms } from "@/config/options";
-import type { SiteSettings } from "@/models/system";
-import type { FormAction } from "@/types/actions";
+import type { SiteSettingsFormProps } from "@/types/forms";
 
-export function SiteSettingsForm({ action, initial }: { action: FormAction; initial: SiteSettings }) {
+export function SiteSettingsForm({ action, initial }: SiteSettingsFormProps) {
   return (
     <AdminForm action={action} submitLabel="Save settings">
       <EditorLayout
@@ -50,11 +50,6 @@ export function SiteSettingsForm({ action, initial }: { action: FormAction; init
               <SwitchField name="announcementEnabled" label="Show announcement" defaultChecked={initial.announcementEnabled} />
               <TextField name="announcementText" label="Text" defaultValue={initial.announcementText} maxLength={160} />
               <TextField name="announcementHref" label="Link (optional)" defaultValue={initial.announcementHref} placeholder="/work or https://…" />
-            </FormSection>
-            <FormSection title="SEO defaults" description="Used when a page has no SEO of its own.">
-              <TextField name="seoTitle" label="Default meta title" required defaultValue={initial.seoTitle} maxLength={70} />
-              <TextareaField name="seoDescription" label="Default meta description" required rows={3} maxLength={170} defaultValue={initial.seoDescription} />
-              <ImageField name="ogImage" label="Default social share image" defaultValue={initial.ogImage} hint="1200 × 630 works best." />
             </FormSection>
           </>
         }

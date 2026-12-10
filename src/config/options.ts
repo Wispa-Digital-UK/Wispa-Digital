@@ -1,5 +1,6 @@
-/** Fixed option lists shared by admin forms, validation and public pages. */
+import type { SelectOption } from "@/types/common";
 
+/** Fixed option lists shared by admin forms, validation and public pages. */
 export const technologyCategories = [
   { value: "frontend", label: "Frontend" },
   { value: "backend", label: "Backend" },
@@ -9,23 +10,17 @@ export const technologyCategories = [
   { value: "design", label: "Design" },
   { value: "marketing", label: "Marketing" },
 ] as const;
-export type TechnologyCategory = (typeof technologyCategories)[number]["value"];
-
 export const employmentTypes = [
   { value: "full-time", label: "Full-time" },
   { value: "part-time", label: "Part-time" },
   { value: "contract", label: "Contract" },
   { value: "internship", label: "Internship" },
 ] as const;
-export type EmploymentType = (typeof employmentTypes)[number]["value"];
-
 export const workModes = [
   { value: "remote", label: "Remote" },
   { value: "hybrid", label: "Hybrid" },
   { value: "on-site", label: "On-site" },
 ] as const;
-export type WorkMode = (typeof workModes)[number]["value"];
-
 export const socialPlatforms = [
   { value: "linkedin", label: "LinkedIn" },
   { value: "x", label: "X (Twitter)" },
@@ -37,8 +32,6 @@ export const socialPlatforms = [
   { value: "youtube", label: "YouTube" },
   { value: "tiktok", label: "TikTok" },
 ] as const;
-export type SocialPlatform = (typeof socialPlatforms)[number]["value"];
-
 /** Icon keys a service can use; the components map them to lucide icons. */
 export const serviceIcons = [
   { value: "code", label: "Code" },
@@ -54,12 +47,10 @@ export const serviceIcons = [
   { value: "globe", label: "Globe" },
   { value: "cpu", label: "Chip" },
 ] as const;
-export type ServiceIcon = (typeof serviceIcons)[number]["value"];
-
 export const values = <T extends readonly { value: string }[]>(options: T) =>
   options.map((option) => option.value) as unknown as [T[number]["value"], ...T[number]["value"][]];
 
-export const labelFor = (options: readonly { value: string; label: string }[], value: string): string =>
+export const labelFor = (options: readonly SelectOption[], value: string): string =>
   options.find((option) => option.value === value)?.label ?? value;
 
 export const MEDIA_MIME_TYPES = [
@@ -73,3 +64,14 @@ export const MEDIA_MIME_TYPES = [
   "image/vnd.microsoft.icon",
 ] as const;
 export const MEDIA_MAX_BYTES = 10 * 1024 * 1024;
+
+/** CVs: what the private bucket accepts (it enforces the same rules). */
+export const CV_MIME_TYPES = [
+  "application/pdf",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+] as const;
+export const CV_MAX_BYTES = 5 * 1024 * 1024;
+
+/** The job title stored on an application sent without picking an opening. */
+export const GENERAL_APPLICATION = "General application";

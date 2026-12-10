@@ -4,15 +4,18 @@ import { query, queryOne, transaction } from "@/lib/db";
 import { NotFoundError } from "@/lib/errors";
 import { assertCan } from "@/lib/permissions";
 import { cacheTags } from "@/lib/revalidate";
-import type { TestimonialInput } from "@/lib/validations/content";
-import { TESTIMONIALS_TABLE, toTestimonial, type Testimonial, type TestimonialRow } from "@/models/content";
+import { TESTIMONIALS_TABLE, toTestimonial } from "@/models/content";
 import { logActivity } from "@/services/activity-log";
 import { deleteItem, jsonb, moveItem, nextSortOrder, setFlag } from "@/services/shared";
 import type { AdminActor } from "@/types/auth";
+import type { MoveDirection } from "@/types/common";
+import type { Testimonial, TestimonialRow } from "@/types/models/content";
+import type { PublishedTestimonialsQuery } from "@/types/services";
+import type { TestimonialInput } from "@/types/validations";
 
 const ENTITY = "testimonial";
 
-export async function listPublishedTestimonials(options: { caseStudyId?: string } = {}): Promise<Testimonial[]> {
+export async function listPublishedTestimonials(options: PublishedTestimonialsQuery = {}): Promise<Testimonial[]> {
   "use cache";
   cacheTag(cacheTags.testimonials);
   const params = options.caseStudyId ? [options.caseStudyId] : [];
@@ -80,6 +83,6 @@ export async function updateTestimonial(actor: AdminActor, id: string, input: Te
 const tableOptions = { table: TESTIMONIALS_TABLE, entityType: ENTITY, labelColumn: "author_name" } as const;
 
 export const deleteTestimonial = (actor: AdminActor, id: string) => deleteItem(actor, id, { ...tableOptions, hasSlug: false });
-export const moveTestimonial = (actor: AdminActor, id: string, direction: "up" | "down") => moveItem(actor, id, direction, tableOptions);
+export const moveTestimonial = (actor: AdminActor, id: string, direction: MoveDirection) => moveItem(actor, id, direction, tableOptions);
 export const setTestimonialPublished = (actor: AdminActor, id: string, value: boolean) =>
   setFlag(actor, id, value, { ...tableOptions, column: "is_published" });

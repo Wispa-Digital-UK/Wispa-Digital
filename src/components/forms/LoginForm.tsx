@@ -6,6 +6,7 @@ import { signInAction } from "@/app/login/actions";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/Input";
 import type { ActionState } from "@/types/actions";
+import type { LoginFormProps } from "@/types/auth";
 
 /* Public-site tokens: light band ink #060b10 / #687681, accent #087c82 / #14b3bb, hero accent #5ce3df on #02171a. */
 const labelTone = "[&>label]:text-[#34424c]";
@@ -14,7 +15,7 @@ const fieldInput =
   "peer h-[52px] rounded-2xl border-[rgb(6_24_32/0.12)] bg-[#f7f9f9] pl-12 text-[15px] text-[#060b10] shadow-none placeholder:text-[#8a97a1] " +
   "hover:border-[rgb(6_24_32/0.22)] focus:border-[#14b3bb] focus:bg-white focus:ring-[#14b3bb]/20";
 
-export function LoginForm({ next }: { next?: string }) {
+export function LoginForm({ next }: LoginFormProps) {
   const [state, dispatch, pending] = useActionState<ActionState, FormData>(signInAction, null);
   const [email, setEmail] = useState("");
   const [showPassword, setShowPassword] = useState(false);

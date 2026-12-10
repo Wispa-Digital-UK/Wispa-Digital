@@ -1,12 +1,14 @@
 import "server-only";
 import { hashPassword, verifyPassword } from "better-auth/crypto";
-import { query, queryOne, transaction, type Queryable } from "@/lib/db";
-import { ConflictError, NotFoundError } from "@/lib/errors";
+import { query, queryOne, transaction } from "@/lib/db";
+import { ConflictError, isCheckViolation, NotFoundError } from "@/lib/errors";
 import { assertCan } from "@/lib/permissions";
-import type { CreateAdminInput } from "@/lib/validations/system";
-import { ADMINS_TABLE, USERS_TABLE, toAdminUser, type AdminUser, type AdminUserRow } from "@/models/system";
+import { ADMINS_TABLE, USERS_TABLE, toAdminUser } from "@/models/system";
 import { logActivity } from "@/services/activity-log";
 import type { AdminActor, AdminRole } from "@/types/auth";
+import type { CountRow, Queryable } from "@/types/db";
+import type { AdminUser, AdminUserRow } from "@/types/models/system";
+import type { CreateAdminInput } from "@/types/validations";
 
 /*
  * Admin accounts. Better Auth has sign-up disabled, so accounts are written
@@ -14,6 +16,14 @@ import type { AdminActor, AdminRole } from "@/types/auth";
  */
 
 const ENTITY = "admin_user";
+
+/** A role the database doesn't accept yet means its migration hasn't run. */
+function rethrowRoleNotReady(error: unknown): never {
+  if (isCheckViolation(error)) {
+    throw new ConflictError("The database doesn't support this role yet. Run npm run db:migrate, then try again.", "role");
+  }
+  throw error;
+}
 
 export async function getAdminRole(userId: string): Promise<AdminRole | null> {
   const row = await queryOne<{ role: AdminRole }>(`select role from ${ADMINS_TABLE} where user_id = $1`, [userId]);
@@ -35,13 +45,13 @@ export async function listAdmins(actor: AdminActor): Promise<AdminUser[]> {
     `select u.id, u.name, u.email, a.role, a.created_at,
        (select max(s.updated_at) from sessions s where s.user_id = u.id) as last_seen_at
      from ${USERS_TABLE} u join ${ADMINS_TABLE} a on a.user_id = u.id
-     order by a.role desc, u.name`,
+     order by case a.role when 'owner' then 0 when 'admin' then 1 when 'hr' then 2 else 3 end, u.name`,
   );
   return rows.map(toAdminUser);
 }
 
 async function ownerCount(client: Queryable): Promise<number> {
-  const row = await queryOne<{ total: number }>(`select count(*)::int as total from ${ADMINS_TABLE} where role = 'owner'`, [], client);
+  const row = await queryOne<CountRow>(`select count(*)::int as total from ${ADMINS_TABLE} where role = 'owner'`, [], client);
   return row?.total ?? 0;
 }
 
@@ -63,11 +73,9 @@ export async function createAdmin(actor: AdminActor, input: CreateAdminInput): P
       `insert into accounts (user_id, account_id, provider_id, password) values ($1, $2, 'credential', $3)`,
       [user.id, user.id, passwordHash],
     );
-    await client.query(`insert into ${ADMINS_TABLE} (user_id, role, created_by) values ($1, $2, $3)`, [
-      user.id,
-      input.role,
-      actor.userId,
-    ]);
+    await client
+      .query(`insert into ${ADMINS_TABLE} (user_id, role, created_by) values ($1, $2, $3)`, [user.id, input.role, actor.userId])
+      .catch(rethrowRoleNotReady);
     await logActivity(client, actor, {
       action: "create",
       entityType: ENTITY,
@@ -98,7 +106,7 @@ export async function updateAdminRole(actor: AdminActor, userId: string, role: A
     if (current.role === "owner" && (await ownerCount(client)) <= 1) {
       throw new ConflictError("There must always be at least one owner.");
     }
-    await client.query(`update ${ADMINS_TABLE} set role = $2 where user_id = $1`, [userId, role]);
+    await client.query(`update ${ADMINS_TABLE} set role = $2 where user_id = $1`, [userId, role]).catch(rethrowRoleNotReady);
     await logActivity(client, actor, {
       action: "role",
       entityType: ENTITY,

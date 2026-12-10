@@ -1,8 +1,7 @@
 import "server-only";
 import { Pool, type PoolClient, type PoolConfig, type QueryResultRow } from "pg";
 import { env } from "@/lib/env";
-
-type SslMode = "disable" | "no-verify" | "verify";
+import type { Queryable, SslMode } from "@/types/db";
 
 /** Builds the pg config. Supabase needs TLS; its CA is not in Node's default store. */
 function poolConfig(connectionString: string, sslMode: SslMode | undefined, max: number): PoolConfig {
@@ -32,8 +31,6 @@ export function getPool(): Pool {
   }
   return globalForDb.wispaPool;
 }
-
-export type Queryable = Pool | PoolClient;
 
 export async function query<T extends QueryResultRow>(
   text: string,

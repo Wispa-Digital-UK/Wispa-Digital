@@ -1,3 +1,5 @@
+import type { PgError } from "@/types/db";
+
 /** Thrown by services; `runAction` turns these into friendly ActionResults. */
 export class PermissionError extends Error {
   constructor(message = "You don't have permission to do that.") {
@@ -24,14 +26,14 @@ export class ConflictError extends Error {
   }
 }
 
-interface PgError {
-  code?: string;
-  constraint?: string;
-}
-
 /** Postgres unique_violation (23505). */
 export function isUniqueViolation(error: unknown): boolean {
   return typeof error === "object" && error !== null && (error as PgError).code === "23505";
+}
+
+/** Postgres check_violation (23514): a value the table's rules don't allow. */
+export function isCheckViolation(error: unknown): boolean {
+  return typeof error === "object" && error !== null && (error as PgError).code === "23514";
 }
 
 /** Rethrows a unique violation as a ConflictError on `field`. */

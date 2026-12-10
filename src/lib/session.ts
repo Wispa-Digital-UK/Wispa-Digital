@@ -3,8 +3,9 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { getAuth } from "@/lib/auth";
-import { can, type Permission } from "@/lib/permissions";
+import { can } from "@/lib/permissions";
 import { getAdminRole } from "@/services/admin-users";
+import type { Permission } from "@/types/auth";
 import type { AdminActor } from "@/types/auth";
 
 /**

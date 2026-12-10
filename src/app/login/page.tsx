@@ -1,10 +1,7 @@
 import { FileText, Inbox, LayoutTemplate, ShieldCheck } from "lucide-react";
-import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { LoginForm } from "@/components/forms/LoginForm";
 import { Wordmark } from "@/components/ui/Wordmark";
-import { getAdminSession } from "@/lib/session";
-import { firstParam } from "@/lib/utils";
+import { LoginPanel } from "./LoginPanel";
 
 /*
  * Colours are the public website's tokens (src/app/(website)/globals.css):
@@ -12,33 +9,11 @@ import { firstParam } from "@/lib/utils";
  * light — bg #f3f6f6, fg #060b10, fg-2 #34424c, muted #687681, accent #087c82 / #14b3bb
  */
 
-const notices: Record<string, string> = {
-  expired: "Your session has ended. Please sign in again.",
-  signedOut: "You've been signed out.",
-};
-
 const features = [
   { icon: LayoutTemplate, label: "Pages and copy" },
   { icon: FileText, label: "Work and posts" },
   { icon: Inbox, label: "Enquiries" },
 ];
-
-async function LoginPanel({ searchParams }: { searchParams: PageProps<"/login">["searchParams"] }) {
-  const params = await searchParams;
-  if (await getAdminSession()) redirect("/admin");
-
-  const notice = firstParam(params.signedOut) ? notices.signedOut : firstParam(params.session) ? notices.expired : null;
-  return (
-    <>
-      {notice ? (
-        <p className="mb-6 rounded-xl border border-[#14b3bb]/25 bg-[#14b3bb]/[0.08] px-4 py-3 text-sm text-[#087c82]" role="status">
-          {notice}
-        </p>
-      ) : null}
-      <LoginForm next={firstParam(params.next)} />
-    </>
-  );
-}
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (

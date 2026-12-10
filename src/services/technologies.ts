@@ -4,11 +4,13 @@ import { query, queryOne, transaction } from "@/lib/db";
 import { NotFoundError } from "@/lib/errors";
 import { assertCan } from "@/lib/permissions";
 import { cacheTags } from "@/lib/revalidate";
-import type { TechnologyInput } from "@/lib/validations/content";
-import { TECHNOLOGIES_TABLE, toTechnology, type Technology, type TechnologyRow } from "@/models/content";
+import { TECHNOLOGIES_TABLE, toTechnology } from "@/models/content";
 import { logActivity } from "@/services/activity-log";
 import { deleteItem, jsonb, moveItem, nextSortOrder, setFlag } from "@/services/shared";
 import type { AdminActor } from "@/types/auth";
+import type { MoveDirection } from "@/types/common";
+import type { Technology, TechnologyRow } from "@/types/models/content";
+import type { TechnologyInput } from "@/types/validations";
 
 const ENTITY = "technology";
 const ORDER = "category, sort_order, name";
@@ -66,7 +68,7 @@ export async function updateTechnology(actor: AdminActor, id: string, input: Tec
 const tableOptions = { table: TECHNOLOGIES_TABLE, entityType: ENTITY, labelColumn: "name" } as const;
 
 export const deleteTechnology = (actor: AdminActor, id: string) => deleteItem(actor, id, { ...tableOptions, hasSlug: false });
-export const moveTechnology = (actor: AdminActor, id: string, direction: "up" | "down") =>
+export const moveTechnology = (actor: AdminActor, id: string, direction: MoveDirection) =>
   moveItem(actor, id, direction, { ...tableOptions, scopeColumn: "category" });
 export const setTechnologyPublished = (actor: AdminActor, id: string, value: boolean) =>
   setFlag(actor, id, value, { ...tableOptions, column: "is_published" });

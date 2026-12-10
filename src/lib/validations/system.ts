@@ -1,7 +1,15 @@
 import { z } from "zod";
 import { MEDIA_MAX_BYTES, MEDIA_MIME_TYPES, socialPlatforms, values } from "@/config/options";
+import {
+  checkbox,
+  idSchema,
+  imageField,
+  json,
+  optionalLink,
+  optionalText,
+  requiredText,
+} from "@/lib/validations/common";
 import { ADMIN_ROLES } from "@/types/auth";
-import { checkbox, idSchema, imageField, json, optionalLink, optionalText, requiredText } from "@/lib/validations/common";
 
 export const siteSettingsSchema = z.object({
   siteName: requiredText("Site name", 80),
@@ -21,9 +29,6 @@ export const siteSettingsSchema = z.object({
       .max(12)
       .default([]),
   ),
-  seoTitle: requiredText("Default meta title", 70),
-  seoDescription: requiredText("Default meta description", 170),
-  ogImage: imageField(),
   announcementEnabled: checkbox(),
   announcementText: optionalText(160),
   announcementHref: optionalLink(),
@@ -31,8 +36,6 @@ export const siteSettingsSchema = z.object({
   message: "Add announcement text or turn the bar off",
   path: ["announcementText"],
 });
-export type SiteSettingsInput = z.infer<typeof siteSettingsSchema>;
-
 const password = z
   .string()
   .min(10, "Use at least 10 characters")
@@ -44,8 +47,6 @@ export const createAdminSchema = z.object({
   password,
   role: z.enum(ADMIN_ROLES),
 });
-export type CreateAdminInput = z.infer<typeof createAdminSchema>;
-
 export const updateRoleSchema = z.object({ userId: idSchema, role: z.enum(ADMIN_ROLES) });
 
 export const resetPasswordSchema = z.object({ userId: idSchema, password });
@@ -86,4 +87,22 @@ export const mediaAltSchema = z.object({ id: idSchema, alt: z.string().trim().ma
 export const mediaQuerySchema = z.object({
   page: z.number().int().positive().default(1),
   search: z.string().trim().max(100).optional(),
+});
+
+export const seoSettingsSchema = z.object({
+  seoTitle: requiredText("Default meta title", 70),
+  seoDescription: requiredText("Default meta description", 170),
+  ogImage: imageField(),
+  titleTemplate: requiredText("Title template", 80).refine((value) => value.includes("%s"), "Include %s where the page title goes"),
+  robotsIndex: checkbox(),
+  twitterHandle: z
+    .string()
+    .trim()
+    .regex(/^@?\w{1,15}$|^$/, "Up to 15 letters, numbers or underscores")
+    .transform((value) => value.replace(/^@/, "")),
+  googleSiteVerification: z
+    .string()
+    .trim()
+    .max(120)
+    .regex(/^[\w-]*$/, "Paste only the content value of the meta tag"),
 });

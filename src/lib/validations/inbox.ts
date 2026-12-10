@@ -1,0 +1,48 @@
+import { z } from "zod";
+import { CV_MAX_BYTES, CV_MIME_TYPES } from "@/config/options";
+import { APPLICATION_STATUSES } from "@/types/models/inbox";
+import { idSchema, optionalText, requiredText } from "@/lib/validations/common";
+
+/** The public contact form. `confirm_email` is a honeypot: people never see it, bots fill it in. */
+export const enquirySchema = z.object({
+  name: requiredText("Name", 120),
+  email: z.email("Enter a valid email address").trim().max(254),
+  company: optionalText(160),
+  website: optionalText(300),
+  needs: z.array(z.string().trim().min(1).max(80)).max(12).default([]),
+  timing: optionalText(80),
+  message: z.string().trim().max(5000, "Message is too long (max 5000)").default(""),
+  confirm_email: z.string().max(0).optional(),
+});
+
+export const applicationStatusSchema = z.enum(APPLICATION_STATUSES);
+
+/** A 1–5 star rating; null clears it. */
+export const applicationRatingSchema = z.number().int().min(1).max(5).nullable();
+
+export const applicationNoteSchema = z.object({
+  body: z.string().trim().min(1, "Write a note first.").max(4000, "Keep notes under 4,000 characters."),
+});
+
+/** The Careers form asking where to upload a CV. */
+export const cvUploadSchema = z.object({
+  filename: z.string().trim().min(1).max(200),
+  mimeType: z.enum(CV_MIME_TYPES, "Upload a PDF or Word document."),
+  sizeBytes: z.number().int().positive().max(CV_MAX_BYTES, "Your CV must be 5 MB or smaller."),
+});
+
+/** Where an uploaded CV lives: cv/<uuid>/<file name>, as the upload ticket issued it. */
+export const cvPathSchema = z.string().regex(/^cv\/[0-9a-f-]{36}\/[\w.-]{1,120}$/, "Upload your CV again.");
+
+/** The public job application. `confirm_email` is a honeypot, as on the contact form. */
+export const applicationSchema = z.object({
+  jobId: z.preprocess((value) => (value === "" ? null : value), idSchema.nullable()),
+  name: requiredText("Your name", 120),
+  email: z.email("Enter a valid email address").max(200),
+  phone: optionalText(40),
+  portfolioUrl: optionalText(300),
+  coverLetter: optionalText(5000),
+  cvPath: cvPathSchema,
+  cvFilename: z.string().trim().min(1).max(200),
+  confirm_email: z.string().max(0).optional(),
+});

@@ -1,36 +1,43 @@
 import type { Metadata } from "next";
 import MotionKit from "@/components/MotionKit";
+import { PageSections } from "@/components/page-builder/PageSections";
 import PageHero from "@/components/PageHero";
-import Partners from "@/components/sections/Partners";
 import CaseChapters from "@/components/pages/CaseChapters";
+import Clients from "@/components/pages/Clients";
+import Principles from "@/components/pages/Principles";
 import Contact from "@/components/sections/Contact";
-import { ButtonLink } from "@/components/site/Button";
+import Faq from "@/components/sections/Faq";
+import Partners from "@/components/sections/Partners";
+import Studio from "@/components/sections/Studio";
+import Thesis from "@/components/sections/Thesis";
+import Work from "@/components/sections/Work";
+import { pageMetadata, sectionRuns } from "@/lib/page-builder";
+import { getPageDocument } from "@/services/page-builder";
+import type { AllowedSection, SectionComponents } from "@/types/page-builder";
 
-export const metadata: Metadata = {
-  title: "Case studies",
-  description: "Selected Wispa Digital engagements across commerce, brand, websites and applied AI.",
+/** The sections this page can hold (its template's `allowed` list); only these ship with the page. */
+const sections: SectionComponents<AllowedSection<"work">> = {
+  pageHero: PageHero,
+  caseChapters: CaseChapters,
+  work: Work,
+  partners: Partners,
+  thesis: Thesis,
+  principles: Principles,
+  studio: Studio,
+  clients: Clients,
+  faq: Faq,
+  contact: Contact,
 };
 
-export default function CaseStudiesPage() {
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMetadata("work", (await getPageDocument("work")).seo);
+}
+
+export default async function CaseStudiesPage() {
+  const document = await getPageDocument("work");
   return (
     <main id="main">
-      <PageHero
-        crumb="Case studies"
-        index="00"
-        label="Selected work"
-        art="work"
-        title={
-          <>
-            Work that <em>shows the work.</em>
-          </>
-        }
-        lead="Selected engagements across commerce, brand, websites and applied AI. Each one is a connected system, not a one-off deliverable."
-      >
-        <ButtonLink href="/contact" label="Start a project" />
-      </PageHero>
-      <Partners />
-      <CaseChapters />
-      <Contact n="05" />
+      <PageSections runs={sectionRuns(document)} components={sections} />
       <MotionKit />
     </main>
   );

@@ -1,20 +1,11 @@
-import type { EmploymentType, ServiceIcon, TechnologyCategory, WorkMode } from "@/config/options";
 import { rt } from "@/lib/rich-text";
-import type { Metric, RichTextDoc } from "@/types/content";
+import type { EmploymentType, SeedCaseStudy, SeedService, TechnologyCategory, WorkMode } from "@/types/config";
+import type { RichTextDoc } from "@/types/content";
 
 /*
  * Starter content loaded by `npm run db:seed` into empty tables.
  * DRAFT: every item is placeholder copy for Wispa to edit or replace in the admin.
  */
-
-export interface SeedService {
-  slug: string;
-  title: string;
-  icon: ServiceIcon;
-  shortDescription: string;
-  body: RichTextDoc;
-  deliverables: string[];
-}
 
 export const seedServices: SeedService[] = [
   {
@@ -63,20 +54,6 @@ export const seedServices: SeedService[] = [
     deliverables: ["SEO", "Paid social and search", "Content strategy", "Analytics setup", "Conversion optimisation"],
   },
 ];
-
-export interface SeedCaseStudy {
-  slug: string;
-  title: string;
-  clientName: string;
-  summary: string;
-  challenge: RichTextDoc;
-  solution: RichTextDoc;
-  results: RichTextDoc;
-  metrics: Metric[];
-  tags: string[];
-  year: number;
-  isFeatured: boolean;
-}
 
 export const seedCaseStudies: SeedCaseStudy[] = [
   {

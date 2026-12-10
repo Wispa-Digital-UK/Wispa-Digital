@@ -1,18 +1,13 @@
 import "server-only";
 import { ADMIN_PAGE_SIZE } from "@/config/admin-nav";
-import { query, queryOne, type Queryable } from "@/lib/db";
+import { query, queryOne } from "@/lib/db";
 import { assertCan } from "@/lib/permissions";
-import { ACTIVITY_LOG_TABLE, toActivityEntry, type ActivityAction, type ActivityEntry, type ActivityRow } from "@/models/system";
+import { ACTIVITY_LOG_TABLE, toActivityEntry } from "@/models/system";
 import type { AdminActor } from "@/types/auth";
 import type { Paginated } from "@/types/content";
-
-export interface ActivityInput {
-  action: ActivityAction;
-  entityType: string;
-  entityId?: string | null;
-  summary: string;
-  metadata?: Record<string, unknown>;
-}
+import type { CountRow, Queryable } from "@/types/db";
+import type { ActivityEntry, ActivityRow } from "@/types/models/system";
+import type { ActivityInput, ActivityQuery } from "@/types/services";
 
 /** Records an admin mutation. Pass the transaction client so it commits atomically. */
 export async function logActivity(client: Queryable, actor: AdminActor, entry: ActivityInput): Promise<void> {
@@ -34,7 +29,7 @@ export async function logActivity(client: Queryable, actor: AdminActor, entry: A
 
 export async function listActivity(
   actor: AdminActor,
-  options: { page: number; entityType?: string },
+  options: ActivityQuery,
 ): Promise<Paginated<ActivityEntry>> {
   assertCan(actor, "activity:read");
   const params: unknown[] = [];
@@ -49,7 +44,7 @@ export async function listActivity(
       `select * from ${ACTIVITY_LOG_TABLE} ${where} order by created_at desc limit ${ADMIN_PAGE_SIZE} offset ${offset}`,
       params,
     ),
-    queryOne<{ total: number }>(`select count(*)::int as total from ${ACTIVITY_LOG_TABLE} ${where}`, params),
+    queryOne<CountRow>(`select count(*)::int as total from ${ACTIVITY_LOG_TABLE} ${where}`, params),
   ]);
   return { items: rows.map(toActivityEntry), total: count?.total ?? 0, page: options.page, pageSize: ADMIN_PAGE_SIZE };
 }

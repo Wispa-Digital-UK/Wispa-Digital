@@ -1,10 +1,13 @@
 import "server-only";
-import { queryOne, transaction, type Queryable } from "@/lib/db";
+import { queryOne, transaction } from "@/lib/db";
 import { NotFoundError } from "@/lib/errors";
 import { assertCan } from "@/lib/permissions";
-import type { OrderedTable } from "@/models/content";
 import { logActivity } from "@/services/activity-log";
 import type { AdminActor } from "@/types/auth";
+import type { MoveDirection } from "@/types/common";
+import type { Queryable } from "@/types/db";
+import type { OrderedTable } from "@/types/models/content";
+import type { DeletedItem, DeleteOptions, FlagOptions, MoveOptions } from "@/types/services";
 
 /*
  * Helpers shared by the content services. Table and column names here always
@@ -16,22 +19,14 @@ export async function nextSortOrder(client: Queryable, table: OrderedTable): Pro
   return row?.next ?? 0;
 }
 
-interface MoveOptions {
-  table: OrderedTable;
-  entityType: string;
-  labelColumn: string;
-  /** Extra column that partitions ordering, e.g. technologies by category. */
-  scopeColumn?: string;
-}
-
 /** Swaps an item with its neighbour in display order. */
 export async function moveItem(
   actor: AdminActor,
   id: string,
-  direction: "up" | "down",
+  direction: MoveDirection,
   options: MoveOptions,
 ): Promise<void> {
-  assertCan(actor, "content:write");
+  assertCan(actor, options.permission ?? "content:write");
   const { table, entityType, labelColumn, scopeColumn } = options;
 
   await transaction(async (client) => {
@@ -74,21 +69,14 @@ export async function moveItem(
   });
 }
 
-interface FlagOptions {
-  table: OrderedTable;
-  entityType: string;
-  labelColumn: string;
-  column: "is_published" | "is_open" | "is_featured";
-}
-
 /** Toggles a boolean column. Returns the item's slug (null if the table has none). */
 export async function setFlag(
   actor: AdminActor,
   id: string,
   value: boolean,
   options: FlagOptions,
-): Promise<{ slug: string | null }> {
-  assertCan(actor, "content:write");
+): Promise<Pick<DeletedItem, "slug">> {
+  assertCan(actor, options.permission ?? "content:write");
   const { table, entityType, labelColumn, column } = options;
   const hasSlug = table !== "team_members" && table !== "testimonials" && table !== "technologies";
 
@@ -116,9 +104,9 @@ export async function setFlag(
 export async function deleteItem(
   actor: AdminActor,
   id: string,
-  options: { table: OrderedTable | "blog_posts"; entityType: string; labelColumn: string; hasSlug: boolean },
-): Promise<{ label: string; slug: string | null }> {
-  assertCan(actor, "content:write");
+  options: DeleteOptions,
+): Promise<DeletedItem> {
+  assertCan(actor, options.permission ?? "content:write");
   const { table, entityType, labelColumn, hasSlug } = options;
   return transaction(async (client) => {
     const row = await queryOne<{ label: string; slug: string | null }>(

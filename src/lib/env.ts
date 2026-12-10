@@ -1,7 +1,8 @@
 import "server-only";
 import { z } from "zod";
+import type { Env } from "@/types/env";
 
-const schema = z.object({
+export const schema = z.object({
   DATABASE_URL: z
     .string()
     .regex(/^postgres(ql)?:\/\//, "DATABASE_URL must be a postgres:// connection string"),
@@ -16,8 +17,6 @@ const schema = z.object({
   NEXT_PUBLIC_SITE_URL: z.url().default("http://localhost:3000"),
   IP_HASH_SALT: z.string().min(16).optional(),
 });
-
-export type Env = z.infer<typeof schema>;
 
 let cached: Env | undefined;
 

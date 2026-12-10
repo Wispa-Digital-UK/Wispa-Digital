@@ -4,14 +4,27 @@
    noise-bent paths between shapes, lean away from the pointer and disperse on scroll. */
 
 import {
-  AdditiveBlending, BufferAttribute, BufferGeometry, Color, NormalBlending,
-  PerspectiveCamera, Points, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderer, Plane, Raycaster,
-} from 'three';
+  AdditiveBlending,
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  NormalBlending,
+  PerspectiveCamera,
+  Points,
+  Scene,
+  ShaderMaterial,
+  Vector2,
+  Vector3,
+  WebGLRenderer,
+  Plane,
+  Raycaster,
+} from "three";
+import { pixelRatio } from "@/lib/canvas";
+import { clamp, easeInOutCubic, lerp, TAU } from "@/lib/math";
+import type { Killable, MorphTween, SculpturePalette, SculptureTheme } from "@/types/canvas";
 
-export type Theme = 'ink' | 'paper';
-export const SHAPES = ['signal', 'design', 'development', 'content', 'seo', 'ai'] as const;
+export const SHAPES = ["signal", "design", "development", "content", "seo", "ai"] as const;
 
-const TAU = Math.PI * 2;
 const rnd = (a = -1, b = 1) => a + Math.random() * (b - a);
 /** Gaussian-ish jitter, so tubes and surfaces have soft edges rather than hard ones. */
 const soft = (s: number) => (Math.random() + Math.random() + Math.random() - 1.5) * s * 0.9;
@@ -200,13 +213,13 @@ void main(){
   gl_FragColor = vec4(col, a * vAlpha * uOpacity);
 }`;
 
-const PALETTE: Record<Theme, { a: string; b: string; c: string; opacity: number; additive: boolean; size: number }> = {
-  ink: { a: '#8ff3ef', b: '#1f6f9e', c: '#ffffff', opacity: 1, additive: true, size: 11 },
-  paper: { a: '#0fb2bb', b: '#0a1f38', c: '#0a9ea8', opacity: 0.92, additive: false, size: 10 },
+const PALETTE: Record<SculptureTheme, SculpturePalette> = {
+  ink: { a: "#8ff3ef", b: "#1f6f9e", c: "#ffffff", opacity: 1, additive: true, size: 11 },
+  paper: { a: "#0fb2bb", b: "#0a1f38", c: "#0a9ea8", opacity: 0.92, additive: false, size: 10 },
 };
 
-export function createSculpture(canvas: HTMLCanvasElement, theme: Theme, count: number) {
-  const renderer = new WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: 'high-performance' });
+export function createSculpture(canvas: HTMLCanvasElement, theme: SculptureTheme, count: number) {
+  const renderer = new WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: "high-performance" });
   renderer.setClearColor(0x000000, 0);
   const scene = new Scene();
   const camera = new PerspectiveCamera(35, 1, 0.1, 50);
@@ -218,11 +231,11 @@ export function createSculpture(canvas: HTMLCanvasElement, theme: Theme, count: 
   const to = targets[0].slice();
   const rand = new Float32Array(count), size = new Float32Array(count);
   for (let i = 0; i < count; i++) { rand[i] = Math.random(); size[i] = 0.55 + Math.pow(Math.random(), 4) * 1.9; }
-  geo.setAttribute('position', new BufferAttribute(to.slice(), 3));
-  geo.setAttribute('aFrom', new BufferAttribute(from, 3));
-  geo.setAttribute('aTo', new BufferAttribute(to, 3));
-  geo.setAttribute('aRand', new BufferAttribute(rand, 1));
-  geo.setAttribute('aSize', new BufferAttribute(size, 1));
+  geo.setAttribute("position", new BufferAttribute(to.slice(), 3));
+  geo.setAttribute("aFrom", new BufferAttribute(from, 3));
+  geo.setAttribute("aTo", new BufferAttribute(to, 3));
+  geo.setAttribute("aRand", new BufferAttribute(rand, 1));
+  geo.setAttribute("aSize", new BufferAttribute(size, 1));
 
   const uniforms = {
     uP: { value: 0 }, uTime: { value: 0 }, uScatter: { value: 0 }, uSize: { value: 14 }, uScale: { value: 1 },
@@ -242,10 +255,10 @@ export function createSculpture(canvas: HTMLCanvasElement, theme: Theme, count: 
   const anchor = { x: 0, y: 0, unit: 1 };
   const ptr = new Vector2(0, 0), ptrS = new Vector2(0, 0), mouse = new Vector3(99, 99, 0), mouseT = new Vector3(99, 99, 0);
   const ray = new Raycaster(), plane = new Plane(new Vector3(0, 0, 1), 0);
-  let progressTween: { kill(): void } | null = null;
+  let progressTween: Killable | null = null;
   let w = 1, h = 1, dpr = 1, radius = 250;
 
-  const setTheme = (th: Theme) => {
+  const setTheme = (th: SculptureTheme) => {
     const p = PALETTE[th];
     uniforms.uColA.value.set(p.a); uniforms.uColB.value.set(p.b); uniforms.uColC.value.set(p.c);
     uniforms.uOpacity.value = p.opacity; uniforms.uSize.value = p.size;
@@ -260,26 +273,25 @@ export function createSculpture(canvas: HTMLCanvasElement, theme: Theme, count: 
     const unit = vh / h; // world units per CSS pixel
     anchor.x = (cx - w / 2) * unit; anchor.y = -(cy - h / 2) * unit; anchor.unit = radiusPx * unit;
     radius = radiusPx;
-    uniforms.uScale.value = dpr * Math.min(1.3, Math.max(0.6, radius / 250));
+    uniforms.uScale.value = dpr * clamp(radius / 250, 0.6, 1.3);
   };
 
   const resize = () => {
     w = canvas.clientWidth || 1; h = canvas.clientHeight || 1;
-    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    dpr = pixelRatio();
     renderer.setPixelRatio(dpr);
     renderer.setSize(w, h, false);
     camera.aspect = w / h; camera.updateProjectionMatrix();
-    uniforms.uScale.value = dpr * Math.min(1.3, Math.max(0.6, radius / 250));
+    uniforms.uScale.value = dpr * clamp(radius / 250, 0.6, 1.3);
   };
 
   const current = () => {
     // Where each particle is right now, so a morph can start mid-flight without jumping.
-    const p = uniforms.uP.value, a = geo.getAttribute('aFrom').array as Float32Array, b = geo.getAttribute('aTo').array as Float32Array;
+    const p = uniforms.uP.value, a = geo.getAttribute("aFrom").array as Float32Array, b = geo.getAttribute("aTo").array as Float32Array;
     const out = new Float32Array(a.length);
     for (let i = 0; i < count; i++) {
-      let k = Math.min(1, Math.max(0, (p - rand[i] * 0.42) / 0.58));
-      k = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-      for (let c = 0; c < 3; c++) out[i * 3 + c] = a[i * 3 + c] + (b[i * 3 + c] - a[i * 3 + c]) * k;
+      const k = easeInOutCubic(clamp((p - rand[i] * 0.42) / 0.58));
+      for (let c = 0; c < 3; c++) out[i * 3 + c] = lerp(a[i * 3 + c], b[i * 3 + c], k);
     }
     return out;
   };
@@ -306,16 +318,16 @@ export function createSculpture(canvas: HTMLCanvasElement, theme: Theme, count: 
     get shape() { return shape; },
     resize, place, setTheme,
     /** Morph to a shape. `tween` is supplied by the caller (GSAP), so timing stays in one system. */
-    morph(i: number, tween: (o: { value: number }, done: () => void) => { kill(): void }, instant = false) {
+    morph(i: number, tween: MorphTween, instant = false) {
       shape = i;
       const name = SHAPES[i];
       const [px, py, ps] = POSE[name];
       goal.x = px; goal.y = py; goal.s = ps;
       const fromNow = current();
-      (geo.getAttribute('aFrom') as BufferAttribute).copyArray(fromNow).needsUpdate = true;
-      (geo.getAttribute('aTo') as BufferAttribute).copyArray(targets[i]).needsUpdate = true;
+      (geo.getAttribute("aFrom") as BufferAttribute).copyArray(fromNow).needsUpdate = true;
+      (geo.getAttribute("aTo") as BufferAttribute).copyArray(targets[i]).needsUpdate = true;
       uniforms.uWaveA.value = uniforms.uWaveB.value;
-      uniforms.uWaveB.value = name === 'content' ? 1 : 0;
+      uniforms.uWaveB.value = name === "content" ? 1 : 0;
       progressTween?.kill();
       if (instant) { uniforms.uP.value = 1; uniforms.uWaveA.value = uniforms.uWaveB.value; return; }
       uniforms.uP.value = 0;
@@ -339,4 +351,3 @@ export function createSculpture(canvas: HTMLCanvasElement, theme: Theme, count: 
   };
 }
 
-export type SculptureApi = ReturnType<typeof createSculpture>;

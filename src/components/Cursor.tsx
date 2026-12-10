@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { gsap } from "@/lib/gsap";
+import { hasFinePointer, isPreview } from "@/lib/device";
+import { loadMotion } from "@/lib/motion";
 
 /** Dot + trailing ring. Grows over links and buttons; shows a label over [data-cursor]. */
 export default function Cursor() {
@@ -15,14 +16,30 @@ export default function Cursor() {
     const dot = dotRef.current;
     const ring = ringRef.current;
     const label = labelRef.current;
-    if (!el || !dot || !ring || !label || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-    const dx = gsap.quickTo(dot, "x", { duration: 0.12, ease: "power3" });
-    const dy = gsap.quickTo(dot, "y", { duration: 0.12, ease: "power3" });
-    const rx = gsap.quickTo(ring, "x", { duration: 0.55, ease: "power3" });
-    const ry = gsap.quickTo(ring, "y", { duration: 0.55, ease: "power3" });
+    if (!el || !dot || !ring || !label || !hasFinePointer() || isPreview()) return;
+    let follow: ((x: number, y: number) => void) | undefined;
+    let waking = false;
+    let live = true;
+    // GSAP is fetched on the first movement; the cursor shows once it can follow.
+    const wake = (x: number, y: number) => {
+      waking = true;
+      loadMotion().then(({ gsap }) => {
+        if (!live) return;
+        gsap.set([dot, ring], { x, y });
+        const dx = gsap.quickTo(dot, "x", { duration: 0.12, ease: "power3" });
+        const dy = gsap.quickTo(dot, "y", { duration: 0.12, ease: "power3" });
+        const rx = gsap.quickTo(ring, "x", { duration: 0.55, ease: "power3" });
+        const ry = gsap.quickTo(ring, "y", { duration: 0.55, ease: "power3" });
+        follow = (px, py) => { dx(px); dy(py); rx(px); ry(py); };
+      });
+    };
 
     const move = (e: PointerEvent) => {
-      dx(e.clientX); dy(e.clientY); rx(e.clientX); ry(e.clientY);
+      if (!follow) {
+        if (!waking) wake(e.clientX, e.clientY);
+        return;
+      }
+      follow(e.clientX, e.clientY);
       el.removeAttribute("data-hidden");
       const t = e.target as Element | null;
       const drag = t?.closest("[data-cursor]");
@@ -35,6 +52,7 @@ export default function Cursor() {
     window.addEventListener("pointermove", move, { passive: true });
     document.documentElement.addEventListener("pointerleave", leave);
     return () => {
+      live = false;
       window.removeEventListener("pointermove", move);
       document.documentElement.removeEventListener("pointerleave", leave);
     };

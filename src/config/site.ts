@@ -12,15 +12,18 @@ export const siteDefaults = {
   contactPhone: "",
   address: "",
   socialLinks: [] as SocialLink[],
-  seoTitle: "Wispa Digital | Web, mobile, design and digital marketing",
+  seoTitle: "Wispa Digital — Strategy, design, technology and AI",
   seoDescription:
-    "Wispa Digital designs and builds websites, mobile apps and campaigns for startups and growing businesses.",
+    "Wispa Digital unites strategy, brand, digital products, engineering, growth and applied AI into one senior team.",
   ogImage: null as ImageRef | null,
+  /** Page titles are shown as this, with %s replaced by the page's own title. */
+  titleTemplate: "%s — Wispa Digital",
+  robotsIndex: true,
+  twitterHandle: "",
+  googleSiteVerification: "",
   announcementEnabled: false,
   announcementText: "",
   announcementHref: "",
 };
-
-export type SiteSettingsValues = typeof siteDefaults;
 
 export const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");

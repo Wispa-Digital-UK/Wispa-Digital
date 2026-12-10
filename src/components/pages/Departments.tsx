@@ -1,18 +1,20 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { gsap, ScrollTrigger, useGSAP, splitReveal, batchReveal, reducedMotion } from "@/lib/gsap";
-import { departmentsDetail } from "@/lib/content";
+import { Accent } from "@/components/site/Accent";
 import { SectionHead } from "@/components/site/SectionHead";
 import { TextLink } from "@/components/site/TextLink";
+import { useMotion } from "@/hooks/useMotion";
+import { reducedMotion } from "@/lib/device";
+import type { SectionProps } from "@/types/page-builder";
 
-/** Services page: the five departments. A sticky index on the left follows the department in view. */
-export default function Departments() {
+/** Services page: the departments. A sticky index on the left follows the department in view. */
+export default function Departments({ n, content }: SectionProps<"departments">) {
   const root = useRef<HTMLElement>(null);
   const [active, setActive] = useState(0);
 
-  useGSAP(
-    () => {
+  useMotion(
+    ({ gsap, ScrollTrigger, splitReveal, batchReveal }) => {
       const el = root.current!;
       splitReveal(el.querySelector("h2"));
       batchReveal(el);
@@ -42,23 +44,24 @@ export default function Departments() {
   return (
     <section className="relative section-y" id="departments" ref={root} aria-labelledby="dept-h">
       <div className="wrap">
-        <SectionHead n="01" label="Departments" titleId="dept-h" title={<>Every discipline a brand needs, <em>in one room.</em></>}>
-          <p className="type-lead max-w-[30em]" data-reveal>
-            Each department is strong on its own. The point is that they plan together, so the website, the content, the search work and
-            the AI all pull in the same direction.
-          </p>
+        <SectionHead n={n} label={content.label} titleId="dept-h" title={<Accent text={content.title} />}>
+          {content.intro ? (
+            <p className="type-lead max-w-[30em]" data-reveal>
+              {content.intro}
+            </p>
+          ) : null}
         </SectionHead>
         <div className="grid grid-cols-[minmax(200px,0.34fr)_minmax(0,1fr)] items-start gap-[clamp(32px,6vw,110px)] max-lg:grid-cols-1">
           <nav className="sticky top-[130px] grid border-t border-line-2 max-lg:hidden" aria-label="Departments">
-            {departmentsDetail.map((d, i) => (
+            {content.items.map((d, i) => (
               <a
-                key={d.key}
-                href={`#${d.key}`}
+                key={i}
+                href={`#${d.anchor}`}
                 className="group relative flex items-baseline gap-3.5 border-b border-line-2 py-4 font-display text-[22px] leading-[1.1] font-bold tracking-[-0.02em] text-muted [transition:color_0.4s,padding_0.6s_var(--ease-out-expo)] hover:text-fg data-active:pl-2.5 data-active:text-fg"
                 data-active={i === active || undefined}
               >
                 <small className="font-sans text-xs leading-none font-semibold tracking-[0.1em] text-muted group-data-active:text-accent">
-                  {d.n}
+                  {String(i + 1).padStart(2, "0")}
                 </small>
                 {d.name}
                 <i className="absolute -bottom-px left-0 h-0.5 w-full origin-left scale-x-0 bg-accent transition-transform duration-700 ease-out-expo group-data-active:scale-x-100" />
@@ -66,10 +69,10 @@ export default function Departments() {
             ))}
           </nav>
           <div>
-            {departmentsDetail.map((d) => (
+            {content.items.map((d, i) => (
               <article
-                key={d.key}
-                id={d.key}
+                key={i}
+                id={d.anchor}
                 className="relative scroll-mt-[110px] border-t border-line-2 pt-[clamp(40px,5vw,70px)] pb-[clamp(50px,6vw,90px)]"
                 data-department
               >
@@ -78,24 +81,26 @@ export default function Departments() {
                   data-department-number
                   aria-hidden="true"
                 >
-                  {d.n}
+                  {String(i + 1).padStart(2, "0")}
                 </span>
                 <p className="relative text-[12.5px] leading-none font-semibold tracking-[0.2em] text-accent uppercase">{d.line}</p>
                 <h3 className="relative mt-4.5 font-display text-[clamp(48px,5.4vw,92px)] leading-[0.95] font-bold tracking-[-0.05em]">
                   {d.name}
                 </h3>
                 <p className="relative mt-6 max-w-[32em] text-[clamp(17px,1.25vw,20px)] leading-[1.55] text-fg-2">{d.text}</p>
-                <ul className="relative my-8.5 grid max-w-[760px] grid-cols-2 gap-x-7.5 border-t border-line max-lg:grid-cols-1">
-                  {d.items.map((x) => (
-                    <li
-                      key={x}
-                      className="flex items-baseline gap-3 border-b border-line py-3.5 text-[15.5px] text-fg-2 before:size-1.5 before:flex-none before:rounded-[2px] before:bg-accent before:transform-[rotate(45deg)_translateY(-2px)]"
-                    >
-                      {x}
-                    </li>
-                  ))}
-                </ul>
-                <TextLink href="/contact" label={`Talk to us about ${d.name.length <= 3 ? d.name : d.name.toLowerCase()}`} />
+                {d.services.length ? (
+                  <ul className="relative my-8.5 grid max-w-[760px] grid-cols-2 gap-x-7.5 border-t border-line max-lg:grid-cols-1">
+                    {d.services.map((x, j) => (
+                      <li
+                        key={j}
+                        className="flex items-baseline gap-3 border-b border-line py-3.5 text-[15.5px] text-fg-2 before:size-1.5 before:flex-none before:rounded-[2px] before:bg-accent before:transform-[rotate(45deg)_translateY(-2px)]"
+                      >
+                        {x.label}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                {d.linkLabel && d.linkHref ? <TextLink href={d.linkHref} label={d.linkLabel} /> : null}
               </article>
             ))}
           </div>

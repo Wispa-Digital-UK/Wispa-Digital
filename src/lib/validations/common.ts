@@ -104,6 +104,22 @@ export const tagsField = (max = 20) =>
   json(z.array(z.string().trim().min(1).max(40, "Tags are max 40 characters")).max(max, `At most ${max} items`).default([]));
 
 /** Datetime posted as an ISO string by DateTimeField; empty → null. */
+/** A textarea with one item per line, e.g. a job's requirements. Blank lines are dropped. */
+export const lineList = (label: string, maxItems: number, maxLength: number) =>
+  z.preprocess(
+    (value) =>
+      typeof value === "string"
+        ? value
+            .split(/\r?\n/)
+            .map((line) => line.replace(/^\s*[-•*]\s*/, "").trim())
+            .filter(Boolean)
+        : value,
+    z
+      .array(z.string().max(maxLength, `Keep each line under ${maxLength} characters.`))
+      .max(maxItems, `${label}: up to ${maxItems} lines.`)
+      .default([]),
+  );
+
 export const optionalDateTime = () =>
   z
     .string()

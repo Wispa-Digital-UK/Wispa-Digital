@@ -3,10 +3,11 @@ import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
 import { getPool } from "@/lib/db";
 import { env } from "@/lib/env";
+import type { Auth } from "@/types/auth";
 
 const timestamps = { createdAt: "created_at", updatedAt: "updated_at" } as const;
 
-function createAuth() {
+export function createAuth() {
   const config = env();
 
   return betterAuth({
@@ -64,8 +65,6 @@ function createAuth() {
     plugins: [nextCookies()],
   });
 }
-
-export type Auth = ReturnType<typeof createAuth>;
 
 let instance: Auth | undefined;
 

@@ -1,6 +1,8 @@
 import "server-only";
 import { revalidatePath, updateTag } from "next/cache";
-import type { PageKey } from "@/config/pages";
+import type { ContentEntity, PathSpec } from "@/types/cache";
+import { pageTemplate } from "@/lib/page-builder";
+import type { PageKey } from "@/types/page-builder";
 
 /** Cache tags used by public reads (`cacheTag`) and expired by admin saves (`updateTag`). */
 export const cacheTags = {
@@ -16,17 +18,6 @@ export const cacheTags = {
   item: (entity: ContentEntity, slug: string) => `${entity}:${slug}`,
 } as const;
 
-export type ContentEntity =
-  | "services"
-  | "caseStudies"
-  | "posts"
-  | "team"
-  | "testimonials"
-  | "technologies"
-  | "jobs";
-
-type PathSpec = string | [path: string, type: "page" | "layout"];
-
 /** Public paths that render each entity. Dynamic routes use the route pattern. */
 const entityPaths: Record<ContentEntity, PathSpec[]> = {
   services: ["/", "/services", ["/services/[slug]", "page"], "/contact", "/sitemap.xml"],
@@ -35,20 +26,7 @@ const entityPaths: Record<ContentEntity, PathSpec[]> = {
   team: ["/about", ["/blog/[slug]", "page"]],
   testimonials: ["/", ["/work/[slug]", "page"]],
   technologies: ["/", "/technologies"],
-  jobs: ["/careers", ["/careers/[slug]", "page"], "/sitemap.xml"],
-};
-
-const pagePaths: Record<PageKey, string> = {
-  home: "/",
-  about: "/about",
-  services: "/services",
-  work: "/work",
-  technologies: "/technologies",
-  careers: "/careers",
-  blog: "/blog",
-  contact: "/contact",
-  privacy: "/privacy",
-  terms: "/terms",
+  jobs: ["/careers", "/careers/apply", "/sitemap.xml"],
 };
 
 function revalidate(spec: PathSpec): void {
@@ -67,12 +45,7 @@ export function revalidateEntity(entity: ContentEntity, slugs: Array<string | nu
 
 export function revalidatePage(key: PageKey): void {
   updateTag(cacheTags.page(key));
-  revalidatePath(pagePaths[key]);
-  // Detail pages read headings from their list page's content.
-  if (key === "services") revalidatePath("/services/[slug]", "page");
-  if (key === "work") revalidatePath("/work/[slug]", "page");
-  if (key === "careers") revalidatePath("/careers/[slug]", "page");
-  if (key === "blog") revalidatePath("/blog/[slug]", "page");
+  revalidatePath(pageTemplate(key).path);
 }
 
 /** Settings feed the header, footer and metadata of every public page. */

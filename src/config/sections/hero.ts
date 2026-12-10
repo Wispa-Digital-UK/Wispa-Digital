@@ -1,0 +1,51 @@
+import { ACCENT_HELP, defineSection, f } from "@/lib/page-fields";
+
+export const heroSection = defineSection({
+  label: "Home hero",
+  description: "Headline, intro, buttons and the department sculpture.",
+  icon: "hero",
+  numbers: 0,
+  tone: "dark",
+  fields: {
+    label: f.text("Label", { max: 60 }),
+    title: f.textarea("Headline", { max: 90, rows: 2, help: `${ACCENT_HELP} Each word rises in on its own.` }),
+    lead: f.textarea("Intro", { max: 200, rows: 3 }),
+    primaryLabel: f.text("Main button label", { max: 30, optional: true, help: "Leave blank to hide the button." }),
+    primaryHref: f.link("Main button link", { optional: true }),
+    secondaryLabel: f.text("Second link label", { max: 30, optional: true, help: "Leave blank to hide the link." }),
+    secondaryHref: f.link("Second link", { optional: true }),
+    departmentsLabel: f.text("Departments label", { max: 30, help: "Shown before a department is chosen." }),
+    departmentsText: f.text("Departments line", { max: 80, help: "Shown before a department is chosen." }),
+    departments: f.list(
+      "Departments",
+      "Department",
+      {
+        name: f.text("Name", { max: 16 }),
+        text: f.text("Description", { max: 80 }),
+      },
+      { fixed: true, help: "The sculpture morphs into one shape per department, in this order." },
+    ),
+    status: f.text("Status line", { max: 50 }),
+    scrollHint: f.text("Scroll hint", { max: 30 }),
+  },
+  defaults: {
+    label: "Independent agency · Islamabad to worldwide",
+    title: "Built for attention. Engineered for *growth.*",
+    lead: "We unite strategy, brand, digital products, engineering, growth and applied AI into one senior team.",
+    primaryLabel: "Build with Wispa",
+    primaryHref: "/contact",
+    secondaryLabel: "See our work",
+    secondaryHref: "#work",
+    departmentsLabel: "Five departments",
+    departmentsText: "One senior team, one signal.",
+    departments: [
+      { name: "Design", text: "Social media, product, video and AI-assisted creative." },
+      { name: "Development", text: "Custom builds and Shopify commerce." },
+      { name: "Content", text: "Copy, campaigns and always-on content." },
+      { name: "SEO", text: "Technical, content and local search." },
+      { name: "AI", text: "Agents, automation and creative AI." },
+    ],
+    status: "Available for select projects",
+    scrollHint: "Scroll to explore",
+  },
+});

@@ -1,18 +1,9 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef } from "react";
 import { cn } from "@/lib/utils";
-
-interface ModalProps {
-  open: boolean;
-  onClose: () => void;
-  title: string;
-  description?: string;
-  size?: "sm" | "md" | "lg" | "xl";
-  footer?: ReactNode;
-  children: ReactNode;
-}
+import type { ModalProps } from "@/types/ui";
 
 const sizes = { sm: "max-w-md", md: "max-w-lg", lg: "max-w-3xl", xl: "max-w-5xl" };
 
@@ -39,16 +30,16 @@ export function Modal({ open, onClose, title, description, size = "md", footer, 
         if (event.target === ref.current) onClose();
       }}
       className={cn(
-        "m-auto w-[calc(100%-2rem)] rounded-card border border-ink-200 bg-white p-0 text-ink-900 shadow-lift backdrop:bg-ink-950/50 backdrop:backdrop-blur-[2px]",
+        "m-auto w-[calc(100%-2rem)] overflow-hidden rounded-panel border border-line bg-card p-0 text-ink-900 shadow-lift backdrop:bg-night/40 backdrop:backdrop-blur-sm",
         "open:animate-fade-in",
         sizes[size],
       )}
     >
       {open ? (
         <div className="flex max-h-[85vh] flex-col">
-          <div className="flex items-start justify-between gap-4 border-b border-ink-100 px-5 py-4">
+          <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
             <div>
-              <h2 id={titleId} className="text-base font-semibold">
+              <h2 id={titleId} className="text-base leading-6 font-semibold">
                 {title}
               </h2>
               {description ? (
@@ -60,14 +51,14 @@ export function Modal({ open, onClose, title, description, size = "md", footer, 
             <button
               type="button"
               onClick={onClose}
-              className="-mr-1 rounded-md p-1 text-ink-500 hover:bg-ink-100 hover:text-ink-900"
+              className="-mr-2 grid size-8 place-items-center rounded-lg text-ink-500 transition-colors duration-150 hover:bg-ink-100 hover:text-ink-900"
               aria-label="Close"
             >
-              <X className="size-5" />
+              <X className="size-4" aria-hidden="true" />
             </button>
           </div>
-          <div className="overflow-y-auto px-5 py-4">{children}</div>
-          {footer ? <div className="flex justify-end gap-2 border-t border-ink-100 px-5 py-3">{footer}</div> : null}
+          <div className="overflow-y-auto px-6 py-5">{children}</div>
+          {footer ? <div className="flex justify-end gap-2 border-t border-line bg-ink-50/70 px-6 py-3">{footer}</div> : null}
         </div>
       ) : null}
     </dialog>

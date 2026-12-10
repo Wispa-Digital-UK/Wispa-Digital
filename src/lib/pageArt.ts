@@ -6,17 +6,14 @@
    careers: separate people drifting together into one team
    contact: a signal sent out in rings across a field of dots */
 
-export type ArtVariant = 'services' | 'work' | 'about' | 'careers' | 'contact';
+import { fitCanvas } from "@/lib/canvas";
+import { clamp, easeInOutCubic, TAU } from "@/lib/math";
+import type { ArtFrame, ArtVariant } from "@/types/canvas";
 
-const TAU = Math.PI * 2;
-const A = '92,227,223';
-const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const A = "92,227,223";
 
-type Frame = (ctx: CanvasRenderingContext2D, w: number, h: number, t: number, px: number, py: number) => void;
-
-function services(): Frame {
-  const names = ['Design', 'Development', 'Content', 'SEO', 'AI'];
+function services(): ArtFrame {
+  const names = ["Design", "Development", "Content", "SEO", "AI"];
   const nodes = names.map((n, i) => ({ n, a: (i / 5) * TAU, r: 0.62 + (i % 2) * 0.16, sp: 0.16 + i * 0.025, tilt: 0.42 + (i % 3) * 0.12 }));
   return (ctx, w, h, t, px, py) => {
     const cx = w / 2 + px * 20, cy = h / 2 + py * 14, R = Math.min(w, h) * 0.42;
@@ -42,28 +39,28 @@ function services(): Frame {
     });
     // core
     const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 0.5);
-    halo.addColorStop(0, `rgba(25,195,204,0.35)`); halo.addColorStop(1, 'rgba(25,195,204,0)');
+    halo.addColorStop(0, `rgba(25,195,204,0.35)`); halo.addColorStop(1, "rgba(25,195,204,0)");
     ctx.fillStyle = halo; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
-    ctx.lineCap = 'round'; ctx.strokeStyle = '#5ce3df';
+    ctx.lineCap = "round"; ctx.strokeStyle = "#5ce3df";
     [0.17, 0.11, 0.055].forEach((rr, j) => {
       ctx.globalAlpha = 0.4 + 0.6 * clamp(Math.sin(t * 3 - j * 0.7) * 0.5 + 0.5);
       ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy + R * 0.05, R * rr, Math.PI * 1.22, Math.PI * 1.78); ctx.stroke();
     });
-    ctx.globalAlpha = 1; ctx.fillStyle = '#5ce3df'; ctx.beginPath(); ctx.arc(cx, cy + R * 0.05, 3, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 1; ctx.fillStyle = "#5ce3df"; ctx.beginPath(); ctx.arc(cx, cy + R * 0.05, 3, 0, TAU); ctx.fill();
     // nodes, back to front
     pts.sort((a, b) => a.z - b.z).forEach((p) => {
       const s = 0.7 + (p.z + 1) * 0.3;
       ctx.fillStyle = `rgba(4,7,12,0.9)`; ctx.strokeStyle = `rgba(${A},${0.5 + p.z * 0.4})`; ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.arc(p.x, p.y, 9 * s, 0, TAU); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#5ce3df'; ctx.beginPath(); ctx.arc(p.x, p.y, 3.2 * s, 0, TAU); ctx.fill();
+      ctx.fillStyle = "#5ce3df"; ctx.beginPath(); ctx.arc(p.x, p.y, 3.2 * s, 0, TAU); ctx.fill();
       ctx.font = `600 ${11 * s}px ${getComputedStyle(document.body).fontFamily}`;
-      ctx.fillStyle = `rgba(237,244,246,${0.45 + p.z * 0.45})`; ctx.textAlign = 'left';
+      ctx.fillStyle = `rgba(237,244,246,${0.45 + p.z * 0.45})`; ctx.textAlign = "left";
       ctx.fillText(p.nd.n.toUpperCase(), p.x + 16 * s, p.y + 4);
     });
   };
 }
 
-function work(): Frame {
+function work(): ArtFrame {
   const C = 16, R = 11;
   return (ctx, w, h, t, px, py) => {
     const cell = Math.min(w / (C + 4), h / (R + 6)), cx = w / 2, cy = h * 0.52;
@@ -88,7 +85,7 @@ function work(): Frame {
   };
 }
 
-function about(): Frame {
+function about(): ArtFrame {
   const N = 900;
   // targets along the signal mark: three arcs and a dot
   const target = (i: number): [number, number] => {
@@ -104,7 +101,7 @@ function about(): Frame {
   const P = Array.from({ length: N }, (_, i) => { const [tx, ty] = target(i); return { tx, ty, sx: (Math.random() - 0.5) * 3, sy: (Math.random() - 0.5) * 2, ph: Math.random() * TAU, j: (Math.random() - 0.5) * 0.04 }; });
   return (ctx, w, h, t, px, py) => {
     const S = Math.min(w, h) * 0.38, cx = w / 2 + px * 24, cy = h / 2 + py * 16;
-    const cyc = (t % 9) / 9, form = ease(clamp((cyc - 0.08) / 0.32)) * (1 - ease(clamp((cyc - 0.72) / 0.24)));
+    const cyc = (t % 9) / 9, form = easeInOutCubic(clamp((cyc - 0.08) / 0.32)) * (1 - easeInOutCubic(clamp((cyc - 0.72) / 0.24)));
     P.forEach((p) => {
       const dx = p.sx + Math.sin(t * 0.3 + p.ph) * 0.25, dy = p.sy + Math.cos(t * 0.27 + p.ph) * 0.2;
       const x = cx + (dx + (p.tx + p.j - dx) * form) * S, y = cy + (dy + (p.ty + p.j - dy) * form) * S;
@@ -113,20 +110,20 @@ function about(): Frame {
     });
     if (form > 0.6) {
       const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, S * 1.3);
-      g.addColorStop(0, `rgba(25,195,204,${(form - 0.6) * 0.35})`); g.addColorStop(1, 'rgba(25,195,204,0)');
+      g.addColorStop(0, `rgba(25,195,204,${(form - 0.6) * 0.35})`); g.addColorStop(1, "rgba(25,195,204,0)");
       ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
     }
   };
 }
 
-function careers(): Frame {
+function careers(): ArtFrame {
   const N = 64;
   const P = Array.from({ length: N }, (_, i) => ({ x: Math.random(), y: Math.random(), vx: (Math.random() - 0.5) * 0.04, vy: (Math.random() - 0.5) * 0.04, ring: (i / N) * TAU }));
   let last = 0;
   return (ctx, w, h, t, px, py) => {
     const dt = clamp(t - last, 0, 0.05); last = t;
     const cx = w / 2 + px * 20, cy = h / 2 + py * 14, R = Math.min(w, h) * 0.34;
-    const cyc = (t % 10) / 10, join = ease(clamp((cyc - 0.15) / 0.3)) * (1 - ease(clamp((cyc - 0.75) / 0.2)));
+    const cyc = (t % 10) / 10, join = easeInOutCubic(clamp((cyc - 0.15) / 0.3)) * (1 - easeInOutCubic(clamp((cyc - 0.75) / 0.2)));
     const pos = P.map((p) => {
       p.x += p.vx * dt; p.y += p.vy * dt;
       if (p.x < 0 || p.x > 1) p.vx *= -1; if (p.y < 0 || p.y > 1) p.vy *= -1;
@@ -140,7 +137,7 @@ function careers(): Frame {
       if (d < link) { ctx.strokeStyle = `rgba(${A},${(1 - d / link) * 0.35})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(pos[i][0], pos[i][1]); ctx.lineTo(pos[j][0], pos[j][1]); ctx.stroke(); }
     }
     pos.forEach(([x, y], i) => {
-      ctx.fillStyle = i % 9 === 0 ? '#c8fffc' : `rgba(${A},0.85)`;
+      ctx.fillStyle = i % 9 === 0 ? "#c8fffc" : `rgba(${A},0.85)`;
       ctx.beginPath(); ctx.arc(x, y, i % 9 === 0 ? 3.4 : 2.2, 0, TAU); ctx.fill();
     });
     if (join > 0.5) {
@@ -150,7 +147,7 @@ function careers(): Frame {
   };
 }
 
-function contact(): Frame {
+function contact(): ArtFrame {
   return (ctx, w, h, t, px, py) => {
     const cx = w * 0.5 + px * 24, cy = h * 0.5 + py * 16, gap = 22, maxR = Math.hypot(w, h) * 0.6;
     const waves = [0, 1, 2, 3].map((k) => ((t * 0.32 + k / 4) % 1) * maxR);
@@ -165,24 +162,23 @@ function contact(): Frame {
     }
     waves.forEach((r) => { ctx.strokeStyle = `rgba(${A},${clamp(1 - r / maxR) * 0.35})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.stroke(); });
     const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, 90);
-    halo.addColorStop(0, 'rgba(25,195,204,0.5)'); halo.addColorStop(1, 'rgba(25,195,204,0)');
+    halo.addColorStop(0, "rgba(25,195,204,0.5)"); halo.addColorStop(1, "rgba(25,195,204,0)");
     ctx.fillStyle = halo; ctx.fillRect(cx - 90, cy - 90, 180, 180);
-    ctx.lineCap = 'round'; ctx.strokeStyle = '#5ce3df'; ctx.lineWidth = 3.4;
+    ctx.lineCap = "round"; ctx.strokeStyle = "#5ce3df"; ctx.lineWidth = 3.4;
     [26, 17, 8].forEach((r, j) => { ctx.globalAlpha = 0.45 + 0.55 * clamp(Math.sin(t * 3 - j * 0.6) * 0.5 + 0.5); ctx.beginPath(); ctx.arc(cx, cy + 12, r, Math.PI * 1.22, Math.PI * 1.78); ctx.stroke(); });
-    ctx.globalAlpha = 1; ctx.fillStyle = '#5ce3df'; ctx.beginPath(); ctx.arc(cx, cy + 12, 3, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 1; ctx.fillStyle = "#5ce3df"; ctx.beginPath(); ctx.arc(cx, cy + 12, 3, 0, TAU); ctx.fill();
   };
 }
 
-const MAKE: Record<ArtVariant, () => Frame> = { services, work, about, careers, contact };
+const MAKE: Record<ArtVariant, () => ArtFrame> = { services, work, about, careers, contact };
 
 export function createPageArt(canvas: HTMLCanvasElement, variant: ArtVariant) {
-  const ctx = canvas.getContext('2d')!;
+  const ctx = canvas.getContext("2d")!;
   const frame = MAKE[variant]();
   let w = 0, h = 0, raf = 0, running = false, t = 0, last = 0, px = 0, py = 0, tx = 0, ty = 0;
   const size = () => {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     w = canvas.clientWidth; h = canvas.clientHeight;
-    canvas.width = w * dpr; canvas.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    fitCanvas(canvas, ctx, w, h);
   };
   const draw = () => { ctx.clearRect(0, 0, w, h); frame(ctx, w, h, t, px, py); };
   const loop = (now: number) => {

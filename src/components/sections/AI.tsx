@@ -2,42 +2,24 @@
 
 import { useRef, useState } from "react";
 import Marquee from "@/components/Marquee";
-import { ButtonLink } from "@/components/site/Button";
+import { Accent } from "@/components/site/Accent";
+import { ButtonLink } from "@/components/site/ButtonLink";
 import { SectionHead } from "@/components/site/SectionHead";
-import { ai } from "@/lib/content";
-import { gsap, useGSAP, splitReveal, batchReveal, reducedMotion } from "@/lib/gsap";
+import { useMotion } from "@/hooks/useMotion";
+import { fitCanvas } from "@/lib/canvas";
+import { isViewportBelow, reducedMotion } from "@/lib/device";
+import { TAU } from "@/lib/math";
+import { loadedMotion } from "@/lib/motion";
+import { buildNetwork } from "@/lib/neuralNetwork";
+import { pointerOffset } from "@/lib/pointer";
 import { cn } from "@/lib/utils";
-
-type V3 = [number, number, number];
-
-/** Build a neural sphere: points on and inside a sphere, each wired to its nearest neighbours. */
-function buildNetwork(surface: number, inner: number) {
-  const pts: V3[] = [];
-  for (let i = 0; i < surface; i++) {
-    const y = 1 - (2 * (i + 0.5)) / surface, r = Math.sqrt(1 - y * y), th = i * 2.399963;
-    const k = 0.94 + Math.random() * 0.1;
-    pts.push([Math.cos(th) * r * k, y * k, Math.sin(th) * r * k]);
-  }
-  for (let i = 0; i < inner; i++) {
-    const u = Math.random() * 2 - 1, th = Math.random() * Math.PI * 2, r = 0.25 + Math.random() * 0.5, s = Math.sqrt(1 - u * u);
-    pts.push([Math.cos(th) * s * r, u * r, Math.sin(th) * s * r]);
-  }
-  const key = new Set<string>(), edges: Array<[number, number]> = [], adj: number[][] = pts.map(() => []);
-  pts.forEach((p, i) => {
-    pts.map((q, j) => [j, (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2] as const)
-      .filter(([j]) => j !== i).sort((a, b) => a[1] - b[1]).slice(0, 3)
-      .forEach(([j]) => {
-        const id = i < j ? `${i}-${j}` : `${j}-${i}`;
-        if (key.has(id)) return;
-        key.add(id); edges.push([i, j]); adj[i].push(edges.length - 1); adj[j].push(edges.length - 1);
-      });
-  });
-  return { pts, edges, adj };
-}
+import type { Vec3 } from "@/types/canvas";
+import type { SectionProps } from "@/types/page-builder";
 
 /** A turning neural sphere. Sparks fire along its connections; the six capabilities orbit it,
     and the chosen one is fed by a live beam from the part of the network facing it. */
-export default function AI() {
+export default function AI({ n, content }: SectionProps<"ai">) {
+  const { capabilities, buttonLabel, buttonHref } = content;
   const root = useRef<HTMLElement>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -52,11 +34,12 @@ export default function AI() {
     activeRef.current = i;
     setActive(i);
     const panel = panelRef.current;
-    if (panel && !reducedMotion()) gsap.fromTo(panel.children, { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.9, stagger: 0.06 });
+    const motion = loadedMotion();
+    if (panel && motion && !reducedMotion()) motion.gsap.fromTo(panel.children, { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.9, stagger: 0.06 });
   };
 
-  useGSAP(
-    () => {
+  useMotion(
+    ({ gsap, splitReveal, batchReveal }) => {
       const el = root.current!;
       splitReveal(el.querySelector("#ai-h"));
       batchReveal(el);
@@ -65,36 +48,34 @@ export default function AI() {
       const nodes = Array.from(el.querySelectorAll<HTMLElement>("[data-ai-node]"));
       const canvas = canvasRef.current!;
       const ctx = canvas.getContext("2d")!;
-      const small = window.matchMedia("(max-width: 640px)").matches;
+      const small = isViewportBelow(640);
       const net = buildNetwork(small ? 150 : 230, small ? 26 : 44);
       const P = net.pts.length;
       const proj = new Float32Array(P * 2), dep = new Float32Array(P), lights = new Float32Array(P); // refreshed each frame
 
-      let w = 0, h = 0, dpr = 1, R = 1, raf = 0, running = false, t = 0, last = performance.now();
+      let w = 0, h = 0, R = 1, raf = 0, running = false, t = 0, last = performance.now();
       const view = { rx: 0.32, ry: 0, orbit: 0, intro: reduce ? 1 : 0, mx: 0, my: 0 };
       const size = () => {
-        dpr = Math.min(window.devicePixelRatio || 1, 1.5);
         w = board.offsetWidth; h = board.offsetHeight; R = Math.min(w, h) * (small ? 0.24 : 0.25);
-        canvas.width = w * dpr; canvas.height = h * dpr;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        fitCanvas(canvas, ctx, w, h);
       };
       const CAM = 3.4;
-      const rotate = (p: V3, rx: number, ry: number): V3 => {
+      const rotate = (p: Vec3, rx: number, ry: number): Vec3 => {
         const cy = Math.cos(ry), sy = Math.sin(ry), cx = Math.cos(rx), sx = Math.sin(rx);
         const x = p[0] * cy + p[2] * sy, z1 = -p[0] * sy + p[2] * cy;
         return [x, p[1] * cx - z1 * sx, p[1] * sx + z1 * cx];
       };
-      const toScreen = (p: V3, scale = R): [number, number, number] => {
+      const toScreen = (p: Vec3, scale = R): [number, number, number] => {
         const f = CAM / (CAM - p[2]);
         return [w / 2 + p[0] * scale * f, h / 2 - p[1] * scale * f, p[2]];
       };
 
       /* Sparks walk the network edge to edge, like signals between neurons. */
       const sparks = Array.from({ length: small ? 40 : 70 }, () => ({ e: Math.floor(Math.random() * net.edges.length), dir: 1, p: Math.random(), v: 0.6 + Math.random() * 0.9 }));
-      const ringPos = (i: number, ringX: number): V3 => {
-        const a = (i / nodes.length) * Math.PI * 2 + view.orbit;
+      const ringPos = (i: number, ringX: number): Vec3 => {
+        const a = (i / nodes.length) * TAU + view.orbit;
         // the orbit lies on a plane tipped toward the viewer
-        const p: V3 = [Math.cos(a) * ringX, 0, Math.sin(a) * 1.7];
+        const p: Vec3 = [Math.cos(a) * ringX, 0, Math.sin(a) * 1.7];
         return rotate(p, 0.42, 0);
       };
 
@@ -114,7 +95,7 @@ export default function AI() {
         for (let i = 0; i < nodes.length; i++) ring.push(toScreen(ringPos(i, ringX)));
         ctx.lineWidth = 1;
         for (let s = 0; s < 120; s++) {
-          const a = (s / 120) * Math.PI * 2;
+          const a = (s / 120) * TAU;
           const p = rotate([Math.cos(a) * ringX, 0, Math.sin(a) * 1.7], 0.42, 0);
           const [x, y, z] = toScreen(p);
           ctx.fillStyle = `rgba(92,227,223,${(z > 0 ? 0.45 : 0.14) * k})`;
@@ -124,7 +105,7 @@ export default function AI() {
         // direction from the core to the chosen capability, used to light the facing part of the network
         const act = activeRef.current;
         const ap = ringPos(act, ringX), al = Math.hypot(ap[0], ap[1], ap[2]);
-        const ad: V3 = [ap[0] / al, ap[1] / al, ap[2] / al];
+        const ad: Vec3 = [ap[0] / al, ap[1] / al, ap[2] / al];
 
         // project points
         for (let i = 0; i < P; i++) {
@@ -183,7 +164,7 @@ export default function AI() {
           for (let j = 0; j < 9; j++) {
             const p = head - j * 0.02; if (p < 0) break;
             const [x, y] = at(p);
-            ctx.beginPath(); ctx.arc(x, y, 2.4 - j * 0.2, 0, Math.PI * 2);
+            ctx.beginPath(); ctx.arc(x, y, 2.4 - j * 0.2, 0, TAU);
             ctx.fillStyle = `rgba(210,255,253,${(1 - j / 9) * Math.sin(head * Math.PI) * k})`; ctx.fill();
           }
         }
@@ -234,7 +215,7 @@ export default function AI() {
       /* Pointer tilts the sphere */
       const tx = gsap.quickTo(view, "mx", { duration: 1.4, ease: "power3" });
       const ty = gsap.quickTo(view, "my", { duration: 1.4, ease: "power3" });
-      const onMove = (e: PointerEvent) => { const r = board.getBoundingClientRect(); tx((e.clientX - r.left) / r.width - 0.5); ty((e.clientY - r.top) / r.height - 0.5); };
+      const onMove = (e: PointerEvent) => { const [x, y] = pointerOffset(e, board); tx(x); ty(y); };
       const onLeave = () => { tx(0); ty(0); };
       board.addEventListener("pointermove", onMove);
       board.addEventListener("pointerleave", onLeave);
@@ -245,7 +226,7 @@ export default function AI() {
       const timer = window.setInterval(() => {
         if (reduce || !running) return;
         if (performance.now() - userRef.current < 12000) return;
-        go((activeRef.current + 1) % ai.length);
+        go((activeRef.current + 1) % nodes.length);
       }, 4200);
 
       return () => {
@@ -256,7 +237,8 @@ export default function AI() {
     { scope: root },
   );
 
-  const d = ai[active];
+  // the list can shrink while editing; fall back to the first capability
+  const d = capabilities[active] ?? capabilities[0];
   return (
     <section className="relative overflow-hidden theme-dark bg-canvas text-fg" data-feature id="ai" ref={root} aria-labelledby="ai-h">
       <div
@@ -264,9 +246,9 @@ export default function AI() {
         aria-hidden="true"
       />
       <div className="wrap relative section-y pb-[clamp(64px,7vw,110px)]">
-        <SectionHead n="04" label="Wispa AI · specialist practice" title={<>From AI curiosity to operating <em>advantage.</em></>} titleId="ai-h">
+        <SectionHead n={n} label={content.label} title={<Accent text={content.title} />} titleId="ai-h">
           <p className="type-lead max-w-[30em]" data-reveal>
-            We identify where intelligence can create real value, then design and deploy the experience, workflow and governance around it.
+            {content.lead}
           </p>
         </SectionHead>
         <div className="grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] items-stretch gap-[clamp(24px,4vw,64px)] max-lg:grid-cols-[minmax(0,1fr)]">
@@ -277,15 +259,15 @@ export default function AI() {
           >
             <canvas ref={canvasRef} className="absolute inset-0 size-full" aria-hidden="true" />
             <div className="pointer-events-none absolute right-[26px] bottom-[22px] left-[26px] flex justify-between type-label text-[10.5px] text-muted" aria-hidden="true">
-              <span className="font-display text-[15px] font-extrabold tracking-[-0.01em] text-fg">W/AI</span>
-              <span>Applied intelligence</span>
+              <span className="font-display text-[15px] font-extrabold tracking-[-0.01em] text-fg">{content.boardMark}</span>
+              <span>{content.boardLabel}</span>
             </div>
             <div className="absolute inset-0" role="tablist" aria-label="AI capabilities">
-              {ai.map((n, i) => {
+              {capabilities.map((c, i) => {
                 const on = i === active;
                 return (
                   <button
-                    key={n.key}
+                    key={i}
                     type="button"
                     role="tab"
                     aria-selected={on}
@@ -307,7 +289,7 @@ export default function AI() {
                     >
                       0{i + 1}
                     </i>
-                    <span>{n.short}</span>
+                    <span>{c.short}</span>
                   </button>
                 );
               })}
@@ -315,35 +297,35 @@ export default function AI() {
           </div>
           <div className="flex flex-col rounded-panel bg-surface p-[clamp(24px,2.6vw,40px)] shadow-[inset_0_0_0_1px_var(--line)]" id="ai-detail" role="tabpanel" data-reveal>
             <div className="flex justify-between border-b border-line pb-5 type-label tracking-[0.18em] text-muted">
-              <span className="text-accent">0{active + 1} / 06</span>
-              <span>Wispa AI module</span>
+              <span className="text-accent">0{active + 1} / 0{capabilities.length}</span>
+              <span>{content.panelLabel}</span>
             </div>
             <div ref={panelRef}>
               <h3 className="mt-[clamp(32px,4vw,56px)] font-display text-[clamp(30px,2.7vw,44px)] leading-[1.04] font-bold tracking-[-0.04em]">{d.title}</h3>
               <p className="mt-[18px] text-fg-2">{d.text}</p>
               <ul className="mt-[26px]">
-                {d.items.map((x) => (
+                {d.items.map((x, i) => (
                   <li
-                    key={x}
+                    key={i}
                     className="flex gap-3 border-t border-line py-[13px] text-[15px] before:mt-[9px] before:size-1.5 before:flex-none before:rounded-full before:bg-accent"
                   >
-                    {x}
+                    {x.text}
                   </li>
                 ))}
               </ul>
             </div>
             <div className="mt-auto mb-[22px] flex gap-1.5 pt-[30px]">
-              {ai.map((_, i) => (
+              {capabilities.map((_, i) => (
                 <i key={i} className={cn("h-0.5 flex-1 transition-colors duration-400 ease-[ease]", i === active ? "bg-accent" : "bg-line-2")} />
               ))}
             </div>
-            <ButtonLink href="/contact" label="Explore an AI engagement" size="sm" className="self-start" />
+            {buttonLabel && buttonHref ? <ButtonLink href={buttonHref} label={buttonLabel} size="sm" className="self-start" /> : null}
           </div>
         </div>
       </div>
       <Marquee
         className="border-t border-line py-[26px] font-display text-[clamp(22px,2.2vw,34px)] leading-none font-bold tracking-[-0.03em] text-fg-2 uppercase"
-        items={["AI strategy", "Custom agents", "Creative pipelines", "Workflow automation", "Knowledge systems", "Rapid prototyping"]}
+        items={content.marquee.map((m) => m.text)}
         speed={44}
       />
     </section>

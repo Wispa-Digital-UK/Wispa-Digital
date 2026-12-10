@@ -1,80 +1,23 @@
+import type { Application, ApplicationNote, ApplicationNoteRow, ApplicationRow, Enquiry, EnquiryRow } from "@/types/models/inbox";
+
 export const CONTACT_ENQUIRIES_TABLE = "contact_enquiries";
 export const JOB_APPLICATIONS_TABLE = "job_applications";
-
-export type EnquiryStatus = "new" | "handled";
-export type ApplicationStatus = "new" | "reviewed";
-
-export interface EnquiryRow {
-  id: string;
-  name: string;
-  email: string;
-  service_id: string | null;
-  service_label: string | null;
-  message: string;
-  status: EnquiryStatus;
-  handled_by: string | null;
-  handled_at: Date | null;
-  created_at: Date;
-  handled_by_name?: string | null;
-}
-
-export interface Enquiry {
-  id: string;
-  name: string;
-  email: string;
-  serviceLabel: string | null;
-  message: string;
-  status: EnquiryStatus;
-  handledAt: Date | null;
-  handledByName: string | null;
-  createdAt: Date;
-}
+export const APPLICATION_NOTES_TABLE = "application_notes";
 
 export const toEnquiry = (row: EnquiryRow): Enquiry => ({
   id: row.id,
   name: row.name,
   email: row.email,
   serviceLabel: row.service_label,
+  company: row.company,
+  website: row.website,
+  timing: row.timing,
   message: row.message,
   status: row.status,
   handledAt: row.handled_at,
   handledByName: row.handled_by_name ?? null,
   createdAt: row.created_at,
 });
-
-export interface ApplicationRow {
-  id: string;
-  job_id: string | null;
-  job_title: string;
-  name: string;
-  email: string;
-  phone: string | null;
-  portfolio_url: string | null;
-  cover_letter: string | null;
-  cv_path: string | null;
-  cv_filename: string | null;
-  status: ApplicationStatus;
-  reviewed_at: Date | null;
-  created_at: Date;
-  reviewed_by_name?: string | null;
-}
-
-export interface Application {
-  id: string;
-  jobId: string | null;
-  jobTitle: string;
-  name: string;
-  email: string;
-  phone: string | null;
-  portfolioUrl: string | null;
-  coverLetter: string | null;
-  cvPath: string | null;
-  cvFilename: string | null;
-  status: ApplicationStatus;
-  reviewedAt: Date | null;
-  reviewedByName: string | null;
-  createdAt: Date;
-}
 
 export const toApplication = (row: ApplicationRow): Application => ({
   id: row.id,
@@ -88,7 +31,17 @@ export const toApplication = (row: ApplicationRow): Application => ({
   cvPath: row.cv_path,
   cvFilename: row.cv_filename,
   status: row.status,
-  reviewedAt: row.reviewed_at,
-  reviewedByName: row.reviewed_by_name ?? null,
+  rating: row.rating,
+  statusChangedAt: row.status_changed_at,
+  statusChangedByName: row.status_changed_by_name ?? null,
+  noteCount: row.note_count ?? 0,
+  createdAt: row.created_at,
+});
+
+export const toApplicationNote = (row: ApplicationNoteRow): ApplicationNote => ({
+  id: row.id,
+  authorId: row.author_id,
+  body: row.body,
+  authorName: row.author_name,
   createdAt: row.created_at,
 });

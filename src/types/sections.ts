@@ -1,0 +1,72 @@
+import type { ReactNode } from "react";
+import type { ChildrenProps, ClassNameProps } from "@/types/common";
+import type { ArrowDir } from "@/types/site";
+
+/** The animated scene a deliverable card shows (the editor's "Scene" select). */
+export type DeliverableKind = "brand" | "web" | "commerce" | "campaign" | "ai" | "content";
+
+export interface DeliverableSceneProps {
+  kind: DeliverableKind;
+}
+
+export interface SignalMarkProps extends ClassNameProps {
+  /** Build the mark from the dot outwards. */
+  draw?: boolean;
+}
+
+export type PricingMode = "build" | "monthly";
+
+export interface PricingModeOption {
+  key: PricingMode;
+  label: string;
+}
+
+export interface PricingOdometerProps {
+  value: string;
+}
+
+export interface ShopifyLegendItemProps {
+  on: boolean;
+  beam?: boolean;
+  children: string;
+}
+
+export interface WorkCaseButtonProps {
+  label: string;
+  dir: Extract<ArrowDir, "w" | "e">;
+  onClick: () => void;
+}
+
+/** Imperative handle to the Services flow field, set up inside its effect. */
+export interface FlowFieldControl {
+  to: (i: number) => void;
+}
+
+/** Imperative handle to the Hero's department cycle, set up inside its effect. */
+export interface HeroCycleControl {
+  go: (i: number, byUser?: boolean) => void;
+}
+
+export interface CaseFactProps {
+  term: string;
+  values: string[];
+}
+
+export interface ContactFieldProps extends ChildrenProps {
+  label: ReactNode;
+}
+
+/** An open role as the application form lists it. */
+export interface ApplyRole {
+  id: string;
+  slug: string;
+  title: string;
+  /** "Design · London · Full-time · Hybrid" */
+  meta: string;
+  summary: string;
+  requirements: string[];
+}
+
+export interface ApplicationFormProps {
+  roles: ApplyRole[];
+}

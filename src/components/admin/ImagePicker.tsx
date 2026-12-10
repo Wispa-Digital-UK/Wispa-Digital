@@ -7,15 +7,7 @@ import { MediaThumb } from "@/components/admin/MediaThumb";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { mediaToImageRef } from "@/models/system";
-import type { ImageRef } from "@/types/content";
-
-interface ImagePickerProps {
-  value: ImageRef | null;
-  onChange: (value: ImageRef | null) => void;
-  /** id for the alt input, so a <label> can point at it. */
-  id?: string;
-  invalid?: boolean;
-}
+import type { ImagePickerProps } from "@/types/admin";
 
 /** Controlled image control: library picker, optional URL fallback, alt text. */
 export function ImagePicker({ value, onChange, id, invalid }: ImagePickerProps) {
@@ -36,7 +28,7 @@ export function ImagePicker({ value, onChange, id, invalid }: ImagePickerProps) 
   return (
     <div className="space-y-2">
       {value ? (
-        <div className="flex gap-3 rounded-lg border border-ink-200 bg-white p-2.5">
+        <div className="flex gap-3 rounded-lg border border-ink-200 bg-card p-2.5">
           <MediaThumb src={value.src} alt={value.alt} className="size-20 shrink-0" />
           <div className="min-w-0 flex-1 space-y-2">
             <p className="truncate text-xs text-ink-500" title={value.src}>

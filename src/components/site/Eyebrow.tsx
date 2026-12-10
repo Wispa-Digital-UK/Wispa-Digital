@@ -1,11 +1,5 @@
-import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/utils";
-
-type EyebrowProps = Omit<ComponentProps<"p">, "children"> & {
-  /** The section number, or an icon, shown in the outlined pill. */
-  n: ReactNode;
-  children: string;
-};
+import type { EyebrowProps } from "@/types/site";
 
 /** Section label: a numbered pill and a short uppercase line that scrambles in on reveal. */
 export function Eyebrow({ n, children, className, ...props }: EyebrowProps) {

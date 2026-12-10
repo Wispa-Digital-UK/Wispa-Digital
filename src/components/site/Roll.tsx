@@ -1,8 +1,10 @@
+import type { RollProps } from "@/types/site";
+
 /**
  * A label whose letters roll up, one after another, while its link or button is hovered.
  * Screen readers get the plain text. Set `--roll` on an ancestor to colour the incoming letters.
  */
-export function Roll({ text }: { text: string }) {
+export function Roll({ text }: RollProps) {
   return (
     <span className="inline-flex">
       <span className="sr-only">{text}</span>
