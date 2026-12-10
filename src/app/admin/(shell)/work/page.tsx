@@ -1,13 +1,12 @@
 import { Plus } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { MediaThumb } from "@/components/admin/MediaThumb";
-import { ActionButton, FlagToggle, MoveButtons } from "@/components/admin/row-actions";
+import { DataTable, DeleteAction, EditAction, RecordCell, TableActions, ViewAction } from "@/components/admin/data-table";
+import { CaseStudyDetails } from "@/components/admin/details";
+import { FlagToggle } from "@/components/admin/row-actions";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { Card } from "@/components/ui/card";
-import { Table, TD, TH, THead, TR } from "@/components/ui/table";
 import { requirePermission } from "@/lib/session";
 import { listCaseStudies } from "@/services/case-studies";
 import { deleteCaseStudyAction, moveCaseStudyAction, setCaseStudyFeaturedAction, setCaseStudyPublishedAction } from "./actions";
@@ -29,70 +28,66 @@ export default async function CaseStudiesAdminPage() {
           </LinkButton>
         }
       />
-      <Card>
-        {items.length === 0 ? (
-          <EmptyState title="No case studies yet" action={<LinkButton href="/admin/work/new">Add a case study</LinkButton>} />
-        ) : (
-          <Table>
-            <THead>
-              <tr>
-                <TH className="w-20">Order</TH>
-                <TH>Case study</TH>
-                <TH>Published</TH>
-                <TH>Featured</TH>
-                <TH className="text-right">Actions</TH>
-              </tr>
-            </THead>
-            <tbody>
-              {items.map((item, index) => (
-                <TR key={item.id}>
-                  <TD>
-                    <MoveButtons label={item.title} action={moveCaseStudyAction.bind(null, item.id)} isFirst={index === 0} isLast={index === items.length - 1} />
-                  </TD>
-                  <TD>
-                    <div className="flex items-center gap-3">
-                      {item.cover ? (
-                        <MediaThumb src={item.cover.src} alt="" className="size-11 shrink-0" />
-                      ) : (
-                        <span className="size-11 shrink-0 rounded-lg bg-ink-100" aria-hidden="true" />
-                      )}
-                      <div className="min-w-0">
-                        <Link href={`/admin/work/${item.id}`} className="font-medium text-ink-950 hover:text-accent-700">
-                          {item.title}
-                        </Link>
-                        <p className="text-xs text-ink-500">
-                          {item.clientName}
-                          {item.year ? ` · ${item.year}` : ""}
-                        </p>
-                      </div>
-                    </div>
-                  </TD>
-                  <TD>
-                    <FlagToggle checked={item.isPublished} label={`Published: ${item.title}`} action={setCaseStudyPublishedAction.bind(null, item.id)} />
-                  </TD>
-                  <TD>
-                    <FlagToggle checked={item.isFeatured} label={`Featured: ${item.title}`} action={setCaseStudyFeaturedAction.bind(null, item.id)} />
-                  </TD>
-                  <TD>
-                    <div className="flex justify-end gap-2">
-                      <LinkButton href={`/admin/work/${item.id}`} variant="secondary" size="sm">
-                        Edit
-                      </LinkButton>
-                      <ActionButton
-                        action={deleteCaseStudyAction.bind(null, item.id)}
-                        variant="ghost"
-                        ariaLabel={`Delete ${item.title}`}
-                        confirm={{ title: "Delete this case study?", body: <><strong>{item.title}</strong> will be removed from the website. Linked testimonials stay, unlinked.</> }}
-                      >
-                        Delete
-                      </ActionButton>
-                    </div>
-                  </TD>
-                </TR>
-              ))}
-            </tbody>
-          </Table>
-        )}
+      <Card className="overflow-hidden">
+        <DataTable
+          caption="Case studies"
+          title="Case studies"
+          rows={items}
+          rowKey={(item) => item.id}
+          searchText={(item) => `${item.title} ${item.clientName} ${item.year ?? ""} ${item.tags.join(" ")}`}
+          reorder={(item) => ({ label: item.title, action: moveCaseStudyAction.bind(null, item.id) })}
+          empty={<EmptyState title="No case studies yet" action={<LinkButton href="/admin/work/new">Add a case study</LinkButton>} />}
+          columns={[
+            {
+              key: "case-study",
+              header: "Case study",
+              sortValue: (item) => item.title,
+              cell: (item) => (
+                <RecordCell
+                  title={item.title}
+                  href={`/admin/work/${item.id}`}
+                  subtitle={`${item.clientName}${item.year ? ` · ${item.year}` : ""}`}
+                  image={item.cover?.src}
+                  fallback={item.title.charAt(0).toUpperCase()}
+                />
+              ),
+            },
+            {
+              key: "published",
+              header: "Published",
+              sortValue: (item) => (item.isPublished ? 1 : 0),
+              cell: (item) => (
+                <FlagToggle checked={item.isPublished} label={`Published: ${item.title}`} action={setCaseStudyPublishedAction.bind(null, item.id)} />
+              ),
+            },
+            {
+              key: "featured",
+              header: "Featured",
+              sortValue: (item) => (item.isFeatured ? 1 : 0),
+              cell: (item) => (
+                <FlagToggle checked={item.isFeatured} label={`Featured: ${item.title}`} action={setCaseStudyFeaturedAction.bind(null, item.id)} />
+              ),
+            },
+          ]}
+          actions={(item) => (
+            <TableActions label={item.title}>
+              <ViewAction label={item.title} title={item.title} description={`Case study for ${item.clientName}`} editHref={`/admin/work/${item.id}`}>
+                <CaseStudyDetails item={item} />
+              </ViewAction>
+              <EditAction href={`/admin/work/${item.id}`} label={item.title} />
+              <DeleteAction
+                action={deleteCaseStudyAction.bind(null, item.id)}
+                label={item.title}
+                title="Delete this case study?"
+                body={
+                  <>
+                    <strong>{item.title}</strong> will be removed from the website. Linked testimonials stay, unlinked.
+                  </>
+                }
+              />
+            </TableActions>
+          )}
+        />
       </Card>
     </>
   );

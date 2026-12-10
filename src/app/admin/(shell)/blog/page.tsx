@@ -1,14 +1,13 @@
 import { Plus } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { connection } from "next/server";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { DataTable, DeleteAction, EditAction, RecordCell, TableActions, ViewAction } from "@/components/admin/data-table";
+import { PostDetails } from "@/components/admin/details";
 import { StatusBadge } from "@/components/admin/StatusBadge";
-import { ActionButton } from "@/components/admin/row-actions";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { Card } from "@/components/ui/card";
-import { Table, TD, TH, THead, TR } from "@/components/ui/table";
 import { requirePermission } from "@/lib/session";
 import { formatDateTime } from "@/lib/utils";
 import { postState } from "@/models/content";
@@ -34,57 +33,72 @@ export default async function BlogAdminPage() {
           </LinkButton>
         }
       />
-      <Card>
-        {posts.length === 0 ? (
-          <EmptyState title="No posts yet" action={<LinkButton href="/admin/blog/new">Write a post</LinkButton>} />
-        ) : (
-          <Table>
-            <THead>
-              <tr>
-                <TH>Title</TH>
-                <TH>Status</TH>
-                <TH>Author</TH>
-                <TH>Publish date</TH>
-                <TH className="text-right">Actions</TH>
-              </tr>
-            </THead>
-            <tbody>
-              {posts.map((post) => {
-                const state = postState(post, now);
-                return (
-                  <TR key={post.id}>
-                    <TD>
-                      <Link href={`/admin/blog/${post.id}`} className="font-medium text-ink-950 hover:text-accent-700">
-                        {post.title}
-                      </Link>
-                      <p className="font-mono text-xs text-ink-500">/blog/{post.slug}</p>
-                    </TD>
-                    <TD>
-                      <StatusBadge status={state} />
-                    </TD>
-                    <TD className="text-ink-600">{post.author?.name ?? "—"}</TD>
-                    <TD className="text-ink-600">{formatDateTime(post.publishedAt)}</TD>
-                    <TD>
-                      <div className="flex justify-end gap-2">
-                        <LinkButton href={`/admin/blog/${post.id}`} variant="secondary" size="sm">
-                          Edit
-                        </LinkButton>
-                        <ActionButton
-                          action={deletePostAction.bind(null, post.id)}
-                          variant="ghost"
-                          ariaLabel={`Delete ${post.title}`}
-                          confirm={{ title: "Delete this post?", body: <><strong>{post.title}</strong> will be permanently deleted.</> }}
-                        >
-                          Delete
-                        </ActionButton>
-                      </div>
-                    </TD>
-                  </TR>
-                );
-              })}
-            </tbody>
-          </Table>
-        )}
+      <Card className="overflow-hidden">
+        <DataTable
+          caption="Blog posts"
+          title="Blog posts"
+          rows={posts}
+          rowKey={(post) => post.id}
+          searchText={(post) => `${post.title} ${post.slug} ${post.author?.name ?? ""} ${post.tags.join(" ")} ${postState(post, now)}`}
+          empty={<EmptyState title="No posts yet" action={<LinkButton href="/admin/blog/new">Write a post</LinkButton>} />}
+          columns={[
+            {
+              key: "title",
+              header: "Title",
+              sortValue: (post) => post.title,
+              cell: (post) => (
+                <RecordCell
+                  title={post.title}
+                  href={`/admin/blog/${post.id}`}
+                  subtitle={`/blog/${post.slug}`}
+                  mono
+                  image={post.cover?.src}
+                  fallback={post.title.charAt(0).toUpperCase()}
+                />
+              ),
+            },
+            {
+              key: "status",
+              header: "Status",
+              sortValue: (post) => postState(post, now),
+              cell: (post) => <StatusBadge status={postState(post, now)} />,
+            },
+            {
+              key: "author",
+              header: "Author",
+              hideBelow: "lg",
+              cellClassName: "text-ink-600",
+              sortValue: (post) => post.author?.name,
+              cell: (post) => post.author?.name ?? "—",
+            },
+            {
+              key: "date",
+              header: "Publish date",
+              hideBelow: "md",
+              cellClassName: "whitespace-nowrap text-ink-600",
+              sortValue: (post) => post.publishedAt,
+              cell: (post) => formatDateTime(post.publishedAt),
+            },
+          ]}
+          actions={(post) => (
+            <TableActions label={post.title}>
+              <ViewAction label={post.title} title={post.title} description="Blog post details" editHref={`/admin/blog/${post.id}`}>
+                <PostDetails post={post} state={postState(post, now)} />
+              </ViewAction>
+              <EditAction href={`/admin/blog/${post.id}`} label={post.title} />
+              <DeleteAction
+                action={deletePostAction.bind(null, post.id)}
+                label={post.title}
+                title="Delete this post?"
+                body={
+                  <>
+                    <strong>{post.title}</strong> will be permanently deleted.
+                  </>
+                }
+              />
+            </TableActions>
+          )}
+        />
       </Card>
     </>
   );

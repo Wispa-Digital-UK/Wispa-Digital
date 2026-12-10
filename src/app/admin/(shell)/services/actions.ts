@@ -4,11 +4,10 @@ import { redirect } from "next/navigation";
 import { formObject, runAction } from "@/lib/actions";
 import { revalidateEntity } from "@/lib/revalidate";
 import { requireAdmin } from "@/lib/session";
-import { parseDirection, parseFlag, parseId } from "@/lib/validations/actions";
+import { parseFlag, parseId, parsePosition } from "@/lib/validations/actions";
 import { serviceSchema } from "@/lib/validations/content";
 import { createService, deleteService, moveService, setServicePublished, updateService } from "@/services/service-catalog";
 import type { ActionResult, ActionState } from "@/types/actions";
-import type { MoveDirection } from "@/types/common";
 
 export async function createServiceAction(_prev: ActionState, formData: FormData): Promise<ActionResult> {
   return runAction(async () => {
@@ -46,10 +45,10 @@ export async function setServicePublishedAction(id: string, value: boolean): Pro
   });
 }
 
-export async function moveServiceAction(id: string, direction: MoveDirection): Promise<ActionResult> {
+export async function moveServiceAction(id: string, position: number): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await requireAdmin();
-    await moveService(actor, parseId(id), parseDirection(direction));
+    await moveService(actor, parseId(id), parsePosition(position));
     revalidateEntity("services");
     return { ok: true };
   });

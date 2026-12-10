@@ -4,11 +4,10 @@ import { redirect } from "next/navigation";
 import { formObject, runAction } from "@/lib/actions";
 import { revalidateEntity } from "@/lib/revalidate";
 import { requireAdmin } from "@/lib/session";
-import { parseDirection, parseFlag, parseId } from "@/lib/validations/actions";
+import { parseFlag, parseId, parsePosition } from "@/lib/validations/actions";
 import { testimonialSchema } from "@/lib/validations/content";
 import { createTestimonial, deleteTestimonial, moveTestimonial, setTestimonialPublished, updateTestimonial } from "@/services/testimonials";
 import type { ActionResult, ActionState } from "@/types/actions";
-import type { MoveDirection } from "@/types/common";
 
 export async function createTestimonialAction(_prev: ActionState, formData: FormData): Promise<ActionResult> {
   return runAction(async () => {
@@ -46,10 +45,10 @@ export async function setTestimonialPublishedAction(id: string, value: boolean):
   });
 }
 
-export async function moveTestimonialAction(id: string, direction: MoveDirection): Promise<ActionResult> {
+export async function moveTestimonialAction(id: string, position: number): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await requireAdmin();
-    await moveTestimonial(actor, parseId(id), parseDirection(direction));
+    await moveTestimonial(actor, parseId(id), parsePosition(position));
     revalidateEntity("testimonials");
     return { ok: true };
   });

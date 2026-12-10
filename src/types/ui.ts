@@ -1,5 +1,5 @@
 import type Link from "next/link";
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, ReactNode, Ref } from "react";
 import type { ChildrenProps, ClassNameProps } from "@/types/common";
 import type { ImageRef, VideoRef } from "@/types/content";
 
@@ -131,7 +131,13 @@ export interface PaginationProps {
   hrefFor: (page: number) => string;
 }
 
-export type TableProps = ComponentProps<"table">;
+/** One slot in a pager: a page number, or a gap ("…") between distant pages. */
+export type PageItem = number | "gap";
+
+export interface TableProps extends ComponentProps<"table"> {
+  /** Ref to the sideways-scrolling box around the table. */
+  wrapperRef?: Ref<HTMLDivElement>;
+}
 
 export type THeadProps = ComponentProps<"thead">;
 

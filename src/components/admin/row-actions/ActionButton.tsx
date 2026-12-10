@@ -1,30 +1,17 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { DeleteConfirmationDialog } from "@/components/admin/data-table/DeleteConfirmationDialog";
 import { Button } from "@/components/ui/Button";
-import { Modal } from "@/components/ui/Modal";
+import { useRowAction } from "@/hooks/useRowAction";
 import type { RowActionButtonProps } from "@/types/admin";
 
 /** Runs a bound Server Action from a button, with optional confirmation dialog. */
 export function ActionButton({ action, children, variant = "secondary", size = "sm", confirm, redirectTo, ariaLabel, className }: RowActionButtonProps) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
-
-  const run = () =>
-    startTransition(async () => {
-      const result = await action();
-      if (!result.ok) {
-        setError(result.message);
-        return;
-      }
-      setError(null);
-      setOpen(false);
-      if (redirectTo) router.push(redirectTo);
-      else router.refresh();
-    });
+  // The confirmation dialog is created the first time it opens (then kept), not up front with every button.
+  const [mounted, setMounted] = useState(false);
+  const { run, pending, error, clearError } = useRowAction(action, { redirectTo, onSuccess: () => setOpen(false) });
 
   return (
     <>
@@ -34,7 +21,14 @@ export function ActionButton({ action, children, variant = "secondary", size = "
         disabled={pending}
         aria-label={ariaLabel}
         className={className}
-        onClick={() => (confirm ? setOpen(true) : run())}
+        onClick={() => {
+          if (confirm) {
+            setMounted(true);
+            setOpen(true);
+          } else {
+            run();
+          }
+        }}
       >
         {children}
       </Button>
@@ -43,33 +37,20 @@ export function ActionButton({ action, children, variant = "secondary", size = "
           {error}
         </span>
       ) : null}
-      {confirm ? (
-        <Modal
+      {confirm && mounted ? (
+        <DeleteConfirmationDialog
           open={open}
           onClose={() => {
             setOpen(false);
-            setError(null);
+            clearError();
           }}
+          onConfirm={run}
           title={confirm.title}
-          size="sm"
-          footer={
-            <>
-              <Button variant="secondary" onClick={() => setOpen(false)} disabled={pending}>
-                Cancel
-              </Button>
-              <Button variant="danger" onClick={run} disabled={pending}>
-                {pending ? "Working…" : (confirm.confirmLabel ?? "Delete")}
-              </Button>
-            </>
-          }
-        >
-          <div className="text-sm text-ink-700">{confirm.body}</div>
-          {error ? (
-            <p className="mt-3 text-sm text-danger-600" role="alert">
-              {error}
-            </p>
-          ) : null}
-        </Modal>
+          body={confirm.body}
+          confirmLabel={confirm.confirmLabel}
+          pending={pending}
+          error={error}
+        />
       ) : null}
     </>
   );

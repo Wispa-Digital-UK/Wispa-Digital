@@ -14,7 +14,6 @@ import { USERS_TABLE } from "@/models/system";
 import { logActivity } from "@/services/activity-log";
 import { deleteItem, jsonb, moveItem, nextSortOrder, setFlag } from "@/services/shared";
 import type { AdminActor } from "@/types/auth";
-import type { MoveDirection } from "@/types/common";
 import type { Paginated } from "@/types/content";
 import type { CountRow, SlugRow } from "@/types/db";
 import type { JobOpening, JobOpeningRow } from "@/types/models/content";
@@ -191,7 +190,7 @@ const tableOptions = { table: JOB_OPENINGS_TABLE, entityType: ENTITY, labelColum
 
 /** Applications keep their job title snapshot when an opening is deleted. */
 export const deleteJob = (actor: AdminActor, id: string) => deleteItem(actor, id, { ...tableOptions, hasSlug: true });
-export const moveJob = (actor: AdminActor, id: string, direction: MoveDirection) => moveItem(actor, id, direction, tableOptions);
+export const moveJob = (actor: AdminActor, id: string, position: number) => moveItem(actor, id, position, tableOptions);
 export const setJobOpen = (actor: AdminActor, id: string, value: boolean) => setFlag(actor, id, value, { ...tableOptions, column: "is_open" });
 
 // --- Admin: applicant tracking ---------------------------------------------------

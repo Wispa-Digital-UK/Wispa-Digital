@@ -1,12 +1,12 @@
 import { Plus } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { ActionButton, FlagToggle, MoveButtons } from "@/components/admin/row-actions";
+import { DataTable, DeleteAction, EditAction, RecordCell, TableActions, ViewAction } from "@/components/admin/data-table";
+import { ServiceDetails } from "@/components/admin/details";
+import { FlagToggle } from "@/components/admin/row-actions";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { Card } from "@/components/ui/card";
-import { Table, TD, TH, THead, TR } from "@/components/ui/table";
 import { requirePermission } from "@/lib/session";
 import { formatDate } from "@/lib/utils";
 import { listServices } from "@/services/service-catalog";
@@ -29,72 +29,67 @@ export default async function ServicesAdminPage() {
           </LinkButton>
         }
       />
-      <Card>
-        {services.length === 0 ? (
-          <EmptyState title="No services yet" description="Add the services Wispa offers." action={<LinkButton href="/admin/services/new">Add a service</LinkButton>} />
-        ) : (
-          <Table>
-            <THead>
-              <tr>
-                <TH className="w-20">Order</TH>
-                <TH>Service</TH>
-                <TH>Published</TH>
-                <TH>Updated</TH>
-                <TH className="text-right">Actions</TH>
-              </tr>
-            </THead>
-            <tbody>
-              {services.map((service, index) => (
-                <TR key={service.id}>
-                  <TD>
-                    <MoveButtons
-                      label={service.title}
-                      action={moveServiceAction.bind(null, service.id)}
-                      isFirst={index === 0}
-                      isLast={index === services.length - 1}
-                    />
-                  </TD>
-                  <TD>
-                    <Link href={`/admin/services/${service.id}`} className="font-medium text-ink-950 hover:text-accent-700">
-                      {service.title}
-                    </Link>
-                    <p className="font-mono text-xs text-ink-500">/services/{service.slug}</p>
-                  </TD>
-                  <TD>
-                    <FlagToggle
-                      checked={service.isPublished}
-                      label={`Published: ${service.title}`}
-                      action={setServicePublishedAction.bind(null, service.id)}
-                    />
-                  </TD>
-                  <TD className="text-ink-500">{formatDate(service.updatedAt)}</TD>
-                  <TD>
-                    <div className="flex justify-end gap-2">
-                      <LinkButton href={`/admin/services/${service.id}`} variant="secondary" size="sm">
-                        Edit
-                      </LinkButton>
-                      <ActionButton
-                        action={deleteServiceAction.bind(null, service.id)}
-                        variant="ghost"
-                        ariaLabel={`Delete ${service.title}`}
-                        confirm={{
-                          title: "Delete this service?",
-                          body: (
-                            <>
-                              <strong>{service.title}</strong> will be removed from the website. Enquiries that mention it keep their text.
-                            </>
-                          ),
-                        }}
-                      >
-                        Delete
-                      </ActionButton>
-                    </div>
-                  </TD>
-                </TR>
-              ))}
-            </tbody>
-          </Table>
-        )}
+      <Card className="overflow-hidden">
+        <DataTable
+          caption="Services"
+          title="Services"
+          rows={services}
+          rowKey={(service) => service.id}
+          searchText={(service) => `${service.title} ${service.slug}`}
+          reorder={(service) => ({ label: service.title, action: moveServiceAction.bind(null, service.id) })}
+          empty={<EmptyState title="No services yet" description="Add the services Wispa offers." action={<LinkButton href="/admin/services/new">Add a service</LinkButton>} />}
+          columns={[
+            {
+              key: "service",
+              header: "Service",
+              sortValue: (service) => service.title,
+              cell: (service) => (
+                <RecordCell
+                  title={service.title}
+                  href={`/admin/services/${service.id}`}
+                  subtitle={`/services/${service.slug}`}
+                  mono
+                  image={service.cover?.src}
+                  fallback={service.title.charAt(0).toUpperCase()}
+                />
+              ),
+            },
+            {
+              key: "published",
+              header: "Published",
+              sortValue: (service) => (service.isPublished ? 1 : 0),
+              cell: (service) => (
+                <FlagToggle checked={service.isPublished} label={`Published: ${service.title}`} action={setServicePublishedAction.bind(null, service.id)} />
+              ),
+            },
+            {
+              key: "updated",
+              header: "Updated",
+              hideBelow: "md",
+              cellClassName: "whitespace-nowrap text-ink-500",
+              sortValue: (service) => service.updatedAt,
+              cell: (service) => formatDate(service.updatedAt),
+            },
+          ]}
+          actions={(service) => (
+            <TableActions label={service.title}>
+              <ViewAction label={service.title} title={service.title} description="Service details" editHref={`/admin/services/${service.id}`}>
+                <ServiceDetails service={service} />
+              </ViewAction>
+              <EditAction href={`/admin/services/${service.id}`} label={service.title} />
+              <DeleteAction
+                action={deleteServiceAction.bind(null, service.id)}
+                label={service.title}
+                title="Delete this service?"
+                body={
+                  <>
+                    <strong>{service.title}</strong> will be removed from the website. Enquiries that mention it keep their text.
+                  </>
+                }
+              />
+            </TableActions>
+          )}
+        />
       </Card>
     </>
   );

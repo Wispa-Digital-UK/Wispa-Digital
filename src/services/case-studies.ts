@@ -8,7 +8,6 @@ import { CASE_STUDIES_TABLE, toCaseStudy } from "@/models/content";
 import { logActivity } from "@/services/activity-log";
 import { deleteItem, jsonb, moveItem, nextSortOrder, setFlag } from "@/services/shared";
 import type { AdminActor } from "@/types/auth";
-import type { MoveDirection } from "@/types/common";
 import type { SlugRow } from "@/types/db";
 import type { CaseStudy, CaseStudyRow } from "@/types/models/content";
 import type { EntityOption, PublishedCaseStudiesQuery, SavedCaseStudy } from "@/types/services";
@@ -131,7 +130,7 @@ export async function updateCaseStudy(
 const tableOptions = { table: CASE_STUDIES_TABLE, entityType: ENTITY, labelColumn: "title" } as const;
 
 export const deleteCaseStudy = (actor: AdminActor, id: string) => deleteItem(actor, id, { ...tableOptions, hasSlug: true });
-export const moveCaseStudy = (actor: AdminActor, id: string, direction: MoveDirection) => moveItem(actor, id, direction, tableOptions);
+export const moveCaseStudy = (actor: AdminActor, id: string, position: number) => moveItem(actor, id, position, tableOptions);
 export const setCaseStudyPublished = (actor: AdminActor, id: string, value: boolean) =>
   setFlag(actor, id, value, { ...tableOptions, column: "is_published" });
 export const setCaseStudyFeatured = (actor: AdminActor, id: string, value: boolean) =>

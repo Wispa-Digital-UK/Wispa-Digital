@@ -1,11 +1,12 @@
 import type { Editor } from "@tiptap/react";
 import type { LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import type { PointerEvent, ReactNode } from "react";
 import type { ActionResult, ActionState, FieldErrors, FormAction } from "@/types/actions";
 import type { AdminActor, AdminRole, Permission } from "@/types/auth";
-import type { ChildrenProps, ClassNameProps, MoveDirection, SelectOption } from "@/types/common";
+import type { ChildrenProps, ClassNameProps, SelectOption } from "@/types/common";
 import type { AdminIcon, AdminNavGroup, MediaKind } from "@/types/config";
 import type { ImageRef, RichTextDoc, VideoRef } from "@/types/content";
+import type { BlogPost, CaseStudy, JobOpening, Service, TeamMember, Technology, Testimonial } from "@/types/models/content";
 import type { Application, ApplicationNote, ApplicationStatus, Enquiry } from "@/types/models/inbox";
 import type { RedirectStatus, SchemaData, SeoSchema } from "@/types/models/seo";
 import type { MediaItem } from "@/types/models/system";
@@ -437,13 +438,6 @@ export interface FlagToggleProps {
   label: string;
 }
 
-export interface MoveButtonsProps {
-  action: (direction: MoveDirection) => Promise<ActionResult>;
-  isFirst: boolean;
-  isLast: boolean;
-  label: string;
-}
-
 export interface RowActionButtonProps {
   action: () => Promise<ActionResult>;
   children: ReactNode;
@@ -455,6 +449,420 @@ export interface RowActionButtonProps {
   redirectTo?: string;
   ariaLabel?: string;
   className?: string;
+}
+
+/** How `useRowAction` finishes a successful run. */
+export interface RowActionOptions {
+  /** Navigate here after success; otherwise the current page is refreshed. */
+  redirectTo?: string;
+  /** Runs after a successful action, before navigating (e.g. to close a dialog). */
+  onSuccess?: () => void;
+}
+
+// --- Data tables ------------------------------------------------------------------
+
+/** A column is hidden below this breakpoint, so narrow screens keep only the essentials. */
+export type ColumnBreakpoint = "sm" | "md" | "lg" | "xl";
+
+export type ColumnAlign = "left" | "center" | "right";
+
+/** Everything about a column except how its cells render: shared by the header and the rows. */
+export interface DataTableColumnBase {
+  key: string;
+  header: ReactNode;
+  align?: ColumnAlign;
+  /** Classes for the header and every cell of the column, e.g. a width. */
+  className?: string;
+  hideBelow?: ColumnBreakpoint;
+}
+
+/** What a column sorts by: text, a number (dates as timestamps), or nothing (sorted last). */
+export type SortValue = string | number | null;
+
+export interface DataTableColumn<T> extends DataTableColumnBase {
+  cell: (row: T, index: number) => ReactNode;
+  /** Classes for the body cells only, e.g. muted text. */
+  cellClassName?: string;
+  /** Makes the column sortable (in the browser, over the rows on screen). */
+  sortValue?: (row: T) => string | number | Date | null | undefined;
+}
+
+/** Lets a row be dragged (or moved with the arrow keys) to a new place in a manually ordered list. */
+export interface RowReorder {
+  /** Names the row for screen readers, e.g. "Web development". */
+  label: string;
+  /** Saves the row at its new place: a 0-based position in the whole list (a bound Server Action). */
+  action: (position: number) => Promise<ActionResult>;
+}
+
+/** Rows on screen are one page of a list paged on the server. */
+export interface ServerPage {
+  /** Rows across every page. */
+  total: number;
+  /** Rows before this page, so row numbers continue from the previous page. */
+  offset: number;
+}
+
+export interface DataTableProps<T> {
+  /** Accessible name of the table, read before its rows. */
+  caption: string;
+  /** Heading in the toolbar above the table, beside the row count. */
+  title?: ReactNode;
+  columns: DataTableColumn<T>[];
+  rows: T[];
+  rowKey: (row: T) => string;
+  /** The row's buttons (a TableActions group), drawn in a right-aligned last column. */
+  actions?: (row: T, index: number) => ReactNode;
+  /** Extra classes per row, e.g. to emphasise unread items. */
+  rowClassName?: (row: T) => string | undefined;
+  /** Text the search box matches for each row. Without it there is no search box. */
+  searchText?: (row: T) => string;
+  /** Makes the list manually ordered: each row gets a drag handle (after "No.") that saves through this. */
+  reorder?: (row: T) => RowReorder;
+  /** Adds a leading "No." column. Defaults to true. */
+  numbered?: boolean;
+  /** Set when the server pages the list; the footer then holds its pagination. */
+  serverPage?: ServerPage;
+  /** Rows per page when paging in the browser, or false to show every row. Defaults to 20. */
+  pageSize?: number | false;
+  /** Drawn under the toolbar, e.g. filter tabs. */
+  filters?: ReactNode;
+  /** Shown instead of the table when there are no rows. */
+  empty?: ReactNode;
+  /** Drawn under the table when there are rows, e.g. the server's pagination. */
+  footer?: ReactNode;
+}
+
+/** A column as the browser gets it: everything but the render functions. */
+export interface TableColumnMeta extends DataTableColumnBase {
+  cellClassName?: string;
+  sortable: boolean;
+}
+
+/** A row as the browser gets it: its cells already rendered on the server. */
+export interface TableRowData {
+  key: string;
+  cells: ReactNode[];
+  actions: ReactNode;
+  /** One per column, in column order (null where the column isn't sortable). */
+  sortValues: SortValue[];
+  /** Lower-cased text for the search box. */
+  searchText: string;
+  className?: string;
+  /** Set in a manually ordered list. */
+  reorder?: RowReorder;
+}
+
+/** A move in a manually ordered list: a row (by key) and its new 0-based position in the whole list. */
+export interface RowMove {
+  key: string;
+  to: number;
+}
+
+export interface RowReorderOptions {
+  /** A search or sort is active, so rows aren't in the list's own order: moving waits until it is. */
+  locked: boolean;
+  /** Called with a moved row's new position, e.g. to follow it to another page. */
+  onMoved?: (position: number) => void;
+}
+
+/** A pointer drag in progress. Lives in a ref: rendering only needs the RowMove it produces. */
+export interface RowDragSession {
+  key: string;
+  pointerId: number;
+  body: HTMLTableSectionElement;
+  /** Position of the page's first row: a drag stays on the page it started on. */
+  pageStart: number;
+  /** Where the row started, and where it would land now. */
+  from: number;
+  index: number;
+  /** The pointer's latest clientY. */
+  y: number;
+  /** The auto-scroll loop's animation frame. */
+  frame: number;
+  /** Removes the drag's listeners and page styles. */
+  stop: () => void;
+}
+
+export type SortDirection = "ascending" | "descending";
+
+/** The active sort: a column (by index) and its direction. */
+export interface TableSort {
+  column: number;
+  direction: SortDirection;
+}
+
+export interface DataTableViewProps {
+  caption: string;
+  title?: ReactNode;
+  columns: TableColumnMeta[];
+  rows: TableRowData[];
+  hasActions: boolean;
+  searchable: boolean;
+  numbered: boolean;
+  /** Rows have drag handles (the list is manually ordered). */
+  reorderable: boolean;
+  serverPage?: ServerPage;
+  pageSize: number | false;
+  filters?: ReactNode;
+  empty?: ReactNode;
+  footer?: ReactNode;
+}
+
+export interface TableToolbarProps {
+  title?: ReactNode;
+  /** The count beside the title, e.g. "4" or "20 / 45". */
+  count: string;
+  search?: TableSearchProps;
+  /** A short note under the title, e.g. why reordering is paused. */
+  note?: string;
+  /** A failure to show under the title, e.g. a new order that didn't save. */
+  error?: string;
+}
+
+export interface TableSearchProps {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+  /** Accessible name of the search box. */
+  label: string;
+}
+
+export interface TableHeaderProps {
+  columns: TableColumnMeta[];
+  hasActions: boolean;
+  numbered: boolean;
+  reorderable: boolean;
+  sort: TableSort | null;
+  onSort: (column: number) => void;
+}
+
+export interface SortIndicatorProps {
+  direction?: SortDirection;
+}
+
+export interface TableRowProps {
+  row: TableRowData;
+  columns: TableColumnMeta[];
+  /** The row's number in the "No." column, if shown. */
+  number?: number;
+  hasActions: boolean;
+  /** Drag handles, in a manually ordered list. One object for every row, so rows can skip re-rendering. */
+  reorder?: TableRowReorder;
+  /** This row is the one being dragged. */
+  dragging?: boolean;
+}
+
+/** What every row's drag handle shares: its state and what it does (given the row's key). */
+export interface TableRowReorder {
+  /** A search or sort is active, so the handles are disabled. */
+  locked: boolean;
+  /** Id of the hidden text that explains how to reorder. */
+  describedBy: string;
+  onDragStart: (event: PointerEvent<HTMLButtonElement>, key: string) => void;
+  /** Moves a row one place from the keyboard: -1 up, 1 down. */
+  onMove: (key: string, delta: number) => void;
+}
+
+export interface DragHandleProps {
+  /** What the handle moves, e.g. "Web development". */
+  label: string;
+  /** The row is being dragged. */
+  active: boolean;
+  /** A search or sort is active, so the handle is disabled. */
+  locked: boolean;
+  /** Id of the hidden text that explains how to reorder. */
+  describedBy: string;
+  onPointerDown: (event: PointerEvent<HTMLButtonElement>) => void;
+  /** Moves the row one place from the keyboard: -1 up, 1 down. */
+  onMove: (delta: number) => void;
+}
+
+export interface TablePaginationProps {
+  page: number;
+  pageSize: number;
+  total: number;
+  pageSizes: readonly number[];
+  onPageChange: (page: number) => void;
+  onPageSizeChange: (pageSize: number) => void;
+}
+
+export interface TableActionsProps extends ChildrenProps {
+  /** What the buttons act on, e.g. "Web development". Names the group for screen readers. */
+  label: string;
+}
+
+/** Hover colour of a row action: neutral, or red for destructive ones. */
+export type TableActionTone = "neutral" | "danger";
+
+export interface TableActionButtonProps extends ChildrenProps {
+  /** Accessible name, e.g. "Delete Web development". */
+  label: string;
+  /** Short text in the tooltip, e.g. "Delete". */
+  tooltip: string;
+  onClick: () => void;
+  tone?: TableActionTone;
+  disabled?: boolean;
+  /** The button opens a dialog. */
+  opensDialog?: boolean;
+  /** Keeps the tooltip shown, e.g. to surface an error. */
+  tooltipOpen?: boolean;
+}
+
+export interface ActionTooltipProps {
+  label: string;
+  /** Shown without hover, in red (an error). */
+  alert?: boolean;
+}
+
+export interface ViewActionProps extends ChildrenProps {
+  /** The record's name, for the button's accessible label ("View Web development"). */
+  label: string;
+  title: string;
+  description?: string;
+  /** Adds a primary link beside Close in the dialog footer, e.g. to the edit page. */
+  editHref?: string;
+  /** Text of that link. Defaults to "Edit". */
+  editLabel?: string;
+  /** Keep the scroll position when following the link (it opens a drawer on the same page). */
+  editScroll?: boolean;
+}
+
+export interface EditActionProps {
+  href: string;
+  /** The record's name, for the accessible label ("Edit Web development"). */
+  label: string;
+  /** Tooltip and the start of the accessible label. Defaults to "Edit". */
+  tooltip?: string;
+  /** Keep the scroll position, e.g. when the link opens a drawer over the list. */
+  scroll?: boolean;
+}
+
+export interface DeleteActionProps {
+  action: () => Promise<ActionResult>;
+  /** The record's name, for the accessible label ("Delete Web development"). */
+  label: string;
+  /** The confirmation dialog's title and body. */
+  title: string;
+  body: ReactNode;
+  /** The confirm button and tooltip. Defaults to "Delete". */
+  confirmLabel?: string;
+  redirectTo?: string;
+}
+
+export interface RunActionProps extends ChildrenProps {
+  /** Runs at once, without asking (for safe, reversible changes). */
+  action: () => Promise<ActionResult>;
+  /** Accessible name, e.g. "Mark Jane's enquiry as handled". */
+  label: string;
+  tooltip: string;
+}
+
+export interface ViewDetailsModalProps extends ChildrenProps {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  description?: string;
+  /** Extra footer buttons, drawn after Close. */
+  actions?: ReactNode;
+}
+
+export interface DeleteConfirmationDialogProps {
+  open: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+  title: string;
+  body: ReactNode;
+  confirmLabel?: string;
+  pending?: boolean;
+  error?: string | null;
+}
+
+/** The first cell of a row: an optional thumbnail or initials, the record's name and a line under it. */
+export interface RecordCellProps {
+  title: ReactNode;
+  href?: string;
+  subtitle?: ReactNode;
+  /** Image URL for the thumbnail. With `fallback`, the tile shows that text when there is no image. */
+  image?: string | null;
+  fallback?: string;
+  shape?: "square" | "circle";
+  /** Bold name, e.g. for unread items. */
+  emphasis?: boolean;
+  /** Monospaced subtitle, for paths and slugs. */
+  mono?: boolean;
+  scroll?: boolean;
+}
+
+export interface DetailSectionProps extends ChildrenProps {
+  title?: string;
+}
+
+export interface DetailItemProps {
+  label: string;
+  /** Spans both columns, for long text. Empty values show as a dash. */
+  wide?: boolean;
+  children?: ReactNode;
+}
+
+export interface DetailImageProps {
+  src: string | null | undefined;
+  shape?: "square" | "circle";
+}
+
+export interface DetailTagsProps {
+  items: string[];
+}
+
+export interface DetailTextProps {
+  /** Plain text; line breaks are kept. */
+  text: string | null | undefined;
+}
+
+export interface DetailLinkProps {
+  href: string;
+  children: ReactNode;
+  /** Opens in a new tab with no referrer (for addresses typed by visitors). */
+  external?: boolean;
+}
+
+export interface ServiceDetailsProps {
+  service: Service;
+}
+
+export interface CaseStudyDetailsProps {
+  item: CaseStudy;
+}
+
+export interface PostDetailsProps {
+  post: BlogPost;
+  state: "draft" | "scheduled" | "published";
+}
+
+export interface TeamMemberDetailsProps {
+  member: TeamMember;
+}
+
+export interface TestimonialDetailsProps {
+  item: Testimonial;
+  /** Label of the linked case study, when there is one. */
+  caseStudy?: string;
+}
+
+export interface TechnologyDetailsProps {
+  item: Technology;
+}
+
+export interface JobDetailsProps {
+  job: JobOpening;
+}
+
+export interface EnquiryDetailsProps {
+  enquiry: Enquiry;
+}
+
+export interface ApplicantDetailsProps {
+  application: Application;
 }
 
 // --- Applicant tracking -----------------------------------------------------------
@@ -535,6 +943,12 @@ export interface NoteFormProps {
 export interface ApplicantsTableProps {
   applications: Application[];
   openHref: Record<string, string>;
+  /** Toolbar heading (the stage). */
+  title: ReactNode;
+  serverPage: ServerPage;
+  /** The server's pagination. */
+  footer: ReactNode;
+  empty: ReactNode;
 }
 
 /** Hands the drag's applicant id between a card and the column it's dropped on. */

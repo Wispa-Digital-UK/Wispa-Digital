@@ -1,0 +1,16 @@
+export { ApplicantDetails } from "./ApplicantDetails";
+export { CaseStudyDetails } from "./CaseStudyDetails";
+export { DetailImage } from "./DetailImage";
+export { DetailItem } from "./DetailItem";
+export { DetailLink } from "./DetailLink";
+export { DetailSection } from "./DetailSection";
+export { DetailTags } from "./DetailTags";
+export { DetailText } from "./DetailText";
+export { EmptyValue } from "./EmptyValue";
+export { EnquiryDetails } from "./EnquiryDetails";
+export { JobDetails } from "./JobDetails";
+export { PostDetails } from "./PostDetails";
+export { ServiceDetails } from "./ServiceDetails";
+export { TeamMemberDetails } from "./TeamMemberDetails";
+export { TechnologyDetails } from "./TechnologyDetails";
+export { TestimonialDetails } from "./TestimonialDetails";
