@@ -51,13 +51,20 @@ function duplicates(entries: SeoEntry[], read: (entry: SeoEntry) => string, noun
     }));
 }
 
-/** Internal links in page content and published posts that lead nowhere: no page, and no redirect either. */
-async function brokenLinkChecks(entries: SeoEntry[], pageRows: PageRows): Promise<SeoCheck[]> {
-  const [livePaths, redirects, posts] = await Promise.all([
+/** What the broken-link check reads: every live address, enabled redirects, and published post bodies. */
+const readLinkTargets = () =>
+  Promise.all([
     listPublicPaths(),
     query<{ source_path: string }>(`select source_path from ${REDIRECTS_TABLE} where is_enabled`),
     query<{ id: string; body: unknown }>(`select id, body from ${BLOG_POSTS_TABLE} where status = 'published' and published_at <= now()`),
   ]);
+
+/** Internal links in page content and published posts that lead nowhere: no page, and no redirect either. */
+function brokenLinkChecks(
+  entries: SeoEntry[],
+  pageRows: PageRows,
+  [livePaths, redirects, posts]: Awaited<ReturnType<typeof readLinkTargets>>,
+): SeoCheck[] {
   const reachable = new Set([...livePaths, ...redirects.map((row) => row.source_path)]);
   const sources = [
     ...pageKeys.map((key) => ({ id: key, content: resolveDocument(key, pageRows.get(key)?.content) })),
@@ -87,7 +94,8 @@ async function brokenLinkChecks(entries: SeoEntry[], pageRows: PageRows): Promis
  */
 export async function getSeoAudit(actor: AdminActor): Promise<SeoAudit> {
   assertCan(actor, "seo:manage");
-  const [seo, entries, pageRows, media, misses] = await Promise.all([
+  // One round of queries in parallel: the database is a long round trip away, so stages add up.
+  const [seo, entries, pageRows, media, misses, linkTargets] = await Promise.all([
     readSeo(),
     listSeoEntries(actor),
     readPageRows(),
@@ -101,6 +109,7 @@ export async function getSeoAudit(actor: AdminActor): Promise<SeoAudit> {
     query<{ path: string; hits: number }>(
       `select path, hits from ${NOT_FOUND_TABLE} where hits >= 2 and last_seen > now() - interval '30 days' order by hits desc limit 5`,
     ),
+    readLinkTargets(),
   ]);
   const live = entries.filter((entry) => !entry.draft);
 
@@ -130,7 +139,7 @@ export async function getSeoAudit(actor: AdminActor): Promise<SeoAudit> {
   checks.push(
     ...duplicates(live, (entry) => entryTitle(entry, seo.titleTemplate), "title"),
     ...duplicates(live, entryDescription, "description"),
-    ...(await brokenLinkChecks(live, pageRows)),
+    ...brokenLinkChecks(live, pageRows, linkTargets),
     ...misses.map((miss) => ({
       id: `404-${miss.path}`,
       scope: "Visitors",
