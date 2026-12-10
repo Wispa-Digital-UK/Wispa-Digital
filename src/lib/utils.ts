@@ -5,6 +5,10 @@ export function cn(...inputs: ClassValue[]): string {
   return twMerge(clsx(inputs));
 }
 
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 export function slugify(value: string): string {
   return value
     .normalize("NFKD")
@@ -25,6 +29,8 @@ const dateTimeFormatter = new Intl.DateTimeFormat("en-GB", {
   minute: "2-digit",
 });
 
+const shortDateFormatter = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
+
 export function formatDate(value: Date | string | null | undefined): string {
   if (!value) return "—";
   return dateFormatter.format(new Date(value));
@@ -33,6 +39,12 @@ export function formatDate(value: Date | string | null | undefined): string {
 export function formatDateTime(value: Date | string | null | undefined): string {
   if (!value) return "—";
   return dateTimeFormatter.format(new Date(value));
+}
+
+/** "9 Dec": for cards and rows where the year is obvious. */
+export function formatShortDate(value: Date | string | null | undefined): string {
+  if (!value) return "—";
+  return shortDateFormatter.format(new Date(value));
 }
 
 export function formatBytes(bytes: number): string {

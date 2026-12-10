@@ -1,23 +1,18 @@
 "use client";
 
-import { useRef, type ReactNode } from "react";
-import { gsap, ScrollTrigger, useGSAP, reducedMotion } from "@/lib/gsap";
+import { useRef } from "react";
+import { useMotion } from "@/hooks/useMotion";
+import { reducedMotion } from "@/lib/device";
 import { cn } from "@/lib/utils";
-import { Star } from "./Icons";
-
-interface MarqueeProps {
-  items: string[];
-  speed?: number;
-  className?: string;
-  render?: (s: string) => ReactNode;
-}
+import type { MarqueeProps } from "@/types/site";
+import MarqueeSet from "./MarqueeSet";
 
 /** Endless strip that speeds up and reverses with scroll velocity. */
 export default function Marquee({ items, speed = 60, className, render }: MarqueeProps) {
   const ref = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
 
-  useGSAP(() => {
+  useMotion(({ gsap, ScrollTrigger }) => {
     const track = trackRef.current!;
     if (reducedMotion()) return;
     let x = 0, dir = 1, boost = 0, half = track.scrollWidth / 2;
@@ -45,24 +40,13 @@ export default function Marquee({ items, speed = 60, className, render }: Marque
     return () => { gsap.ticker.remove(tick); ro.disconnect(); st.kill(); };
   });
 
-  const set = (key: string) => (
-    <div className="inline-flex items-center gap-[clamp(28px,3vw,56px)] pr-[clamp(28px,3vw,56px)] whitespace-nowrap" aria-hidden={key !== "a"}>
-      {items.map((s, i) => (
-        <span key={key + i} className="inline-flex items-center gap-[clamp(28px,3vw,56px)]">
-          {render ? render(s) : s}
-          <Star className="size-3.5 flex-none text-accent" />
-        </span>
-      ))}
-    </div>
-  );
-
   return (
     <div ref={ref} className={cn("flex overflow-hidden [mask:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]", className)}>
       <div ref={trackRef} className="flex flex-none items-center will-change-transform">
-        {set("a")}
-        {set("b")}
-        {set("c")}
-        {set("d")}
+        <MarqueeSet copy="a" items={items} render={render} />
+        <MarqueeSet copy="b" items={items} render={render} />
+        <MarqueeSet copy="c" items={items} render={render} />
+        <MarqueeSet copy="d" items={items} render={render} />
       </div>
     </div>
   );

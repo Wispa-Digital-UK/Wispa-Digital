@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import type { ReactNode } from "react";
 import "../theme.css";
 import { fontVariables, siteFontVariables } from "@/lib/fonts";
 
@@ -10,7 +9,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#04070c" };
 
-export default function LoginLayout({ children }: { children: ReactNode }) {
+export default function LoginLayout({ children }: LayoutProps<"/login">) {
   return (
     <html lang="en-GB" className={`${fontVariables} ${siteFontVariables}`}>
       <body>{children}</body>

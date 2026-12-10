@@ -6,6 +6,7 @@ import {
   imageField,
   imageRefSchema,
   json,
+  lineList,
   optionalDate,
   optionalDateTime,
   optionalText,
@@ -28,8 +29,6 @@ export const serviceSchema = z.object({
   isPublished: checkbox(),
   ...seoFields,
 });
-export type ServiceInput = z.infer<typeof serviceSchema>;
-
 export const metricsField = () =>
   json(
     z
@@ -60,8 +59,6 @@ export const caseStudySchema = z.object({
   isPublished: checkbox(),
   ...seoFields,
 });
-export type CaseStudyInput = z.infer<typeof caseStudySchema>;
-
 export const blogPostSchema = z.object({
   title: requiredText("Title", 160),
   slug: slugSchema,
@@ -78,8 +75,6 @@ export const blogPostSchema = z.object({
   publishedAt: optionalDateTime(),
   ...seoFields,
 });
-export type BlogPostInput = z.infer<typeof blogPostSchema>;
-
 export const teamMemberSchema = z.object({
   name: requiredText("Name", 80),
   role: requiredText("Role", 80),
@@ -88,8 +83,6 @@ export const teamMemberSchema = z.object({
   linkedinUrl: optionalUrl(),
   isPublished: checkbox(),
 });
-export type TeamMemberInput = z.infer<typeof teamMemberSchema>;
-
 export const testimonialSchema = z.object({
   quote: requiredText("Quote", 600),
   authorName: requiredText("Author name", 80),
@@ -103,8 +96,6 @@ export const testimonialSchema = z.object({
     .pipe(idSchema.nullable()),
   isPublished: checkbox(),
 });
-export type TestimonialInput = z.infer<typeof testimonialSchema>;
-
 export const technologySchema = z.object({
   name: requiredText("Name", 60),
   category: z.enum(values(technologyCategories)),
@@ -112,8 +103,6 @@ export const technologySchema = z.object({
   description: optionalText(200),
   isPublished: checkbox(),
 });
-export type TechnologyInput = z.infer<typeof technologySchema>;
-
 export const jobOpeningSchema = z.object({
   title: requiredText("Title", 120),
   slug: slugSchema,
@@ -123,8 +112,8 @@ export const jobOpeningSchema = z.object({
   workMode: z.enum(values(workModes)),
   salaryRange: optionalText(80),
   summary: requiredText("Summary", 300),
+  requirements: lineList("Requirements", 20, 200),
   body: richTextField(),
   closesAt: optionalDate(),
   isOpen: checkbox(),
 });
-export type JobOpeningInput = z.infer<typeof jobOpeningSchema>;

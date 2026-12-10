@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { env } from "@/lib/env";
+import type { SignedUpload } from "@/types/services";
 
 let client: SupabaseClient | undefined;
 
@@ -31,7 +32,7 @@ export function publicUrl(bucket: string, path: string): string {
 export async function createSignedUpload(
   bucket: string,
   path: string,
-): Promise<{ signedUrl: string; path: string }> {
+): Promise<SignedUpload> {
   const { data, error } = await supabase().storage.from(bucket).createSignedUploadUrl(path);
   if (error || !data) throw new Error(`Could not create upload URL: ${error?.message ?? "unknown error"}`);
   return { signedUrl: data.signedUrl, path: data.path };

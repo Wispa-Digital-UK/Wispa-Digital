@@ -27,6 +27,20 @@
   --logo-to: #13c2cc;
   --gut: clamp(20px, 4.2vw, 72px);
   --max: 1440px;
+
+  /*
+   * Intro timing. On a first visit to the home page the loader's curtain lifts at 0.7s and the hero's
+   * entrance starts with it. Until then the hero sits fully drawn under the curtain (fill: forwards, not
+   * both), so the first paint already holds the real headline. The layout's inline script sets
+   * data-intro="skip" when there is no loader: repeat visits, other pages, reduced motion.
+   */
+  --intro: 0.7s;
+  --intro-fill: forwards;
+}
+
+:root[data-intro="skip"] {
+  --intro: 0s;
+  --intro-fill: both;
 }
 
 @utility theme-dark {
@@ -128,6 +142,17 @@
   --animate-msg-typing: msg-typing 7.5s var(--ease-out-expo) infinite;
   --animate-msg-bot: msg-bot 7.5s var(--ease-out-expo) infinite;
   --animate-feed: feed 6.6s linear infinite;
+
+  /* Intro: loader (pure CSS, so nothing runs on the main thread while it plays) and the heroes' entrance. */
+  --animate-curtain: curtain 0.65s cubic-bezier(0.87, 0, 0.13, 1) 0.7s forwards;
+  --animate-loader-out: loader-out 0.4s cubic-bezier(0.32, 0, 0.67, 0) 0.6s forwards;
+  --animate-loader-bar: loader-bar 0.6s cubic-bezier(0.45, 0, 0.55, 1) both;
+  --animate-draw: draw 0.5s var(--ease-out-expo) both;
+  --animate-roll-hundreds: roll-one 0.6s steps(1) forwards;
+  --animate-roll-tens: roll-ten 0.6s steps(10) forwards;
+  --animate-roll-ones: roll-ten 0.06s steps(10) 10 forwards;
+  --animate-rise: rise 1.5s var(--ease-out-expo) calc(var(--intro) + var(--d, 0s)) var(--intro-fill);
+  --animate-lift: lift 1.2s var(--ease-out-expo) calc(var(--intro) + var(--d, 0s)) var(--intro-fill);
 
   @keyframes nudge {
     49% { transform: translate(140%, -140%); }
@@ -241,6 +266,32 @@
     51% { background: #0f3a47; color: #5ce3df; box-shadow: inset 0 0 0 1px #5ce3df, 0 0 3em rgb(92 227 223 / 0.35); }
     92% { opacity: 1; }
     100% { transform: translateX(80em); background: #0f3a47; color: #5ce3df; box-shadow: inset 0 0 0 1px #5ce3df; opacity: 0; }
+  }
+
+  @keyframes curtain {
+    to { clip-path: inset(0 0 100% 0); visibility: hidden; }
+  }
+  @keyframes loader-out {
+    to { transform: translateY(-30%); opacity: 0; }
+  }
+  @keyframes loader-bar {
+    from { transform: scaleX(0); }
+  }
+  @keyframes draw {
+    from { stroke-dashoffset: 40; opacity: 0; transform: scale(0.6); }
+  }
+  /* The counter's digit columns: one line is 1em tall. */
+  @keyframes roll-one {
+    to { transform: translateY(-1em); }
+  }
+  @keyframes roll-ten {
+    to { transform: translateY(-10em); }
+  }
+  @keyframes rise {
+    from { transform: translateY(118%) rotate(3deg); }
+  }
+  @keyframes lift {
+    from { opacity: 0; transform: translateY(18px); }
   }
 }
 
@@ -365,6 +416,7 @@
     *::before,
     *::after {
       animation-duration: 0.01ms !important;
+      animation-delay: 0s !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
     }

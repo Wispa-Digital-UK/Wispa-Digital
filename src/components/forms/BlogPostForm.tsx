@@ -2,20 +2,16 @@
 
 import { useState } from "react";
 import { AdminForm } from "@/components/admin/AdminForm";
-import { EditorLayout, FormSection } from "@/components/admin/FormSection";
+import { EditorLayout } from "@/components/admin/EditorLayout";
+import { FormSection } from "@/components/admin/FormSection";
+import { RichTextField } from "@/components/admin/RichTextField";
 import { DateTimeField, SelectField, SlugField, TextareaField, TextField } from "@/components/admin/fields";
 import { ImageField, TagsField } from "@/components/admin/json-fields";
-import { RichTextField } from "@/components/admin/RichTextEditor";
 import { SeoFields } from "@/components/forms/SeoFields";
+import { toSelectOptions } from "@/lib/form-fields";
 import { emptyDoc } from "@/lib/rich-text";
-import type { BlogPost, PostStatus } from "@/models/content";
-import type { FormAction } from "@/types/actions";
-
-interface BlogPostFormProps {
-  action: FormAction;
-  initial?: BlogPost;
-  authors: Array<{ id: string; label: string }>;
-}
+import type { BlogPostFormProps } from "@/types/forms";
+import type { PostStatus } from "@/types/models/content";
 
 export function BlogPostForm({ action, initial, authors }: BlogPostFormProps) {
   const [status, setStatus] = useState<PostStatus>(initial?.status ?? "draft");
@@ -65,7 +61,7 @@ export function BlogPostForm({ action, initial, authors }: BlogPostFormProps) {
               <SelectField
                 name="authorId"
                 label="Author"
-                options={authors.map((a) => ({ value: a.id, label: a.label }))}
+                options={toSelectOptions(authors)}
                 emptyLabel="No author"
                 defaultValue={initial?.authorId}
                 hint="Authors come from Team."

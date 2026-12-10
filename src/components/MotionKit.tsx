@@ -1,12 +1,13 @@
 "use client";
 
-import { useGSAP, gsap, ScrollTrigger, reducedMotion } from "@/lib/gsap";
+import { useMotion } from "@/hooks/useMotion";
+import { hasFinePointer, reducedMotion } from "@/lib/device";
 
 /** Page-wide motion that isn't owned by one section:
     magnetic buttons, panels that open out to full width as they arrive, and light/dark tone switching. */
 export default function MotionKit() {
   /* Mounted at the end of each page, so it sets up after that page has hydrated and cleans up when it unmounts. */
-  useGSAP(() => {
+  useMotion(({ gsap, ScrollTrigger }) => {
     /* While a light band sits under the nav (or the middle of the screen, for the cursor), they switch to light tokens. */
     const nav = document.querySelector("[data-nav]");
     const tones = Array.from(document.querySelectorAll<HTMLElement>('[data-band="light"]')).flatMap((b) => [
@@ -17,7 +18,7 @@ export default function MotionKit() {
     const offs: Array<() => void> = [];
 
     /* Magnetic buttons (fine pointers only) */
-    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    if (hasFinePointer()) {
       document.querySelectorAll<HTMLElement>("[data-magnetic]").forEach((b) => {
         const arrow = b.querySelector<HTMLElement>("[data-arrow]");
         const bx = gsap.quickTo(b, "x", { duration: 0.9, ease: "power4" });

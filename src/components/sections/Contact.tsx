@@ -2,10 +2,13 @@
 
 import { useRef } from "react";
 import Marquee from "@/components/Marquee";
-import { ButtonLink } from "@/components/site/Button";
+import { Accent } from "@/components/site/Accent";
+import { ButtonLink } from "@/components/site/ButtonLink";
 import { Eyebrow } from "@/components/site/Eyebrow";
 import { TextLink } from "@/components/site/TextLink";
-import { gsap, SplitText, useGSAP, batchReveal, reducedMotion } from "@/lib/gsap";
+import { useMotion } from "@/hooks/useMotion";
+import { reducedMotion } from "@/lib/device";
+import type { SectionProps } from "@/types/page-builder";
 
 const RINGS = [
   "size-[40vw] bg-[radial-gradient(circle,rgb(25_195_204/0.18),transparent_62%)]",
@@ -13,13 +16,14 @@ const RINGS = [
   "size-[88vw] border border-[rgb(92_227_223/0.14)] animate-breathe [animation-delay:1.2s]",
 ];
 
-export default function Contact({ n = "11" }: { n?: string }) {
+export default function Contact({ n, content }: SectionProps<"contact">) {
+  const { buttonLabel, buttonHref, email, base } = content;
   const root = useRef<HTMLElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const glow = useRef<HTMLDivElement>(null);
 
-  useGSAP(
-    () => {
+  useMotion(
+    ({ gsap, SplitText, batchReveal }) => {
       const el = root.current!;
       batchReveal(el);
       if (reducedMotion()) return;
@@ -46,30 +50,34 @@ export default function Contact({ n = "11" }: { n?: string }) {
       </div>
       <div className="wrap relative section-y pb-[clamp(64px,7vw,100px)]">
         <Eyebrow n={n} data-reveal>
-          Have a serious ambition?
+          {content.label}
         </Eyebrow>
         <h2 className="mt-9 mb-[clamp(48px,6vw,84px)] max-w-[13em] type-display text-[clamp(48px,7.6vw,132px)] leading-[1.06] tracking-[-0.055em]" id="contact-h" ref={title}>
-          Let’s build the thing your competitors <em>won’t see coming.</em>
+          <Accent text={content.title} />
         </h2>
         <div className="flex flex-wrap items-center justify-between gap-8 border-t border-line-2 pt-9">
-          <ButtonLink href="/contact" label="Start a conversation" size="lg" />
+          {buttonLabel && buttonHref ? <ButtonLink href={buttonHref} label={buttonLabel} size="lg" /> : null}
           <dl className="flex gap-[clamp(32px,5vw,88px)] max-sm:flex-col max-sm:gap-6" data-reveal>
-            <div>
-              <dt className="mb-2.5 type-label text-muted">New business</dt>
-              <dd className="text-[17px]">
-                <TextLink href="mailto:hello@wispadigital.com" label="hello@wispadigital.com" arrow={false} />
-              </dd>
-            </div>
-            <div>
-              <dt className="mb-2.5 type-label text-muted">Base</dt>
-              <dd className="text-[17px]">Islamabad, working worldwide</dd>
-            </div>
+            {email ? (
+              <div>
+                <dt className="mb-2.5 type-label text-muted">{content.emailLabel}</dt>
+                <dd className="text-[17px]">
+                  <TextLink href={`mailto:${email}`} label={email} arrow={false} />
+                </dd>
+              </div>
+            ) : null}
+            {base ? (
+              <div>
+                <dt className="mb-2.5 type-label text-muted">{content.baseLabel}</dt>
+                <dd className="text-[17px]">{base}</dd>
+              </div>
+            ) : null}
           </dl>
         </div>
       </div>
       <Marquee
         className="border-t border-line bg-canvas py-5.5 font-display text-[clamp(48px,7vw,120px)] leading-none font-extrabold tracking-[-0.05em] text-canvas [-webkit-text-stroke:2.4px_rgb(156_220_226/0.4)] [paint-order:stroke_fill] [&_svg]:size-[34px]"
-        items={["Strategy", "Brand", "Commerce", "Content", "Engineering", "Applied AI"]}
+        items={content.marquee.map((m) => m.text)}
         speed={70}
       />
     </section>

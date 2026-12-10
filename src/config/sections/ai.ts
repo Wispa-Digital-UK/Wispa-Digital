@@ -1,0 +1,87 @@
+import { ACCENT_HELP, defineSection, f } from "@/lib/page-fields";
+
+export const aiSection = defineSection({
+  label: "Wispa AI",
+  description: "The AI practice, with the neural network board.",
+  icon: "ai",
+  numbers: 1,
+  tone: "dark",
+  fields: {
+    label: f.text("Label", { max: 50 }),
+    title: f.textarea("Heading", { max: 100, rows: 2, help: ACCENT_HELP }),
+    lead: f.textarea("Intro", { max: 260, rows: 3 }),
+    boardMark: f.text("Board mark", { max: 12 }),
+    boardLabel: f.text("Board label", { max: 30 }),
+    panelLabel: f.text("Panel label", { max: 30 }),
+    capabilities: f.list(
+      "Capabilities",
+      "Capability",
+      {
+        short: f.text("Orbit label", { max: 16, help: "Short name on the pill that orbits the network." }),
+        title: f.text("Title", { max: 60 }),
+        text: f.textarea("Text", { max: 220, rows: 3 }),
+        items: f.list("Points", "Point", { text: f.text("Point", { max: 50 }) }, { min: 1, max: 4 }),
+      },
+      { min: 3, max: 6 },
+    ),
+    buttonLabel: f.text("Button label", { max: 30, optional: true, help: "Leave blank to hide the button." }),
+    buttonHref: f.link("Button link", { optional: true }),
+    marquee: f.list("Scrolling words", "Word", { text: f.text("Word", { max: 30 }) }, { min: 1, max: 12 }),
+  },
+  defaults: {
+    label: "Wispa AI · specialist practice",
+    title: "From AI curiosity to operating *advantage.*",
+    lead: "We identify where intelligence can create real value, then design and deploy the experience, workflow and governance around it.",
+    boardMark: "W/AI",
+    boardLabel: "Applied intelligence",
+    panelLabel: "Wispa AI module",
+    capabilities: [
+      {
+        short: "AI strategy",
+        title: "AI strategy & opportunity mapping",
+        text: "Find where AI genuinely improves the customer experience, creative capability or operating model, before investing in technology.",
+        items: [{ text: "Readiness and workflow audits" }, { text: "Use-case prioritisation" }, { text: "Adoption and governance roadmaps" }],
+      },
+      {
+        short: "Agents",
+        title: "Custom agents & copilots",
+        text: "Design useful assistants with clear behaviour, relevant knowledge and the right level of human control.",
+        items: [{ text: "Customer and team agents" }, { text: "Conversation and behaviour design" }, { text: "Evaluation and guardrails" }],
+      },
+      {
+        short: "Creative AI",
+        title: "Creative AI production systems",
+        text: "Build governed workflows that increase creative range and production speed without losing brand or product fidelity.",
+        items: [{ text: "Image and video pipelines" }, { text: "Prompt and style systems" }, { text: "Human-in-the-loop quality control" }],
+      },
+      {
+        short: "Automation",
+        title: "Workflow automation",
+        text: "Connect fragmented tasks, approvals and information into faster, more dependable ways of working.",
+        items: [{ text: "Process and tool mapping" }, { text: "Multi-step automations" }, { text: "Monitoring and exception handling" }],
+      },
+      {
+        short: "Knowledge",
+        title: "Knowledge & RAG systems",
+        text: "Make the organisation’s knowledge easier to find, trust and use across teams and customer experiences.",
+        items: [{ text: "Knowledge architecture" }, { text: "Retrieval systems" }, { text: "Permissions and source traceability" }],
+      },
+      {
+        short: "Prototypes",
+        title: "Rapid AI prototyping",
+        text: "Move from a high-potential idea to something tangible enough to test, learn from and fund with confidence.",
+        items: [{ text: "Experience prototypes" }, { text: "Technical proof of concept" }, { text: "Pilot roadmap and success criteria" }],
+      },
+    ],
+    buttonLabel: "Explore an AI engagement",
+    buttonHref: "/contact",
+    marquee: [
+      { text: "AI strategy" },
+      { text: "Custom agents" },
+      { text: "Creative pipelines" },
+      { text: "Workflow automation" },
+      { text: "Knowledge systems" },
+      { text: "Rapid prototyping" },
+    ],
+  },
+});

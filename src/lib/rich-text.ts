@@ -1,3 +1,4 @@
+import type { JSONContent } from "@tiptap/react";
 import type { RichTextDoc, RichTextNode } from "@/types/content";
 
 /** Small builders for writing default rich-text copy in config and seed files. */
@@ -16,6 +17,9 @@ export const rt = {
 };
 
 export const emptyDoc = (): RichTextDoc => ({ type: "doc", content: [{ type: "paragraph" }] });
+
+/** Tiptap editor JSON as a stored document. */
+export const toRichTextDoc = (json: JSONContent): RichTextDoc => ({ type: "doc", content: (json.content ?? []) as RichTextNode[] });
 
 /** Plain text of a document, for excerpts and reading time. */
 export function richTextToPlain(doc: RichTextDoc | null | undefined): string {

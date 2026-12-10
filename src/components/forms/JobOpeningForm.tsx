@@ -1,15 +1,16 @@
 "use client";
 
 import { AdminForm } from "@/components/admin/AdminForm";
-import { EditorLayout, FormSection } from "@/components/admin/FormSection";
+import { EditorLayout } from "@/components/admin/EditorLayout";
+import { FormSection } from "@/components/admin/FormSection";
+import { RichTextField } from "@/components/admin/RichTextField";
 import { SelectField, SlugField, SwitchField, TextareaField, TextField } from "@/components/admin/fields";
-import { RichTextField } from "@/components/admin/RichTextEditor";
 import { employmentTypes, workModes } from "@/config/options";
 import { emptyDoc } from "@/lib/rich-text";
-import type { JobOpening } from "@/models/content";
-import type { FormAction } from "@/types/actions";
+import type { EntityFormProps } from "@/types/forms";
+import type { JobOpening } from "@/types/models/content";
 
-export function JobOpeningForm({ action, initial }: { action: FormAction; initial?: JobOpening }) {
+export function JobOpeningForm({ action, initial }: EntityFormProps<JobOpening>) {
   return (
     <AdminForm action={action} submitLabel={initial ? "Save changes" : "Create job opening"}>
       <EditorLayout
@@ -26,6 +27,15 @@ export function JobOpeningForm({ action, initial }: { action: FormAction; initia
               </div>
               <TextField name="salaryRange" label="Salary range" defaultValue={initial?.salaryRange} maxLength={80} placeholder="e.g. £55k–£70k" />
               <TextareaField name="summary" label="Summary" required rows={3} maxLength={300} defaultValue={initial?.summary} hint="Shown in the open roles list." />
+            </FormSection>
+            <FormSection title="Requirements" description="What the role needs. These show as a checklist on the job.">
+              <TextareaField
+                name="requirements"
+                label="Requirements"
+                rows={6}
+                defaultValue={initial?.requirements.join("\n")}
+                hint="One per line, up to 20. e.g. 3+ years with React and TypeScript"
+              />
             </FormSection>
             <FormSection title="Description">
               <RichTextField name="body" label="Full description" defaultValue={initial?.body ?? emptyDoc()} minHeight="lg" />

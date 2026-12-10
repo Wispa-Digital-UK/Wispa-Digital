@@ -4,11 +4,15 @@ import { query, queryOne, transaction } from "@/lib/db";
 import { NotFoundError, rethrowUnique } from "@/lib/errors";
 import { assertCan } from "@/lib/permissions";
 import { cacheTags } from "@/lib/revalidate";
-import type { ServiceInput } from "@/lib/validations/content";
-import { SERVICES_TABLE, toService, type Service, type ServiceRow } from "@/models/content";
+import { SERVICES_TABLE, toService } from "@/models/content";
 import { logActivity } from "@/services/activity-log";
 import { deleteItem, jsonb, moveItem, nextSortOrder, setFlag } from "@/services/shared";
 import type { AdminActor } from "@/types/auth";
+import type { MoveDirection } from "@/types/common";
+import type { SlugRow } from "@/types/db";
+import type { Service, ServiceRow } from "@/types/models/content";
+import type { SavedService } from "@/types/services";
+import type { ServiceInput } from "@/types/validations";
 
 const ENTITY = "service";
 const SLUG_TAKEN = "Another service already uses this slug.";
@@ -84,11 +88,11 @@ export async function updateService(
   actor: AdminActor,
   id: string,
   input: ServiceInput,
-): Promise<{ service: Service; previousSlug: string }> {
+): Promise<SavedService> {
   assertCan(actor, "content:write");
   try {
     return await transaction(async (client) => {
-      const previous = await queryOne<{ slug: string }>(`select slug from ${SERVICES_TABLE} where id = $1 for update`, [id], client);
+      const previous = await queryOne<SlugRow>(`select slug from ${SERVICES_TABLE} where id = $1 for update`, [id], client);
       if (!previous) throw new NotFoundError();
       const row = await queryOne<ServiceRow>(
         `update ${SERVICES_TABLE} set
@@ -122,6 +126,6 @@ export async function updateService(
 const tableOptions = { table: SERVICES_TABLE, entityType: ENTITY, labelColumn: "title" } as const;
 
 export const deleteService = (actor: AdminActor, id: string) => deleteItem(actor, id, { ...tableOptions, hasSlug: true });
-export const moveService = (actor: AdminActor, id: string, direction: "up" | "down") => moveItem(actor, id, direction, tableOptions);
+export const moveService = (actor: AdminActor, id: string, direction: MoveDirection) => moveItem(actor, id, direction, tableOptions);
 export const setServicePublished = (actor: AdminActor, id: string, value: boolean) =>
   setFlag(actor, id, value, { ...tableOptions, column: "is_published" });

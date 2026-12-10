@@ -1,8 +1,9 @@
-import { Signal } from "@/components/Icons";
+import { Signal } from "@/components/icons";
 import { cn } from "@/lib/utils";
+import type { ClassNameProps } from "@/types/common";
 
 /** The WiSPA DIGITAL wordmark, set in type. Its gradient follows the section palette. */
-export function Logo({ className }: { className?: string }) {
+export function Logo({ className }: ClassNameProps) {
   return (
     <span className={cn("inline-flex flex-col items-center gap-0.75 leading-none", className)}>
       <span className="relative bg-linear-to-b from-(--logo-from) to-(--logo-to) bg-clip-text font-display text-[25px] leading-none font-extrabold tracking-[-0.01em] text-transparent">

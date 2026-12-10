@@ -1,10 +1,10 @@
 import Image from "next/image";
+import { isOptimisableMedia } from "@/lib/images";
 import { cn } from "@/lib/utils";
-
-const optimisable = (src: string) => /^https:\/\/[^/]+\.supabase\.co\//.test(src) && !src.endsWith(".svg") && !src.endsWith(".ico");
+import type { MediaThumbProps } from "@/types/admin";
 
 /** Square, letterboxed preview of an image URL for admin grids and fields. */
-export function MediaThumb({ src, alt, className, sizes = "160px" }: { src: string; alt: string; className?: string; sizes?: string }) {
+export function MediaThumb({ src, alt, className, sizes = "160px" }: MediaThumbProps) {
   return (
     <span
       className={cn(
@@ -12,7 +12,7 @@ export function MediaThumb({ src, alt, className, sizes = "160px" }: { src: stri
         className,
       )}
     >
-      <Image src={src} alt={alt} fill sizes={sizes} unoptimized={!optimisable(src)} className="object-contain" />
+      <Image src={src} alt={alt} fill sizes={sizes} unoptimized={!isOptimisableMedia(src)} className="object-contain" />
     </span>
   );
 }

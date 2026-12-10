@@ -1,23 +1,27 @@
 "use client";
 
 import { useRef } from "react";
+import { Accent } from "@/components/site/Accent";
 import { Eyebrow } from "@/components/site/Eyebrow";
-import { gsap, useGSAP, splitReveal, batchReveal, reducedMotion } from "@/lib/gsap";
-import { principles } from "@/lib/content";
+import { useMotion } from "@/hooks/useMotion";
+import { fitCanvas } from "@/lib/canvas";
+import { isViewportBelow, reducedMotion } from "@/lib/device";
+import { clamp, TAU } from "@/lib/math";
 import { cn } from "@/lib/utils";
+import type { SectionProps } from "@/types/page-builder";
 
 const RAD = Math.PI / 180;
-/* Where the studio is, and where the client list is. */
+/* Where the studio is, and where the client list is. Their names come from the content, in this order. */
 const PLACES = [
-  { name: "Islamabad", lat: 33.68, lon: 73.05 },
-  { name: "United Kingdom", lat: 52.41, lon: -1.51 },
+  { lat: 33.68, lon: 73.05 },
+  { lat: 52.41, lon: -1.51 },
 ];
 
 const tagClasses =
   "absolute rounded-2xl bg-[rgb(13_23_36/0.72)] px-4.5 py-4 text-xs leading-[1.45] font-semibold tracking-[0.14em] uppercase shadow-[inset_0_0_0_1px_var(--line-2)] backdrop-blur-[10px]";
 
 /** A dotted globe that turns with scroll, with a signal travelling Islamabad → UK. */
-export default function Studio({ n = "08" }: { n?: string }) {
+export default function Studio({ n, content }: SectionProps<"studio">) {
   const root = useRef<HTMLElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const visual = useRef<HTMLDivElement>(null);
@@ -26,30 +30,29 @@ export default function Studio({ n = "08" }: { n?: string }) {
   const tagB = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLOListElement>(null);
 
-  useGSAP(
-    () => {
+  useMotion(
+    ({ gsap, splitReveal, batchReveal }) => {
       const el = root.current!;
       splitReveal(title.current);
       batchReveal(el);
       const reduce = reducedMotion();
+      const names = content.places.map((p) => p.name.toUpperCase());
       const vis = visual.current!;
       const canvas = globe.current!;
       const ctx = canvas.getContext("2d")!;
-      const small = window.matchMedia("(max-width: 1000px)").matches;
+      const small = isViewportBelow(1000);
       const N = small ? 1100 : 2000;
       const lat = new Float32Array(N), lon = new Float32Array(N);
       for (let i = 0; i < N; i++) {
         const y = 1 - (2 * (i + 0.5)) / N;
-        lat[i] = Math.asin(y); lon[i] = (i * 2.399963) % (Math.PI * 2);
+        lat[i] = Math.asin(y); lon[i] = (i * 2.399963) % TAU;
       }
-      let w = 0, h = 0, dpr = 1, R = 1, raf = 0, running = false, t = 0, last = performance.now();
+      let w = 0, h = 0, R = 1, raf = 0, running = false, t = 0, last = performance.now();
       const view = { scroll: 0, intro: reduce ? 1 : 0 };
       const tilt = 0.42;
       const size = () => {
-        dpr = Math.min(window.devicePixelRatio || 1, 1.5);
         w = canvas.clientWidth; h = canvas.clientHeight; R = Math.min(w, h) * (small ? 0.36 : 0.33);
-        canvas.width = w * dpr; canvas.height = h * dpr;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        fitCanvas(canvas, ctx, w, h);
       };
       /** Project lat/lon (radians) to screen, given the current turn. Returns [x, y, depth]. */
       const proj = (la: number, lo: number, rot: number, lift = 1): [number, number, number] => {
@@ -75,7 +78,7 @@ export default function Studio({ n = "08" }: { n?: string }) {
         g.addColorStop(0, `rgba(25,195,204,${0.16 * k})`); g.addColorStop(1, "rgba(25,195,204,0)");
         ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
         // rim
-        ctx.beginPath(); ctx.arc(w / 2, h / 2, R, 0, Math.PI * 2);
+        ctx.beginPath(); ctx.arc(w / 2, h / 2, R, 0, TAU);
         ctx.strokeStyle = `rgba(92,227,223,${0.22 * k})`; ctx.lineWidth = 1; ctx.stroke();
         // dots, lit from the upper left
         for (let i = 0; i < N; i++) {
@@ -88,7 +91,7 @@ export default function Studio({ n = "08" }: { n?: string }) {
           ctx.fillRect(x - sz / 2, y - sz / 2, sz, sz);
         }
         // the route: drawn on, then a pulse travels along it
-        const drawn = Math.min(1, Math.max(0, k * 1.6 - 0.6));
+        const drawn = clamp(k * 1.6 - 0.6);
         const steps = 90;
         ctx.lineWidth = 1.4; ctx.lineCap = "round";
         for (let i = 0; i < steps * drawn; i++) {
@@ -102,7 +105,7 @@ export default function Studio({ n = "08" }: { n?: string }) {
           for (let j = 0; j < 14; j++) {
             const s = head - j * 0.012; if (s < 0) break;
             const [la, lo, l] = arcAt(s); const [x, y] = proj(la, lo, rot, l);
-            ctx.beginPath(); ctx.arc(x, y, 2.6 - j * 0.15, 0, Math.PI * 2);
+            ctx.beginPath(); ctx.arc(x, y, 2.6 - j * 0.15, 0, TAU);
             ctx.fillStyle = `rgba(220,255,253,${(1 - j / 14) * 0.9})`; ctx.fill();
           }
         }
@@ -112,12 +115,12 @@ export default function Studio({ n = "08" }: { n?: string }) {
           const [x, y, z] = proj(p.lat * RAD, p.lon * RAD, rot);
           if (z < 0) return;
           const pulse = (t * 0.6 + i * 0.5) % 1;
-          ctx.beginPath(); ctx.arc(x, y, 4 + pulse * 16, 0, Math.PI * 2);
+          ctx.beginPath(); ctx.arc(x, y, 4 + pulse * 16, 0, TAU);
           ctx.strokeStyle = `rgba(92,227,223,${(1 - pulse) * 0.6 * k})`; ctx.lineWidth = 1; ctx.stroke();
-          ctx.beginPath(); ctx.arc(x, y, 3.6, 0, Math.PI * 2); ctx.fillStyle = `rgba(92,227,223,${k})`; ctx.fill();
+          ctx.beginPath(); ctx.arc(x, y, 3.6, 0, TAU); ctx.fillStyle = `rgba(92,227,223,${k})`; ctx.fill();
           ctx.fillStyle = `rgba(237,244,246,${0.9 * k})`;
           ctx.textAlign = i === 0 ? "left" : "right";
-          ctx.fillText(p.name.toUpperCase(), x + (i === 0 ? 12 : -12), y - 10);
+          ctx.fillText(names[i] ?? "", x + (i === 0 ? 12 : -12), y - 10);
         });
       };
       const loop = (now: number) => {
@@ -149,7 +152,6 @@ export default function Studio({ n = "08" }: { n?: string }) {
     { scope: root },
   );
 
-
   return (
     <section className="grid grid-cols-2 overflow-hidden theme-dark bg-canvas text-fg max-lg:grid-cols-1" data-feature id="studio" ref={root} aria-labelledby="studio-h">
       <div
@@ -159,29 +161,33 @@ export default function Studio({ n = "08" }: { n?: string }) {
       >
         <canvas className="absolute inset-0 size-full" ref={globe} />
         <div className={cn(tagClasses, "bottom-[14%] left-[8%]")} ref={tagA}>
-          Islamabad<b className="block text-accent">Worldwide</b>
+          {content.placeTag}<b className="block text-accent">{content.placeTagNote}</b>
         </div>
         <div className={cn(tagClasses, "top-[16%] right-[7%]")} ref={tagB}>
-          <strong className="block font-display text-[34px] leading-none font-extrabold tracking-[-0.04em] text-accent">05</strong>Disciplines
-          <br />
-          one team
+          <strong className="block font-display text-[34px] leading-none font-extrabold tracking-[-0.04em] text-accent">{content.statValue}</strong>{content.statLabel}
+          {content.statNote ? (
+            <>
+              <br />
+              {content.statNote}
+            </>
+          ) : null}
         </div>
       </div>
       <div className="relative section-y self-center px-[clamp(24px,5vw,96px)]">
         <Eyebrow n={n} data-reveal>
-          The studio
+          {content.label}
         </Eyebrow>
         <h2 className="my-7 type-h2" id="studio-h" ref={title}>
-          Senior minds. Close collaboration. <em>No relay race.</em>
+          <Accent text={content.title} />
         </h2>
         <p className="max-w-[32em] type-lead" data-reveal>
-          The people in the room are the people doing the work. We assemble a focused senior team around the challenge and keep strategy connected to every decision through launch.
+          {content.lead}
         </p>
         <ol className="mt-12" ref={list}>
-          {principles.map((p, i) => (
-            <li key={p} className="flex gap-5.5 border-t border-line py-4 text-[16px] text-fg-2">
+          {content.points.map((p, i) => (
+            <li key={i} className="flex gap-5.5 border-t border-line py-4 text-[16px] text-fg-2">
               <b className="text-xs leading-[2] font-semibold text-accent">0{i + 1}</b>
-              {p}
+              {p.text}
             </li>
           ))}
         </ol>

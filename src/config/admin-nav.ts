@@ -1,34 +1,6 @@
-import type { Permission } from "@/lib/permissions";
+import type { AdminNavGroup } from "@/types/config";
 
-export type AdminIcon =
-  | "dashboard"
-  | "settings"
-  | "pages"
-  | "services"
-  | "work"
-  | "blog"
-  | "team"
-  | "testimonials"
-  | "technologies"
-  | "careers"
-  | "applications"
-  | "enquiries"
-  | "media"
-  | "users"
-  | "activity";
-
-export interface AdminNavItem {
-  label: string;
-  href: string;
-  icon: AdminIcon;
-  permission?: Permission;
-}
-
-export interface AdminNavGroup {
-  label: string;
-  items: AdminNavItem[];
-}
-
+/** The admin's sections. Items with a permission only show for roles that have it. */
 export const adminNav: AdminNavGroup[] = [
   {
     label: "Overview",
@@ -37,32 +9,45 @@ export const adminNav: AdminNavGroup[] = [
   {
     label: "Content",
     items: [
-      { label: "Pages", href: "/admin/pages", icon: "pages" },
-      { label: "Services", href: "/admin/services", icon: "services" },
-      { label: "Case studies", href: "/admin/work", icon: "work" },
-      { label: "Blog posts", href: "/admin/blog", icon: "blog" },
-      { label: "Team", href: "/admin/team", icon: "team" },
-      { label: "Testimonials", href: "/admin/testimonials", icon: "testimonials" },
-      { label: "Technologies", href: "/admin/technologies", icon: "technologies" },
-      { label: "Job openings", href: "/admin/careers", icon: "careers" },
+      { label: "Pages", href: "/admin/pages", icon: "pages", permission: "content:write" },
+      { label: "Services", href: "/admin/services", icon: "services", permission: "content:write" },
+      { label: "Case studies", href: "/admin/work", icon: "work", permission: "content:write" },
+      { label: "Blog posts", href: "/admin/blog", icon: "blog", permission: "content:write" },
+      { label: "Team", href: "/admin/team", icon: "team", permission: "content:write" },
+      { label: "Testimonials", href: "/admin/testimonials", icon: "testimonials", permission: "content:write" },
+      { label: "Technologies", href: "/admin/technologies", icon: "technologies", permission: "content:write" },
+    ],
+  },
+  {
+    label: "Hiring",
+    items: [
+      { label: "Applicants", href: "/admin/applications", icon: "applications", permission: "careers:manage" },
+      { label: "Job openings", href: "/admin/careers", icon: "careers", permission: "careers:manage" },
     ],
   },
   {
     label: "Inbox",
-    items: [
-      { label: "Enquiries", href: "/admin/enquiries", icon: "enquiries" },
-      { label: "Applications", href: "/admin/applications", icon: "applications" },
-    ],
+    items: [{ label: "Enquiries", href: "/admin/enquiries", icon: "enquiries", permission: "inbox:manage" }],
+  },
+  {
+    label: "Growth",
+    items: [{ label: "SEO", href: "/admin/seo", icon: "seo", permission: "seo:manage" }],
   },
   {
     label: "System",
     items: [
-      { label: "Media library", href: "/admin/media", icon: "media" },
-      { label: "Site settings", href: "/admin/settings", icon: "settings" },
+      { label: "Media library", href: "/admin/media", icon: "media", permission: "media:manage" },
+      { label: "Site settings", href: "/admin/settings", icon: "settings", permission: "settings:write" },
       { label: "Users", href: "/admin/users", icon: "users", permission: "users:manage" },
-      { label: "Activity log", href: "/admin/activity", icon: "activity" },
+      { label: "Activity log", href: "/admin/activity", icon: "activity", permission: "activity:read" },
     ],
   },
 ];
 
 export const ADMIN_PAGE_SIZE = 20;
+
+/** localStorage key that remembers a collapsed sidebar. */
+export const SIDEBAR_STORAGE_KEY = "wispa-admin-sidebar";
+
+/** localStorage key for the admin colour theme ("light" or "dark"). Without one, the system setting decides. */
+export const THEME_STORAGE_KEY = "wispa-admin-theme";

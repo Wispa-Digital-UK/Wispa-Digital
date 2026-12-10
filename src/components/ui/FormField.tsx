@@ -1,15 +1,5 @@
-import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
-
-interface FormFieldProps {
-  label: ReactNode;
-  htmlFor?: string;
-  hint?: ReactNode;
-  error?: string;
-  required?: boolean;
-  className?: string;
-  children: ReactNode;
-}
+import type { FormFieldProps } from "@/types/ui";
 
 /** Label + control + hint/error. Give the control `aria-describedby={`${id}-desc`}`. */
 export function FormField({ label, htmlFor, hint, error, required, className, children }: FormFieldProps) {

@@ -1,29 +1,26 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-
-export interface FilterTab {
-  label: string;
-  href: string;
-  active: boolean;
-}
+import type { FilterTabsProps } from "@/types/admin";
 
 /** Link-based filter tabs (state lives in the URL, so it's shareable). */
-export function FilterTabs({ tabs, label }: { tabs: FilterTab[]; label: string }) {
+export function FilterTabs({ tabs, label }: FilterTabsProps) {
   return (
-    <nav aria-label={label} className="flex gap-1 border-b border-ink-100 px-3 pt-2">
-      {tabs.map((tab) => (
-        <Link
-          key={tab.href}
-          href={tab.href}
-          aria-current={tab.active ? "page" : undefined}
-          className={cn(
-            "-mb-px border-b-2 px-3 py-2 text-[13px] font-medium transition-colors",
-            tab.active ? "border-accent-600 text-ink-950" : "border-transparent text-ink-500 hover:text-ink-900",
-          )}
-        >
-          {tab.label}
-        </Link>
-      ))}
-    </nav>
+    <div className="border-b border-line px-4 py-3 sm:px-5">
+      <nav aria-label={label} className="inline-flex max-w-full gap-0.5 overflow-x-auto rounded-lg bg-ink-100 p-0.5">
+        {tabs.map((tab) => (
+          <Link
+            key={tab.href}
+            href={tab.href}
+            aria-current={tab.active ? "page" : undefined}
+            className={cn(
+              "inline-flex h-7 items-center rounded-md px-3 text-[13px] font-medium whitespace-nowrap transition-colors duration-150",
+              tab.active ? "bg-card text-ink-950 shadow-[0_1px_2px_rgb(10_15_29/0.08),0_0_0_1px_rgb(10_15_29/0.04)]" : "text-ink-500 hover:text-ink-900",
+            )}
+          >
+            {tab.label}
+          </Link>
+        ))}
+      </nav>
+    </div>
   );
 }

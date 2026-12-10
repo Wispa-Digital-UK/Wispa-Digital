@@ -1,0 +1,50 @@
+import { aiSection } from "./ai";
+import { applySection } from "./apply";
+import { approachSection } from "./approach";
+import { caseChaptersSection } from "./case-chapters";
+import { clientsSection } from "./clients";
+import { contactSection } from "./contact";
+import { contactFormSection } from "./contact-form";
+import { deliverablesSection } from "./deliverables";
+import { departmentsSection } from "./departments";
+import { deptStripSection } from "./dept-strip";
+import { disciplinesSection } from "./disciplines";
+import { faqSection } from "./faq";
+import { heroSection } from "./hero";
+import { hiringSection } from "./hiring";
+import { pageHeroSection } from "./page-hero";
+import { partnersSection } from "./partners";
+import { pricingSection } from "./pricing";
+import { principlesSection } from "./principles";
+import { servicesSection } from "./services";
+import { shopifySection } from "./shopify";
+import { studioSection } from "./studio";
+import { thesisSection } from "./thesis";
+import { workSection } from "./work";
+
+/** Every section type a page can be built from. Definitions only: no React, safe on the server and in the editor. */
+export const sectionDefinitions = {
+  hero: heroSection,
+  pageHero: pageHeroSection,
+  partners: partnersSection,
+  shopify: shopifySection,
+  thesis: thesisSection,
+  services: servicesSection,
+  ai: aiSection,
+  work: workSection,
+  deliverables: deliverablesSection,
+  approach: approachSection,
+  studio: studioSection,
+  pricing: pricingSection,
+  faq: faqSection,
+  contact: contactSection,
+  principles: principlesSection,
+  deptStrip: deptStripSection,
+  clients: clientsSection,
+  departments: departmentsSection,
+  disciplines: disciplinesSection,
+  hiring: hiringSection,
+  apply: applySection,
+  caseChapters: caseChaptersSection,
+  contactForm: contactFormSection,
+} as const;

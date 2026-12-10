@@ -1,15 +1,6 @@
+import { Signal } from "@/components/icons";
 import { cn } from "@/lib/utils";
-
-/** The Wispa signal: three arcs, as in the logo. */
-function Signal({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 40 26" aria-hidden="true" fill="none" stroke="currentColor" strokeLinecap="round">
-      <path d="M3 9.5a24 24 0 0 1 34 0" strokeWidth="3.4" />
-      <path d="M9.5 15.5a15 15 0 0 1 21 0" strokeWidth="3.4" />
-      <path d="M15.5 21.5a6.5 6.5 0 0 1 9 0" strokeWidth="3.4" />
-    </svg>
-  );
-}
+import type { WordmarkProps } from "@/types/ui";
 
 const tones = {
   // Same gradients and ink as the public site's `.logo` (dark sections and `.light` bands).
@@ -22,7 +13,7 @@ const tones = {
  * Sized by font size: pass a text-* class. Line height is set on the inner spans because
  * tailwind-merge drops `leading-*` when a font-size class is merged in after it.
  */
-export function Wordmark({ tone = "dark", className }: { tone?: keyof typeof tones; className?: string }) {
+export function Wordmark({ tone = "dark", className }: WordmarkProps) {
   const t = tones[tone];
   return (
     <span role="img" aria-label="Wispa Digital" className={cn("inline-flex flex-col items-center gap-[0.12em] font-brand leading-none", className)}>

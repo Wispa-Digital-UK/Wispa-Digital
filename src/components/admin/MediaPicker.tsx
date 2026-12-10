@@ -2,22 +2,15 @@
 
 import { Check, Loader2, Search } from "lucide-react";
 import { useCallback, useEffect, useState, useTransition } from "react";
-import { listMediaAction } from "@/app/admin/media/actions";
+import { listMediaAction } from "@/app/admin/(shell)/media/actions";
 import { MediaThumb } from "@/components/admin/MediaThumb";
 import { MediaUploader } from "@/components/admin/MediaUploader";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { cn } from "@/lib/utils";
-import type { MediaItem } from "@/models/system";
-
-interface MediaPickerProps {
-  open: boolean;
-  onClose: () => void;
-  onSelect: (items: MediaItem[]) => void;
-  multiple?: boolean;
-  title?: string;
-}
+import type { MediaPickerProps } from "@/types/admin";
+import type { MediaItem } from "@/types/models/system";
 
 /** Media Library browser used by every image field in the admin. */
 export function MediaPicker({ open, onClose, onSelect, multiple = false, title = "Choose an image" }: MediaPickerProps) {
@@ -139,7 +132,7 @@ export function MediaPicker({ open, onClose, onSelect, multiple = false, title =
                   >
                     <MediaThumb src={item.url} alt={item.alt || item.filename} className="aspect-square group-hover:border-accent-400" />
                     {isSelected ? (
-                      <span className="absolute top-1.5 right-1.5 grid size-5 place-items-center rounded-full bg-accent-600 text-white">
+                      <span className="absolute top-1.5 right-1.5 grid size-5 place-items-center rounded-full bg-accent-400 text-on-accent">
                         <Check className="size-3.5" aria-hidden="true" />
                       </span>
                     ) : null}

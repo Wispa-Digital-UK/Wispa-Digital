@@ -4,11 +4,14 @@ import { query, queryOne, transaction } from "@/lib/db";
 import { NotFoundError } from "@/lib/errors";
 import { assertCan } from "@/lib/permissions";
 import { cacheTags } from "@/lib/revalidate";
-import type { TeamMemberInput } from "@/lib/validations/content";
-import { TEAM_MEMBERS_TABLE, toTeamMember, type TeamMember, type TeamMemberRow } from "@/models/content";
+import { TEAM_MEMBERS_TABLE, toTeamMember } from "@/models/content";
 import { logActivity } from "@/services/activity-log";
 import { deleteItem, jsonb, moveItem, nextSortOrder, setFlag } from "@/services/shared";
 import type { AdminActor } from "@/types/auth";
+import type { MoveDirection } from "@/types/common";
+import type { TeamMember, TeamMemberRow } from "@/types/models/content";
+import type { EntityOption } from "@/types/services";
+import type { TeamMemberInput } from "@/types/validations";
 
 const ENTITY = "team_member";
 
@@ -24,7 +27,7 @@ export async function listTeam(_actor: AdminActor): Promise<TeamMember[]> {
   return rows.map(toTeamMember);
 }
 
-export async function listAuthorOptions(_actor: AdminActor): Promise<Array<{ id: string; label: string }>> {
+export async function listAuthorOptions(_actor: AdminActor): Promise<EntityOption[]> {
   const rows = await query<{ id: string; name: string; role: string }>(`select id, name, role from ${TEAM_MEMBERS_TABLE} order by name`);
   return rows.map((row) => ({ id: row.id, label: `${row.name} (${row.role})` }));
 }
@@ -77,6 +80,6 @@ export async function updateTeamMember(actor: AdminActor, id: string, input: Tea
 const tableOptions = { table: TEAM_MEMBERS_TABLE, entityType: ENTITY, labelColumn: "name" } as const;
 
 export const deleteTeamMember = (actor: AdminActor, id: string) => deleteItem(actor, id, { ...tableOptions, hasSlug: false });
-export const moveTeamMember = (actor: AdminActor, id: string, direction: "up" | "down") => moveItem(actor, id, direction, tableOptions);
+export const moveTeamMember = (actor: AdminActor, id: string, direction: MoveDirection) => moveItem(actor, id, direction, tableOptions);
 export const setTeamMemberPublished = (actor: AdminActor, id: string, value: boolean) =>
   setFlag(actor, id, value, { ...tableOptions, column: "is_published" });

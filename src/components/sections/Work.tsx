@@ -2,26 +2,34 @@
 
 import { useRef, useState } from "react";
 import CaseArt from "@/components/CaseArt";
-import { Arrow } from "@/components/Icons";
+import { Accent } from "@/components/site/Accent";
 import { SectionHead } from "@/components/site/SectionHead";
 import { TextLink } from "@/components/site/TextLink";
-import { cases } from "@/lib/content";
-import { gsap, useGSAP, splitReveal, batchReveal, reducedMotion } from "@/lib/gsap";
+import { useMotion } from "@/hooks/useMotion";
+import { reducedMotion } from "@/lib/device";
+import { loadedMotion } from "@/lib/motion";
+import type { CaseKind } from "@/types/canvas";
+import type { SectionProps } from "@/types/page-builder";
+import WorkCaseButton from "./WorkCaseButton";
 
-export default function Work() {
+export default function Work({ n, content }: SectionProps<"work">) {
+  const { cases, linkLabel, linkHref } = content;
   const root = useRef<HTMLElement>(null);
-  const [idx, setIdx] = useState(0);
+  const [current, setCurrent] = useState(0);
+  const idx = Math.min(current, cases.length - 1); // the list can shrink while editing
   const busy = useRef(false);
 
   const go = (next: number) => {
     const el = root.current;
     if (!el || busy.current) return;
-    const n = (next + cases.length) % cases.length;
-    if (n === idx) return;
-    const dir = next > idx || (idx === cases.length - 1 && n === 0 && next !== idx - 1) ? 1 : -1;
+    const to = (next + cases.length) % cases.length;
+    if (to === idx) return;
+    const dir = next > idx || (idx === cases.length - 1 && to === 0 && next !== idx - 1) ? 1 : -1;
     const all = el.querySelectorAll<HTMLElement>("[data-case]");
-    const out = all[idx], inn = all[n];
-    if (reducedMotion()) { setIdx(n); return; }
+    const out = all[idx], inn = all[to];
+    const motion = loadedMotion();
+    if (!motion || reducedMotion()) { setCurrent(to); return; }
+    const { gsap } = motion;
     busy.current = true;
     gsap.set(inn, { zIndex: 2, visibility: "visible" });
     gsap.set(out, { zIndex: 1 });
@@ -31,11 +39,11 @@ export default function Work() {
       .fromTo(inn.querySelector("[data-art]"), { scale: 1.12 }, { scale: 1, duration: 1.6 }, 0)
       .to(out.querySelector("[data-art]"), { xPercent: -12 * dir, duration: 1.15, ease: "expo.inOut" }, 0)
       .set(out.querySelector("[data-art]"), { xPercent: 0 });
-    setIdx(n);
+    setCurrent(to);
   };
 
-  useGSAP(
-    () => {
+  useMotion(
+    ({ splitReveal, batchReveal }) => {
       const el = root.current!;
       splitReveal(el.querySelector("#work-h"));
       batchReveal(el);
@@ -47,17 +55,17 @@ export default function Work() {
     <section className="relative section-y" id="work" ref={root} aria-labelledby="work-h">
       <div className="wrap">
         <SectionHead
-          n="05"
-          label="Selected engagements"
-          title="Work designed to keep working."
+          n={n}
+          label={content.label}
+          title={<Accent text={content.title} />}
           titleId="work-h"
           className="grid-cols-[minmax(0,1.5fr)_auto] max-md:grid-cols-[minmax(0,1.5fr)_auto] max-sm:grid-cols-1"
         >
           <div className="flex items-center gap-4 text-[13px] leading-none font-semibold text-muted tabular-nums" data-reveal>
-            <CaseButton label="Previous case" dir="w" onClick={() => go(idx - 1)} />
+            <WorkCaseButton label="Previous case" dir="w" onClick={() => go(idx - 1)} />
             <span aria-live="polite"><b className="text-fg">0{idx + 1}</b> / 0{cases.length}</span>
-            <CaseButton label="Next case" dir="e" onClick={() => go(idx + 1)} />
-            <TextLink href="/case-studies" label="All case studies" className="ml-[18px] text-[14.5px]" />
+            <WorkCaseButton label="Next case" dir="e" onClick={() => go(idx + 1)} />
+            {linkLabel && linkHref ? <TextLink href={linkHref} label={linkLabel} className="ml-[18px] text-[14.5px]" /> : null}
           </div>
         </SectionHead>
         <div
@@ -68,7 +76,7 @@ export default function Work() {
         >
           {cases.map((c, i) => (
             <article
-              key={c.client}
+              key={i}
               data-case
               className="grid min-h-[680px] grid-cols-[minmax(0,0.9fr)_minmax(0,1.2fr)] bg-surface [grid-area:1/1] max-lg:grid-cols-[minmax(0,1fr)]"
               aria-hidden={i !== idx}
@@ -84,16 +92,16 @@ export default function Work() {
                 </h3>
                 <p className="text-[16px] text-fg-2">{c.text}</p>
                 <ul className="mt-7 mb-8 grid grid-cols-[1fr_1fr] gap-x-5 max-sm:grid-cols-[minmax(0,1fr)]">
-                  {c.items.map((x) => (
-                    <li key={x} className="border-t border-line py-3 text-[12px] leading-[1.3] font-semibold tracking-[0.08em] text-fg-2 uppercase">
-                      {x}
+                  {c.items.map((x, j) => (
+                    <li key={j} className="border-t border-line py-3 text-[12px] leading-[1.3] font-semibold tracking-[0.08em] text-fg-2 uppercase">
+                      {x.text}
                     </li>
                   ))}
                 </ul>
-                <TextLink href="/contact" label={c.cta} tabIndex={i === idx ? 0 : -1} className="mt-auto self-start [&_svg]:size-3.5" />
+                <TextLink href={c.ctaHref} label={c.ctaLabel} tabIndex={i === idx ? 0 : -1} className="mt-auto self-start [&_svg]:size-3.5" />
               </div>
               <div className="relative overflow-hidden max-lg:-order-1 max-lg:min-h-[420px] max-sm:min-h-[340px]">
-                <CaseArt kind={c.art} active={i === idx} />
+                <CaseArt kind={c.art as CaseKind} active={i === idx} />
               </div>
             </article>
           ))}
@@ -106,18 +114,5 @@ export default function Work() {
         </div>
       </div>
     </section>
-  );
-}
-
-function CaseButton({ label, dir, onClick }: { label: string; dir: "w" | "e"; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      onClick={onClick}
-      className="grid size-14 place-items-center rounded-full shadow-[inset_0_0_0_1px_var(--line-2)] [transition:background_0.4s_var(--ease-out-expo),color_0.4s] hover:bg-fg hover:text-canvas [&_svg]:size-4"
-    >
-      <Arrow dir={dir} />
-    </button>
   );
 }

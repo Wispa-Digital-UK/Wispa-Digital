@@ -4,18 +4,22 @@ import { query, queryOne, transaction } from "@/lib/db";
 import { NotFoundError, rethrowUnique } from "@/lib/errors";
 import { assertCan } from "@/lib/permissions";
 import { cacheTags } from "@/lib/revalidate";
-import type { CaseStudyInput } from "@/lib/validations/content";
-import { CASE_STUDIES_TABLE, toCaseStudy, type CaseStudy, type CaseStudyRow } from "@/models/content";
+import { CASE_STUDIES_TABLE, toCaseStudy } from "@/models/content";
 import { logActivity } from "@/services/activity-log";
 import { deleteItem, jsonb, moveItem, nextSortOrder, setFlag } from "@/services/shared";
 import type { AdminActor } from "@/types/auth";
+import type { MoveDirection } from "@/types/common";
+import type { SlugRow } from "@/types/db";
+import type { CaseStudy, CaseStudyRow } from "@/types/models/content";
+import type { EntityOption, PublishedCaseStudiesQuery, SavedCaseStudy } from "@/types/services";
+import type { CaseStudyInput } from "@/types/validations";
 
 const ENTITY = "case_study";
 const SLUG_TAKEN = "Another case study already uses this slug.";
 
 // --- Public (cached) -----------------------------------------------------------
 
-export async function listPublishedCaseStudies(options: { featuredOnly?: boolean } = {}): Promise<CaseStudy[]> {
+export async function listPublishedCaseStudies(options: PublishedCaseStudiesQuery = {}): Promise<CaseStudy[]> {
   "use cache";
   cacheTag(cacheTags.caseStudies);
   const rows = await query<CaseStudyRow>(
@@ -40,7 +44,7 @@ export async function listCaseStudies(_actor: AdminActor): Promise<CaseStudy[]> 
   return rows.map(toCaseStudy);
 }
 
-export async function listCaseStudyOptions(_actor: AdminActor): Promise<Array<{ id: string; label: string }>> {
+export async function listCaseStudyOptions(_actor: AdminActor): Promise<EntityOption[]> {
   const rows = await query<{ id: string; title: string; client_name: string }>(
     `select id, title, client_name from ${CASE_STUDIES_TABLE} order by client_name, title`,
   );
@@ -100,11 +104,11 @@ export async function updateCaseStudy(
   actor: AdminActor,
   id: string,
   input: CaseStudyInput,
-): Promise<{ caseStudy: CaseStudy; previousSlug: string }> {
+): Promise<SavedCaseStudy> {
   assertCan(actor, "content:write");
   try {
     return await transaction(async (client) => {
-      const previous = await queryOne<{ slug: string }>(`select slug from ${CASE_STUDIES_TABLE} where id = $1 for update`, [id], client);
+      const previous = await queryOne<SlugRow>(`select slug from ${CASE_STUDIES_TABLE} where id = $1 for update`, [id], client);
       if (!previous) throw new NotFoundError();
       const row = await queryOne<CaseStudyRow>(
         `update ${CASE_STUDIES_TABLE} set
@@ -127,7 +131,7 @@ export async function updateCaseStudy(
 const tableOptions = { table: CASE_STUDIES_TABLE, entityType: ENTITY, labelColumn: "title" } as const;
 
 export const deleteCaseStudy = (actor: AdminActor, id: string) => deleteItem(actor, id, { ...tableOptions, hasSlug: true });
-export const moveCaseStudy = (actor: AdminActor, id: string, direction: "up" | "down") => moveItem(actor, id, direction, tableOptions);
+export const moveCaseStudy = (actor: AdminActor, id: string, direction: MoveDirection) => moveItem(actor, id, direction, tableOptions);
 export const setCaseStudyPublished = (actor: AdminActor, id: string, value: boolean) =>
   setFlag(actor, id, value, { ...tableOptions, column: "is_published" });
 export const setCaseStudyFeatured = (actor: AdminActor, id: string, value: boolean) =>

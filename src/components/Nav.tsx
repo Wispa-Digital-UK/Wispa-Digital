@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ButtonLink } from "@/components/site/Button";
+import { ButtonLink } from "@/components/site/ButtonLink";
 import { Logo } from "@/components/site/Logo";
 import { Roll } from "@/components/site/Roll";
 import { nav } from "@/lib/content";
+import { isActivePath } from "@/lib/navigation";
 
 const burgerLine =
   "absolute inset-x-3.75 h-[1.5px] bg-fg transition-[top,rotate] duration-500 ease-out-expo group-data-open/nav:top-[23.5px]";
@@ -15,7 +16,6 @@ export default function Nav() {
   const ref = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
-  const on = (href: string) => pathname === href || pathname.startsWith(href + "/");
 
   useEffect(() => {
     let last = 0;
@@ -57,7 +57,7 @@ export default function Nav() {
             <Link
               key={n.href}
               href={n.href}
-              aria-current={on(n.href) ? "page" : undefined}
+              aria-current={isActivePath(pathname, n.href) ? "page" : undefined}
               className="relative block py-1.5 transition-colors duration-400 ease-[ease] [--roll:var(--fg)] after:absolute after:-bottom-1 after:left-1/2 after:-ml-0.5 after:size-1 after:scale-0 after:rounded-full after:bg-accent after:transition-transform after:duration-500 after:ease-out-expo aria-[current=page]:text-fg aria-[current=page]:after:scale-100"
             >
               <Roll text={n.label} />

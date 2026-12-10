@@ -1,12 +1,13 @@
 "use client";
 
 import Marquee from "@/components/Marquee";
-import { clients } from "@/lib/content";
+import type { SectionProps } from "@/types/page-builder";
 
-export default function Partners() {
+export default function Partners({ content }: SectionProps<"partners">) {
+  const clients = content.clients.map((c) => c.name);
   return (
     <section className="border-y border-line pt-10 pb-11" aria-label="Clients">
-      <p className="wrap mb-5.5 type-label text-muted">Trusted to shape and scale digital experiences for</p>
+      <p className="wrap mb-5.5 type-label text-muted">{content.label}</p>
       <Marquee
         items={clients}
         speed={52}
@@ -20,7 +21,7 @@ export default function Partners() {
         }}
       />
       <ul className="sr-only">
-        {clients.map((c) => <li key={c}>{c}</li>)}
+        {clients.map((c, i) => <li key={i}>{c}</li>)}
       </ul>
     </section>
   );

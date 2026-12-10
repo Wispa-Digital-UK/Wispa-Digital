@@ -4,13 +4,7 @@ import { CheckCircle2, Loader2, UploadCloud, XCircle } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { useMediaUpload } from "@/hooks/useMediaUpload";
 import { cn } from "@/lib/utils";
-import type { MediaItem } from "@/models/system";
-
-interface MediaUploaderProps {
-  onUploaded: (items: MediaItem[]) => void;
-  multiple?: boolean;
-  compact?: boolean;
-}
+import type { MediaUploaderProps } from "@/types/admin";
 
 /** Drop zone + file button. Uploads straight to Supabase Storage. */
 export function MediaUploader({ onUploaded, multiple = true, compact = false }: MediaUploaderProps) {
@@ -42,19 +36,17 @@ export function MediaUploader({ onUploaded, multiple = true, compact = false }: 
           void handleFiles(event.dataTransfer.files);
         }}
         className={cn(
-          "flex cursor-pointer flex-col items-center justify-center rounded-card border-2 border-dashed border-ink-200 bg-white text-center transition-colors duration-200",
+          "flex cursor-pointer flex-col items-center justify-center rounded-card border border-dashed border-ink-300 bg-card text-center transition-colors duration-200",
           "hover:border-accent-400 hover:bg-accent-50/40 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent-500",
           dragging && "border-accent-500 bg-accent-50",
           compact ? "px-4 py-5" : "px-6 py-10",
         )}
       >
-        {uploading ? (
-          <Loader2 className="size-6 animate-spin text-accent-600" aria-hidden="true" />
-        ) : (
-          <UploadCloud className="size-6 text-ink-400" aria-hidden="true" />
-        )}
-        <span className="mt-2 text-sm font-medium text-ink-900">
-          {uploading ? "Uploading…" : <>Drop images here or <span className="text-accent-700 underline">browse</span></>}
+        <span className="grid size-10 place-items-center rounded-xl border border-line bg-card shadow-soft" aria-hidden="true">
+          {uploading ? <Loader2 className="size-5 animate-spin text-accent-600" /> : <UploadCloud className="size-5 text-ink-500" />}
+        </span>
+        <span className="mt-3 text-sm font-medium text-ink-900">
+          {uploading ? "Uploading…" : <>Drop images here or <span className="text-accent-700 underline underline-offset-2">browse</span></>}
         </span>
         <span className="mt-1 text-xs text-ink-500">PNG, JPG, WebP, GIF, AVIF, SVG or ICO · up to 10 MB</span>
         <input

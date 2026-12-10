@@ -1,57 +1,41 @@
 import type { Metadata } from "next";
 import MotionKit from "@/components/MotionKit";
+import { PageSections } from "@/components/page-builder/PageSections";
 import PageHero from "@/components/PageHero";
-import Thesis from "@/components/sections/Thesis";
+import Clients from "@/components/pages/Clients";
+import DeptStrip from "@/components/pages/DeptStrip";
 import Principles from "@/components/pages/Principles";
-import { DeptStrip, Clients } from "@/components/pages/AboutBits";
-import Studio from "@/components/sections/Studio";
 import Contact from "@/components/sections/Contact";
-import Light from "@/components/Light";
-import { ButtonLink } from "@/components/site/Button";
-import { TextLink } from "@/components/site/TextLink";
+import Faq from "@/components/sections/Faq";
+import Partners from "@/components/sections/Partners";
+import Studio from "@/components/sections/Studio";
+import Thesis from "@/components/sections/Thesis";
+import { pageMetadata, sectionRuns } from "@/lib/page-builder";
+import { getPageDocument } from "@/services/page-builder";
+import type { AllowedSection, SectionComponents } from "@/types/page-builder";
 
-export const metadata: Metadata = {
-  title: "About us",
-  description: "Wispa Digital unites strategy, brand, digital products, engineering, growth and applied AI into one senior team.",
+/** The sections this page can hold (its template's `allowed` list); only these ship with the page. */
+const sections: SectionComponents<AllowedSection<"about">> = {
+  pageHero: PageHero,
+  deptStrip: DeptStrip,
+  partners: Partners,
+  thesis: Thesis,
+  principles: Principles,
+  studio: Studio,
+  clients: Clients,
+  faq: Faq,
+  contact: Contact,
 };
 
-export default function AboutPage() {
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMetadata("about", (await getPageDocument("about")).seo);
+}
+
+export default async function AboutPage() {
+  const document = await getPageDocument("about");
   return (
     <main id="main">
-      <PageHero
-        crumb="About us"
-        index="00"
-        label="About Wispa"
-        art="about"
-        title={
-          <>
-            One senior team. <em>One signal.</em>
-          </>
-        }
-        lead="Wispa Digital unites strategy, brand, digital products, engineering, growth and applied AI into one senior team, working from Islamabad with clients in the UK and beyond."
-      >
-        <ButtonLink href="/contact" label="Work with us" />
-        <TextLink href="/careers" label="Join the team" />
-      </PageHero>
-      <Light>
-        <Thesis n="01" />
-      </Light>
-      <Principles
-        n="02"
-        title={
-          <>
-            Four principles <em>behind every project.</em>
-          </>
-        }
-      />
-      <Light>
-        <DeptStrip n="03" />
-      </Light>
-      <Studio n="04" />
-      <Light>
-        <Clients n="05" />
-      </Light>
-      <Contact n="06" />
+      <PageSections runs={sectionRuns(document)} components={sections} />
       <MotionKit />
     </main>
   );

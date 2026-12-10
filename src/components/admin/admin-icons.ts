@@ -1,0 +1,42 @@
+import {
+  Activity,
+  BriefcaseBusiness,
+  Cpu,
+  FileStack,
+  FileText,
+  FolderKanban,
+  Image as ImageIcon,
+  Inbox,
+  LayoutDashboard,
+  Layers,
+  MessageSquareQuote,
+  Plus,
+  SearchCheck,
+  Settings,
+  UserRoundSearch,
+  Users,
+  UsersRound,
+  type LucideIcon,
+} from "lucide-react";
+import type { QuickSearchItem } from "@/types/admin";
+
+/** The icon for each admin section (sidebar, mobile drawer, quick search). */
+export const adminIcons: Record<QuickSearchItem["icon"], LucideIcon> = {
+  dashboard: LayoutDashboard,
+  seo: SearchCheck,
+  settings: Settings,
+  pages: FileStack,
+  services: Layers,
+  work: FolderKanban,
+  blog: FileText,
+  team: UsersRound,
+  testimonials: MessageSquareQuote,
+  technologies: Cpu,
+  careers: BriefcaseBusiness,
+  applications: UserRoundSearch,
+  enquiries: Inbox,
+  media: ImageIcon,
+  users: Users,
+  activity: Activity,
+  create: Plus,
+};

@@ -1,0 +1,16 @@
+import { cn } from "@/lib/utils";
+
+export const caption = "text-xs leading-none font-semibold tracking-[0.14em] text-muted uppercase";
+
+export const control =
+  "w-full rounded-[14px] bg-canvas px-4.5 py-3.75 text-[16.5px] leading-[1.5] font-normal text-fg shadow-[inset_0_0_0_1px_var(--line-2)] transition-shadow duration-300 focus:shadow-[inset_0_0_0_2px_var(--accent)] focus:outline-none";
+
+/** A choice pill, filled when chosen. */
+export function pill(on: boolean) {
+  return cn(
+    "h-10.5 cursor-pointer rounded-full px-4.5 text-[14.5px] leading-none font-medium [transition:background-color_0.35s_var(--ease-out-expo),color_0.35s,box-shadow_0.35s]",
+    on
+      ? "bg-accent text-accent-ink"
+      : "text-fg-2 shadow-[inset_0_0_0_1px_var(--line-2)] hover:text-fg hover:shadow-[inset_0_0_0_1px_var(--fg)]",
+  );
+}

@@ -1,27 +1,22 @@
 "use client";
 
 import { useRef } from "react";
-import { gsap, useGSAP, batchReveal, reducedMotion } from "@/lib/gsap";
-import { caseStudies } from "@/lib/content";
 import CaseArt from "@/components/CaseArt";
 import { TextLink } from "@/components/site/TextLink";
+import { useMotion } from "@/hooks/useMotion";
+import { reducedMotion } from "@/lib/device";
 import { cn } from "@/lib/utils";
+import type { CaseKind } from "@/types/canvas";
+import type { SectionProps } from "@/types/page-builder";
+import CaseFact from "./CaseFact";
 
-function Fact({ term, values }: { term: string; values: string[] }) {
-  return (
-    <div className="grid grid-cols-[130px_minmax(0,1fr)] gap-4 border-b border-line-2 py-3.5 max-xs:grid-cols-1 max-xs:gap-1.5">
-      <dt className="text-[11.5px] leading-[1.6] font-semibold tracking-[0.16em] text-muted uppercase">{term}</dt>
-      <dd className="text-[15px] text-fg">{values.join(" · ")}</dd>
-    </div>
-  );
-}
-
-/** Case studies page: one long chapter per engagement, the visual alternating sides. */
-export default function CaseChapters() {
+/** Case studies page: one long chapter per engagement, the visual alternating sides. Each chapter takes a section number. */
+export default function CaseChapters({ n, content }: SectionProps<"caseChapters">) {
+  const { scopeTerm, departmentsTerm, linkLabel, linkHref } = content;
   const root = useRef<HTMLElement>(null);
 
-  useGSAP(
-    () => {
+  useMotion(
+    ({ gsap, batchReveal }) => {
       const el = root.current!;
       batchReveal(el);
 
@@ -58,12 +53,12 @@ export default function CaseChapters() {
   return (
     <section className="relative section-y" ref={root} aria-label="Case studies">
       <div className="wrap grid gap-[clamp(90px,11vw,180px)]">
-        {caseStudies.map((c, i) => (
+        {content.chapters.map((c, i) => (
           <article
-            key={c.id}
-            id={c.id}
+            key={i}
+            id={c.anchor}
             className="grid scroll-mt-[90px] grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] items-center gap-[clamp(36px,5vw,96px)] max-lg:grid-cols-1"
-            aria-labelledby={`${c.id}-h`}
+            aria-labelledby={`${c.anchor}-h`}
             data-chapter
           >
             <div
@@ -88,7 +83,7 @@ export default function CaseChapters() {
                   <source src="/work/isf/before.mp4" type="video/mp4" />
                 </video>
               ) : (
-                <CaseArt kind={c.art} active />
+                <CaseArt kind={c.art as CaseKind} active />
               )}
             </div>
             <div className="relative">
@@ -97,14 +92,14 @@ export default function CaseChapters() {
                 data-chapter-number
                 aria-hidden="true"
               >
-                {String(i + 1).padStart(2, "0")}
+                {String(Number(n) + i).padStart(2, "0")}
               </span>
               <div className="flex flex-wrap gap-x-6.5 gap-y-2.5 text-xs leading-none font-semibold tracking-[0.18em] text-muted uppercase" data-reveal>
                 <span className="text-accent">{c.client}</span>
                 <span>{c.kind}</span>
               </div>
               <h2
-                id={`${c.id}-h`}
+                id={`${c.anchor}-h`}
                 className="mt-5.5 font-display text-[clamp(32px,3vw,50px)] leading-[1.04] font-bold tracking-[-0.04em] text-balance"
                 data-reveal
               >
@@ -113,11 +108,13 @@ export default function CaseChapters() {
               <p className="mt-5.5 max-w-[32em] text-fg-2" data-reveal>
                 {c.text}
               </p>
-              <dl className="mt-7.5 mb-8 grid border-t border-line-2" data-reveal>
-                <Fact term="Scope" values={c.scope} />
-                <Fact term="Departments" values={c.disciplines} />
-              </dl>
-              <TextLink href="/contact" label="Discuss a similar project" data-reveal />
+              {c.scope.length || c.departments.length ? (
+                <dl className="mt-7.5 mb-8 grid border-t border-line-2" data-reveal>
+                  {c.scope.length ? <CaseFact term={scopeTerm} values={c.scope.map((x) => x.label)} /> : null}
+                  {c.departments.length ? <CaseFact term={departmentsTerm} values={c.departments.map((x) => x.label)} /> : null}
+                </dl>
+              ) : null}
+              {linkLabel && linkHref ? <TextLink href={linkHref} label={linkLabel} data-reveal /> : null}
             </div>
           </article>
         ))}

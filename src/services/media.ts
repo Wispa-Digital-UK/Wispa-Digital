@@ -4,12 +4,14 @@ import { query, queryOne, transaction } from "@/lib/db";
 import { ConflictError, NotFoundError } from "@/lib/errors";
 import { assertCan } from "@/lib/permissions";
 import { createSignedUpload, mediaBucket, objectExists, publicUrl, removeObjects } from "@/lib/storage";
-import type { finalizeMediaSchema, requestUploadSchema } from "@/lib/validations/system";
-import { MEDIA_TABLE, toMediaItem, type MediaItem, type MediaRow } from "@/models/system";
+import { MEDIA_TABLE, toMediaItem } from "@/models/system";
 import { logActivity } from "@/services/activity-log";
 import type { AdminActor } from "@/types/auth";
 import type { Paginated } from "@/types/content";
-import type { z } from "zod";
+import type { CountRow } from "@/types/db";
+import type { MediaItem, MediaRow } from "@/types/models/system";
+import type { DeleteMediaOptions, MediaQuery, SignedUpload } from "@/types/services";
+import type { FinalizeMediaInput, RequestUploadInput } from "@/types/validations";
 
 const ENTITY = "media";
 export const MEDIA_PAGE_SIZE = 36;
@@ -27,7 +29,7 @@ const EXTENSIONS: Record<string, string> = {
 
 export async function listMedia(
   actor: AdminActor,
-  options: { page: number; search?: string },
+  options: MediaQuery,
 ): Promise<Paginated<MediaItem>> {
   assertCan(actor, "media:manage");
   const params: unknown[] = [];
@@ -39,7 +41,7 @@ export async function listMedia(
   const offset = (options.page - 1) * MEDIA_PAGE_SIZE;
   const [rows, count] = await Promise.all([
     query<MediaRow>(`select * from ${MEDIA_TABLE} ${where} order by created_at desc limit ${MEDIA_PAGE_SIZE} offset ${offset}`, params),
-    queryOne<{ total: number }>(`select count(*)::int as total from ${MEDIA_TABLE} ${where}`, params),
+    queryOne<CountRow>(`select count(*)::int as total from ${MEDIA_TABLE} ${where}`, params),
   ]);
   return { items: rows.map(toMediaItem), total: count?.total ?? 0, page: options.page, pageSize: MEDIA_PAGE_SIZE };
 }
@@ -47,8 +49,8 @@ export async function listMedia(
 /** Step 1: reserve a unique path and get a signed URL the browser uploads to. */
 export async function requestMediaUpload(
   actor: AdminActor,
-  input: z.infer<typeof requestUploadSchema>,
-): Promise<{ signedUrl: string; path: string }> {
+  input: RequestUploadInput,
+): Promise<SignedUpload> {
   assertCan(actor, "media:manage");
   const now = new Date();
   const month = String(now.getUTCMonth() + 1).padStart(2, "0");
@@ -59,7 +61,7 @@ export async function requestMediaUpload(
 /** Step 2: after the upload succeeds, record it in the library. */
 export async function finalizeMediaUpload(
   actor: AdminActor,
-  input: z.infer<typeof finalizeMediaSchema>,
+  input: FinalizeMediaInput,
 ): Promise<MediaItem> {
   assertCan(actor, "media:manage");
   const bucket = mediaBucket();
@@ -127,7 +129,7 @@ export async function findMediaUsage(url: string): Promise<string[]> {
   return rows.map((row) => row.source);
 }
 
-export async function deleteMedia(actor: AdminActor, id: string, options: { force?: boolean } = {}): Promise<void> {
+export async function deleteMedia(actor: AdminActor, id: string, options: DeleteMediaOptions = {}): Promise<void> {
   assertCan(actor, "media:manage");
   const item = await queryOne<MediaRow>(`select * from ${MEDIA_TABLE} where id = $1`, [id]);
   if (!item) throw new NotFoundError();

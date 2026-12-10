@@ -1,0 +1,72 @@
+import { ACCENT_HELP, defineSection, f } from "@/lib/page-fields";
+
+export const workSection = defineSection({
+  label: "Featured work",
+  description: "Case study carousel.",
+  icon: "work",
+  numbers: 1,
+  tone: "dark",
+  fields: {
+    label: f.text("Label", { max: 50 }),
+    title: f.textarea("Heading", { max: 100, rows: 2, help: ACCENT_HELP }),
+    linkLabel: f.text("Link label", { max: 30, optional: true, help: "Leave blank to hide the link." }),
+    linkHref: f.link("Link", { optional: true }),
+    cases: f.list(
+      "Case studies",
+      "Case study",
+      {
+        client: f.text("Client", { max: 40 }),
+        kind: f.text("Engagement", { max: 40 }),
+        title: f.textarea("Heading", { max: 120, rows: 2 }),
+        text: f.textarea("Text", { max: 300, rows: 4 }),
+        items: f.list("Scope", "Scope item", { text: f.text("Item", { max: 30 }) }, { min: 1, max: 6 }),
+        ctaLabel: f.text("Link label", { max: 40 }),
+        ctaHref: f.link("Link"),
+        art: f.select("Art", [
+          { value: "fis", label: "Commerce system" },
+          { value: "sd", label: "Modular product" },
+          { value: "engine", label: "Content engine" },
+        ]),
+      },
+      { min: 1, max: 6 },
+    ),
+  },
+  defaults: {
+    label: "Selected engagements",
+    title: "Work designed to keep working.",
+    linkLabel: "All case studies",
+    linkHref: "/case-studies",
+    cases: [
+      {
+        client: "Furniture Instore",
+        kind: "Ongoing partnership",
+        title: "Turning a large product catalogue into a connected commerce and content system.",
+        text: "Wispa works across ecommerce experience, product storytelling, campaign systems and AI-enabled asset production, keeping a complex retail brand clear, consistent and commercially useful.",
+        items: [{ text: "Commerce UX & CRO" }, { text: "Campaign creative" }, { text: "AI product imagery" }, { text: "Content operations" }],
+        ctaLabel: "Discuss a commerce transformation",
+        ctaHref: "/contact",
+        art: "fis",
+      },
+      {
+        client: "Sofa Direct",
+        kind: "Brand & digital experience",
+        title: "Rebuilding a value-led sofa brand around confidence, clarity and conversion.",
+        text: "A connected redesign spanning the visual system, homepage, collection journeys, product detail experience, modular-sofa configuration and developer-ready foundations.",
+        items: [{ text: "Brand evolution" }, { text: "UX & conversion" }, { text: "Modular PDP" }, { text: "Design system" }],
+        ctaLabel: "Discuss a digital redesign",
+        ctaHref: "/contact",
+        art: "sd",
+      },
+      {
+        client: "Wispa AI Production Studio",
+        kind: "Internal capability",
+        title: "Turning product information into a repeatable, on-brand creative engine.",
+        text: "Wispa’s AI production workflows connect product data, brand rules, creative direction, image and video generation, review and delivery, without sacrificing fidelity.",
+        items: [{ text: "Creative AI direction" }, { text: "Prompt systems" }, { text: "Workflow automation" }, { text: "Quality governance" }],
+        ctaLabel: "Build an AI content engine",
+        ctaHref: "/contact",
+        art: "engine",
+      },
+    ],
+  },
+});

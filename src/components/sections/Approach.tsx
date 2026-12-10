@@ -1,13 +1,15 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { Accent } from "@/components/site/Accent";
 import { Eyebrow } from "@/components/site/Eyebrow";
-import { gsap, ScrollTrigger, useGSAP, splitReveal, batchReveal, reducedMotion } from "@/lib/gsap";
-import { steps } from "@/lib/content";
+import { useMotion } from "@/hooks/useMotion";
+import { reducedMotion } from "@/lib/device";
 import { cn } from "@/lib/utils";
+import type { SectionProps } from "@/types/page-builder";
 
 /** Steps open as they reach the middle of the screen; the rail fills with scroll. */
-export default function Approach({ n = "07" }: { n?: string }) {
+export default function Approach({ n, content }: SectionProps<"approach">) {
   const root = useRef<HTMLElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const big = useRef<HTMLDivElement>(null);
@@ -15,8 +17,8 @@ export default function Approach({ n = "07" }: { n?: string }) {
   const list = useRef<HTMLOListElement>(null);
   const [active, setActive] = useState(0);
 
-  useGSAP(
-    () => {
+  useMotion(
+    ({ gsap, ScrollTrigger, splitReveal, batchReveal }) => {
       const el = root.current!;
       splitReveal(title.current);
       batchReveal(el);
@@ -35,10 +37,10 @@ export default function Approach({ n = "07" }: { n?: string }) {
       <div className="wrap grid grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] items-start gap-[clamp(36px,6vw,110px)] max-lg:grid-cols-1">
         <div className="sticky top-30 max-lg:static">
           <Eyebrow n={n} data-reveal>
-            How we work
+            {content.label}
           </Eyebrow>
           <h2 className="mt-7 type-h2 text-[clamp(36px,4vw,66px)]" id="ap-h" ref={title}>
-            Enough process to create certainty. Enough freedom to create something new.
+            <Accent text={content.title} />
           </h2>
           <div
             className="mt-18 font-display text-[clamp(120px,16vw,260px)] leading-[0.8] font-extrabold tracking-[-0.07em] type-outline [-webkit-text-stroke-width:2.2px] max-lg:hidden"
@@ -53,10 +55,10 @@ export default function Approach({ n = "07" }: { n?: string }) {
             <span className="block h-full origin-top rounded-[2px] bg-[linear-gradient(var(--accent),var(--accent-2))] transform-[scaleY(0)]" ref={rail} />
           </div>
           <ol className="border-t border-line-2" ref={list}>
-            {steps.map((s, i) => {
+            {content.steps.map((s, i) => {
               const on = i === active;
               return (
-                <li key={s.title} className="border-b border-line-2" data-reveal>
+                <li key={i} className="border-b border-line-2" data-reveal>
                   <button
                     type="button"
                     className="grid w-full grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-4 py-[clamp(26px,3vw,40px)] text-left max-sm:grid-cols-[40px_minmax(0,1fr)]"
@@ -78,9 +80,9 @@ export default function Approach({ n = "07" }: { n?: string }) {
                     <div className="grid min-h-0 grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-9 overflow-hidden pl-18 max-sm:grid-cols-1 max-sm:gap-0 max-sm:pl-0">
                       <p className="pb-9 text-fg-2">{s.text}</p>
                       <ul>
-                        {s.items.map((x) => (
-                          <li key={x} className="border-b border-line py-2.5 text-[14.5px] before:mr-2.5 before:text-accent before:content-['↳']">
-                            {x}
+                        {s.items.map((x, j) => (
+                          <li key={j} className="border-b border-line py-2.5 text-[14.5px] before:mr-2.5 before:text-accent before:content-['↳']">
+                            {x.text}
                           </li>
                         ))}
                       </ul>

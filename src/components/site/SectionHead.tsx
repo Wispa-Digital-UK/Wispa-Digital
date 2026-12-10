@@ -1,16 +1,6 @@
-import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import type { SectionHeadProps } from "@/types/site";
 import { Eyebrow } from "./Eyebrow";
-
-interface SectionHeadProps {
-  n: ReactNode;
-  label: string;
-  title: ReactNode;
-  titleId?: string;
-  /** Right-hand column: usually a lead paragraph, sometimes controls. */
-  children?: ReactNode;
-  className?: string;
-}
 
 /** The numbered label, heading and lead that open most sections. */
 export function SectionHead({ n, label, title, titleId, children, className }: SectionHeadProps) {

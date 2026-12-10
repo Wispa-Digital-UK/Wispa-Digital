@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/site/Logo";
-import { nav } from "@/lib/content";
-import { gsap, useGSAP, reducedMotion } from "@/lib/gsap";
+import { useMotion } from "@/hooks/useMotion";
+import { CONTACT_EMAIL } from "@/lib/contact";
+import { footerNav } from "@/lib/content";
+import { reducedMotion } from "@/lib/device";
 
 const heading = "mb-1.5 type-label text-muted";
 const link = "justify-self-start text-fg-2 transition-colors duration-300 ease-[ease] hover:text-accent";
@@ -14,7 +16,7 @@ export default function Footer() {
   const markRef = useRef<HTMLDivElement>(null);
 
   /* The wordmark's letters rise into place as the page ends. */
-  useGSAP(() => {
+  useMotion(({ gsap }) => {
     if (reducedMotion()) return;
     const mark = markRef.current!;
     // The rise is a CSS variable, not a transform: when ScrollTrigger re-measures after navigation, GSAP
@@ -46,7 +48,7 @@ export default function Footer() {
         </div>
         <nav className="grid content-start gap-3 text-[15.5px]" aria-label="Footer">
           <span className={heading}>Explore</span>
-          {nav.map((n) => (
+          {footerNav.map((n) => (
             <Link key={n.href} href={n.href} className={link}>
               {n.label}
             </Link>
@@ -54,8 +56,8 @@ export default function Footer() {
         </nav>
         <div className="grid content-start gap-3 text-[15.5px]">
           <span className={heading}>Contact</span>
-          <a href="mailto:hello@wispadigital.com" className={link}>
-            hello@wispadigital.com
+          <a href={`mailto:${CONTACT_EMAIL}`} className={link}>
+            {CONTACT_EMAIL}
           </a>
           <Link href="/contact" className={link}>
             Start a project

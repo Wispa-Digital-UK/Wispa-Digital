@@ -10,7 +10,8 @@ export function proxy(request: NextRequest) {
   const { pathname, search, searchParams } = request.nextUrl;
   const hasSessionCookie = Boolean(getSessionCookie(request));
 
-  if (pathname.startsWith("/admin") && !hasSessionCookie) {
+  // The editor's preview pages are admin-only too.
+  if ((pathname.startsWith("/admin") || pathname.startsWith("/preview/")) && !hasSessionCookie) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("next", `${pathname}${search}`);
     return NextResponse.redirect(loginUrl);
@@ -26,5 +27,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/login"],
+  matcher: ["/admin/:path*", "/preview/:path*", "/login"],
 };
