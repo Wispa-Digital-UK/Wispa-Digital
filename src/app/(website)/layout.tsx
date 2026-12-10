@@ -5,6 +5,7 @@ import Nav from "@/components/Nav";
 import RouteSync from "@/components/RouteSync";
 import SmoothScroll from "@/components/SmoothScroll";
 import Footer from "@/components/sections/Footer";
+import { StructuredData } from "@/components/site/StructuredData";
 import { siteFontVariables } from "@/lib/fonts";
 import { siteMetadata } from "@/lib/seo";
 import { getSeoSettings } from "@/services/seo";
@@ -43,6 +44,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {children}
         <Footer />
         <RouteSync />
+        <StructuredData target="site" />
       </body>
     </html>
   );

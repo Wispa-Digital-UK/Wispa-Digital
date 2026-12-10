@@ -53,7 +53,7 @@ export const values = <T extends readonly { value: string }[]>(options: T) =>
 export const labelFor = (options: readonly SelectOption[], value: string): string =>
   options.find((option) => option.value === value)?.label ?? value;
 
-export const MEDIA_MIME_TYPES = [
+export const IMAGE_MIME_TYPES = [
   "image/png",
   "image/jpeg",
   "image/webp",
@@ -63,7 +63,33 @@ export const MEDIA_MIME_TYPES = [
   "image/x-icon",
   "image/vnd.microsoft.icon",
 ] as const;
-export const MEDIA_MAX_BYTES = 10 * 1024 * 1024;
+/** Kept small on purpose: every view is served from Supabase, and the free plan has 5 GB of egress a month. */
+export const VIDEO_MIME_TYPES = ["video/mp4", "video/webm"] as const;
+export const MEDIA_MIME_TYPES = [...IMAGE_MIME_TYPES, ...VIDEO_MIME_TYPES] as const;
+export const IMAGE_MAX_BYTES = 10 * 1024 * 1024;
+export const VIDEO_MAX_BYTES = 15 * 1024 * 1024;
+/** Structured data the SEO page can add. Blog posts get Article data automatically. */
+export const schemaTypes = [
+  { value: "Organization", label: "Organization" },
+  { value: "LocalBusiness", label: "Local business" },
+  { value: "FAQPage", label: "FAQ page" },
+  { value: "Service", label: "Service" },
+] as const;
+/** Permanent moves pass search ranking to the new address; temporary ones keep the old address indexed. */
+export const redirectStatuses = [
+  { value: "308", label: "Permanent (308)" },
+  { value: "307", label: "Temporary (307)" },
+] as const;
+/** Common LocalBusiness subtypes for an agency; any schema.org subtype name also works. */
+export const businessTypes = [
+  { value: "ProfessionalService", label: "Professional service" },
+  { value: "LocalBusiness", label: "Local business (general)" },
+  { value: "Store", label: "Store" },
+] as const;
+export const mediaKinds = [
+  { value: "image", label: "Images" },
+  { value: "video", label: "Videos" },
+] as const;
 
 /** CVs: what the private bucket accepts (it enforces the same rules). */
 export const CV_MIME_TYPES = [

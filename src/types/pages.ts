@@ -1,4 +1,4 @@
-import type { ImageRef, RichTextDoc } from "@/types/content";
+import type { ImageRef, RichTextDoc, VideoRef } from "@/types/content";
 
 export interface BaseField {
   label: string;
@@ -27,6 +27,10 @@ export interface ImageField extends BaseField {
   kind: "image";
 }
 
+export interface VideoField extends BaseField {
+  kind: "video";
+}
+
 export interface RichTextField extends BaseField {
   kind: "richtext";
 }
@@ -51,7 +55,7 @@ export interface ListField<M extends FieldMap = FieldMap> extends BaseField {
   fixed?: boolean;
 }
 
-export type FieldSpec = TextField | TextareaField | LinkField | ImageField | RichTextField | SelectField | ListField;
+export type FieldSpec = TextField | TextareaField | LinkField | ImageField | VideoField | RichTextField | SelectField | ListField;
 
 export type FieldMap = { [key: string]: FieldSpec };
 
@@ -59,7 +63,9 @@ export type FieldValue<F> = F extends { kind: "text" | "textarea" | "link" | "se
   ? string
   : F extends { kind: "image" }
     ? ImageRef | null
-    : F extends { kind: "richtext" }
+    : F extends { kind: "video" }
+      ? VideoRef | null
+      : F extends { kind: "richtext" }
       ? RichTextDoc
       : F extends ListField<infer M>
         ? Array<FieldValues<M>>

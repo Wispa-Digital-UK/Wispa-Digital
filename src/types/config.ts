@@ -1,4 +1,4 @@
-import type { employmentTypes, serviceIcons, socialPlatforms, technologyCategories, workModes } from "@/config/options";
+import type { employmentTypes, mediaKinds, serviceIcons, socialPlatforms, technologyCategories, workModes } from "@/config/options";
 import type { siteDefaults } from "@/config/site";
 import type { Permission } from "@/types/auth";
 import type { Metric, RichTextDoc } from "@/types/content";
@@ -34,6 +34,8 @@ export interface AdminNavGroup {
 }
 
 export type TechnologyCategory = (typeof technologyCategories)[number]["value"];
+
+export type MediaKind = (typeof mediaKinds)[number]["value"];
 
 export type EmploymentType = (typeof employmentTypes)[number]["value"];
 

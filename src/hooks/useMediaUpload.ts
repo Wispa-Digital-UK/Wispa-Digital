@@ -5,7 +5,7 @@ import { uploadMediaFile } from "@/lib/media-upload";
 import type { UploadProgress } from "@/types/admin";
 import type { MediaItem } from "@/types/models/system";
 
-/** Uploads files to Supabase Storage via signed URLs and records them in the Media Library. */
+/** Uploads files to Supabase Storage via signed URLs, then optimises and records them in the Media Library. */
 export function useMediaUpload() {
   const [progress, setProgress] = useState<UploadProgress[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -18,7 +18,11 @@ export function useMediaUpload() {
     await Promise.all(
       files.map(async (file, index) => {
         try {
-          uploaded.push(await uploadMediaFile(file));
+          uploaded.push(
+            await uploadMediaFile(file, (stage) =>
+              setProgress((current) => current.map((item, i) => (i === index ? { ...item, status: stage } : item))),
+            ),
+          );
           setProgress((current) => current.map((item, i) => (i === index ? { ...item, status: "done" } : item)));
         } catch (error) {
           const message = error instanceof Error ? error.message : "Upload failed.";

@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from "react";
-import { cn } from "@/lib/utils";
+import { variantLoader, variantSrcSet } from "@/lib/media-variants";
 import { richTextHref } from "@/lib/url";
+import { cn } from "@/lib/utils";
 import type { RichTextMark, RichTextNode } from "@/types/content";
 import type { RichTextProps } from "@/types/site";
 
@@ -82,9 +83,21 @@ function renderNode(node: RichTextNode, key: number): ReactNode {
       const src = richTextHref(node.attrs?.src);
       if (!src) return null;
       const alt = typeof node.attrs?.alt === "string" ? node.attrs.alt : "";
-      // Editor images carry no dimensions, so they can't go through next/image.
-      // eslint-disable-next-line @next/next/no-img-element
-      return <img key={key} src={src} alt={alt} loading="lazy" decoding="async" className="my-4 w-full rounded-panel" />;
+      // Editor images carry no dimensions, so they can't go through next/image. Library images
+      // still get their WebP sizes; the column is at most 800px wide.
+      return (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          key={key}
+          src={variantLoader({ src, width: 1024 })}
+          srcSet={variantSrcSet(src) ?? undefined}
+          sizes="(min-width: 800px) 800px, 100vw"
+          alt={alt}
+          loading="lazy"
+          decoding="async"
+          className="my-4 w-full rounded-panel"
+        />
+      );
     }
     default:
       // An unknown node keeps its text rather than dropping it.

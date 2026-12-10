@@ -1,9 +1,9 @@
-import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { RichText } from "@/components/site/RichText";
 import { TextLink } from "@/components/site/TextLink";
-import { postJsonLd } from "@/lib/blog";
+import { CmsImage } from "@/components/ui/CmsImage";
+import { postJsonLd, postPath } from "@/lib/blog";
+import { redirectOrNotFound } from "@/lib/moved";
 import { getPublishedPost, listPublishedPosts } from "@/services/blog-posts";
 import type { PostArticleProps } from "@/types/site";
 import { PostCard } from "./PostCard";
@@ -16,7 +16,7 @@ const crumbLink = "text-fg-2 transition-colors duration-300 ease-[ease] hover:te
 export async function PostArticle({ params }: PostArticleProps) {
   const { slug } = await params;
   const [post, recent] = await Promise.all([getPublishedPost(slug), listPublishedPosts({ limit: 4 })]);
-  if (!post) notFound();
+  if (!post) return redirectOrNotFound(postPath(slug));
   const more = recent.filter((p) => p.id !== post.id).slice(0, 2);
 
   return (
@@ -49,7 +49,7 @@ export async function PostArticle({ params }: PostArticleProps) {
         {post.cover ? (
           <div className="wrap max-w-[1120px]">
             <div className="relative aspect-[16/9] overflow-hidden rounded-panel bg-surface-2">
-              <Image src={post.cover.src} alt={post.cover.alt} fill priority sizes="(min-width: 1180px) 1120px, 100vw" className="object-cover" />
+              <CmsImage image={post.cover} fill preload sizes="(min-width: 1180px) 1120px, 100vw" />
             </div>
           </div>
         ) : null}

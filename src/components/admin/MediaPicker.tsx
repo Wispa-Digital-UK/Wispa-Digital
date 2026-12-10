@@ -8,12 +8,16 @@ import { MediaUploader } from "@/components/admin/MediaUploader";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
+import { thumbnailOf } from "@/lib/media-kinds";
 import { cn } from "@/lib/utils";
 import type { MediaPickerProps } from "@/types/admin";
 import type { MediaItem } from "@/types/models/system";
 
-/** Media Library browser used by every image field in the admin. */
-export function MediaPicker({ open, onClose, onSelect, multiple = false, title = "Choose an image" }: MediaPickerProps) {
+const NOUNS = { image: ["image", "images"], video: ["video", "videos"], any: ["file", "files"] } as const;
+
+/** Media Library browser used by every image and video field in the admin. */
+export function MediaPicker({ open, onClose, onSelect, multiple = false, title, accept = "image" }: MediaPickerProps) {
+  const [noun, nouns] = NOUNS[accept];
   const [items, setItems] = useState<MediaItem[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -24,7 +28,7 @@ export function MediaPicker({ open, onClose, onSelect, multiple = false, title =
 
   const load = useCallback((nextPage: number, query: string, append: boolean) => {
     startLoading(async () => {
-      const result = await listMediaAction({ page: nextPage, search: query || undefined });
+      const result = await listMediaAction({ page: nextPage, search: query || undefined, kind: accept === "any" ? undefined : accept });
       if (!result.ok || !result.data) {
         setError(result.ok ? "Could not load media." : result.message);
         return;
@@ -35,7 +39,7 @@ export function MediaPicker({ open, onClose, onSelect, multiple = false, title =
       setTotal(data.total);
       setPage(nextPage);
     });
-  }, []);
+  }, [accept]);
 
   // Load (and debounce searches) while the dialog is open.
   useEffect(() => {
@@ -62,8 +66,8 @@ export function MediaPicker({ open, onClose, onSelect, multiple = false, title =
     <Modal
       open={open}
       onClose={close}
-      title={title}
-      description="Upload a new image or pick one from the library."
+      title={title ?? `Choose ${accept === "image" ? "an" : "a"} ${noun}`}
+      description={`Upload a new ${noun} or pick one from the library.`}
       size="xl"
       footer={
         multiple ? (
@@ -78,7 +82,7 @@ export function MediaPicker({ open, onClose, onSelect, multiple = false, title =
                 close();
               }}
             >
-              Add {selected.length || ""} image{selected.length === 1 ? "" : "s"}
+              Add {selected.length || ""} {selected.length === 1 ? noun : nouns}
             </Button>
           </>
         ) : undefined
@@ -87,6 +91,7 @@ export function MediaPicker({ open, onClose, onSelect, multiple = false, title =
       <div className="space-y-4">
         <MediaUploader
           compact
+          accept={accept}
           multiple={multiple}
           onUploaded={(uploaded) => {
             if (!multiple) {
@@ -114,7 +119,7 @@ export function MediaPicker({ open, onClose, onSelect, multiple = false, title =
         {error ? <p className="text-sm text-danger-600" role="alert">{error}</p> : null}
 
         {items.length === 0 && !loading ? (
-          <p className="py-8 text-center text-sm text-ink-500">{search ? "No images match your search." : "The library is empty. Upload your first image above."}</p>
+          <p className="py-8 text-center text-sm text-ink-500">{search ? `No ${nouns} match your search.` : `No ${nouns} yet. Upload your first ${noun} above.`}</p>
         ) : (
           <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
             {items.map((item) => {
@@ -130,7 +135,12 @@ export function MediaPicker({ open, onClose, onSelect, multiple = false, title =
                       isSelected && "ring-2 ring-accent-500 ring-offset-2",
                     )}
                   >
-                    <MediaThumb src={item.url} alt={item.alt || item.filename} className="aspect-square group-hover:border-accent-400" />
+                    <MediaThumb
+                      src={thumbnailOf(item)}
+                      alt={item.alt || item.filename}
+                      video={item.kind === "video"}
+                      className="aspect-square group-hover:border-accent-400"
+                    />
                     {isSelected ? (
                       <span className="absolute top-1.5 right-1.5 grid size-5 place-items-center rounded-full bg-accent-400 text-on-accent">
                         <Check className="size-3.5" aria-hidden="true" />

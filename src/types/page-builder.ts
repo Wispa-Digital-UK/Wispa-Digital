@@ -2,6 +2,7 @@ import type { ComponentType, ReactNode } from "react";
 import type { pageTemplates } from "@/config/pages";
 import type { sectionDefinitions } from "@/config/sections";
 import type { ImageRef } from "@/types/content";
+import type { TeamMember, Technology, Testimonial } from "@/types/models/content";
 import type { FieldMap, FieldValues } from "@/types/pages";
 
 /*
@@ -161,3 +162,15 @@ export type PreviewMessage =
 export type EditorMessage =
   | { type: "wispa:document"; document: PageDocument }
   | { type: "wispa:focus"; id: string | null };
+
+/** Published collections the team, testimonial and tech-stack sections list, as the editor's preview receives them. */
+export interface SectionCollections {
+  team: TeamMember[];
+  testimonials: Testimonial[];
+  technologies: Technology[];
+}
+
+export interface SectionCollectionsProviderProps {
+  value: SectionCollections;
+  children: ReactNode;
+}

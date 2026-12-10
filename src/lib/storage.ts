@@ -45,14 +45,23 @@ export async function objectExists(bucket: string, path: string): Promise<boolea
   return data;
 }
 
+/** Stores a file. Paths are never reused (each holds a UUID), so files can be cached for a year. */
 export async function uploadObject(
   bucket: string,
   path: string,
-  body: Blob,
+  body: Blob | Buffer,
   contentType: string,
 ): Promise<void> {
-  const { error } = await supabase().storage.from(bucket).upload(path, body, { contentType, upsert: false });
+  const { error } = await supabase()
+    .storage.from(bucket)
+    .upload(path, body, { contentType, upsert: false, cacheControl: "31536000" });
   if (error) throw new Error(`Upload failed: ${error.message}`);
+}
+
+export async function downloadObject(bucket: string, path: string): Promise<Buffer> {
+  const { data, error } = await supabase().storage.from(bucket).download(path);
+  if (error || !data) throw new Error(`Could not read file: ${error?.message ?? "unknown error"}`);
+  return Buffer.from(await data.arrayBuffer());
 }
 
 export async function removeObjects(bucket: string, paths: string[]): Promise<void> {

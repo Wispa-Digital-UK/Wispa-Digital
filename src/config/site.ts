@@ -21,6 +21,10 @@ export const siteDefaults = {
   robotsIndex: true,
   twitterHandle: "",
   googleSiteVerification: "",
+  /** Blank: the deployment's NEXT_PUBLIC_SITE_URL. Set it when the site answers on more than one domain. */
+  canonicalUrl: "",
+  robotsBlockAi: false,
+  robotsDisallow: [] as string[],
   announcementEnabled: false,
   announcementText: "",
   announcementHref: "",

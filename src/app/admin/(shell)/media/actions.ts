@@ -3,8 +3,8 @@
 import { runAction } from "@/lib/actions";
 import { requireAdmin } from "@/lib/session";
 import { idSchema } from "@/lib/validations/common";
-import { finalizeMediaSchema, mediaAltSchema, mediaQuerySchema, requestUploadSchema } from "@/lib/validations/system";
-import { deleteMedia, finalizeMediaUpload, listMedia, requestMediaUpload, updateMediaAlt } from "@/services/media";
+import { finalizeMediaSchema, mediaAltSchema, mediaPosterSchema, mediaQuerySchema, requestUploadSchema } from "@/lib/validations/system";
+import { deleteMedia, finalizeMediaUpload, listMedia, requestMediaUpload, updateMediaAlt, updateMediaPoster } from "@/services/media";
 import type { ActionResult } from "@/types/actions";
 import type { Paginated } from "@/types/content";
 import type { MediaItem } from "@/types/models/system";
@@ -43,6 +43,15 @@ export async function updateMediaAltAction(input: unknown): Promise<ActionResult
     const { id, alt } = mediaAltSchema.parse(input);
     const data = await updateMediaAlt(actor, id, alt);
     return { ok: true, data, message: "Alt text saved." };
+  });
+}
+
+export async function updateMediaPosterAction(input: unknown): Promise<ActionResult<MediaItem>> {
+  return runAction(async () => {
+    const actor = await requireAdmin();
+    const { id, poster } = mediaPosterSchema.parse(input);
+    const data = await updateMediaPoster(actor, id, poster);
+    return { ok: true, data, message: "Poster saved." };
   });
 }
 

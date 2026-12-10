@@ -6,7 +6,7 @@ import { SwitchField, TextareaField, TextField } from "@/components/admin/fields
 import { ImageField } from "@/components/admin/json-fields";
 import type { SeoSettingsFormProps } from "@/types/forms";
 
-/** Site-wide SEO: default title and description, the title template, share image, indexing and Search Console. */
+/** Site-wide SEO: default title and description, the title template, share image, crawling and Search Console. */
 export function SeoSettingsForm({ action, initial }: SeoSettingsFormProps) {
   return (
     <AdminForm action={action} submitLabel="Save SEO">
@@ -41,6 +41,29 @@ export function SeoSettingsForm({ action, initial }: SeoSettingsFormProps) {
             label="Allow search engines"
             description="Off adds noindex to every page and closes robots.txt. Use it only for a staging site."
             defaultChecked={initial.robotsIndex}
+          />
+          <TextField
+            name="canonicalUrl"
+            label="Canonical address"
+            type="url"
+            defaultValue={initial.canonicalUrl}
+            maxLength={200}
+            placeholder="https://www.wispadigital.com"
+            hint="The one address Google should treat as the site, used in canonical tags, the sitemap and share links. Blank uses the deployed address."
+          />
+          <SwitchField
+            name="robotsBlockAi"
+            label="Turn away AI training crawlers"
+            description="Asks GPTBot, CCBot, Google-Extended and similar bots not to collect pages. Google and Bing search are unaffected."
+            defaultChecked={initial.robotsBlockAi}
+          />
+          <TextareaField
+            name="robotsDisallow"
+            label="Keep out of search"
+            rows={3}
+            defaultValue={initial.robotsDisallow.join("\n")}
+            placeholder={"/careers/apply\n/blog/old-news"}
+            hint="One path per line. Crawlers skip them and they leave the sitemap; everything under a path is included."
           />
           <TextField
             name="googleSiteVerification"

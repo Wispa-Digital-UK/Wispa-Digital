@@ -9,7 +9,11 @@ import Contact from "@/components/sections/Contact";
 import Faq from "@/components/sections/Faq";
 import Partners from "@/components/sections/Partners";
 import Studio from "@/components/sections/Studio";
+import Team from "@/components/sections/Team";
+import TechStack from "@/components/sections/TechStack";
+import Testimonials from "@/components/sections/Testimonials";
 import Thesis from "@/components/sections/Thesis";
+import { StructuredData } from "@/components/site/StructuredData";
 import { pageMetadata, sectionRuns } from "@/lib/page-builder";
 import { getPageDocument } from "@/services/page-builder";
 import type { AllowedSection, SectionComponents } from "@/types/page-builder";
@@ -23,6 +27,9 @@ const sections: SectionComponents<AllowedSection<"contact">> = {
   principles: Principles,
   studio: Studio,
   clients: Clients,
+  team: Team,
+  testimonials: Testimonials,
+  techStack: TechStack,
   faq: Faq,
   contact: Contact,
 };
@@ -37,6 +44,7 @@ export default async function ContactPage() {
     <main id="main">
       <PageSections runs={sectionRuns(document)} components={sections} />
       <MotionKit />
+      <StructuredData target="page:contact" />
     </main>
   );
 }

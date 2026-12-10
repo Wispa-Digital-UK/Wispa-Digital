@@ -1,7 +1,7 @@
 import type Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import type { ChildrenProps, ClassNameProps } from "@/types/common";
-import type { ImageRef } from "@/types/content";
+import type { ImageRef, VideoRef } from "@/types/content";
 
 export type BadgeTone = "neutral" | "accent" | "success" | "warning" | "danger";
 
@@ -53,9 +53,42 @@ export interface CmsImageProps extends ClassNameProps {
   /** Fill the parent (which must be `relative`) instead of using intrinsic size. */
   fill?: boolean;
   sizes?: string;
-  priority?: boolean;
+  /** Above-the-fold images only (the LCP image): loads eagerly with high priority. */
+  preload?: boolean;
   /** Override the stored alt, e.g. "" for decorative use. */
   alt?: string;
+}
+
+/** `player` shows controls and loads nothing until played; `ambient` is a muted loop that plays only while on screen. */
+export type VideoMode = "player" | "ambient";
+
+export interface CmsVideoProps extends ClassNameProps {
+  video: VideoRef;
+  mode?: VideoMode;
+}
+
+export interface AmbientVideoProps extends ClassNameProps {
+  src: string;
+  type: string;
+  poster?: string;
+  title: string;
+}
+
+export interface YouTubeFacadeProps extends ClassNameProps {
+  id: string;
+  title: string;
+  /** A poster picked in the CMS; YouTube's own thumbnail otherwise. */
+  poster?: string;
+}
+
+export interface ImagePropsOptions extends ClassNameProps {
+  src: string;
+  alt: string;
+  width?: number | null;
+  height?: number | null;
+  fill?: boolean;
+  sizes?: string;
+  preload?: boolean;
 }
 
 export interface EmptyStateProps {

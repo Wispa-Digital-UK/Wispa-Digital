@@ -1,9 +1,10 @@
 import { siteUrl } from "@/config/site";
 import type { SearchPreviewProps } from "@/types/admin";
 
-/** Roughly how the home page shows up in Google, so the default title and description can be judged in place. */
-export function SearchPreview({ title, description }: SearchPreviewProps) {
+/** Roughly how a page shows up in Google: site name, breadcrumb, title and description, cut where Google cuts them. */
+export function SearchPreview({ title, description, path = "/" }: SearchPreviewProps) {
   const host = new URL(siteUrl).host;
+  const crumbs = path.split("/").filter(Boolean);
   return (
     <div className="rounded-2xl border border-line bg-card p-4">
       <div className="flex items-center gap-2.5">
@@ -12,7 +13,10 @@ export function SearchPreview({ title, description }: SearchPreviewProps) {
         </span>
         <span className="min-w-0 leading-tight">
           <span className="block truncate text-[13px] text-ink-900">Wispa Digital</span>
-          <span className="block truncate text-xs text-ink-500">https://{host}</span>
+          <span className="block truncate text-xs text-ink-500">
+            https://{host}
+            {crumbs.map((crumb) => ` › ${crumb}`).join("")}
+          </span>
         </span>
       </div>
       <p className="mt-2.5 line-clamp-1 text-lg leading-snug text-[#1a0dab] dark:text-[#8ab4f8]">{title}</p>
