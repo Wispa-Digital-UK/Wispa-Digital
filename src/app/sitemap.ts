@@ -1,24 +1,17 @@
 import type { MetadataRoute } from "next";
-import { siteUrl } from "@/config/site";
-import { postPath } from "@/lib/blog";
-import { listPublishedPosts } from "@/services/blog-posts";
-import { getSitemapPages } from "@/services/seo";
+import { seoBaseUrl } from "@/lib/seo";
+import { getSeoSettings, getSitemapEntries } from "@/services/seo";
 
-/** sitemap.xml: every public page, with when it was last edited in the page builder, then every published post. */
+/** sitemap.xml: every public page and post robots.txt lets crawlers see, with when each was last edited. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [pages, posts] = await Promise.all([getSitemapPages(), listPublishedPosts()]);
-  return [
-    ...pages.map((page) => ({
-      url: `${siteUrl}${page.path === "/" ? "" : page.path}`,
-      lastModified: page.lastModified ?? undefined,
-      changeFrequency: "monthly" as const,
-      priority: page.path === "/" ? 1 : 0.8,
-    })),
-    ...posts.map((post) => ({
-      url: `${siteUrl}${postPath(post.slug)}`,
-      lastModified: post.updatedAt,
-      changeFrequency: "yearly" as const,
-      priority: 0.6,
-    })),
-  ];
+  const [seo, entries] = await Promise.all([getSeoSettings(), getSitemapEntries()]);
+  const base = seoBaseUrl(seo);
+  return entries
+    .filter((entry) => !entry.hidden)
+    .map((entry) => ({
+      url: `${base}${entry.path === "/" ? "" : entry.path}`,
+      lastModified: entry.lastModified ?? undefined,
+      changeFrequency: entry.kind === "post" ? ("yearly" as const) : ("monthly" as const),
+      priority: entry.path === "/" ? 1 : entry.kind === "post" ? 0.6 : 0.8,
+    }));
 }

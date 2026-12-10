@@ -1,12 +1,17 @@
 import { z } from "zod";
-import { MEDIA_MAX_BYTES, MEDIA_MIME_TYPES, socialPlatforms, values } from "@/config/options";
+import { MEDIA_MIME_TYPES, mediaKinds, socialPlatforms, values } from "@/config/options";
+import { maxBytesFor, tooLargeMessage } from "@/lib/media-kinds";
+import { normalizePath } from "@/lib/seo-paths";
 import {
   checkbox,
   idSchema,
   imageField,
+  imageRefSchema,
   json,
+  lineList,
   optionalLink,
   optionalText,
+  optionalUrl,
   requiredText,
 } from "@/lib/validations/common";
 import { ADMIN_ROLES } from "@/types/auth";
@@ -66,27 +71,41 @@ export const loginSchema = z.object({
 });
 
 /** Sent by the browser after it PUTs a file to a signed upload URL. */
-export const finalizeMediaSchema = z.object({
-  path: z.string().regex(/^uploads\/\d{4}\/\d{2}\/[a-z0-9-]+\.[a-z0-9]+$/, "Invalid upload path"),
+const uploadedFile = {
   filename: z.string().trim().min(1).max(200),
-  mimeType: z.enum(MEDIA_MIME_TYPES),
-  sizeBytes: z.number().int().positive().max(MEDIA_MAX_BYTES, "File is larger than 10 MB"),
-  width: z.number().int().positive().nullable(),
-  height: z.number().int().positive().nullable(),
-  alt: z.string().trim().max(300).default(""),
-});
+  mimeType: z.enum(MEDIA_MIME_TYPES, { error: "Only images (PNG, JPG, WebP, GIF, AVIF, SVG, ICO) and MP4 or WebM videos can be uploaded" }),
+  sizeBytes: z.number().int().positive(),
+};
 
-export const requestUploadSchema = z.object({
-  filename: z.string().trim().min(1).max(200),
-  mimeType: z.enum(MEDIA_MIME_TYPES, { error: "Only images (PNG, JPG, WebP, GIF, AVIF, SVG, ICO) can be uploaded" }),
-  sizeBytes: z.number().int().positive().max(MEDIA_MAX_BYTES, "File is larger than 10 MB"),
-});
+/** Images and videos have different caps, so the size is checked against the file's type. */
+const withinSizeLimit = (file: { mimeType: string; sizeBytes: number }, ctx: z.RefinementCtx) => {
+  if (file.sizeBytes > maxBytesFor(file.mimeType)) {
+    ctx.addIssue({ code: "custom", path: ["sizeBytes"], message: tooLargeMessage(file.mimeType) });
+  }
+};
+
+export const finalizeMediaSchema = z
+  .object({
+    ...uploadedFile,
+    path: z.string().regex(/^uploads\/\d{4}\/\d{2}\/[a-z0-9-]+\.[a-z0-9]+$/, "Invalid upload path"),
+    width: z.number().int().positive().nullable(),
+    height: z.number().int().positive().nullable(),
+    alt: z.string().trim().max(300).default(""),
+    durationSeconds: z.number().nonnegative().max(3600).nullable().default(null),
+    poster: imageRefSchema.nullable().default(null),
+  })
+  .superRefine(withinSizeLimit);
+
+export const requestUploadSchema = z.object(uploadedFile).superRefine(withinSizeLimit);
 
 export const mediaAltSchema = z.object({ id: idSchema, alt: z.string().trim().max(300) });
+
+export const mediaPosterSchema = z.object({ id: idSchema, poster: imageRefSchema.nullable() });
 
 export const mediaQuerySchema = z.object({
   page: z.number().int().positive().default(1),
   search: z.string().trim().max(100).optional(),
+  kind: z.enum(values(mediaKinds)).optional(),
 });
 
 export const seoSettingsSchema = z.object({
@@ -105,4 +124,9 @@ export const seoSettingsSchema = z.object({
     .trim()
     .max(120)
     .regex(/^[\w-]*$/, "Paste only the content value of the meta tag"),
+  canonicalUrl: optionalUrl().transform((value) => value?.replace(/\/+$/, "") ?? null),
+  robotsBlockAi: checkbox(),
+  robotsDisallow: lineList("Hidden paths", 50, 200)
+    .refine((paths) => paths.every((path) => path.startsWith("/")), "Start each path with /, e.g. /careers/apply")
+    .transform((paths) => [...new Set(paths.map(normalizePath))]),
 });

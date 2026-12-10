@@ -15,6 +15,8 @@ export const cacheTags = {
   testimonials: "testimonials",
   technologies: "technologies",
   jobs: "jobs",
+  redirects: "seo-redirects",
+  schemas: "seo-schemas",
   item: (entity: ContentEntity, slug: string) => `${entity}:${slug}`,
 } as const;
 
@@ -23,9 +25,10 @@ const entityPaths: Record<ContentEntity, PathSpec[]> = {
   services: ["/", "/services", ["/services/[slug]", "page"], "/contact", "/sitemap.xml"],
   caseStudies: ["/", "/work", ["/work/[slug]", "page"], ["/services/[slug]", "page"], "/sitemap.xml"],
   posts: ["/blog", ["/blog/[slug]", "page"], "/sitemap.xml"],
-  team: ["/about", ["/blog/[slug]", "page"]],
-  testimonials: ["/", ["/work/[slug]", "page"]],
-  technologies: ["/", "/technologies"],
+  // Team, testimonial and technology sections can sit on any page, and the team also signs blog posts.
+  team: [["/", "layout"]],
+  testimonials: [["/", "layout"]],
+  technologies: [["/", "layout"]],
   jobs: ["/careers", "/careers/apply", "/sitemap.xml"],
 };
 
@@ -46,6 +49,17 @@ export function revalidateEntity(entity: ContentEntity, slugs: Array<string | nu
 export function revalidatePage(key: PageKey): void {
   updateTag(cacheTags.page(key));
   revalidatePath(pageTemplate(key).path);
+}
+
+/** Redirects are read only by the redirect lookup, never by a page. */
+export function revalidateRedirects(): void {
+  updateTag(cacheTags.redirects);
+}
+
+/** Structured data is printed in every public page's HTML. */
+export function revalidateSchemas(): void {
+  updateTag(cacheTags.schemas);
+  revalidatePath("/", "layout");
 }
 
 /** Settings feed the header, footer and metadata of every public page. */

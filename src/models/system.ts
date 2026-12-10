@@ -1,5 +1,5 @@
 import type { SiteSettingsValues } from "@/types/config";
-import type { ImageRef } from "@/types/content";
+import type { ImageRef, VideoRef } from "@/types/content";
 import type {
   ActivityEntry,
   ActivityRow,
@@ -41,6 +41,12 @@ export const toMediaItem = (row: MediaRow): MediaItem => ({
   width: row.width,
   height: row.height,
   alt: row.alt,
+  kind: row.kind,
+  originalSizeBytes: row.original_size_bytes,
+  variantWidths: row.variants.map((variant) => variant.width).sort((a, b) => a - b),
+  blur: row.blur_data_url,
+  poster: row.poster,
+  durationSeconds: row.duration_seconds === null ? null : Number(row.duration_seconds),
   // ISO string: media items are passed to client components.
   createdAt: row.created_at.toISOString(),
 });
@@ -48,6 +54,17 @@ export const toMediaItem = (row: MediaRow): MediaItem => ({
 export const mediaToImageRef = (item: MediaItem): ImageRef => ({
   src: item.url,
   alt: item.alt,
+  width: item.width,
+  height: item.height,
+  mediaId: item.id,
+  blur: item.blur,
+});
+
+/** A library video as a field value; its alt text doubles as the title. */
+export const mediaToVideoRef = (item: MediaItem): VideoRef => ({
+  src: item.url,
+  title: item.alt || item.filename.replace(/\.[^.]+$/, ""),
+  poster: item.poster,
   width: item.width,
   height: item.height,
   mediaId: item.id,
@@ -73,6 +90,9 @@ export const toSiteSettings = (row: SiteSettingsRow | null, defaults: SiteSettin
     robotsIndex: row.robots_index ?? defaults.robotsIndex,
     twitterHandle: row.twitter_handle ?? "",
     googleSiteVerification: row.google_site_verification ?? "",
+    canonicalUrl: row.canonical_url ?? "",
+    robotsBlockAi: row.robots_block_ai ?? false,
+    robotsDisallow: row.robots_disallow ?? [],
     announcementEnabled: row.announcement_enabled,
     announcementText: row.announcement_text ?? "",
     announcementHref: row.announcement_href ?? "",

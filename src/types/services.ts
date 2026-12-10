@@ -1,4 +1,5 @@
 import type { Permission } from "@/types/auth";
+import type { MediaKind } from "@/types/config";
 import type { BlogPost, CaseStudy, JobOpening, OrderedTable, Service } from "@/types/models/content";
 import type { ApplicationStatus, EnquiryStatus } from "@/types/models/inbox";
 import type { ActivityAction } from "@/types/models/system";
@@ -117,6 +118,7 @@ export interface EnquiryQuery extends PageQuery {
 
 export interface MediaQuery extends PageQuery {
   search?: string;
+  kind?: MediaKind;
 }
 
 export interface DeleteMediaOptions {
@@ -157,4 +159,17 @@ export type SavedService = SavedWithSlug<"service", Service>;
 export interface SignedUpload {
   signedUrl: string;
   path: string;
+}
+
+/** One WebP size made from an upload, ready to store. */
+export interface EncodedVariant {
+  width: number;
+  height: number;
+  data: Buffer;
+}
+
+export interface OptimisedImage {
+  variants: EncodedVariant[];
+  /** null when the image has transparency: a blurred backdrop would show through it. */
+  blur: string | null;
 }

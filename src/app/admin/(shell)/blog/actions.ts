@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { formObject, runAction } from "@/lib/actions";
-import { revalidateEntity } from "@/lib/revalidate";
+import { revalidateEntity, revalidateRedirects } from "@/lib/revalidate";
 import { requireAdmin } from "@/lib/session";
 import { parseId } from "@/lib/validations/actions";
 import { blogPostSchema } from "@/lib/validations/content";
@@ -24,6 +24,7 @@ export async function updatePostAction(id: string, _prev: ActionState, formData:
     const actor = await requireAdmin();
     const { post, previousSlug } = await updatePost(actor, parseId(id), blogPostSchema.parse(formObject(formData)));
     revalidateEntity("posts", [post.slug, previousSlug]);
+    if (previousSlug !== post.slug) revalidateRedirects();
     const state = postState(post);
     const message =
       state === "scheduled"

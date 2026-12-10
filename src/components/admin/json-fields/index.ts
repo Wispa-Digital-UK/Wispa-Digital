@@ -6,3 +6,4 @@ export { GalleryField } from "./GalleryField";
 export { ImageField } from "./ImageField";
 export { ObjectListField } from "./ObjectListField";
 export { TagsField } from "./TagsField";
+export { VideoField } from "./VideoField";

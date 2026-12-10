@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { isRecord } from "@/lib/utils";
-import { imageRefSchema, linkSchema, richTextSchema } from "@/lib/validations/common";
+import { imageRefSchema, linkSchema, richTextSchema, videoRefSchema } from "@/lib/validations/common";
 import type { SectionDefinition } from "@/types/page-builder";
 import type {
   FieldMap,
@@ -14,6 +14,7 @@ import type {
   SelectField,
   TextareaField,
   TextField,
+  VideoField,
 } from "@/types/pages";
 
 /*
@@ -27,6 +28,7 @@ export const f = {
   textarea: (label: string, opts: FieldOptions<TextareaField> = {}): TextareaField => ({ kind: "textarea", label, ...opts }),
   link: (label: string, opts: FieldOptions<LinkField> = {}): LinkField => ({ kind: "link", label, ...opts }),
   image: (label: string, opts: FieldOptions<ImageField> = {}): ImageField => ({ kind: "image", label, ...opts }),
+  video: (label: string, opts: FieldOptions<VideoField> = {}): VideoField => ({ kind: "video", label, ...opts }),
   richtext: (label: string, opts: FieldOptions<RichTextField> = {}): RichTextField => ({ kind: "richtext", label, ...opts }),
   select: (label: string, options: SelectField["options"], opts: Omit<FieldOptions<SelectField>, "options"> = {}): SelectField => ({
     kind: "select",
@@ -69,6 +71,8 @@ export function fieldSchema(field: FieldSpec): z.ZodType {
       return field.optional ? z.union([z.literal(""), linkSchema]) : linkSchema;
     case "image":
       return imageRefSchema.nullable();
+    case "video":
+      return videoRefSchema.nullable();
     case "richtext":
       return richTextSchema;
     case "select":

@@ -5,6 +5,19 @@ export interface ImageRef {
   width: number | null;
   height: number | null;
   mediaId: string | null;
+  /** Tiny WebP as a data URL, shown while the image loads. Only set for opaque library images. */
+  blur?: string | null;
+}
+
+/** A video field: a library upload (MP4/WebM) or a YouTube link, which plays only after a click. */
+export interface VideoRef {
+  src: string;
+  /** Read out to screen readers and used as the YouTube iframe title. */
+  title: string;
+  poster: ImageRef | null;
+  width: number | null;
+  height: number | null;
+  mediaId: string | null;
 }
 
 export interface RichTextMark {

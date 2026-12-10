@@ -4,14 +4,15 @@ import type { PointerEvent, ReactNode } from "react";
 import type { ActionResult, ActionState, FieldErrors, FormAction } from "@/types/actions";
 import type { AdminActor, AdminRole, Permission } from "@/types/auth";
 import type { ChildrenProps, ClassNameProps, SelectOption } from "@/types/common";
-import type { AdminIcon, AdminNavGroup } from "@/types/config";
-import type { ImageRef, RichTextDoc } from "@/types/content";
+import type { AdminIcon, AdminNavGroup, MediaKind } from "@/types/config";
+import type { ImageRef, RichTextDoc, VideoRef } from "@/types/content";
 import type { BlogPost, CaseStudy, JobOpening, Service, TeamMember, Technology, Testimonial } from "@/types/models/content";
 import type { Application, ApplicationNote, ApplicationStatus, Enquiry } from "@/types/models/inbox";
-import type { ApplicationCounts, EntityOption } from "@/types/services";
+import type { RedirectStatus, SchemaData, SeoSchema } from "@/types/models/seo";
 import type { MediaItem } from "@/types/models/system";
 import type { PageKey, PageSectionSummary, PageSummary } from "@/types/page-builder";
-import type { SeoCheck } from "@/types/seo";
+import type { JsonLdSite, SearchConsoleSummary, SeoCheck, SeoEntry, SeoSettings } from "@/types/seo";
+import type { ApplicationCounts, EntityOption } from "@/types/services";
 import type { ButtonSize, ButtonVariant } from "@/types/ui";
 
 export interface AdminFormContextValue {
@@ -46,6 +47,9 @@ export interface AdminPageHeaderProps {
   actions?: ReactNode;
   back?: { href: string; label: string };
 }
+
+/** A heading inside a section that already has its page header, e.g. the SEO Hub's edit pages. */
+export type SubPageHeaderProps = Required<Pick<AdminPageHeaderProps, "title" | "back">> & Pick<AdminPageHeaderProps, "description" | "actions">;
 
 /** The dashboard's four tile colours (validated together as one categorical set). */
 export type DashboardTone = "teal" | "sun" | "violet" | "rose";
@@ -204,7 +208,7 @@ export interface FilterTab {
   active: boolean;
 }
 
-export interface FilterTabsProps {
+export interface FilterTabsProps extends ClassNameProps {
   tabs: FilterTab[];
   label: string;
 }
@@ -241,24 +245,44 @@ export interface ImagePickerProps {
   invalid?: boolean;
 }
 
+export interface VideoPickerProps {
+  value: VideoRef | null;
+  onChange: (value: VideoRef | null) => void;
+  /** id for the title input, so a <label> can point at it. */
+  id?: string;
+  invalid?: boolean;
+}
+
+/** Which files a picker or uploader takes. */
+export type MediaAccept = MediaKind | "any";
+
 export interface MediaPickerProps {
   open: boolean;
   onClose: () => void;
   onSelect: (items: MediaItem[]) => void;
   multiple?: boolean;
   title?: string;
+  accept?: MediaAccept;
 }
 
 export interface MediaUploaderProps {
   onUploaded: (items: MediaItem[]) => void;
   multiple?: boolean;
   compact?: boolean;
+  accept?: MediaAccept;
 }
 
 export interface MediaThumbProps extends ClassNameProps {
-  src: string;
+  /** An image URL; for a video, its poster's (or nothing, which shows an icon). */
+  src: string | null;
   alt: string;
   sizes?: string;
+  video?: boolean;
+}
+
+export interface VideoPosterEditorProps {
+  item: MediaItem;
+  onSaved: (item: MediaItem) => void;
 }
 
 export interface MediaLibraryProps {
@@ -282,9 +306,12 @@ export interface MediaDeleteConfirm {
   warning: string | null;
 }
 
+/** After the bytes reach Storage, images are optimised on the server; videos are just recorded. */
+export type UploadStage = "optimising" | "saving";
+
 export interface UploadProgress {
   name: string;
-  status: "uploading" | "done" | "error";
+  status: "uploading" | UploadStage | "done" | "error";
   error?: string;
 }
 
@@ -374,6 +401,10 @@ export interface DateTimeInputProps extends DateTimeFieldProps {
 
 export interface ImageFieldProps extends FieldBaseProps {
   defaultValue: ImageRef | null;
+}
+
+export interface VideoFieldProps extends FieldBaseProps {
+  defaultValue: VideoRef | null;
 }
 
 export interface GalleryFieldProps extends FieldBaseProps {
@@ -969,6 +1000,81 @@ export interface SeoSeverityStyle {
 export interface SearchPreviewProps {
   title: string;
   description: string;
+  /** The page's path, shown as Google's breadcrumb. The home page when left out. */
+  path?: string;
+}
+
+export interface SeoLengthMeterProps {
+  length: number;
+  range: readonly [number, number];
+}
+
+export interface SeoListingsProps {
+  entries: SeoEntry[];
+  titleTemplate: string;
+}
+
+export interface SeoListingRowProps {
+  entry: SeoEntry;
+  titleTemplate: string;
+}
+
+export interface SearchConsoleCardProps {
+  summary: SearchConsoleSummary;
+}
+
+export interface RedirectFormValues {
+  sourcePath: string;
+  destination: string;
+  statusCode: RedirectStatus;
+  isEnabled: boolean;
+  note: string;
+}
+
+export interface RedirectFormProps {
+  action: FormAction;
+  initial?: Partial<RedirectFormValues>;
+  submitLabel: string;
+  layout?: "bar" | "inline";
+}
+
+export interface SchemaFormProps {
+  action: FormAction;
+  initial: SeoSchema | null;
+  /** Where structured data can appear: the whole site or one page. */
+  targets: SelectOption[];
+  /** What blank names and addresses fall back to in the output. */
+  site: JsonLdSite;
+}
+
+/** A controlled text input for the structured-data form; a textarea when `rows` is set. */
+export interface SchemaInputProps {
+  path: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  hint?: string;
+  required?: boolean;
+  placeholder?: string;
+  maxLength?: number;
+  rows?: number;
+  type?: "text" | "email" | "url" | "tel";
+}
+
+/** A controlled group of structured-data inputs; `path` prefixes the server's field errors. */
+export interface SchemaFieldsProps<T> {
+  value: T;
+  onChange: (value: T) => void;
+  path: string;
+}
+
+export interface JsonLdPreviewProps {
+  schema: SchemaData;
+  site: JsonLdSite;
+}
+
+export interface RobotsPreviewProps {
+  seo: SeoSettings;
 }
 
 export interface ExpandableRowProps extends ChildrenProps {

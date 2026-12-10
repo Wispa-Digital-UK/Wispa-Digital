@@ -2,6 +2,7 @@
 
 import { ImagePicker } from "@/components/admin/ImagePicker";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
+import { VideoPicker } from "@/components/admin/VideoPicker";
 import { ContentListEditor } from "@/components/forms/ContentListEditor";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/Input";
@@ -10,7 +11,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { useAnyError } from "@/hooks/useAnyError";
 import { useFieldError } from "@/hooks/useFieldError";
 import { fieldA11y, fieldId } from "@/lib/form-fields";
-import { imageValue, listValue, richTextValue, textValue } from "@/lib/page-content";
+import { imageValue, listValue, richTextValue, textValue, videoValue } from "@/lib/page-content";
 import type { ContentFieldEditorProps } from "@/types/forms";
 
 /** One page field, rendered from its spec as a controlled input. */
@@ -59,6 +60,12 @@ export function ContentFieldEditor({ path, spec, value, onChange }: ContentField
       return (
         <FormField label={spec.label} htmlFor={id} hint={spec.help} error={anyError}>
           <ImagePicker id={id} value={imageValue(value)} onChange={onChange} invalid={Boolean(error)} />
+        </FormField>
+      );
+    case "video":
+      return (
+        <FormField label={spec.label} htmlFor={id} hint={spec.help} error={anyError}>
+          <VideoPicker id={id} value={videoValue(value)} onChange={onChange} invalid={Boolean(error)} />
         </FormField>
       );
     case "richtext":

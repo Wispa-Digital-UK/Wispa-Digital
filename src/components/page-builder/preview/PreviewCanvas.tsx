@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { PageSections } from "@/components/page-builder/PageSections";
+import { SectionCollectionsProvider } from "@/components/page-builder/SectionCollectionsProvider";
 import { sectionDefinition, sectionRuns } from "@/lib/page-builder";
 import type { PreviewCanvasProps } from "@/types/editor";
 import type { EditorMessage, PageDocument, PreviewMessage } from "@/types/page-builder";
@@ -19,7 +20,7 @@ const sectionIdAt = (target: EventTarget | null) =>
  * outlines the section under the pointer, and tells the editor which section was clicked.
  * Links and forms don't go anywhere here, but buttons (accordions, carousels) still work.
  */
-export function PreviewCanvas({ initial }: PreviewCanvasProps) {
+export function PreviewCanvas({ initial, collections }: PreviewCanvasProps) {
   const [document, setDocument] = useState<PageDocument>(initial);
   const [selected, setSelected] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
@@ -75,7 +76,9 @@ export function PreviewCanvas({ initial }: PreviewCanvasProps) {
   return (
     <>
       <main id="main">
-        <PageSections runs={runs} components={allSections} frame={SectionFrame} />
+        <SectionCollectionsProvider value={collections}>
+          <PageSections runs={runs} components={allSections} frame={SectionFrame} />
+        </SectionCollectionsProvider>
       </main>
       {hovered !== selected ? <PreviewOutline id={hovered} label={label(hovered)} variant="hover" version={document} /> : null}
       <PreviewOutline id={selected} label={label(selected)} variant="selected" version={document} />

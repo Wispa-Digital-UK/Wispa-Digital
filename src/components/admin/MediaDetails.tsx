@@ -5,16 +5,20 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { deleteMediaAction, updateMediaAltAction } from "@/app/admin/(shell)/media/actions";
 import { MediaThumb } from "@/components/admin/MediaThumb";
+import { VideoPosterEditor } from "@/components/admin/VideoPosterEditor";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { Card } from "@/components/ui/card";
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
+import { formatDuration } from "@/lib/media-kinds";
 import { cn, formatBytes, formatDate } from "@/lib/utils";
 import type { MediaDeleteConfirm, MediaDetailsProps, StatusMessage } from "@/types/admin";
 
-/** Details panel for one library image: alt text, copy URL, delete. */
+/** Details panel for one library file: what optimisation saved, alt text (or a video's title and poster), copy URL, delete. */
 export function MediaDetails({ item, onDeleted }: MediaDetailsProps) {
+  const isVideo = item.kind === "video";
+  const saved = item.originalSizeBytes ? Math.round((1 - item.sizeBytes / item.originalSizeBytes) * 100) : null;
   const router = useRouter();
   const [alt, setAlt] = useState(item.alt);
   const [message, setMessage] = useState<StatusMessage | null>(null);
@@ -25,7 +29,7 @@ export function MediaDetails({ item, onDeleted }: MediaDetailsProps) {
   const saveAlt = () =>
     startTransition(async () => {
       const result = await updateMediaAltAction({ id: item.id, alt });
-      setMessage(result.ok ? { tone: "ok", text: "Alt text saved." } : { tone: "error", text: result.message });
+      setMessage(result.ok ? { tone: "ok", text: isVideo ? "Title saved." : "Alt text saved." } : { tone: "error", text: result.message });
       if (result.ok) router.refresh();
     });
 
@@ -37,14 +41,18 @@ export function MediaDetails({ item, onDeleted }: MediaDetailsProps) {
         onDeleted();
         router.refresh();
       } else {
-        // The service reports where the image is still used; ask again with force.
+        // The service reports where the file is still used; ask again with force.
         setConfirm({ open: true, warning: result.message });
       }
     });
 
   return (
     <Card className="overflow-hidden">
-      <MediaThumb src={item.url} alt={item.alt || item.filename} className="aspect-video rounded-none border-0 border-b" sizes="320px" />
+      {isVideo ? (
+        <VideoPosterEditor item={item} onSaved={() => router.refresh()} />
+      ) : (
+        <MediaThumb src={item.url} alt={item.alt || item.filename} className="aspect-video rounded-none border-0 border-b" sizes="320px" />
+      )}
       <div className="space-y-4 p-4">
         <div>
           <p className="truncate text-sm font-medium text-ink-950" title={item.filename}>
@@ -52,18 +60,34 @@ export function MediaDetails({ item, onDeleted }: MediaDetailsProps) {
           </p>
           <p className="mt-0.5 text-xs text-ink-500">
             {item.width && item.height ? `${item.width} × ${item.height} · ` : ""}
+            {item.durationSeconds !== null ? `${formatDuration(item.durationSeconds)} · ` : ""}
             {formatBytes(item.sizeBytes)} · {formatDate(item.createdAt)}
           </p>
+          {item.originalSizeBytes && saved !== null ? (
+            <p className="mt-2 rounded-lg bg-success-50 px-2.5 py-1.5 text-xs text-success-700">
+              Optimised from {formatBytes(item.originalSizeBytes)} to {formatBytes(item.sizeBytes)}
+              {saved > 0 ? ` (${saved}% smaller)` : ""} · WebP at {item.variantWidths.join(", ")} px
+            </p>
+          ) : null}
         </div>
 
         <div className="space-y-1.5">
           <label htmlFor={`alt-${item.id}`} className="block text-[13px] font-medium text-ink-800">
-            Alt text
+            {isVideo ? "Title" : "Alt text"}
           </label>
-          <Input id={`alt-${item.id}`} value={alt} onChange={(event) => setAlt(event.target.value)} placeholder="Describe the image" />
-          <p className="text-xs text-ink-500">Used when this image is picked. Existing uses keep their own alt text.</p>
+          <Input
+            id={`alt-${item.id}`}
+            value={alt}
+            onChange={(event) => setAlt(event.target.value)}
+            placeholder={isVideo ? "What the video shows" : "Describe the image"}
+          />
+          <p className="text-xs text-ink-500">
+            {isVideo
+              ? "Read out to screen readers in place of the video."
+              : "Used when this image is picked. Existing uses keep their own alt text."}
+          </p>
           <Button size="sm" variant="secondary" onClick={saveAlt} disabled={pending || alt === item.alt}>
-            Save alt text
+            Save {isVideo ? "title" : "alt text"}
           </Button>
         </div>
 
@@ -87,7 +111,7 @@ export function MediaDetails({ item, onDeleted }: MediaDetailsProps) {
       <Modal
         open={confirm.open}
         onClose={() => setConfirm({ open: false, warning: null })}
-        title="Delete this image?"
+        title={`Delete this ${isVideo ? "video" : "image"}?`}
         size="sm"
         footer={
           <>
@@ -105,7 +129,7 @@ export function MediaDetails({ item, onDeleted }: MediaDetailsProps) {
         </p>
         {confirm.warning ? (
           <p className="mt-3 rounded-lg bg-warning-50 px-3 py-2 text-sm text-warning-600" role="alert">
-            {confirm.warning} Pages using it will show a broken image until you replace it.
+            {confirm.warning} Pages using it will show a broken {isVideo ? "video" : "image"} until you replace it.
           </p>
         ) : null}
       </Modal>
