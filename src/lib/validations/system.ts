@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MEDIA_MIME_TYPES, mediaKinds, socialPlatforms, values } from "@/config/options";
+import { MEDIA_MIME_TYPES, mediaKinds, socialPlatforms, VIDEO_SOURCE_MAX_BYTES, values } from "@/config/options";
 import { maxBytesFor, tooLargeMessage } from "@/lib/media-kinds";
 import { normalizePath } from "@/lib/seo-paths";
 import {
@@ -93,6 +93,8 @@ export const finalizeMediaSchema = z
     alt: z.string().trim().max(300).default(""),
     durationSeconds: z.number().nonnegative().max(3600).nullable().default(null),
     poster: imageRefSchema.nullable().default(null),
+    /** Set when the browser compressed the file before uploading it. */
+    originalSizeBytes: z.number().int().positive().max(VIDEO_SOURCE_MAX_BYTES).nullable().default(null),
   })
   .superRefine(withinSizeLimit);
 

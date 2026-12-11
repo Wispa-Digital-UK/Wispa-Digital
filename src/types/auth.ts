@@ -22,6 +22,7 @@ export type Permission =
   | "media:manage"
   | "settings:write"
   | "activity:read"
+  | "activity:delete"
   | "users:manage";
 
 export interface LoginFormProps {

@@ -66,7 +66,7 @@ export function MediaDetails({ item, onDeleted }: MediaDetailsProps) {
           {item.originalSizeBytes && saved !== null ? (
             <p className="mt-2 rounded-lg bg-success-50 px-2.5 py-1.5 text-xs text-success-700">
               Optimised from {formatBytes(item.originalSizeBytes)} to {formatBytes(item.sizeBytes)}
-              {saved > 0 ? ` (${saved}% smaller)` : ""} · WebP at {item.variantWidths.join(", ")} px
+              {saved > 0 ? ` (${saved}% smaller)` : ""} · {isVideo ? "MP4, H.264" : `WebP at ${item.variantWidths.join(", ")} px`}
             </p>
           ) : null}
         </div>

@@ -68,6 +68,8 @@ export const VIDEO_MIME_TYPES = ["video/mp4", "video/webm"] as const;
 export const MEDIA_MIME_TYPES = [...IMAGE_MIME_TYPES, ...VIDEO_MIME_TYPES] as const;
 export const IMAGE_MAX_BYTES = 10 * 1024 * 1024;
 export const VIDEO_MAX_BYTES = 15 * 1024 * 1024;
+/** A video can be picked at up to this size: it is compressed in the browser before upload, and must then fit VIDEO_MAX_BYTES. */
+export const VIDEO_SOURCE_MAX_BYTES = 300 * 1024 * 1024;
 /** Structured data the SEO page can add. Blog posts get Article data automatically. */
 export const schemaTypes = [
   { value: "Organization", label: "Organization" },

@@ -19,8 +19,8 @@ export function useMediaUpload() {
       files.map(async (file, index) => {
         try {
           uploaded.push(
-            await uploadMediaFile(file, (stage) =>
-              setProgress((current) => current.map((item, i) => (i === index ? { ...item, status: stage } : item))),
+            await uploadMediaFile(file, (stage, progress) =>
+              setProgress((current) => current.map((item, i) => (i === index ? { ...item, status: stage, progress } : item))),
             ),
           );
           setProgress((current) => current.map((item, i) => (i === index ? { ...item, status: "done" } : item)));

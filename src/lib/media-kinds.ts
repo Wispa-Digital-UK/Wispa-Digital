@@ -1,4 +1,4 @@
-import { IMAGE_MAX_BYTES, IMAGE_MIME_TYPES, VIDEO_MAX_BYTES, VIDEO_MIME_TYPES } from "@/config/options";
+import { IMAGE_MAX_BYTES, IMAGE_MIME_TYPES, VIDEO_MAX_BYTES, VIDEO_MIME_TYPES, VIDEO_SOURCE_MAX_BYTES } from "@/config/options";
 import { formatBytes } from "@/lib/utils";
 import type { MediaKind } from "@/types/config";
 import type { MediaItem } from "@/types/models/system";
@@ -14,6 +14,9 @@ export const maxBytesFor = (mimeType: string) => (isVideoMime(mimeType) ? VIDEO_
 /** "Videos can be up to 15 MB." */
 export const tooLargeMessage = (mimeType: string) =>
   `${isVideoMime(mimeType) ? "Videos" : "Images"} can be up to ${formatBytes(maxBytesFor(mimeType))}.`;
+
+/** The largest file that can be picked: videos are compressed in the browser before they have to fit `maxBytesFor`. */
+export const pickableBytesFor = (mimeType: string) => (isVideoMime(mimeType) ? VIDEO_SOURCE_MAX_BYTES : IMAGE_MAX_BYTES);
 
 /** `accept` for a file input that takes `kind` ("any" for both). */
 export const acceptFor = (kind: MediaKind | "any") =>

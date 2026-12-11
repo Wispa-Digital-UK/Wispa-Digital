@@ -86,7 +86,7 @@ async function optimiseUpload(bucket: string, input: FinalizeMediaInput): Promis
     sizeBytes: input.sizeBytes,
     width: input.width,
     height: input.height,
-    originalSizeBytes: null,
+    originalSizeBytes: input.originalSizeBytes,
     variants: [],
     blur: null,
   };

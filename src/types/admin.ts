@@ -323,12 +323,14 @@ export interface MediaDeleteConfirm {
   warning: string | null;
 }
 
-/** After the bytes reach Storage, images are optimised on the server; videos are just recorded. */
-export type UploadStage = "optimising" | "saving";
+/** Videos are compressed in the browser first; after the bytes reach Storage, images are optimised on the server and videos just recorded. */
+export type UploadStage = "compressing" | "uploading" | "optimising" | "saving";
 
 export interface UploadProgress {
   name: string;
-  status: "uploading" | UploadStage | "done" | "error";
+  status: UploadStage | "done" | "error";
+  /** 0–1 while compressing. */
+  progress?: number;
   error?: string;
 }
 
