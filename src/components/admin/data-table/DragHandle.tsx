@@ -22,10 +22,10 @@ export function DragHandle({ label, active, locked, describedBy, onPointerDown, 
         onMove(delta);
       }}
       className={cn(
-        "inline-grid size-8 shrink-0 cursor-grab touch-none place-items-center rounded-md text-ink-400 transition-colors duration-150 select-none",
-        "hover:bg-ink-100 hover:text-ink-900 active:cursor-grabbing",
-        "disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-ink-400",
-        active && "bg-accent-100 text-accent-700 hover:bg-accent-100 hover:text-accent-700",
+        "inline-grid size-8 shrink-0 cursor-grab touch-none place-items-center rounded-lg text-ink-300 transition-colors duration-150 select-none group-hover/row:text-ink-500",
+        "hover:bg-accent-50 hover:text-accent-700 active:cursor-grabbing",
+        "disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-ink-300",
+        active && "bg-accent-500 text-on-accent shadow-glow hover:bg-accent-500 hover:text-on-accent",
       )}
     >
       <GripVertical className="size-4" aria-hidden="true" />

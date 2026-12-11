@@ -7,6 +7,7 @@ import { FlagToggle } from "@/components/admin/row-actions";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { Card } from "@/components/ui/card";
+import { visibilityStats } from "@/lib/admin-stats";
 import { requirePermission } from "@/lib/session";
 import { initials } from "@/lib/text";
 import { listTeam } from "@/services/team";
@@ -22,6 +23,7 @@ export default async function TeamAdminPage() {
     <>
       <AdminPageHeader
         title="Team"
+        stats={visibilityStats(members, "visible")}
         description="Shown on the About page. Team members can also be blog post authors."
         actions={
           <LinkButton href="/admin/team/new">

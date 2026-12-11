@@ -56,15 +56,15 @@ export function columnClasses({ align, hideBelow, className }: Pick<DataTableCol
 }
 
 const tableActionTones: Record<TableActionTone, string> = {
-  neutral: "hover:border-ink-300 hover:bg-ink-50 hover:text-ink-950 active:bg-ink-100",
-  danger: "hover:border-danger-600/40 hover:bg-danger-50 hover:text-danger-600 active:bg-danger-100",
+  neutral: "hover:border-accent-600/25 hover:bg-accent-50 hover:text-accent-700 active:bg-accent-100",
+  danger: "hover:border-danger-600/30 hover:bg-danger-50 hover:text-danger-600 active:bg-danger-100",
 };
 
-/** Outlined pill icon button in a table's Actions column (view, edit, delete…); `group/action` drives its tooltip. */
+/** Icon button in a table's Actions column (view, edit, delete…): quiet until its row is hovered; `group/action` drives its tooltip. */
 export function tableActionClasses(tone: TableActionTone = "neutral"): string {
   return cn(
-    "group/action relative inline-grid h-8 w-10 shrink-0 place-items-center rounded-full border border-line bg-card text-ink-600 shadow-xs",
-    "transition-[background-color,border-color,color] duration-150",
+    "group/action relative inline-grid size-9 shrink-0 place-items-center rounded-xl border border-transparent text-ink-500",
+    "transition-[background-color,border-color,color,translate] duration-150 group-hover/row:border-line group-hover/row:bg-card hover:-translate-y-px active:translate-y-0",
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500",
     "disabled:pointer-events-none disabled:opacity-40 [&>svg]:size-4 [&>svg]:shrink-0",
     tableActionTones[tone],
@@ -77,7 +77,7 @@ export function pageItemClasses(active = false): string {
     "inline-grid h-8 min-w-8 place-items-center rounded-lg border px-2 text-[13px] font-medium tabular-nums transition-colors duration-150",
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500 [&>svg]:size-4",
     "aria-disabled:pointer-events-none aria-disabled:opacity-40 disabled:pointer-events-none disabled:opacity-40",
-    active ? "border-accent-500 bg-card text-accent-700 shadow-xs" : "border-transparent text-ink-700 hover:bg-ink-100 hover:text-ink-950",
+    active ? "border-accent-500 bg-accent-500 font-semibold text-on-accent shadow-glow" : "border-transparent text-ink-700 hover:bg-ink-100 hover:text-ink-950",
   );
 }
 

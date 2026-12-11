@@ -8,6 +8,7 @@ import { StatusBadge } from "@/components/admin/StatusBadge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { Card } from "@/components/ui/card";
+import { countWhere } from "@/lib/array";
 import { requirePermission } from "@/lib/session";
 import { formatDateTime } from "@/lib/utils";
 import { postState } from "@/models/content";
@@ -26,6 +27,12 @@ export default async function BlogAdminPage() {
     <>
       <AdminPageHeader
         title="Blog posts"
+        stats={[
+          { label: "total", value: posts.length, tone: "accent" },
+          { label: "published", value: countWhere(posts, (post) => postState(post, now) === "published"), tone: "success" },
+          { label: "scheduled", value: countWhere(posts, (post) => postState(post, now) === "scheduled"), tone: "warning" },
+          { label: "drafts", value: countWhere(posts, (post) => postState(post, now) === "draft") },
+        ]}
         description="Drafts stay private. Published posts with a future date go live automatically."
         actions={
           <LinkButton href="/admin/blog/new">

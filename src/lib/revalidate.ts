@@ -17,13 +17,14 @@ export const cacheTags = {
   jobs: "jobs",
   redirects: "seo-redirects",
   schemas: "seo-schemas",
+  adminRole: (userId: string) => `admin-role:${userId}`,
   item: (entity: ContentEntity, slug: string) => `${entity}:${slug}`,
 } as const;
 
 /** Public paths that render each entity. Dynamic routes use the route pattern. */
 const entityPaths: Record<ContentEntity, PathSpec[]> = {
   services: ["/", "/services", ["/services/[slug]", "page"], "/contact", "/sitemap.xml"],
-  caseStudies: ["/", "/work", ["/work/[slug]", "page"], ["/services/[slug]", "page"], "/sitemap.xml"],
+  caseStudies: ["/", "/case-studies", ["/case-studies/[slug]", "page"], ["/services/[slug]", "page"], "/sitemap.xml"],
   posts: ["/blog", ["/blog/[slug]", "page"], "/sitemap.xml"],
   // Team, testimonial and technology sections can sit on any page, and the team also signs blog posts.
   team: [["/", "layout"]],

@@ -18,7 +18,7 @@ export function JobOpeningForm({ action, initial }: EntityFormProps<JobOpening>)
           <>
             <FormSection title="Role">
               <TextField name="title" label="Job title" required defaultValue={initial?.title} maxLength={120} />
-              <SlugField defaultValue={initial?.slug} prefix="/careers/" />
+              <SlugField defaultValue={initial?.slug} prefix="/careers/apply?job=" />
               <div className="grid gap-5 sm:grid-cols-2">
                 <TextField name="department" label="Department" required defaultValue={initial?.department} maxLength={60} />
                 <TextField name="location" label="Location" required defaultValue={initial?.location} maxLength={80} />

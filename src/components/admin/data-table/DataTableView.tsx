@@ -117,6 +117,7 @@ export function DataTableView({
           count={count}
           note={reorderable && reorderLocked ? "Reordering is paused while a search or sort is active." : undefined}
           error={error ?? undefined}
+          reorderable={reorderable && !reorderLocked}
           search={
             showSearch
               ? {
@@ -137,7 +138,7 @@ export function DataTableView({
           <Table wrapperRef={scrollRef} className="group/table" data-overflow={overflowRight ? "true" : undefined}>
             <caption className="sr-only">{caption}</caption>
             <TableHeader columns={columns} hasActions={hasActions} numbered={numbered} reorderable={reorderable} sort={sort} onSort={changeSort} />
-            <tbody ref={bodyRef}>
+            <tbody ref={bodyRef} className="group/body">
               {shown.map((row, index) => (
                 <TableRow
                   key={row.key}

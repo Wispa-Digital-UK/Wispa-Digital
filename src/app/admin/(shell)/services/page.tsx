@@ -7,6 +7,7 @@ import { FlagToggle } from "@/components/admin/row-actions";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { Card } from "@/components/ui/card";
+import { visibilityStats } from "@/lib/admin-stats";
 import { requirePermission } from "@/lib/session";
 import { formatDate } from "@/lib/utils";
 import { listServices } from "@/services/service-catalog";
@@ -22,6 +23,7 @@ export default async function ServicesAdminPage() {
     <>
       <AdminPageHeader
         title="Services"
+        stats={visibilityStats(services)}
         description="Shown on the home page, the services list and each service's own page. Order here is the order on the site."
         actions={
           <LinkButton href="/admin/services/new">

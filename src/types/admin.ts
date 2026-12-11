@@ -13,7 +13,7 @@ import type { MediaItem } from "@/types/models/system";
 import type { PageKey, PageSectionSummary, PageSummary } from "@/types/page-builder";
 import type { JsonLdSite, SearchConsoleSummary, SeoCheck, SeoEntry, SeoSettings } from "@/types/seo";
 import type { ApplicationCounts, EntityOption } from "@/types/services";
-import type { ButtonSize, ButtonVariant } from "@/types/ui";
+import type { BadgeTone, ButtonSize, ButtonVariant } from "@/types/ui";
 
 export interface AdminFormContextValue {
   errors: FieldErrors;
@@ -45,7 +45,24 @@ export interface AdminPageHeaderProps {
   title: string;
   description?: ReactNode;
   actions?: ReactNode;
+  /** Small counts under the description, e.g. "3 published". */
+  stats?: AdminStat[];
   back?: { href: string; label: string };
+}
+
+export interface AdminStat {
+  label: string;
+  value: number;
+  tone?: BadgeTone;
+}
+
+/** A record that can be shown on or hidden from the site. */
+export interface PublishableItem {
+  isPublished: boolean;
+}
+
+export interface HeaderStatsProps {
+  stats: AdminStat[];
 }
 
 /** A heading inside a section that already has its page header, e.g. the SEO Hub's edit pages. */
@@ -566,11 +583,21 @@ export interface RowReorderOptions {
   onMoved?: (position: number) => void;
 }
 
-/** A pointer drag in progress. Lives in a ref: rendering only needs the RowMove it produces. */
+/** A table row's place: its distance from the top of the <tbody>, and its height. */
+export interface RowSlot {
+  top: number;
+  height: number;
+}
+
+/** A pointer drag in progress. Lives in a ref: the row follows the pointer without re-rendering the table. */
 export interface RowDragSession {
   key: string;
   pointerId: number;
   body: HTMLTableSectionElement;
+  /** The dragged <tr>. */
+  row: HTMLTableRowElement;
+  /** Where each row on the page sat when the drag started, measured from the top of the <tbody>. */
+  slots: RowSlot[];
   /** Position of the page's first row: a drag stays on the page it started on. */
   pageStart: number;
   /** Where the row started, and where it would land now. */
@@ -578,7 +605,13 @@ export interface RowDragSession {
   index: number;
   /** The pointer's latest clientY. */
   y: number;
-  /** The auto-scroll loop's animation frame. */
+  /** The pointer's distance from the top of the <tbody> when the drag started. */
+  grab: number;
+  /** How far the row is drawn from its place, and how far it may go up (negative) or down on its page. */
+  offset: number;
+  min: number;
+  max: number;
+  /** The drag loop's animation frame. */
   frame: number;
   /** Removes the drag's listeners and page styles. */
   stop: () => void;
@@ -618,6 +651,8 @@ export interface TableToolbarProps {
   note?: string;
   /** A failure to show under the title, e.g. a new order that didn't save. */
   error?: string;
+  /** Rows can be dragged into a new order: shows how. */
+  reorderable?: boolean;
 }
 
 export interface TableSearchProps {

@@ -7,6 +7,8 @@ import { FlagToggle } from "@/components/admin/row-actions";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { Card } from "@/components/ui/card";
+import { visibilityStats } from "@/lib/admin-stats";
+import { countWhere } from "@/lib/array";
 import { requirePermission } from "@/lib/session";
 import { listCaseStudies } from "@/services/case-studies";
 import { deleteCaseStudyAction, moveCaseStudyAction, setCaseStudyFeaturedAction, setCaseStudyPublishedAction } from "./actions";
@@ -21,6 +23,7 @@ export default async function CaseStudiesAdminPage() {
     <>
       <AdminPageHeader
         title="Case studies"
+        stats={[...visibilityStats(items), { label: "featured", value: countWhere(items, (item) => item.isFeatured), tone: "warning" }]}
         description="Your portfolio. Featured case studies appear on the home page."
         actions={
           <LinkButton href="/admin/work/new">

@@ -19,7 +19,7 @@ export function CaseStudyForm({ action, initial }: EntityFormProps<CaseStudy>) {
           <>
             <FormSection title="Overview">
               <TextField name="title" label="Title" required defaultValue={initial?.title} maxLength={160} />
-              <SlugField defaultValue={initial?.slug} prefix="/work/" />
+              <SlugField defaultValue={initial?.slug} prefix="/case-studies/" />
               <div className="grid gap-5 sm:grid-cols-2">
                 <TextField name="clientName" label="Client name" required defaultValue={initial?.clientName} maxLength={120} />
                 <TextField name="year" label="Year" type="number" defaultValue={initial?.year} />
