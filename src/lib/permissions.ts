@@ -14,6 +14,7 @@ const grants: Record<AdminRole, readonly Permission[]> = {
     "media:manage",
     "settings:write",
     "activity:read",
+    "activity:delete",
     "users:manage",
   ],
   admin: ["careers:manage", "inbox:manage", "seo:manage", "media:manage", "activity:read"],

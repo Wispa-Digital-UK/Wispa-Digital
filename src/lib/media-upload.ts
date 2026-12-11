@@ -1,6 +1,7 @@
 import { finalizeUploadAction, requestUploadAction } from "@/app/admin/(shell)/media/actions";
 import { MEDIA_MIME_TYPES } from "@/config/options";
-import { isVideoMime, maxBytesFor, tooLargeMessage } from "@/lib/media-kinds";
+import { isVideoMime, pickableBytesFor } from "@/lib/media-kinds";
+import { formatBytes } from "@/lib/utils";
 import { captureFrame, loadVideo, posterTime } from "@/lib/video-frame";
 import { mediaToImageRef } from "@/models/system";
 import type { UploadStage } from "@/types/admin";
@@ -44,15 +45,23 @@ async function readVideoFile(file: File) {
 }
 
 /**
- * Uploads one file to Supabase Storage via a signed URL, then records it in the Media Library;
- * images are optimised on the server in that second step.
+ * Uploads one file to Supabase Storage via a signed URL, then records it in the Media Library.
+ * Videos are compressed in the browser first; images are optimised on the server in the second step.
  */
-export async function uploadMediaFile(file: File, onStage?: (stage: UploadStage) => void): Promise<MediaItem> {
-  if (!(MEDIA_MIME_TYPES as readonly string[]).includes(file.type)) {
+export async function uploadMediaFile(picked: File, onStage?: (stage: UploadStage, progress?: number) => void): Promise<MediaItem> {
+  if (!(MEDIA_MIME_TYPES as readonly string[]).includes(picked.type)) {
     throw new Error("Only images (PNG, JPG, WebP, GIF, AVIF, SVG, ICO) and MP4 or WebM videos can be uploaded.");
   }
-  if (file.size > maxBytesFor(file.type)) throw new Error(tooLargeMessage(file.type));
+  const limit = pickableBytesFor(picked.type);
+  if (picked.size > limit) throw new Error(`${isVideoMime(picked.type) ? "Videos" : "Images"} can be up to ${formatBytes(limit)}.`);
 
+  let file = picked;
+  if (isVideoMime(picked.type)) {
+    onStage?.("compressing", 0);
+    const { compressVideo } = await import("@/lib/video-compress");
+    file = await compressVideo(picked, (progress) => onStage?.("compressing", progress));
+    onStage?.("uploading");
+  }
   const video = isVideoMime(file.type) ? await readVideoFile(file) : null;
 
   const ticket = await requestUploadAction({ filename: file.name, mimeType: file.type, sizeBytes: file.size });
@@ -77,6 +86,7 @@ export async function uploadMediaFile(file: File, onStage?: (stage: UploadStage)
     alt: altFromName(file.name),
     durationSeconds: video?.durationSeconds ?? null,
     poster: video?.poster ?? null,
+    originalSizeBytes: file === picked ? null : picked.size,
   });
   if (!saved.ok || !saved.data) throw new Error(saved.ok ? "Upload failed." : saved.message);
   return saved.data;

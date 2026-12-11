@@ -108,7 +108,9 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin"
   const canCareers = can(actor.role, "careers:manage");
   const canContent = can(actor.role, "content:write");
   const canSeo = can(actor.role, "seo:manage");
-  const canActivity = can(actor.role, "activity:read");
+  // The activity log is hidden for now (see config/admin-nav.ts); put this back with it.
+  // const canActivity = can(actor.role, "activity:read");
+  const canActivity = false;
 
   const [counts, trends, activity, enquiries, applicants, pipeline, audit, params] = await Promise.all([
     getDashboardCounts(actor),

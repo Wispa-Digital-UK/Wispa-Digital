@@ -39,7 +39,8 @@ export const adminNav: AdminNavGroup[] = [
       { label: "Media library", href: "/admin/media", icon: "media", permission: "media:manage" },
       { label: "Site settings", href: "/admin/settings", icon: "settings", permission: "settings:write" },
       { label: "Users", href: "/admin/users", icon: "users", permission: "users:manage" },
-      { label: "Activity log", href: "/admin/activity", icon: "activity", permission: "activity:read" },
+      // Hidden for now. The log still records changes and /admin/activity still opens; uncomment to bring it back.
+      // { label: "Activity log", href: "/admin/activity", icon: "activity", permission: "activity:read" },
     ],
   },
 ];

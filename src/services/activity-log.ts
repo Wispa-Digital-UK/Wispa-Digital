@@ -1,6 +1,7 @@
 import "server-only";
 import { ADMIN_PAGE_SIZE } from "@/config/admin-nav";
 import { query, queryOne } from "@/lib/db";
+import { NotFoundError } from "@/lib/errors";
 import { assertCan } from "@/lib/permissions";
 import { ACTIVITY_LOG_TABLE, toActivityEntry } from "@/models/system";
 import type { AdminActor } from "@/types/auth";
@@ -59,4 +60,20 @@ export async function activityEntityTypes(): Promise<string[]> {
     `select distinct entity_type from ${ACTIVITY_LOG_TABLE} order by entity_type`,
   );
   return rows.map((row) => row.entity_type);
+}
+
+/** Removes one entry. Not itself logged: the log is what's being cleaned up. */
+export async function deleteActivity(actor: AdminActor, id: string): Promise<void> {
+  assertCan(actor, "activity:delete");
+  const row = await queryOne<{ id: string }>(`delete from ${ACTIVITY_LOG_TABLE} where id = $1 returning id`, [id]);
+  if (!row) throw new NotFoundError();
+}
+
+/** Removes every entry, or only those about one kind of record. Returns how many went. */
+export async function clearActivity(actor: AdminActor, entityType: string | null): Promise<number> {
+  assertCan(actor, "activity:delete");
+  const rows = entityType
+    ? await query<{ id: string }>(`delete from ${ACTIVITY_LOG_TABLE} where entity_type = $1 returning id`, [entityType])
+    : await query<{ id: string }>(`delete from ${ACTIVITY_LOG_TABLE} returning id`);
+  return rows.length;
 }

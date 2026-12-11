@@ -11,11 +11,14 @@ const PROMPTS = { image: "Drop images here", video: "Drop a video here", any: "D
 
 const LIMITS = {
   image: "PNG, JPG, WebP, GIF, AVIF, SVG or ICO · up to 10 MB · optimised to WebP automatically",
-  video: "MP4 or WebM · up to 15 MB · for longer videos use a YouTube link",
-  any: "Images up to 10 MB, optimised to WebP · MP4 or WebM video up to 15 MB",
+  video: "MP4 or WebM · compressed to 1080p automatically · for long videos use a YouTube link",
+  any: "Images up to 10 MB, optimised to WebP · MP4 or WebM video, compressed automatically",
 } as const;
 
 const STATUS_TEXT: Partial<Record<UploadProgress["status"], string>> = { optimising: "optimising…", saving: "saving…" };
+
+const statusText = (item: UploadProgress) =>
+  item.status === "compressing" ? `compressing ${Math.round((item.progress ?? 0) * 100)}%…` : STATUS_TEXT[item.status];
 
 /** Drop zone + file button. Uploads straight to Supabase Storage; images are then optimised on the server. */
 export function MediaUploader({ onUploaded, multiple = true, compact = false, accept = "image" }: MediaUploaderProps) {
@@ -84,7 +87,7 @@ export function MediaUploader({ onUploaded, multiple = true, compact = false, ac
                 <XCircle className="size-4 text-danger-600" aria-hidden="true" />
               )}
               <span className="truncate text-ink-800">{item.name}</span>
-              {STATUS_TEXT[item.status] ? <span className="shrink-0 text-ink-500">{STATUS_TEXT[item.status]}</span> : null}
+              {statusText(item) ? <span className="shrink-0 tabular-nums text-ink-500">{statusText(item)}</span> : null}
               {item.error ? <span className="text-danger-600">: {item.error}</span> : null}
             </li>
           ))}

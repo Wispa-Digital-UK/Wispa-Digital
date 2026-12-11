@@ -1,6 +1,7 @@
 import "server-only";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { cache } from "react";
 import { getAuth } from "@/lib/auth";
 import { can } from "@/lib/permissions";
@@ -14,8 +15,11 @@ import type { AdminActor } from "@/types/auth";
  */
 export const getAdminSession = cache(async (): Promise<AdminActor | null> => {
   // Read the request first: during prerendering this suspends before any
-  // secrets or DB connections are touched.
+  // secrets or DB connections are touched. A runtime prefetch does hand over
+  // headers, but better-auth checks the cookie cache against Date.now(), so
+  // the session itself waits for the real request.
   const requestHeaders = await headers();
+  await connection();
   const session = await getAuth().api.getSession({ headers: requestHeaders });
   if (!session) return null;
 

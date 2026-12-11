@@ -89,7 +89,7 @@ Data flows one way: `app/` → `services/` → `models/` + `lib/db`. Client comp
 1. **`src/proxy.ts`** redirects `/admin/*` to `/login?next=…` when there is no Better Auth session cookie, and sends `/login` to `/admin` when there is one. It's an optimistic check only. Its matcher also catches addresses **no route answers** (never real pages, assets or `/api`): for those it asks `/api/seo/resolve` (a cached lookup, 2 s timeout) and returns a real 307/308 if a redirect is saved; otherwise the request falls through to the 404 page and the miss is logged after the response. `/blog/*` is left to the post page, which calls `redirectOrNotFound()` from `generateMetadata`, so crawlers get the real status.
 2. **`requireAdmin()`** (`src/lib/session.ts`) is the real gate. It validates the session with Better Auth **and** requires a row in `admins`. It runs on every admin page and at the start of every Server Action.
 3. **Services** call `assertCan(actor, permission)` before every protected read and mutation (`src/lib/permissions.ts`). Pages use `requirePermission()`, and the nav hides what a role can't open:
-   - **Owner**: everything, including `settings:write` and `users:manage`.
+   - **Owner**: everything, including `settings:write`, `users:manage` and `activity:delete` (removing activity log entries).
    - **Admin**: `careers:manage` (jobs and applicants), `inbox:manage` (enquiries), `seo:manage`, `media:manage`, `activity:read`.
    - **HR**: `careers:manage` only (Applicants and Job openings).
    - **Editor**: `content:write` (pages, services, case studies, blog, team, testimonials, technologies), `media:manage`, `activity:read`.
@@ -148,9 +148,9 @@ Ctrl+S, an unsaved-changes guard and reset-to-defaults are built in.
 Every image field stores an `ImageRef` (`{ src, alt, width, height, mediaId, blur }`) as jsonb, and is picked through the **Media Library picker** (`ImagePicker` / `MediaPicker`). A typed URL is allowed as a fallback. Video fields store a `VideoRef` (library video or YouTube link, title, poster).
 
 Uploads go straight from the browser to Storage, so large files never pass through Next (Vercel's body limit is 4.5 MB):
-1. A Server Action issues a signed upload URL (images up to 10 MB, MP4/WebM video up to 15 MB: the free Supabase plan has 1 GB storage and 5 GB egress).
+1. A video is first compressed in the browser (`lib/video-compress.ts`, Mediabunny over WebCodecs, loaded only when a video is picked): files up to 300 MB can be picked and become H.264/AAC MP4 at no more than 1080p, about 6 Mbps at 1080p30 (more for 60 fps), never above the source's bitrate. If the browser can't encode, or the result isn't at least 10% smaller, the original is used. Then a Server Action issues a signed upload URL (images up to 10 MB, stored video up to 15 MB: the free Supabase plan has 1 GB storage and 5 GB egress).
 2. The browser PUTs the file to it. For a video it first captures a poster frame in the browser and uploads it as an image.
-3. `finalizeMediaUpload` records the `media` row. For a raster image it runs **sharp** (`lib/image-processing.ts`): EXIF rotation, metadata stripped, WebP at quality 82 in widths 640/1024/1600/2048 (never wider than the original), a 16 px blur placeholder for opaque images. The variants go to `uploads/YYYY/MM/<uuid>/<width>.webp` with a one-year cache header and the original is deleted. SVG, GIF and animated images are stored as uploaded. Videos are not re-encoded (no ffmpeg on the server); upload them already compressed.
+3. `finalizeMediaUpload` records the `media` row. For a raster image it runs **sharp** (`lib/image-processing.ts`): EXIF rotation, metadata stripped, WebP at quality 82 in widths 640/1024/1600/2048 (never wider than the original), a 16 px blur placeholder for opaque images. The variants go to `uploads/YYYY/MM/<uuid>/<width>.webp` with a one-year cache header and the original is deleted. SVG, GIF and animated images are stored as uploaded. Videos are not touched on the server (no ffmpeg); the browser has already compressed them, and `original_size_bytes` records the size before.
 
 Rendering: `CmsImage` (`lib/image-props.ts`) uses `getImageProps` with `variantLoader`, which picks the right stored width from the URL alone, so there's no image optimiser and no database lookup. `preload` is for the one LCP image only. `CmsVideo` is a plain `<video preload="none">` (or a lazy muted loop in `ambient` mode); YouTube links render a `YouTubeFacade` that loads the player only on click.
 
@@ -233,10 +233,10 @@ Checks: `npm run lint`, `npm run typecheck`, `npx next build`.
 | `/admin/applications` | Applicant tracking: a board with a column per stage (New, Shortlisted, Interviewing, Selected, Rejected), drag to move, per-stage lists, job filter. `?open=<id>` opens the applicant drawer: stage, 1–5 rating, team notes, CV download (10-minute signed URL), delete |
 | `/admin/seo` | SEO Hub: Overview (health score and fixes, Search Console card), Search listings (bulk title/description/address editor), Structured data (JSON-LD builder), Redirects (with the 404 log), Settings (defaults, canonical address, robots.txt and sitemap control) |
 | `/admin/enquiries` | Inbox: filter, view, mark handled, delete |
-| `/admin/media` | Upload images (optimised to WebP sizes on upload) and videos (with a poster frame), filter by type, search, edit alt text or video title and poster, copy URL, delete (warns if the file is in use) |
+| `/admin/media` | Upload images (optimised to WebP sizes on upload) and videos (compressed in the browser, with a poster frame), filter by type, search, edit alt text or video title and poster, copy URL, delete (warns if the file is in use) |
 | `/admin/settings` | Owners only: logo, favicon, contact details, social links, announcement bar |
 | `/admin/users` | Owners only: create admins, change roles, reset passwords, remove. The last owner can't be removed or demoted. |
-| `/admin/activity` | Read-only audit log with an entity filter |
+| `/admin/activity` | Audit log with an entity filter; owners can remove single entries or clear the log (or one type). Hidden from the menu and dashboard for now (commented out in `config/admin-nav.ts`), but still recorded and reachable by URL |
 | `/admin/account` | Change your own password (signs out other devices) |
 
 ### Public forms
