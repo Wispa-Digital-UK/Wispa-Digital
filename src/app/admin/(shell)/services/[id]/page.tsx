@@ -6,6 +6,7 @@ import { CreatedNotice } from "@/components/admin/CreatedNotice";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { ServiceForm } from "@/components/forms/ServiceForm";
 import { LinkButton } from "@/components/ui/LinkButton";
+import { servicePath } from "@/lib/content-paths";
 import { requirePermission } from "@/lib/session";
 import { idSchema } from "@/lib/validations/common";
 import { getService } from "@/services/service-catalog";
@@ -28,7 +29,7 @@ export default async function EditServicePage({ params, searchParams }: PageProp
         back={{ href: "/admin/services", label: "Services" }}
         actions={
           service.isPublished ? (
-            <LinkButton href={`/services/${service.slug}`} target="_blank" variant="secondary">
+            <LinkButton href={servicePath(service.slug)} target="_blank" variant="secondary">
               <ExternalLink aria-hidden="true" /> View on site
             </LinkButton>
           ) : null

@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { Card } from "@/components/ui/card";
 import { employmentTypes, labelFor, workModes } from "@/config/options";
+import { countWhere } from "@/lib/array";
 import { requirePermission } from "@/lib/session";
 import { plural } from "@/lib/text";
 import { formatDate } from "@/lib/utils";
@@ -25,6 +26,11 @@ export default async function JobsAdminPage() {
     <>
       <AdminPageHeader
         title="Job openings"
+        stats={[
+          { label: "total", value: jobs.length, tone: "accent" },
+          { label: "open", value: countWhere(jobs, (job) => job.isOpen), tone: "success" },
+          { label: "closed", value: countWhere(jobs, (job) => !job.isOpen) },
+        ]}
         description="Roles listed on the Careers page. Applications arrive in the Applications inbox."
         actions={
           <>

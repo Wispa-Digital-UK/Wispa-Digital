@@ -1,8 +1,10 @@
 import "server-only";
 import { hashPassword, verifyPassword } from "better-auth/crypto";
+import { cacheLife, cacheTag } from "next/cache";
 import { query, queryOne, transaction } from "@/lib/db";
 import { ConflictError, isCheckViolation, NotFoundError } from "@/lib/errors";
 import { assertCan } from "@/lib/permissions";
+import { cacheTags } from "@/lib/revalidate";
 import { ADMINS_TABLE, USERS_TABLE, toAdminUser } from "@/models/system";
 import { logActivity } from "@/services/activity-log";
 import type { AdminActor, AdminRole } from "@/types/auth";
@@ -25,7 +27,14 @@ function rethrowRoleNotReady(error: unknown): never {
   throw error;
 }
 
+/**
+ * Read on every admin request, so cached per user: a page load doesn't wait on the database for it.
+ * The users actions expire the entry whenever an admin is added, changed or removed.
+ */
 export async function getAdminRole(userId: string): Promise<AdminRole | null> {
+  "use cache";
+  cacheTag(cacheTags.adminRole(userId));
+  cacheLife("hours");
   const row = await queryOne<{ role: AdminRole }>(`select role from ${ADMINS_TABLE} where user_id = $1`, [userId]);
   return row?.role ?? null;
 }

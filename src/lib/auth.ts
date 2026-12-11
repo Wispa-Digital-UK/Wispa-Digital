@@ -38,6 +38,10 @@ export function createAuth() {
       },
       expiresIn: 60 * 60 * 24 * 7,
       updateAge: 60 * 60 * 24,
+      // A signed copy of the session in a cookie: page loads skip the two session lookups in the database.
+      // A session revoked elsewhere stays readable here until this copy expires; removed admins are still
+      // shut out at once by the role check (see getAdminRole).
+      cookieCache: { enabled: true, maxAge: 5 * 60 },
     },
     account: {
       modelName: "accounts",

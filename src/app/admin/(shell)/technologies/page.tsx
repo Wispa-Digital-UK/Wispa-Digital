@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { Card } from "@/components/ui/card";
 import { technologyCategories } from "@/config/options";
+import { visibilityStats } from "@/lib/admin-stats";
 import { requirePermission } from "@/lib/session";
 import { listTechnologies } from "@/services/technologies";
 import { deleteTechnologyAction, moveTechnologyAction, setTechnologyPublishedAction } from "./actions";
@@ -25,6 +26,7 @@ export default async function TechnologiesAdminPage() {
     <>
       <AdminPageHeader
         title="Technologies"
+        stats={visibilityStats(items)}
         description="The stack shown on the Technologies page and the home page, grouped by category."
         actions={
           <LinkButton href="/admin/technologies/new">

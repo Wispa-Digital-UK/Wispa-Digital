@@ -13,7 +13,10 @@ function poolConfig(connectionString: string, sslMode: SslMode | undefined, max:
   return {
     connectionString: url.toString(),
     max,
-    idleTimeoutMillis: 10_000,
+    // The database is far away (a new TLS connection costs over a second), so idle connections are kept
+    // for a while instead of being reopened on the next click.
+    idleTimeoutMillis: 5 * 60_000,
+    keepAlive: true,
     connectionTimeoutMillis: 10_000,
     ssl: mode === "disable" ? undefined : { rejectUnauthorized: mode === "verify" },
   };

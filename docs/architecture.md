@@ -248,6 +248,7 @@ Checks: `npm run lint`, `npm run typecheck`, `npx next build`.
 ### Blog
 
 - **`/blog`** (static) lists published posts, newest first and wider. **`/blog/[slug]`** prerenders the 20 newest posts at build; older or new ones render on their first visit and are cached from then on. Both refresh when a post is saved, and every few minutes for scheduled posts.
+- **`/case-studies/[slug]`** and **`/services/[slug]`** show one published case study or service from the admin collections (cover, metrics, challenge/solution/results and gallery; body and deliverables). Published ones prerender at build, new ones render on their first visit; both refresh when the record is saved and are listed in the sitemap. The admin's "View on site" links use `lib/content-paths`; job openings link to `/careers/apply?job=<slug>`, which opens the form with that role picked.
 - Post bodies are rendered on the server by `components/site/RichText` (no editor code on the page); links keep only http(s), mailto, tel and relative URLs. Each post page carries `BlogPosting` JSON-LD, and every post is in `sitemap.xml`.
 - The footer's Explore list is `footerNav` in `lib/content.ts`: the header nav plus Blog.
 
@@ -257,5 +258,5 @@ Checks: `npm run lint`, `npm run typecheck`, `npx next build`.
 - **Phase 2:**
   - Remove `gsap`, `@gsap/react`, `lenis`, `three` and the old components.
 - **Phase 5:** accessibility audit, favicon from Site Settings.
-- **Later:** website traffic on the dashboard (needs an analytics source), Google Search Console data via its API (needs a service account; the Overview card shows sample data until then), public detail pages for services and case studies (the admin collections exist; the public pages are still edited in the page editor).
+- **Later:** website traffic on the dashboard (needs an analytics source), Google Search Console data via its API (needs a service account; the Overview card shows sample data until then).
 - **To confirm with Wispa:** every line marked `DRAFT` in `src/config/sections/*` and `src/config/seed/*`, plus the contact details in `src/config/site.ts`.

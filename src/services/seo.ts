@@ -2,6 +2,7 @@ import "server-only";
 import { cacheTag } from "next/cache";
 import { siteDefaults } from "@/config/site";
 import { postPath } from "@/lib/blog";
+import { caseStudyPath, servicePath } from "@/lib/content-paths";
 import { query, queryOne, transaction } from "@/lib/db";
 import { pageKeys, pageTemplate } from "@/lib/page-builder";
 import { assertCan } from "@/lib/permissions";
@@ -10,6 +11,8 @@ import { isHiddenPath } from "@/lib/seo";
 import { PAGE_CONTENT_TABLE, SITE_SETTINGS_TABLE, toSiteSettings } from "@/models/system";
 import { logActivity } from "@/services/activity-log";
 import { listPublishedPosts } from "@/services/blog-posts";
+import { listPublishedCaseStudies } from "@/services/case-studies";
+import { listPublishedServices } from "@/services/service-catalog";
 import { jsonb } from "@/services/shared";
 import type { AdminActor } from "@/types/auth";
 import type { SiteSettings, SiteSettingsRow } from "@/types/models/system";
@@ -117,10 +120,18 @@ export async function getSitemapPages(): Promise<SitemapPage[]> {
 /** Public, cached: every page and published post, each marked hidden when robots.txt keeps crawlers out. */
 export async function getSitemapEntries(): Promise<SitemapEntry[]> {
   "use cache";
-  cacheTag(cacheTags.settings, cacheTags.posts);
-  const [seo, pages, posts] = await Promise.all([getSeoSettings(), getSitemapPages(), listPublishedPosts()]);
+  cacheTag(cacheTags.settings, cacheTags.posts, cacheTags.caseStudies, cacheTags.services);
+  const [seo, pages, posts, caseStudies, services] = await Promise.all([
+    getSeoSettings(),
+    getSitemapPages(),
+    listPublishedPosts(),
+    listPublishedCaseStudies(),
+    listPublishedServices(),
+  ]);
   return [
     ...pages.map((page) => ({ ...page, kind: "page" as const })),
+    ...services.map((service) => ({ path: servicePath(service.slug), title: service.title, lastModified: service.updatedAt, kind: "page" as const })),
+    ...caseStudies.map((item) => ({ path: caseStudyPath(item.slug), title: item.title, lastModified: item.updatedAt, kind: "page" as const })),
     ...posts.map((post) => ({ path: postPath(post.slug), title: post.title, lastModified: post.updatedAt, kind: "post" as const })),
   ].map((entry) => ({ ...entry, hidden: isHiddenPath(entry.path, seo) }));
 }

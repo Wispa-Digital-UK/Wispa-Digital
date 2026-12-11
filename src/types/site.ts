@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode } from "react";
 import type { CaseKind } from "@/types/canvas";
 import type { ClassNameProps } from "@/types/common";
-import type { RichTextDoc } from "@/types/content";
+import type { ImageRef, Metric, RichTextDoc } from "@/types/content";
 import type { BlogPost, TeamMember, Technology, Testimonial } from "@/types/models/content";
 import type { SectionContent, SectionType } from "@/types/page-builder";
 
@@ -110,8 +110,43 @@ export interface PostMetaProps extends ClassNameProps {
   post: BlogPost;
 }
 
-export interface PostArticleProps {
+/** A detail page's article, given the route's `[slug]` param. */
+export interface SlugArticleProps {
   params: Promise<{ slug: string }>;
+}
+
+export type PostArticleProps = SlugArticleProps;
+
+/** The top of a detail page: breadcrumb, a line above the title, the title, its lead and anything under it. */
+export interface DetailHeaderProps {
+  parent: { href: string; label: string };
+  title: string;
+  titleId: string;
+  meta?: ReactNode;
+  lead?: string;
+  children?: ReactNode;
+}
+
+export interface DetailCoverProps {
+  image: ImageRef;
+}
+
+export interface TagPillsProps extends ClassNameProps {
+  tags: string[];
+}
+
+export interface CaseStudyChapterProps {
+  n: string;
+  title: string;
+  doc: RichTextDoc;
+}
+
+export interface CaseStudyMetricsProps {
+  metrics: Metric[];
+}
+
+export interface CaseStudyGalleryProps {
+  images: ImageRef[];
 }
 
 export interface StructuredDataProps {

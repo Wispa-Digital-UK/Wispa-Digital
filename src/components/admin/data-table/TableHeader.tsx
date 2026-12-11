@@ -11,9 +11,9 @@ export function TableHeader({ columns, hasActions, numbered, reorderable, sort, 
   return (
     <THead>
       <tr>
-        {numbered ? <TH className="w-16">No.</TH> : null}
+        {numbered ? <TH className="w-14">No.</TH> : null}
         {reorderable ? (
-          <TH className="w-14 px-3">
+          <TH className="w-12 px-2">
             <span className="sr-only">Reorder</span>
           </TH>
         ) : null}
@@ -26,7 +26,8 @@ export function TableHeader({ columns, hasActions, numbered, reorderable, sort, 
                   type="button"
                   onClick={() => onSort(index)}
                   className={cn(
-                    "-mx-1.5 inline-flex items-center gap-2 rounded-md px-1.5 py-1 font-semibold transition-colors duration-150 hover:bg-ink-100 hover:text-ink-950",
+                    "-mx-1.5 inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 font-semibold uppercase transition-colors duration-150 hover:bg-ink-100 hover:text-ink-950",
+                    direction && "text-ink-900",
                     column.align === "right" && "flex-row-reverse",
                   )}
                 >

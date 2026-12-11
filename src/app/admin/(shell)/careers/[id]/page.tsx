@@ -6,6 +6,7 @@ import { CreatedNotice } from "@/components/admin/CreatedNotice";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { JobOpeningForm } from "@/components/forms/JobOpeningForm";
 import { LinkButton } from "@/components/ui/LinkButton";
+import { jobApplyPath } from "@/lib/content-paths";
 import { requirePermission } from "@/lib/session";
 import { idSchema } from "@/lib/validations/common";
 import { getJob } from "@/services/careers";
@@ -32,7 +33,7 @@ export default async function EditJobPage({ params, searchParams }: PageProps<"/
               Applications ({job.applicationCount})
             </LinkButton>
             {job.isOpen ? (
-              <LinkButton href={`/careers/${job.slug}`} target="_blank" variant="secondary">
+              <LinkButton href={jobApplyPath(job.slug)} target="_blank" variant="secondary">
                 <ExternalLink aria-hidden="true" /> View on site
               </LinkButton>
             ) : null}

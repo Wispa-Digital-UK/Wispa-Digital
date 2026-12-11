@@ -7,6 +7,7 @@ import { FlagToggle } from "@/components/admin/row-actions";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { Card } from "@/components/ui/card";
+import { visibilityStats } from "@/lib/admin-stats";
 import { requirePermission } from "@/lib/session";
 import { initials } from "@/lib/text";
 import { truncate } from "@/lib/utils";
@@ -26,6 +27,7 @@ export default async function TestimonialsAdminPage() {
     <>
       <AdminPageHeader
         title="Testimonials"
+        stats={visibilityStats(items)}
         description="Client quotes for the home page and linked case studies."
         actions={
           <LinkButton href="/admin/testimonials/new">

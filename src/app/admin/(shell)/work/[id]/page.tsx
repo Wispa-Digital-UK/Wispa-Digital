@@ -6,6 +6,7 @@ import { CreatedNotice } from "@/components/admin/CreatedNotice";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { CaseStudyForm } from "@/components/forms/CaseStudyForm";
 import { LinkButton } from "@/components/ui/LinkButton";
+import { caseStudyPath } from "@/lib/content-paths";
 import { requirePermission } from "@/lib/session";
 import { idSchema } from "@/lib/validations/common";
 import { getCaseStudy } from "@/services/case-studies";
@@ -28,7 +29,7 @@ export default async function EditCaseStudyPage({ params, searchParams }: PagePr
         back={{ href: "/admin/work", label: "Case studies" }}
         actions={
           item.isPublished ? (
-            <LinkButton href={`/work/${item.slug}`} target="_blank" variant="secondary">
+            <LinkButton href={caseStudyPath(item.slug)} target="_blank" variant="secondary">
               <ExternalLink aria-hidden="true" /> View on site
             </LinkButton>
           ) : null
