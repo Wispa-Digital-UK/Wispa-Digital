@@ -54,6 +54,19 @@ export interface SectionHeadProps extends ClassNameProps {
 
 export type ArrowDir = "ne" | "e" | "s" | "w";
 
+export interface ServiceMenuItem {
+  slug: string;
+  title: string;
+  text: string;
+  /** Shown as the speciality instead of a numbered department. */
+  speciality?: boolean;
+}
+
+export interface ServiceMenuCardProps {
+  item: ServiceMenuItem;
+  n: number;
+}
+
 export interface ArrowProps {
   dir?: ArrowDir;
 }
