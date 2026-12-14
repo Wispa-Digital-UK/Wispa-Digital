@@ -1,59 +1,11 @@
 import { rt } from "@/lib/rich-text";
-import type { EmploymentType, SeedCaseStudy, SeedService, TechnologyCategory, WorkMode } from "@/types/config";
+import type { EmploymentType, SeedCaseStudy, TechnologyCategory, WorkMode } from "@/types/config";
 import type { RichTextDoc } from "@/types/content";
 
 /*
  * Starter content loaded by `npm run db:seed` into empty tables.
  * DRAFT: every item is placeholder copy for Wispa to edit or replace in the admin.
  */
-
-export const seedServices: SeedService[] = [
-  {
-    slug: "web-development",
-    title: "Web development",
-    icon: "code",
-    shortDescription: "Fast, accessible websites and web apps built on a modern stack and easy for your team to update.",
-    body: rt.doc(
-      rt.p("From marketing sites to customer portals, we build for speed, search and the long term."),
-      rt.h2("How we build"),
-      rt.ul(["Next.js and React front ends", "Headless CMS so your team can edit everything", "Performance and Core Web Vitals budgets from day one"]),
-    ),
-    deliverables: ["Marketing websites", "Web applications", "E-commerce", "CMS integration", "Performance audits"],
-  },
-  {
-    slug: "mobile-apps",
-    title: "Mobile apps",
-    icon: "smartphone",
-    shortDescription: "iOS and Android apps with one codebase, native feel and a release process you can rely on.",
-    body: rt.doc(
-      rt.p("We design and build cross-platform apps that feel at home on every device."),
-      rt.ul(["React Native and Expo", "Offline-first data and push notifications", "App Store and Google Play launch support"]),
-    ),
-    deliverables: ["iOS and Android apps", "MVPs and prototypes", "App store launch", "Ongoing releases"],
-  },
-  {
-    slug: "ui-ux-design",
-    title: "UI/UX design",
-    icon: "palette",
-    shortDescription: "Research-led product design, from first wireframe to a design system your developers will love.",
-    body: rt.doc(
-      rt.p("Good design makes products easier to use and easier to sell. We start with your users and finish with a polished interface."),
-      rt.ul(["User research and journey mapping", "Wireframes and clickable prototypes", "Design systems in Figma"]),
-    ),
-    deliverables: ["User research", "Wireframes", "Prototypes", "Visual design", "Design systems"],
-  },
-  {
-    slug: "digital-marketing",
-    title: "Digital marketing",
-    icon: "megaphone",
-    shortDescription: "SEO, paid campaigns and content that bring the right people to your product, measured end to end.",
-    body: rt.doc(
-      rt.p("We connect marketing to revenue, with clear reporting on what works."),
-      rt.ul(["Technical and content SEO", "Google and Meta ads", "Analytics and conversion tracking"]),
-    ),
-    deliverables: ["SEO", "Paid social and search", "Content strategy", "Analytics setup", "Conversion optimisation"],
-  },
-];
 
 export const seedCaseStudies: SeedCaseStudy[] = [
   {

@@ -9,6 +9,7 @@ import type {
   PageKey,
   PageSeo,
   PageTemplate,
+  SectionContent,
   SectionDefinition,
   SectionInstance,
   SectionRun,
@@ -45,6 +46,12 @@ const BLANK_SEO: PageSeo = { metaTitle: "", metaDescription: "", ogImage: null }
 export function sectionDefaults(key: PageKey, type: SectionType): Record<string, unknown> {
   const seed = pageTemplate(key).sections.find((s) => s.type === type);
   return structuredClone({ ...sectionDefinition(type).defaults, ...seed?.settings });
+}
+
+/** A section's content as saved on a page, shown or hidden, or the page's defaults when it has none. */
+export function pageSectionContent<T extends SectionType>(document: PageDocument, key: PageKey, type: T): SectionContent<T> {
+  const saved = document.sections.find((s) => s.type === type);
+  return (saved?.settings ?? sectionDefaults(key, type)) as SectionContent<T>;
 }
 
 /** A new section instance with this page's default content. */

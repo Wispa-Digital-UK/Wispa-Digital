@@ -1,7 +1,9 @@
 import { aiSection } from "./ai";
 import { applySection } from "./apply";
 import { approachSection } from "./approach";
+import { blogIndexSection } from "./blog-index";
 import { caseChaptersSection } from "./case-chapters";
+import { caseIndexSection } from "./case-index";
 import { clientsSection } from "./clients";
 import { contactSection } from "./contact";
 import { contactFormSection } from "./contact-form";
@@ -52,5 +54,7 @@ export const sectionDefinitions = {
   hiring: hiringSection,
   apply: applySection,
   caseChapters: caseChaptersSection,
+  caseIndex: caseIndexSection,
+  blogIndex: blogIndexSection,
   contactForm: contactFormSection,
 } as const;

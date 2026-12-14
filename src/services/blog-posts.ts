@@ -25,13 +25,16 @@ const selectWithAuthor = `
   left join ${TEAM_MEMBERS_TABLE} a on a.id = p.author_id`;
 
 // --- Public (cached) -----------------------------------------------------------
-// Scheduled posts go live when published_at passes, so these entries expire
-// every few minutes as well as on save.
+// Scheduled posts go live when published_at passes, so these entries refresh every
+// five minutes as well as on save. Not the shorter "minutes" profile: a cache that
+// revalidates in under five minutes is left out of prerenders, which blocks the post
+// page's metadata.
+const PUBLIC_POSTS_LIFE = { stale: 300, revalidate: 300, expire: 3600 };
 
 export async function listPublishedPosts(options: PublishedPostsQuery = {}): Promise<BlogPost[]> {
   "use cache";
   cacheTag(cacheTags.posts);
-  cacheLife("minutes");
+  cacheLife(PUBLIC_POSTS_LIFE);
   const params: unknown[] = [];
   let tagFilter = "";
   if (options.tag) {
@@ -57,7 +60,7 @@ export async function listPublishedPosts(options: PublishedPostsQuery = {}): Pro
 export async function getPublishedPost(slug: string): Promise<BlogPost | null> {
   "use cache";
   cacheTag(cacheTags.posts, cacheTags.item("posts", slug));
-  cacheLife("minutes");
+  cacheLife(PUBLIC_POSTS_LIFE);
   try {
     const row = await queryOne<BlogPostRow>(
       `${selectWithAuthor} where p.slug = $1 and p.status = 'published' and p.published_at <= now()`,

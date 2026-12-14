@@ -32,6 +32,13 @@ export const socialPlatforms = [
   { value: "youtube", label: "YouTube" },
   { value: "tiktok", label: "TikTok" },
 ] as const;
+/** Animated visuals a case study can show on its card instead of the cover image. */
+export const caseVisuals = [
+  { value: "fis", label: "Catalogue system (Furniture Instore)" },
+  { value: "sd", label: "Modular sofas (Sofa Direct)" },
+  { value: "isf", label: "Before and after film (Interior Shop Fitters)" },
+  { value: "engine", label: "Production pipeline (AI Production Studio)" },
+] as const;
 /** Icon keys a service can use; the components map them to lucide icons. */
 export const serviceIcons = [
   { value: "code", label: "Code" },

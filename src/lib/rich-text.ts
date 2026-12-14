@@ -1,5 +1,6 @@
 import type { JSONContent } from "@tiptap/react";
-import type { RichTextDoc, RichTextNode } from "@/types/content";
+import { slugify } from "@/lib/utils";
+import type { RichTextDoc, RichTextHeading, RichTextNode } from "@/types/content";
 
 /** Small builders for writing default rich-text copy in config and seed files. */
 export const rt = {
@@ -38,4 +39,22 @@ export function richTextToPlain(doc: RichTextDoc | null | undefined): string {
 export function readingMinutes(doc: RichTextDoc | null | undefined): number {
   const words = richTextToPlain(doc).split(" ").filter(Boolean).length;
   return Math.max(1, Math.round(words / 220));
+}
+
+/** The text inside one node, e.g. a heading's words without their marks. */
+export function richTextNodeText(node: RichTextNode): string {
+  return node.text ?? (node.content ?? []).map(richTextNodeText).join("");
+}
+
+/** The anchor id for a heading: what "On this page" links to, and what the heading carries. */
+export const headingId = (text: string) => slugify(text) || "section";
+
+const isSectionHeading = (node: RichTextNode) => node.type === "heading" && node.attrs?.level !== 3;
+
+/** A document's section headings (h2) in order, for an "On this page" list. */
+export function richTextHeadings(doc: RichTextDoc | null | undefined): RichTextHeading[] {
+  return (doc?.content ?? []).filter(isSectionHeading).map((node) => {
+    const text = richTextNodeText(node).trim();
+    return { id: headingId(text), text };
+  }).filter((h) => h.text);
 }

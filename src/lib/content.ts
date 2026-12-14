@@ -7,12 +7,11 @@ export const nav = [
   { href: "/services", label: "Services" },
   { href: "/case-studies", label: "Case studies" },
   { href: "/about", label: "About" },
+  { href: "/blog", label: "Blog" },
   { href: "/careers", label: "Careers" },
   { href: "/contact", label: "Contact" },
 ];
 
-/** The footer lists everything in the main nav, plus pages that don't need a place in the header. */
-export const footerNav = [...nav, { href: "/blog", label: "Blog" }];
 
 /** The services mega menu: the five departments, then the speciality. */
 export const serviceMenu: ServiceMenuItem[] = [

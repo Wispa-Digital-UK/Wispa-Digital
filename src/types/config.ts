@@ -1,4 +1,4 @@
-import type { employmentTypes, mediaKinds, serviceIcons, socialPlatforms, technologyCategories, workModes } from "@/config/options";
+import type { caseVisuals, employmentTypes, mediaKinds, serviceIcons, socialPlatforms, technologyCategories, workModes } from "@/config/options";
 import type { siteDefaults } from "@/config/site";
 import type { Permission } from "@/types/auth";
 import type { Metric, RichTextDoc } from "@/types/content";
@@ -43,16 +43,9 @@ export type WorkMode = (typeof workModes)[number]["value"];
 
 export type SocialPlatform = (typeof socialPlatforms)[number]["value"];
 
-export type ServiceIcon = (typeof serviceIcons)[number]["value"];
+export type CaseVisual = (typeof caseVisuals)[number]["value"];
 
-export interface SeedService {
-  slug: string;
-  title: string;
-  icon: ServiceIcon;
-  shortDescription: string;
-  body: RichTextDoc;
-  deliverables: string[];
-}
+export type ServiceIcon = (typeof serviceIcons)[number]["value"];
 
 export interface SeedCaseStudy {
   slug: string;

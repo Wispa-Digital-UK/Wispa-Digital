@@ -1,4 +1,5 @@
 import { aboutTemplate } from "./about";
+import { blogTemplate } from "./blog";
 import { careersTemplate } from "./careers";
 import { contactTemplate } from "./contact";
 import { homeTemplate } from "./home";
@@ -11,6 +12,7 @@ export const pageTemplates = {
   about: aboutTemplate,
   services: servicesTemplate,
   work: workTemplate,
+  blog: blogTemplate,
   careers: careersTemplate,
   contact: contactTemplate,
 } as const;

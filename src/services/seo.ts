@@ -113,7 +113,6 @@ export async function getSitemapPages(): Promise<SitemapPage[]> {
       lastModified: rows.get(key)?.updated_at ?? null,
     })),
     { path: "/careers/apply", title: "Apply", lastModified: null },
-    { path: "/blog", title: "Blog", lastModified: null },
   ];
 }
 

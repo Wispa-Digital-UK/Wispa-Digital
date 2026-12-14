@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/site/Logo";
 import { useMotion } from "@/hooks/useMotion";
 import { CONTACT_EMAIL } from "@/lib/contact";
-import { footerNav } from "@/lib/content";
+import { nav } from "@/lib/content";
 import { reducedMotion } from "@/lib/device";
 
 const heading = "mb-1.5 type-label text-muted";
@@ -48,7 +48,7 @@ export default function Footer() {
         </div>
         <nav className="grid content-start gap-3 text-[15.5px]" aria-label="Footer">
           <span className={heading}>Explore</span>
-          {footerNav.map((n) => (
+          {nav.map((n) => (
             <Link key={n.href} href={n.href} className={link}>
               {n.label}
             </Link>

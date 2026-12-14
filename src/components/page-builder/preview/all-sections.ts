@@ -22,6 +22,8 @@ import Studio from "@/components/sections/Studio";
 import Thesis from "@/components/sections/Thesis";
 import Work from "@/components/sections/Work";
 import type { SectionComponents } from "@/types/page-builder";
+import { BlogIndexPreview } from "./BlogIndexPreview";
+import { CaseIndexPreview } from "./CaseIndexPreview";
 import { TeamPreview } from "./TeamPreview";
 import { TechStackPreview } from "./TechStackPreview";
 import { TestimonialsPreview } from "./TestimonialsPreview";
@@ -56,5 +58,7 @@ export const allSections: SectionComponents = {
   hiring: Hiring,
   apply: Apply,
   caseChapters: CaseChapters,
+  caseIndex: CaseIndexPreview,
+  blogIndex: BlogIndexPreview,
   contactForm: ContactForm,
 };

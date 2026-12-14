@@ -56,15 +56,18 @@ export async function createService(actor: AdminActor, input: ServiceInput): Pro
       const sortOrder = await nextSortOrder(client, SERVICES_TABLE);
       const row = await queryOne<ServiceRow>(
         `insert into ${SERVICES_TABLE}
-           (slug, title, icon, short_description, body, deliverables, cover, seo_title, seo_description, sort_order, is_published)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) returning *`,
+           (slug, title, icon, short_description, headline, intro, items, related, is_speciality, cover, seo_title, seo_description, sort_order, is_published)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) returning *`,
         [
           input.slug,
           input.title,
           input.icon,
           input.shortDescription,
-          jsonb(input.body),
-          input.deliverables,
+          input.headline,
+          input.intro,
+          jsonb(input.items),
+          input.related,
+          input.isSpeciality,
           jsonb(input.cover),
           input.seoTitle,
           input.seoDescription,
@@ -95,8 +98,8 @@ export async function updateService(
       if (!previous) throw new NotFoundError();
       const row = await queryOne<ServiceRow>(
         `update ${SERVICES_TABLE} set
-           slug = $2, title = $3, icon = $4, short_description = $5, body = $6, deliverables = $7,
-           cover = $8, seo_title = $9, seo_description = $10, is_published = $11
+           slug = $2, title = $3, icon = $4, short_description = $5, headline = $6, intro = $7, items = $8,
+           related = $9, is_speciality = $10, cover = $11, seo_title = $12, seo_description = $13, is_published = $14
          where id = $1 returning *`,
         [
           id,
@@ -104,8 +107,11 @@ export async function updateService(
           input.title,
           input.icon,
           input.shortDescription,
-          jsonb(input.body),
-          input.deliverables,
+          input.headline,
+          input.intro,
+          jsonb(input.items),
+          input.related,
+          input.isSpeciality,
           jsonb(input.cover),
           input.seoTitle,
           input.seoDescription,

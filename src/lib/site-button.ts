@@ -22,6 +22,12 @@ export function siteButtonClasses({ variant = "solid", size = "md" }: SiteButton
   return cn(base, variants[variant], sizes[size], className);
 }
 
+/** An underlined text link (or button) whose line redraws on hover. */
+export const textLinkClasses =
+  "relative inline-flex items-center gap-2.5 py-1.5 text-[15.5px] font-semibold [--roll:var(--accent)] [&_svg]:size-[13px] " +
+  "after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-right after:bg-current after:transition-transform after:duration-600 after:ease-out-expo " +
+  "hover:after:origin-left hover:after:scale-x-0 hover:after:animate-line-in";
+
 /** Marks an element for MotionKit's magnetic hover. */
 export function magneticProps(magnetic: boolean) {
   return magnetic ? { "data-magnetic": "" } : {};
