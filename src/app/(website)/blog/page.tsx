@@ -1,52 +1,51 @@
 import type { Metadata } from "next";
-import { PostCard } from "@/components/blog/PostCard";
+import BlogIndex from "@/components/blog/BlogIndex";
 import MotionKit from "@/components/MotionKit";
+import { PageSections } from "@/components/page-builder/PageSections";
 import PageHero from "@/components/PageHero";
-import { listPublishedPosts } from "@/services/blog-posts";
+import Clients from "@/components/pages/Clients";
+import Principles from "@/components/pages/Principles";
+import Contact from "@/components/sections/Contact";
+import Faq from "@/components/sections/Faq";
+import Partners from "@/components/sections/Partners";
+import Studio from "@/components/sections/Studio";
+import Team from "@/components/sections/Team";
+import TechStack from "@/components/sections/TechStack";
+import Testimonials from "@/components/sections/Testimonials";
+import Thesis from "@/components/sections/Thesis";
+import { StructuredData } from "@/components/site/StructuredData";
+import { pageMetadata, sectionRuns } from "@/lib/page-builder";
+import { getPageDocument } from "@/services/page-builder";
+import type { AllowedSection, SectionComponents } from "@/types/page-builder";
 
-export const metadata: Metadata = {
-  title: "Blog",
-  description: "Notes from the Wispa Digital studio on strategy, design, web performance and building products that grow.",
-  alternates: { canonical: "/blog" },
+/** The sections this page can hold (its template's `allowed` list); only these ship with the page. */
+const sections: SectionComponents<AllowedSection<"blog">> = {
+  pageHero: PageHero,
+  blogIndex: BlogIndex,
+  partners: Partners,
+  thesis: Thesis,
+  principles: Principles,
+  studio: Studio,
+  clients: Clients,
+  team: Team,
+  testimonials: Testimonials,
+  techStack: TechStack,
+  faq: Faq,
+  contact: Contact,
 };
 
-/** The blog index. Static: the list is cached until a post is saved, and refreshed every few minutes for scheduled posts. */
-export default async function BlogPage() {
-  const posts = await listPublishedPosts();
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMetadata("blog", (await getPageDocument("blog")).seo);
+}
 
+/** The blog hub, built from sections in the page editor. The post list is cached until a post is saved, and refreshed every five minutes for scheduled posts. */
+export default async function BlogPage() {
+  const document = await getPageDocument("blog");
   return (
     <main id="main">
-      <PageHero
-        n=""
-        content={{
-          crumb: "Blog",
-          label: "Journal",
-          title: "Notes from the *studio.*",
-          lead: "What we learn shipping websites, products and AI for growing teams: process, performance and the decisions behind the work.",
-          primaryLabel: "",
-          primaryHref: "",
-          secondaryLabel: "",
-          secondaryHref: "",
-          art: "work",
-        }}
-      />
-      <section className="relative section-y" aria-label="Posts">
-        <div className="wrap">
-          {posts.length ? (
-            <div className="grid grid-cols-3 gap-[clamp(18px,2vw,28px)] max-lg:grid-cols-2 max-md:grid-cols-1">
-              {posts.map((post, i) => (
-                <PostCard key={post.id} post={post} featured={i === 0} />
-              ))}
-            </div>
-          ) : (
-            <div className="grid justify-items-center gap-3 rounded-panel border border-dashed border-line-2 px-6 py-20 text-center">
-              <h2 className="font-display text-[clamp(26px,2.4vw,36px)] leading-[1.1] font-bold tracking-[-0.03em]">No posts yet</h2>
-              <p className="max-w-[32em] text-fg-2">The first notes from the studio are on their way. Check back soon.</p>
-            </div>
-          )}
-        </div>
-      </section>
+      <PageSections runs={sectionRuns(document)} components={sections} />
       <MotionKit />
+      <StructuredData target="page:blog" />
     </main>
   );
 }

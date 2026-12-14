@@ -6,6 +6,7 @@ import { DetailTags } from "@/components/admin/details/DetailTags";
 import { DetailText } from "@/components/admin/details/DetailText";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { Badge } from "@/components/ui/Badge";
+import { caseVisuals, labelFor } from "@/config/options";
 import { richTextToPlain } from "@/lib/rich-text";
 import { plural } from "@/lib/text";
 import { externalHref } from "@/lib/url";
@@ -28,6 +29,7 @@ export function CaseStudyDetails({ item }: CaseStudyDetailsProps) {
             {item.isFeatured ? <Badge tone="accent">Featured</Badge> : null}
           </span>
         </DetailItem>
+        <DetailItem label="Engagement">{item.engagement}</DetailItem>
         <DetailItem label="Year">{item.year}</DetailItem>
         <DetailItem label="Slug">
           <span className="font-mono text-[13px]">{item.slug}</span>
@@ -43,11 +45,15 @@ export function CaseStudyDetails({ item }: CaseStudyDetailsProps) {
         <DetailItem label="Cover image">
           <DetailImage src={item.cover?.src} />
         </DetailItem>
+        <DetailItem label="Animated visual">{item.art ? labelFor(caseVisuals, item.art) : null}</DetailItem>
         <DetailItem label="Tags" wide>
           <DetailTags items={item.tags} />
         </DetailItem>
         <DetailItem label="Summary" wide>
           <DetailText text={item.summary} />
+        </DetailItem>
+        <DetailItem label="Scope of work" wide>
+          <DetailTags items={item.scope} />
         </DetailItem>
       </DetailSection>
       <DetailSection title="Results">

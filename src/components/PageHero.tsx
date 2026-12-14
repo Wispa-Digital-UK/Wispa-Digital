@@ -9,12 +9,15 @@ import { TextLink } from "@/components/site/TextLink";
 import { reducedMotion } from "@/lib/device";
 import { introDelay } from "@/lib/intro";
 import { createPageArt } from "@/lib/pageArt";
+import { cn } from "@/lib/utils";
 import type { ArtVariant } from "@/types/canvas";
-import type { SectionProps } from "@/types/page-builder";
+import type { PageHeroProps } from "@/types/site";
 
-/** Hero for the inner pages: breadcrumb, label, big headline, lead, actions and a generative canvas for the page.
-    The entrance is CSS, so the headline needs no script to appear. */
-export default function PageHero({ content }: SectionProps<"pageHero">) {
+const crumbLink = "text-fg-2 transition-colors duration-300 ease-[ease] hover:text-accent";
+
+/** Hero for the inner pages: breadcrumb, label, big headline, lead, actions and a generative canvas for the page
+    (or a given visual, such as a case study's artwork). The entrance is CSS, so the headline needs no script to appear. */
+export default function PageHero({ content, parent, index = "00", visual, compact = false }: PageHeroProps) {
   const { crumb, label, title, lead, primaryLabel, primaryHref, secondaryLabel, secondaryHref } = content;
   const art = content.art as ArtVariant;
   const primary = primaryLabel && primaryHref;
@@ -22,7 +25,8 @@ export default function PageHero({ content }: SectionProps<"pageHero">) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    const canvas = canvasRef.current!;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
     const a = createPageArt(canvas, art);
     const reduce = reducedMotion();
     const ro = new ResizeObserver(() => a.resize());
@@ -42,18 +46,32 @@ export default function PageHero({ content }: SectionProps<"pageHero">) {
       <div className="wrap grid grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] items-center gap-[clamp(24px,4vw,72px)] max-lg:grid-cols-1">
         <div>
           <nav className="mb-7.5 flex animate-lift gap-2.5 text-[13.5px] leading-none font-medium text-muted" aria-label="Breadcrumb">
-            <Link href="/" className="text-fg-2 transition-colors duration-300 ease-[ease] hover:text-accent">
+            <Link href="/" className={crumbLink}>
               Wispa
             </Link>
             <span aria-hidden="true">/</span>
+            {parent ? (
+              <>
+                <Link href={parent.href} className={crumbLink}>
+                  {parent.label}
+                </Link>
+                <span aria-hidden="true">/</span>
+              </>
+            ) : null}
             <span aria-current="page" className="text-fg">
               {crumb}
             </span>
           </nav>
-          <Eyebrow n="00" className="animate-lift" style={introDelay(0.05)}>
+          <Eyebrow n={index} className="animate-lift" style={introDelay(0.05)}>
             {label}
           </Eyebrow>
-          <h1 id="page-title" className="type-display mt-6.5 -mb-[0.14em] overflow-y-clip pb-[0.14em] text-[clamp(52px,6.6vw,116px)] leading-[0.96] tracking-[-0.05em] text-balance">
+          <h1
+            id="page-title"
+            className={cn(
+              "type-display mt-6.5 -mb-[0.14em] overflow-y-clip pb-[0.14em] text-balance",
+              compact ? "text-[clamp(38px,4.4vw,74px)] leading-[1.02] tracking-[-0.045em]" : "text-[clamp(52px,6.6vw,116px)] leading-[0.96] tracking-[-0.05em]",
+            )}
+          >
             <span className="block origin-bottom-left animate-rise" style={introDelay(0.1)}>
               <Accent text={title} />
             </span>
@@ -64,16 +82,25 @@ export default function PageHero({ content }: SectionProps<"pageHero">) {
           {primary || secondary ? (
             <div className="mt-[clamp(30px,4vh,44px)] flex animate-lift flex-wrap items-center gap-x-7.5 gap-y-4.5" style={introDelay(0.28)}>
               {primary ? <ButtonLink href={primaryHref} label={primaryLabel} /> : null}
-              {secondary ? <TextLink href={secondaryHref} label={secondaryLabel} /> : null}
+              {secondary ? <TextLink href={secondaryHref} label={secondaryLabel} arrow={secondaryHref.startsWith("#") ? "s" : "ne"} /> : null}
             </div>
           ) : null}
         </div>
-        <div
-          aria-hidden="true"
-          className="relative aspect-[1/0.92] max-lg:-order-1 max-lg:-mt-5 max-lg:-mb-2.5 max-lg:aspect-5/4 max-lg:w-[min(100%,520px)] max-lg:justify-self-center"
-        >
-          <canvas ref={canvasRef} className="absolute -inset-[6%] h-[112%] w-[112%]" />
-        </div>
+        {visual ? (
+          <div
+            className="relative aspect-[16/12] animate-lift overflow-hidden rounded-panel bg-surface shadow-[inset_0_0_0_1px_var(--line),var(--shadow)] max-lg:-order-1 max-lg:mb-2 max-lg:aspect-[16/11] max-lg:w-full max-lg:max-w-[640px] max-lg:justify-self-start"
+            style={introDelay(0.15)}
+          >
+            {visual}
+          </div>
+        ) : (
+          <div
+            aria-hidden="true"
+            className="relative aspect-[1/0.92] max-lg:-order-1 max-lg:-mt-5 max-lg:-mb-2.5 max-lg:aspect-5/4 max-lg:w-[min(100%,520px)] max-lg:justify-self-center"
+          >
+            <canvas ref={canvasRef} className="absolute -inset-[6%] h-[112%] w-[112%]" />
+          </div>
+        )}
       </div>
     </section>
   );

@@ -2,7 +2,7 @@ import type { ComponentType, ReactNode } from "react";
 import type { pageTemplates } from "@/config/pages";
 import type { sectionDefinitions } from "@/config/sections";
 import type { ImageRef } from "@/types/content";
-import type { TeamMember, Technology, Testimonial } from "@/types/models/content";
+import type { BlogPost, CaseStudy, Service, TeamMember, Technology, Testimonial } from "@/types/models/content";
 import type { FieldMap, FieldValues } from "@/types/pages";
 
 /*
@@ -22,6 +22,7 @@ export type SectionIcon =
   | "services"
   | "ai"
   | "work"
+  | "blog"
   | "deliverables"
   | "process"
   | "studio"
@@ -163,11 +164,14 @@ export type EditorMessage =
   | { type: "wispa:document"; document: PageDocument }
   | { type: "wispa:focus"; id: string | null };
 
-/** Published collections the team, testimonial and tech-stack sections list, as the editor's preview receives them. */
+/** Published collections the sections that list them read, as the editor's preview receives them. */
 export interface SectionCollections {
   team: TeamMember[];
   testimonials: Testimonial[];
   technologies: Technology[];
+  caseStudies: CaseStudy[];
+  services: Service[];
+  posts: BlogPost[];
 }
 
 export interface SectionCollectionsProviderProps {

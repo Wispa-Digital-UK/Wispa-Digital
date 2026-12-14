@@ -118,7 +118,7 @@ Public reads in services use `'use cache'` + `cacheTag(...)`, so they're cached 
 - `getSiteSettings`
 - and the others like them.
 
-Blog reads also use `cacheLife("minutes")`, so scheduled posts appear on time. Phase 2 pages only need to call these functions.
+Blog reads also refresh every five minutes (`PUBLIC_POSTS_LIFE`), so scheduled posts appear within five minutes of their time. Not the `minutes` profile: a cache revalidating in under five minutes is left out of prerenders and blocks the post page's metadata. Phase 2 pages only need to call these functions.
 
 ### Page builder (Shopify-style editor)
 
@@ -178,8 +178,8 @@ Migrations: `supabase/migrations/*.sql`, applied in name order by `npm run db:mi
 | `admins` | `user_id` PK → users, `role` (`owner`/`editor`), `created_by` |
 | `site_settings` | Single row (id = 1): `site_name`, `logo`, `favicon`, `contact_email/phone`, `address`, `social_links`, `seo_title/description`, `og_image`, `announcement_*` |
 | `page_content` | `page_key` PK, `content` jsonb, `updated_by` |
-| `services` | `slug` ∪, `title`, `icon`, `short_description`, `body`, `deliverables[]`, `cover`, `seo_*`, `sort_order`, `is_published` |
-| `case_studies` | `slug` ∪, `title`, `client_name`, `summary`, `cover`, `challenge/solution/results` (rich text), `metrics` jsonb, `gallery` jsonb, `tags[]`, `year`, `project_url`, `is_featured`, `sort_order`, `is_published`, `seo_*` |
+| `services` | `slug` ∪, `title`, `icon`, `short_description` (one line for cards and the menu), `headline`, `intro`, `items` jsonb (what's included), `related[]` (slugs), `is_speciality`, `cover`, `seo_*`, `sort_order`, `is_published`. `body` and `deliverables[]` are no longer edited or shown |
+| `case_studies` | `slug` ∪, `title`, `client_name`, `summary`, `engagement`, `art` (animated card visual, else the cover), `scope[]` ("What we worked on"), `cover`, `challenge/solution/results` (rich text), `metrics` jsonb, `gallery` jsonb, `tags[]`, `year`, `project_url`, `is_featured`, `sort_order`, `is_published`, `seo_*` |
 | `team_members` | `name`, `role`, `photo`, `bio`, `linkedin_url`, `sort_order`, `is_published` |
 | `blog_posts` | `slug` ∪, `title`, `excerpt`, `cover`, `body`, `author_id` → team_members, `tags[]`, `status` (draft/published), `published_at` (a future date means scheduled), `reading_minutes`, `seo_*` |
 | `testimonials` | `quote`, `author_name/role`, `company`, `avatar`, `case_study_id` → case_studies, `sort_order`, `is_published` |
@@ -247,10 +247,10 @@ Checks: `npm run lint`, `npm run typecheck`, `npx next build`.
 
 ### Blog
 
-- **`/blog`** (static) lists published posts, newest first and wider. **`/blog/[slug]`** prerenders the 20 newest posts at build; older or new ones render on their first visit and are cached from then on. Both refresh when a post is saved, and every few minutes for scheduled posts.
-- **`/case-studies/[slug]`** and **`/services/[slug]`** show one published case study or service from the admin collections (cover, metrics, challenge/solution/results and gallery; body and deliverables). Published ones prerender at build, new ones render on their first visit; both refresh when the record is saved and are listed in the sitemap. The admin's "View on site" links use `lib/content-paths`; job openings link to `/careers/apply?job=<slug>`, which opens the form with that role picked.
+- **`/blog`** (static) is a page-editor page (`blog` template): hero, the `blogIndex` section and the contact band. The index features the newest post across the top and the rest two to a row, filtered by department (only departments with posts get a filter, matched against post tags); a card shows its cover, or a gridded panel with its department written in outline when it has none. **`/blog/[slug]`** shows one post: a hero with its department, date and reading time (its cover in the hero panel when it has one), the body beside a sticky "On this page" list (its h2s, when there are two or more) and a copy-link button, a link to the department's service page, two related posts (same department first) and the contact band from the Blog page. It prerenders the 20 newest posts at build; older or new ones render on their first visit and are cached from then on. Both refresh when a post is saved, and every five minutes for scheduled posts.
+- **`/case-studies`** lists every published case study as cards (the `caseIndex` section), filtered by department: each published service but the speciality, matched against the case study's tags. - **`/case-studies/[slug]`** shows one published case study: a hero with its visual, the engagement facts beside its scope of work (then any metrics, challenge/solution/results and gallery it has), the next case study, and the contact band from the Case studies page. **`/services/[slug]`** shows one service: hero, what's included, the case studies tagged with its name, the process and contact band (both from the Services page in the page editor), related services and previous/next. Published ones prerender at build, new ones render on their first visit; both refresh when the record is saved and are listed in the sitemap. The admin's "View on site" links use `lib/content-paths`; job openings link to `/careers/apply?job=<slug>`, which opens the form with that role picked.
 - Post bodies are rendered on the server by `components/site/RichText` (no editor code on the page); links keep only http(s), mailto, tel and relative URLs. Each post page carries `BlogPosting` JSON-LD, and every post is in `sitemap.xml`.
-- The footer's Explore list is `footerNav` in `lib/content.ts`: the header nav plus Blog.
+- The header nav and the footer's Explore list both come from `nav` in `lib/content.ts` (Blog included).
 
 ## 8. Pending
 

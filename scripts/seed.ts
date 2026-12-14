@@ -8,7 +8,6 @@ import {
   seedCaseStudies,
   seedJobs,
   seedPosts,
-  seedServices,
   seedTeam,
   seedTechnologies,
   seedTestimonials,
@@ -59,17 +58,6 @@ async function main() {
     console.log("✓ Site settings");
 
     console.log("Starter content:");
-    await seedTable(client, "services", async () => {
-      for (const [index, s] of seedServices.entries()) {
-        await client.query(
-          `insert into services (slug, title, icon, short_description, body, deliverables, sort_order, is_published)
-           values ($1, $2, $3, $4, $5, $6, $7, true)`,
-          [s.slug, s.title, s.icon, s.shortDescription, JSON.stringify(s.body), s.deliverables, index],
-        );
-      }
-      return seedServices.length;
-    });
-
     await seedTable(client, "case_studies", async () => {
       for (const [index, c] of seedCaseStudies.entries()) {
         await client.query(

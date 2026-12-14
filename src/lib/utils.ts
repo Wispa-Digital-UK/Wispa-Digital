@@ -30,6 +30,7 @@ const dateTimeFormatter = new Intl.DateTimeFormat("en-GB", {
 });
 
 const shortDateFormatter = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
+const longDateFormatter = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
 export function formatDate(value: Date | string | null | undefined): string {
   if (!value) return "—";
@@ -39,6 +40,12 @@ export function formatDate(value: Date | string | null | undefined): string {
 export function formatDateTime(value: Date | string | null | undefined): string {
   if (!value) return "—";
   return dateTimeFormatter.format(new Date(value));
+}
+
+/** "11 December 2026": for article dates written out in full. */
+export function formatLongDate(value: Date | string | null | undefined): string {
+  if (!value) return "—";
+  return longDateFormatter.format(new Date(value));
 }
 
 /** "9 Dec": for cards and rows where the year is obvious. */

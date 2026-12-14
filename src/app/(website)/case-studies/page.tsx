@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import CaseIndex from "@/components/case-studies/CaseIndex";
 import MotionKit from "@/components/MotionKit";
 import { PageSections } from "@/components/page-builder/PageSections";
 import PageHero from "@/components/PageHero";
@@ -22,6 +23,7 @@ import type { AllowedSection, SectionComponents } from "@/types/page-builder";
 /** The sections this page can hold (its template's `allowed` list); only these ship with the page. */
 const sections: SectionComponents<AllowedSection<"work">> = {
   pageHero: PageHero,
+  caseIndex: CaseIndex,
   caseChapters: CaseChapters,
   work: Work,
   partners: Partners,

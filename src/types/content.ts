@@ -33,6 +33,12 @@ export interface RichTextNode {
   text?: string;
 }
 
+/** A section heading (h2) of a document, with the id its anchor links to. */
+export interface RichTextHeading {
+  id: string;
+  text: string;
+}
+
 /** Tiptap / ProseMirror JSON document. */
 export interface RichTextDoc {
   type: "doc";

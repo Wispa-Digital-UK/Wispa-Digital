@@ -4,8 +4,8 @@ import { COMMON_SECTIONS } from "./common";
 export const workTemplate = definePageTemplate({
   title: "Case studies",
   path: "/case-studies",
-  description: "Selected engagements, told as chapters.",
-  allowed: ["pageHero", "caseChapters", "work", ...COMMON_SECTIONS],
+  description: "Every case study, filtered by department.",
+  allowed: ["pageHero", "caseIndex", "caseChapters", "work", ...COMMON_SECTIONS],
   sections: [
     {
       id: "hero",
@@ -23,7 +23,7 @@ export const workTemplate = definePageTemplate({
       },
     },
     { id: "partners", type: "partners" },
-    { id: "chapters", type: "caseChapters" },
+    { id: "index", type: "caseIndex" },
     { id: "contact", type: "contact" },
   ],
   seo: {

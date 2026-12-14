@@ -1,55 +1,75 @@
 import Link from "next/link";
 import { Arrow } from "@/components/icons";
 import { CmsImage } from "@/components/ui/CmsImage";
-import { cn } from "@/lib/utils";
+import { postArtHue, postPath } from "@/lib/blog";
+import { cn, formatLongDate } from "@/lib/utils";
 import type { PostCardProps } from "@/types/site";
-import { PostMeta } from "./PostMeta";
-import { PostTags } from "./PostTags";
 
-/** One post in the blog list. The whole card is the link; the title names it for screen readers. */
-export function PostCard({ post, featured = false }: PostCardProps) {
+/**
+ * A post as a card linking to it: its cover, or a gridded panel with its category written large in outline,
+ * over the category, date, reading time, title and excerpt. `feature` puts the artwork beside the copy.
+ */
+export function PostCard({ post, category, feature = false }: PostCardProps) {
+  const Heading = feature ? "h2" : "h3";
+
   return (
-    <article
-      className={cn(
-        "group relative flex flex-col overflow-hidden rounded-panel border border-line bg-surface transition-[border-color,translate] duration-500 ease-out-expo hover:-translate-y-1 hover:border-line-2",
-        "outline-offset-4 has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-accent",
-        featured && "col-span-2 max-md:col-span-1",
-        featured && post.cover && "lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]",
-      )}
-    >
-      {post.cover ? (
-        <div className={cn("relative aspect-[16/10] overflow-hidden bg-surface-2", featured && "lg:aspect-auto lg:min-h-full")}>
-          <CmsImage
-            image={post.cover}
-            fill
-            sizes={featured ? "(min-width: 64rem) 55vw, 100vw" : "(min-width: 64rem) 33vw, 100vw"}
-            className="object-cover transition-transform duration-700 ease-out-expo group-hover:scale-[1.03]"
-          />
-        </div>
-      ) : null}
-      <div className={cn("flex flex-1 flex-col gap-5 p-[clamp(26px,2.6vw,40px)]", featured && "justify-center")}>
-        <PostTags post={post} />
-        <h2
+    <article className={cn("min-w-0", feature && "col-span-full")} data-reveal>
+      <Link
+        href={postPath(post.slug)}
+        className={cn(
+          "group grid h-full overflow-hidden rounded-[26px] bg-surface shadow-[inset_0_0_0_1px_var(--line),var(--shadow)] transition-[translate,box-shadow] duration-700 ease-out-expo hover:-translate-y-1.5 hover:shadow-[inset_0_0_0_1px_var(--accent),var(--shadow)] focus-visible:-translate-y-1.5 focus-visible:shadow-[inset_0_0_0_1px_var(--accent),var(--shadow)]",
+          feature ? "grid-cols-2 max-lg:grid-cols-1" : "grid-rows-[auto_1fr]",
+        )}
+      >
+        <div
           className={cn(
-            "font-display leading-[1.08] font-bold tracking-[-0.035em] text-balance text-fg",
-            featured ? "text-[clamp(32px,3.4vw,54px)]" : "text-[clamp(24px,2vw,30px)]",
+            "relative overflow-hidden bg-[#06101d]",
+            feature ? "min-h-90 max-lg:min-h-55" : "min-h-50",
+            !post.cover &&
+              "bg-[image:radial-gradient(70%_90%_at_80%_10%,hsl(var(--hue)_70%_55%/0.34),transparent_65%),linear-gradient(rgb(92_227_223/0.07)_1px,transparent_1px),linear-gradient(90deg,rgb(92_227_223/0.07)_1px,transparent_1px)] bg-size-[auto,32px_32px,32px_32px]",
+            !post.cover && postArtHue(category),
           )}
+          aria-hidden="true"
         >
-          <Link href={`/blog/${post.slug}`} className="after:absolute after:inset-0 focus-visible:outline-none">
-            {post.title}
-          </Link>
-        </h2>
-        {post.excerpt ? <p className={cn("text-fg-2", featured ? "type-lead max-w-[34em]" : "text-[15.5px] leading-[1.6]")}>{post.excerpt}</p> : null}
-        <div className="mt-auto flex items-center justify-between gap-4 border-t border-line pt-5">
-          <PostMeta post={post} />
-          <span
-            aria-hidden="true"
-            className="grid size-10 shrink-0 place-items-center rounded-full border border-line-2 text-fg transition-colors duration-300 group-hover:border-accent group-hover:bg-accent group-hover:text-accent-ink [&_svg]:size-3.5"
+          {post.cover ? (
+            <CmsImage
+              image={post.cover}
+              fill
+              alt=""
+              sizes={feature ? "(min-width: 64rem) 50vw, 100vw" : "(min-width: 700px) 50vw, 100vw"}
+              className="object-cover transition-transform duration-[1100ms] ease-out-expo group-hover:scale-[1.04]"
+            />
+          ) : category ? (
+            <span
+              className={cn(
+                "absolute -bottom-[0.16em] left-5.5 font-display leading-none font-extrabold tracking-[-0.06em] whitespace-nowrap text-transparent [-webkit-text-stroke:1.5px_rgb(92_227_223/0.5)] transition-transform duration-1000 ease-out-expo group-hover:translate-x-3",
+                feature ? "text-[clamp(96px,11vw,190px)]" : "text-[clamp(64px,7vw,120px)]",
+              )}
+            >
+              {category}
+            </span>
+          ) : null}
+        </div>
+        <div className={cn("grid gap-3.5", feature ? "content-center p-[clamp(28px,3.4vw,56px)]" : "content-start p-[clamp(22px,2.4vw,34px)]")}>
+          <p className="flex flex-wrap items-center gap-x-4.5 gap-y-2 text-[11.5px] leading-[1.3] font-semibold tracking-[0.14em] text-muted uppercase">
+            {category ? <span className="text-accent">{category}</span> : null}
+            {post.publishedAt ? <time dateTime={post.publishedAt.toISOString()}>{formatLongDate(post.publishedAt)}</time> : null}
+            <span>{post.readingMinutes} min read</span>
+          </p>
+          <Heading
+            className={cn(
+              "font-display font-bold tracking-[-0.03em] text-balance",
+              feature ? "text-[clamp(30px,3.2vw,52px)] leading-[1.04]" : "text-[clamp(22px,1.9vw,30px)] leading-[1.12]",
+            )}
           >
-            <Arrow dir="ne" />
+            {post.title}
+          </Heading>
+          {post.excerpt ? <p className="max-w-[34em] text-base text-fg-2">{post.excerpt}</p> : null}
+          <span className="mt-1.5 inline-flex items-center gap-2.5 text-[15px] font-semibold [&_svg]:size-3.25 [&_svg]:transition-[rotate] [&_svg]:duration-500 [&_svg]:ease-out-expo group-hover:[&_svg]:rotate-45">
+            Read article <Arrow />
           </span>
         </div>
-      </div>
+      </Link>
     </article>
   );
 }

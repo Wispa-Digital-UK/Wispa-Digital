@@ -6,7 +6,7 @@ import type {
   TECHNOLOGIES_TABLE,
   TESTIMONIALS_TABLE,
 } from "@/models/content";
-import type { EmploymentType, ServiceIcon, TechnologyCategory, WorkMode } from "@/types/config";
+import type { CaseVisual, EmploymentType, ServiceIcon, TechnologyCategory, WorkMode } from "@/types/config";
 import type { ImageRef, Metric, RichTextDoc } from "@/types/content";
 
 /** Tables that support manual ordering and a published flag. */
@@ -20,6 +20,12 @@ export type OrderedTable =
 
 // --- Services ----------------------------------------------------------------
 
+/** One line of a service page's "What's included" list. */
+export interface ServiceItem {
+  title: string;
+  text: string;
+}
+
 export interface ServiceRow {
   id: string;
   slug: string;
@@ -29,6 +35,11 @@ export interface ServiceRow {
   body: RichTextDoc;
   deliverables: string[];
   cover: ImageRef | null;
+  headline: string;
+  intro: string;
+  items: ServiceItem[];
+  related: string[];
+  is_speciality: boolean;
   seo_title: string | null;
   seo_description: string | null;
   sort_order: number;
@@ -46,6 +57,14 @@ export interface Service {
   body: RichTextDoc;
   deliverables: string[];
   cover: ImageRef | null;
+  /** Hero headline; words in *asterisks* take the accent colour. */
+  headline: string;
+  /** Hero lead. */
+  intro: string;
+  items: ServiceItem[];
+  /** Slugs of the services this one is usually planned with. */
+  related: string[];
+  isSpeciality: boolean;
   seoTitle: string | null;
   seoDescription: string | null;
   sortOrder: number;
@@ -61,6 +80,9 @@ export interface CaseStudyRow {
   title: string;
   client_name: string;
   summary: string;
+  engagement: string | null;
+  art: CaseVisual | null;
+  scope: string[];
   cover: ImageRef | null;
   challenge: RichTextDoc;
   solution: RichTextDoc;
@@ -85,6 +107,12 @@ export interface CaseStudy {
   title: string;
   clientName: string;
   summary: string;
+  /** The kind of engagement, e.g. "Ongoing partnership". */
+  engagement: string | null;
+  /** An animated visual for the card; the cover image is used when unset. */
+  art: CaseVisual | null;
+  /** The scope of work, listed under "What we worked on". */
+  scope: string[];
   cover: ImageRef | null;
   challenge: RichTextDoc;
   solution: RichTextDoc;

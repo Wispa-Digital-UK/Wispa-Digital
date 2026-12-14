@@ -1,9 +1,9 @@
 import type { ComponentProps, ReactNode } from "react";
 import type { CaseKind } from "@/types/canvas";
 import type { ClassNameProps } from "@/types/common";
-import type { ImageRef, Metric, RichTextDoc } from "@/types/content";
-import type { BlogPost, TeamMember, Technology, Testimonial } from "@/types/models/content";
-import type { SectionContent, SectionType } from "@/types/page-builder";
+import type { ImageRef, Metric, RichTextDoc, RichTextHeading } from "@/types/content";
+import type { BlogPost, CaseStudy, Service, TeamMember, Technology, Testimonial } from "@/types/models/content";
+import type { SectionContent, SectionProps, SectionType } from "@/types/page-builder";
 
 export type SiteButtonVariant = "solid" | "ghost";
 
@@ -54,6 +54,19 @@ export interface SectionHeadProps extends ClassNameProps {
 
 export type ArrowDir = "ne" | "e" | "s" | "w";
 
+export interface ServiceMenuItem {
+  slug: string;
+  title: string;
+  text: string;
+  /** Shown as the speciality instead of a numbered department. */
+  speciality?: boolean;
+}
+
+export interface ServiceMenuCardProps {
+  item: ServiceMenuItem;
+  n: number;
+}
+
 export interface ArrowProps {
   dir?: ArrowDir;
 }
@@ -102,12 +115,31 @@ export interface RichTextProps extends ClassNameProps {
 
 export interface PostCardProps {
   post: BlogPost;
-  /** The newest post: wider, with a larger title and its excerpt. */
-  featured?: boolean;
+  /** The department it files under (or its first tag): the word on its artwork and the first item of its meta line. */
+  category: string | null;
+  /** The newest post on the blog hub: the full width, artwork beside the copy, with an h2 title. */
+  feature?: boolean;
 }
 
-export interface PostMetaProps extends ClassNameProps {
+export type BlogIndexGridProps = SectionProps<"blogIndex"> & {
+  posts: BlogPost[];
+  /** The departments under Services, which the posts are filtered by. */
+  departments: CaseFilter[];
+};
+
+/** A post page's body: "On this page" and sharing beside the article, then a link to its department. */
+export interface PostBodyProps {
   post: BlogPost;
+  headings: RichTextHeading[];
+  /** The service the post files under, when its category names one. */
+  department: CaseFilter | null;
+}
+
+/** The foot of a post: related posts, or a way back to the blog when there are none. */
+export interface PostMoreProps {
+  n: string;
+  posts: BlogPost[];
+  departments: CaseFilter[];
 }
 
 /** A detail page's article, given the route's `[slug]` param. */
@@ -117,23 +149,132 @@ export interface SlugArticleProps {
 
 export type PostArticleProps = SlugArticleProps;
 
-/** The top of a detail page: breadcrumb, a line above the title, the title, its lead and anything under it. */
-export interface DetailHeaderProps {
-  parent: { href: string; label: string };
+/** A numbered section of a service page, built from the service itself. */
+export interface ServiceSectionProps {
+  n: string;
+  service: Service;
+}
+
+export interface ServiceWorkProps extends ServiceSectionProps {
+  cases: CaseStudy[];
+}
+
+export interface ServiceLinksProps extends ServiceSectionProps {
+  /** Every published service, in menu order. */
+  services: Service[];
+}
+
+/** A case study as a card linking to its page, on the case-studies hub and the service pages. */
+export interface CaseCardProps {
+  item: CaseStudy;
+  /** Media beside the copy, with a larger h2 title: the "next case study" card. */
+  wide?: boolean;
+}
+
+/** A card's visual: its animated art, the Interior Shop Fitters poster or the cover image. */
+export interface CaseMediaProps {
+  item: CaseStudy;
+  /** Animate the art (while the card is hovered or focused). */
+  active: boolean;
+  /** Play Interior Shop Fitters' film rather than show its still: the case study's own hero. */
+  film?: boolean;
+}
+
+/** A department a case study involved, linked to its service page when one has that name. */
+export interface CaseDepartment {
+  label: string;
+  href: string | null;
+}
+
+/** One written part of a case study's story (challenge, solution, results). */
+export interface CaseChapter {
   title: string;
-  titleId: string;
-  meta?: ReactNode;
-  lead?: string;
+  doc: RichTextDoc;
+}
+
+/** A case study page's engagement: the facts beside the scope of work. */
+export interface CaseStoryProps {
+  n: string;
+  item: CaseStudy;
+  departments: CaseDepartment[];
+  chapters: CaseChapter[];
+}
+
+/** The parts of a case study under its scope of work: numbers, written story and gallery. */
+export type CaseExtrasProps = Omit<CaseStoryProps, "n" | "departments">;
+
+export interface CaseNextProps {
+  n: string;
+  item: CaseStudy;
+}
+
+/** A department the case-studies hub and the blog filter by, with its service page. */
+export interface CaseFilter {
+  label: string;
+  href: string;
+}
+
+/** One filter pill: its name and how many items it shows. */
+export interface FilterOption {
+  label: string;
+  count: number;
+}
+
+export interface FilterPillsProps {
+  /** Names the group for screen readers, e.g. "Filter articles by department". */
+  label: string;
+  options: FilterOption[];
+  value: string;
+  onChange: (value: string) => void;
+}
+
+export type CaseIndexGridProps = SectionProps<"caseIndex"> & {
+  cases: CaseStudy[];
+  filters: CaseFilter[];
+};
+
+/** A boxed "nothing here yet" message with an outlined mark behind it and actions under it. */
+export interface EmptyStateProps {
+  title: ReactNode;
+  text: string;
+  /** The large outlined character in the corner. */
+  mark?: string;
+  /** The whole section is empty: the title becomes the section's h2, at a larger size. */
+  wide?: boolean;
+  titleId?: string;
   children?: ReactNode;
 }
 
-export interface DetailCoverProps {
-  image: ImageRef;
+/** A button styled as an underlined text link. */
+export type TextButtonProps = Omit<ComponentProps<"button">, "children"> & {
+  label: string;
+};
+
+export interface ServiceRelatedCardProps {
+  service: Service;
+  n: string;
 }
 
-export interface TagPillsProps extends ClassNameProps {
-  tags: string[];
+export interface ServiceNeighbours {
+  prev: Service;
+  next: Service;
 }
+
+export interface CrumbLink {
+  href: string;
+  label: string;
+}
+
+export type PageHeroProps = SectionProps<"pageHero"> & {
+  /** A page between home and this one in the breadcrumb, e.g. Services above a service. */
+  parent?: CrumbLink;
+  /** The number in the label's pill. */
+  index?: string;
+  /** Shown in place of the page's generative canvas, e.g. a case study's artwork. */
+  visual?: ReactNode;
+  /** A smaller headline, for long titles. */
+  compact?: boolean;
+};
 
 export interface CaseStudyChapterProps {
   n: string;
@@ -172,4 +313,7 @@ export interface TechStackListProps extends CollectionSectionProps<"techStack"> 
   items: Technology[];
 }
 
-export type RevealSectionProps = Omit<ComponentProps<"section">, "ref">;
+export type RevealSectionProps = Omit<ComponentProps<"section">, "ref"> & {
+  /** Split the first h2 into lines as it reveals. Off when that h2 is inside a card. */
+  split?: boolean;
+};

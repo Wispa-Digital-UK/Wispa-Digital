@@ -5,11 +5,10 @@ import { DetailTags } from "@/components/admin/details/DetailTags";
 import { DetailText } from "@/components/admin/details/DetailText";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { labelFor, serviceIcons } from "@/config/options";
-import { richTextToPlain } from "@/lib/rich-text";
-import { formatDateTime, truncate } from "@/lib/utils";
+import { formatDateTime } from "@/lib/utils";
 import type { ServiceDetailsProps } from "@/types/admin";
 
-/** A service, read-only. The body is shown as a plain-text preview; the editor has the full content. */
+/** A service, read-only. */
 export function ServiceDetails({ service }: ServiceDetailsProps) {
   return (
     <>
@@ -30,12 +29,18 @@ export function ServiceDetails({ service }: ServiceDetailsProps) {
           <DetailText text={service.shortDescription} />
         </DetailItem>
       </DetailSection>
-      <DetailSection title="Content">
-        <DetailItem label="Deliverables" wide>
-          <DetailTags items={service.deliverables} />
+      <DetailSection title="Page content">
+        <DetailItem label="Headline" wide>
+          <DetailText text={service.headline} />
         </DetailItem>
-        <DetailItem label="Body preview" wide>
-          <DetailText text={truncate(richTextToPlain(service.body), 360)} />
+        <DetailItem label="Intro" wide>
+          <DetailText text={service.intro} />
+        </DetailItem>
+        <DetailItem label="What's included" wide>
+          <DetailTags items={service.items.map((item) => item.title)} />
+        </DetailItem>
+        <DetailItem label="Planned together" wide>
+          <DetailTags items={service.related} />
         </DetailItem>
       </DetailSection>
       <DetailSection title="Search engines">

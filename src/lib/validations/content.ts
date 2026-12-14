@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { employmentTypes, serviceIcons, technologyCategories, values, workModes } from "@/config/options";
+import { caseVisuals, employmentTypes, serviceIcons, technologyCategories, values, workModes } from "@/config/options";
 import {
   checkbox,
   idSchema,
@@ -23,8 +23,16 @@ export const serviceSchema = z.object({
   slug: slugSchema,
   icon: z.enum(values(serviceIcons)),
   shortDescription: requiredText("Short description", 300),
-  body: richTextField(),
-  deliverables: tagsField(12),
+  headline: requiredText("Headline", 160),
+  intro: requiredText("Intro", 400),
+  items: json(
+    z
+      .array(z.object({ title: requiredText("Item title", 120), text: requiredText("Item description", 300) }))
+      .max(12, "At most 12 items")
+      .default([]),
+  ),
+  related: tagsField(6),
+  isSpeciality: checkbox(),
   cover: imageField(),
   isPublished: checkbox(),
   ...seoFields,
@@ -42,6 +50,13 @@ export const caseStudySchema = z.object({
   slug: slugSchema,
   clientName: requiredText("Client name", 120),
   summary: requiredText("Summary", 400),
+  engagement: optionalText(60),
+  art: z
+    .string()
+    .optional()
+    .transform((v) => (v ? v : null))
+    .pipe(z.enum(values(caseVisuals)).nullable()),
+  scope: tagsField(8),
   cover: imageField(),
   challenge: richTextField(),
   solution: richTextField(),

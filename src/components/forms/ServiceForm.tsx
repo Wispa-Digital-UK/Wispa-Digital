@@ -3,12 +3,10 @@
 import { AdminForm } from "@/components/admin/AdminForm";
 import { EditorLayout } from "@/components/admin/EditorLayout";
 import { FormSection } from "@/components/admin/FormSection";
-import { RichTextField } from "@/components/admin/RichTextField";
 import { SelectField, SlugField, SwitchField, TextareaField, TextField } from "@/components/admin/fields";
-import { ImageField, TagsField } from "@/components/admin/json-fields";
+import { ImageField, ObjectListField, TagsField } from "@/components/admin/json-fields";
 import { SeoFields } from "@/components/forms/SeoFields";
 import { serviceIcons } from "@/config/options";
-import { emptyDoc } from "@/lib/rich-text";
 import type { EntityFormProps } from "@/types/forms";
 import type { Service } from "@/types/models/content";
 
@@ -28,17 +26,35 @@ export function ServiceForm({ action, initial }: EntityFormProps<Service>) {
                 rows={3}
                 maxLength={300}
                 defaultValue={initial?.shortDescription}
-                hint="Shown on cards and the services list."
-              />
-              <TagsField
-                name="deliverables"
-                label="Deliverables"
-                defaultValue={initial?.deliverables ?? []}
-                hint="What clients get. Press Enter after each one."
+                hint="One line, shown on cards, the menu and above the list of what's included."
               />
             </FormSection>
             <FormSection title="Page content">
-              <RichTextField name="body" label="Body" defaultValue={initial?.body ?? emptyDoc()} minHeight="lg" />
+              <TextField
+                name="headline"
+                label="Headline"
+                required
+                defaultValue={initial?.headline}
+                maxLength={160}
+                hint="The big heading at the top of the page. Wrap words in *asterisks* to colour them."
+              />
+              <TextareaField name="intro" label="Intro" required rows={3} maxLength={400} defaultValue={initial?.intro} hint="The paragraph under the headline." />
+              <ObjectListField
+                name="items"
+                label="What's included"
+                columns={[
+                  { key: "title", label: "Title", width: "w-56 shrink-0" },
+                  { key: "text", label: "Description" },
+                ]}
+                defaultValue={initial?.items.map((item) => ({ title: item.title, text: item.text })) ?? []}
+                addLabel="Add item"
+              />
+              <TagsField
+                name="related"
+                label="Planned together"
+                defaultValue={initial?.related ?? []}
+                hint="Slugs of related services, e.g. content. Press Enter after each one."
+              />
             </FormSection>
           </>
         }
@@ -46,6 +62,12 @@ export function ServiceForm({ action, initial }: EntityFormProps<Service>) {
           <>
             <FormSection title="Publishing">
               <SwitchField name="isPublished" label="Published" description="Visible on the website." defaultChecked={initial?.isPublished ?? false} />
+              <SwitchField
+                name="isSpeciality"
+                label="Speciality"
+                description="Labelled as our speciality instead of a department."
+                defaultChecked={initial?.isSpeciality ?? false}
+              />
               <SelectField name="icon" label="Icon" options={serviceIcons} defaultValue={initial?.icon ?? "sparkles"} />
             </FormSection>
             <FormSection title="Cover image">
