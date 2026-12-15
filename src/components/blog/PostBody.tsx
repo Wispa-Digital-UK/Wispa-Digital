@@ -1,8 +1,8 @@
+import { CopyLink } from "@/components/site/CopyLink";
 import { RevealSection } from "@/components/site/RevealSection";
 import { RichText } from "@/components/site/RichText";
 import { TextLink } from "@/components/site/TextLink";
 import type { PostBodyProps } from "@/types/site";
-import { CopyLink } from "./CopyLink";
 
 /** A post's article: "On this page" links and sharing in a sticky column beside the body, then a link to the department it files under. */
 export function PostBody({ post, headings, department }: PostBodyProps) {

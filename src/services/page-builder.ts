@@ -1,5 +1,5 @@
 import "server-only";
-import { cacheTag } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import { query, queryOne, transaction } from "@/lib/db";
 import { defaultDocument, pageKeys, pageTemplate, parseDocument, resolveDocument, sectionDefinition } from "@/lib/page-builder";
 import { assertCan } from "@/lib/permissions";
@@ -23,9 +23,12 @@ export async function getPageDocument(key: PageKey): Promise<PageDocument> {
   "use cache";
   cacheTag(cacheTags.page(key));
   try {
-    return resolveDocument(key, await readStored(key));
+    const stored = await readStored(key);
+    cacheLife("max");
+    return resolveDocument(key, stored);
   } catch (error) {
     console.error(`[pages] could not load "${key}", serving its default layout`, error);
+    cacheLife("default");
     return defaultDocument(key);
   }
 }

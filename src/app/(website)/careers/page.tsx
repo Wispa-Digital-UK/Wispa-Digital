@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Openings from "@/components/careers/Openings";
 import MotionKit from "@/components/MotionKit";
 import { PageSections } from "@/components/page-builder/PageSections";
 import PageHero from "@/components/PageHero";
@@ -23,6 +24,7 @@ import type { AllowedSection, SectionComponents } from "@/types/page-builder";
 /** The sections this page can hold (its template's `allowed` list); only these ship with the page. */
 const sections: SectionComponents<AllowedSection<"careers">> = {
   pageHero: PageHero,
+  openings: Openings,
   disciplines: Disciplines,
   hiring: Hiring,
   apply: Apply,

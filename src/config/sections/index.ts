@@ -14,6 +14,7 @@ import { disciplinesSection } from "./disciplines";
 import { faqSection } from "./faq";
 import { heroSection } from "./hero";
 import { hiringSection } from "./hiring";
+import { openingsSection } from "./openings";
 import { pageHeroSection } from "./page-hero";
 import { partnersSection } from "./partners";
 import { pricingSection } from "./pricing";
@@ -52,6 +53,7 @@ export const sectionDefinitions = {
   departments: departmentsSection,
   disciplines: disciplinesSection,
   hiring: hiringSection,
+  openings: openingsSection,
   apply: applySection,
   caseChapters: caseChaptersSection,
   caseIndex: caseIndexSection,

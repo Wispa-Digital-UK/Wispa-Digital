@@ -1,5 +1,5 @@
 import "server-only";
-import { cacheTag } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import { query, queryOne, transaction } from "@/lib/db";
 import { NotFoundError } from "@/lib/errors";
 import { assertCan } from "@/lib/permissions";
@@ -17,6 +17,7 @@ const ENTITY = "testimonial";
 export async function listPublishedTestimonials(options: PublishedTestimonialsQuery = {}): Promise<Testimonial[]> {
   "use cache";
   cacheTag(cacheTags.testimonials);
+  cacheLife("max");
   const params = options.caseStudyId ? [options.caseStudyId] : [];
   const rows = await query<TestimonialRow>(
     `select * from ${TESTIMONIALS_TABLE}

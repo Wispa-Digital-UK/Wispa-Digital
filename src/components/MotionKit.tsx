@@ -43,7 +43,7 @@ export default function MotionKit() {
       const inset = c.conditions?.wide ? "2.6%" : "3.5%";
       const round = c.conditions?.wide ? "44px" : "28px";
       /* Light bands open the same way; only their background is clipped, so pinned content inside is untouched. */
-      document.querySelectorAll<HTMLElement>("main [data-feature], main [data-band-bg]").forEach((el) => {
+      document.querySelectorAll<HTMLElement>("main [data-feature], main :not([data-band-top]) > [data-band-bg]").forEach((el) => {
         gsap.fromTo(el, { clipPath: `inset(0% ${inset} 0% ${inset} round ${round})` }, {
           clipPath: "inset(0% 0% 0% 0% round 0px)",
           ease: "none",

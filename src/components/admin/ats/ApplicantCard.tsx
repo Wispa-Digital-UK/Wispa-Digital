@@ -1,11 +1,13 @@
-import { FileText, MessageSquareText, Star } from "lucide-react";
+import { CalendarDays, FileText, MessageSquareText, Star } from "lucide-react";
 import Link from "next/link";
 import { atsStages } from "@/config/ats";
 import { initials } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import type { ApplicantCardProps } from "@/types/admin";
 
-/** One applicant on the board: who, for which role, when, and their rating, notes and CV at a glance. */
+const tag = "inline-flex h-6 items-center gap-1 rounded-md px-1.25 font-medium ring-1 ring-inset [&_svg]:size-3";
+
+/** One applicant on the board: who, for which role, when, and their rating, notes and CV at a glance. Clicking opens the drawer. */
 export function ApplicantCard({ application, href, received, dragging }: ApplicantCardProps) {
   const stage = atsStages[application.status];
   return (
@@ -14,41 +16,50 @@ export function ApplicantCard({ application, href, received, dragging }: Applica
       scroll={false}
       draggable={false}
       className={cn(
-        "group relative block overflow-hidden rounded-2xl border border-line bg-card p-3.5 pl-4 shadow-soft transition-[box-shadow,transform,border-color] duration-200",
-        "before:absolute before:inset-y-3 before:left-0 before:w-[3px] before:rounded-r-full",
-        stage.edge,
-        "hover:-translate-y-0.5 hover:border-ink-200 hover:shadow-raised focus-visible:outline-offset-2",
-        dragging && "rotate-[1.5deg] opacity-60 shadow-lift",
+        "group relative block rounded-xl border border-ink-950/[0.08] bg-card p-3.5 shadow-[0_1px_2px_rgb(0_0_0/0.05)] transition-[translate,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 focus-visible:outline-offset-2",
+        stage.glow,
+        dragging && "rotate-[1.5deg] opacity-60",
       )}
     >
-      <div className="flex items-start gap-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-linear-to-br from-accent-100 to-sun-100 text-xs font-semibold text-accent-800" aria-hidden="true">
+      <div className="flex items-center gap-3">
+        <span
+          className={cn("grid size-10 shrink-0 place-items-center rounded-xl bg-linear-to-br text-[13px] font-semibold text-night", stage.avatar)}
+          aria-hidden="true"
+        >
           {initials(application.name) || "?"}
         </span>
         <div className="min-w-0 flex-1">
-          <p className={cn("truncate text-sm text-ink-950", application.status === "new" ? "font-semibold" : "font-medium")}>{application.name}</p>
+          <p className="flex items-center gap-1.5">
+            <span className={cn("truncate text-sm text-ink-950", application.status === "new" ? "font-semibold" : "font-medium")}>
+              {application.name}
+            </span>
+            {application.status === "new" ? <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-sky-400" aria-hidden="true" /> : null}
+          </p>
           <p className="truncate text-xs text-ink-500">{application.jobTitle}</p>
         </div>
       </div>
-      <div className="mt-3 flex items-center gap-3 text-[11px] text-ink-500">
-        <span>{received}</span>
+      <div className="mt-3.5 flex flex-wrap items-center gap-1 text-[11px]">
+        <span className="mr-0.5 inline-flex items-center gap-1 text-ink-500 [&_svg]:size-3">
+          <CalendarDays aria-hidden="true" />
+          {received}
+        </span>
         {application.rating ? (
-          <span className="inline-flex items-center gap-0.5 font-medium text-sun-700">
-            <Star className="size-3 fill-current" aria-hidden="true" />
+          <span className={cn(tag, "bg-amber-400/10 text-amber-700 ring-amber-400/25 dark:text-amber-300")}>
+            <Star className="fill-current" aria-hidden="true" />
             {application.rating}
             <span className="sr-only">out of 5</span>
           </span>
         ) : null}
         {application.noteCount ? (
-          <span className="inline-flex items-center gap-1">
-            <MessageSquareText className="size-3" aria-hidden="true" />
+          <span className={cn(tag, "bg-ink-950/[0.03] text-ink-600 ring-ink-950/[0.06]")}>
+            <MessageSquareText aria-hidden="true" />
             {application.noteCount}
             <span className="sr-only">{application.noteCount === 1 ? "note" : "notes"}</span>
           </span>
         ) : null}
         {application.cvPath ? (
-          <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-paper px-2 py-0.5 font-medium text-ink-600">
-            <FileText className="size-3" aria-hidden="true" /> CV
+          <span className={cn(tag, "ml-auto bg-teal-400/10 text-teal-700 ring-teal-400/30 dark:text-teal-300")}>
+            <FileText aria-hidden="true" /> CV
           </span>
         ) : null}
       </div>

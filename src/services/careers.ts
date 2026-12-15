@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { cacheTag } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import { ADMIN_PAGE_SIZE } from "@/config/admin-nav";
 import { query, queryOne, transaction } from "@/lib/db";
 import { GENERAL_APPLICATION } from "@/config/options";
@@ -26,7 +26,7 @@ const SLUG_TAKEN = "Another job opening already uses this slug.";
 
 // --- Public (cached) -----------------------------------------------------------
 
-/** Open roles whose closing date hasn't passed. Cached until a job is saved. */
+/** Open roles whose closing date hasn't passed. Cached until a job is saved, and refreshed daily so closed roles drop off. */
 export async function listOpenJobs(): Promise<JobOpening[]> {
   "use cache";
   cacheTag(cacheTags.jobs);
@@ -36,10 +36,12 @@ export async function listOpenJobs(): Promise<JobOpening[]> {
        where is_open and (closes_at is null or closes_at >= current_date)
        order by sort_order, title`,
     );
+    cacheLife("days");
     return rows.map(toJobOpening);
   } catch (error) {
     // The Careers pages still render (with the general application) if the database is unreachable.
     console.error("[careers] could not load open roles", error);
+    cacheLife("default");
     return [];
   }
 }
@@ -47,6 +49,7 @@ export async function listOpenJobs(): Promise<JobOpening[]> {
 export async function getOpenJob(slug: string): Promise<JobOpening | null> {
   "use cache";
   cacheTag(cacheTags.jobs, cacheTags.item("jobs", slug));
+  cacheLife("days");
   const row = await queryOne<JobOpeningRow>(
     `select *, closes_at::text as closes_at from ${JOB_OPENINGS_TABLE}
      where slug = $1 and is_open and (closes_at is null or closes_at >= current_date)`,
@@ -135,6 +138,9 @@ const values = (input: JobOpeningInput) => [
   input.closesAt,
   input.isOpen,
   input.requirements,
+  input.responsibilities,
+  input.niceToHave,
+  input.benefits,
 ];
 
 export async function createJob(actor: AdminActor, input: JobOpeningInput): Promise<JobOpening> {
@@ -144,8 +150,9 @@ export async function createJob(actor: AdminActor, input: JobOpeningInput): Prom
       const sortOrder = await nextSortOrder(client, JOB_OPENINGS_TABLE);
       const row = await queryOne<JobOpeningRow>(
         `insert into ${JOB_OPENINGS_TABLE}
-           (slug, title, department, location, employment_type, work_mode, salary_range, summary, body, closes_at, is_open, requirements, sort_order)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+           (slug, title, department, location, employment_type, work_mode, salary_range, summary, body, closes_at, is_open,
+            requirements, responsibilities, nice_to_have, benefits, sort_order)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
          returning *, closes_at::text as closes_at`,
         [...values(input), sortOrder],
         client,
@@ -172,8 +179,9 @@ export async function updateJob(
       const row = await queryOne<JobOpeningRow>(
         `update ${JOB_OPENINGS_TABLE} set
            slug = $1, title = $2, department = $3, location = $4, employment_type = $5, work_mode = $6,
-           salary_range = $7, summary = $8, body = $9, closes_at = $10, is_open = $11, requirements = $12
-         where id = $13 returning *, closes_at::text as closes_at`,
+           salary_range = $7, summary = $8, body = $9, closes_at = $10, is_open = $11, requirements = $12,
+           responsibilities = $13, nice_to_have = $14, benefits = $15
+         where id = $16 returning *, closes_at::text as closes_at`,
         [...values(input), id],
         client,
       );

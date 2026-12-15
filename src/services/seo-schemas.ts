@@ -26,12 +26,13 @@ export async function getJsonLdSite(): Promise<JsonLdSite> {
 export async function getPublishedSchemas(): Promise<SeoSchema[]> {
   "use cache";
   cacheTag(cacheTags.schemas);
-  cacheLife("max");
   try {
     const rows = await query<SeoSchemaRow>(`select * from ${SCHEMAS_TABLE} where is_enabled order by sort_order, created_at`);
+    cacheLife("max");
     return rows.map(toSeoSchema);
   } catch (error) {
     console.error("[seo] could not load structured data", error);
+    cacheLife("default");
     return [];
   }
 }

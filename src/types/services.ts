@@ -173,3 +173,27 @@ export interface OptimisedImage {
   /** null when the image has transparency: a blurred backdrop would show through it. */
   blur: string | null;
 }
+
+/** An open job as /api/jobs returns it. */
+export interface PublicJob {
+  slug: string;
+  title: string;
+  department: string;
+  location: string;
+  /** "Full-time", "Contract"… */
+  type: string;
+  /** "Remote", "Hybrid" or "On-site". */
+  workMode: string;
+  salary: string | null;
+  /** ISO 8601 */
+  postedAt: string;
+  /** yyyy-mm-dd, or null when the role stays open until filled. */
+  closesAt: string | null;
+  /** The one-line summary its card shows. */
+  description: string;
+  responsibilities: string[];
+  requirements: string[];
+  niceToHave: string[];
+  benefits: string[];
+  url: string;
+}

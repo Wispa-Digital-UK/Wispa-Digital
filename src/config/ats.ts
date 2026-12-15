@@ -2,43 +2,54 @@ import type { AtsStage } from "@/types/admin";
 import type { ApplicationStatus } from "@/types/models/inbox";
 
 /**
- * The hiring stages, in board order. Each has its own colour for the column dot and card edge;
+ * The hiring stages, in board order. Each has its own colour: the glowing dot and meters, the column's tint,
+ * the card's avatar and hover glow;
  * the label always sits beside it, so colour is never the only cue.
  */
 export const atsStages: Record<ApplicationStatus, AtsStage> = {
   new: {
     label: "New",
     hint: "Just applied",
-    dot: "bg-sky-500",
-    edge: "before:bg-sky-500",
+    dot: "bg-sky-400 shadow-[0_0_10px_var(--color-sky-400)]",
+    tint: "from-sky-400/[0.09]",
+    avatar: "from-sky-300 to-blue-500 shadow-[0_8px_20px_-10px_var(--color-sky-400)]",
+    glow: "hover:border-sky-400/45 hover:shadow-[0_18px_40px_-22px_var(--color-sky-400)]",
     chip: "bg-sky-50 text-sky-700 ring-sky-200",
   },
   shortlisted: {
     label: "Shortlisted",
     hint: "Worth a conversation",
-    dot: "bg-accent-500",
-    edge: "before:bg-accent-500",
+    dot: "bg-teal-400 shadow-[0_0_10px_var(--color-teal-400)]",
+    tint: "from-teal-400/[0.09]",
+    avatar: "from-teal-300 to-cyan-500 shadow-[0_8px_20px_-10px_var(--color-teal-400)]",
+    glow: "hover:border-teal-400/45 hover:shadow-[0_18px_40px_-22px_var(--color-teal-400)]",
     chip: "bg-accent-50 text-accent-700 ring-accent-200",
   },
   interviewing: {
     label: "Interviewing",
     hint: "In interviews",
-    dot: "bg-sun-500",
-    edge: "before:bg-sun-500",
+    dot: "bg-amber-400 shadow-[0_0_10px_var(--color-amber-400)]",
+    tint: "from-amber-400/[0.09]",
+    avatar: "from-amber-300 to-orange-500 shadow-[0_8px_20px_-10px_var(--color-amber-400)]",
+    glow: "hover:border-amber-400/45 hover:shadow-[0_18px_40px_-22px_var(--color-amber-400)]",
     chip: "bg-sun-50 text-sun-700 ring-sun-100",
   },
   selected: {
     label: "Selected",
     hint: "Offer made or hired",
-    dot: "bg-emerald-500",
-    edge: "before:bg-emerald-500",
+    dot: "bg-emerald-400 shadow-[0_0_10px_var(--color-emerald-400)]",
+    tint: "from-emerald-400/[0.09]",
+    avatar: "from-emerald-300 to-green-500 shadow-[0_8px_20px_-10px_var(--color-emerald-400)]",
+    glow: "hover:border-emerald-400/45 hover:shadow-[0_18px_40px_-22px_var(--color-emerald-400)]",
     chip: "bg-emerald-50 text-emerald-700 ring-emerald-200",
   },
   rejected: {
     label: "Rejected",
     hint: "Not this time",
-    dot: "bg-ink-300",
-    edge: "before:bg-ink-300",
+    dot: "bg-slate-400 shadow-[0_0_10px_var(--color-slate-400)]",
+    tint: "from-slate-400/[0.09]",
+    avatar: "from-slate-300 to-slate-500 shadow-[0_8px_20px_-10px_var(--color-slate-400)]",
+    glow: "hover:border-slate-400/45 hover:shadow-[0_18px_40px_-22px_var(--color-slate-400)]",
     chip: "bg-ink-50 text-ink-600 ring-ink-200",
   },
 };

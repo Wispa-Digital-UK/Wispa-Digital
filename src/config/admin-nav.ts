@@ -50,5 +50,8 @@ export const ADMIN_PAGE_SIZE = 20;
 /** localStorage key that remembers a collapsed sidebar. */
 export const SIDEBAR_STORAGE_KEY = "wispa-admin-sidebar";
 
+/** localStorage key that remembers which nav sections are folded shut (a JSON list of their labels). */
+export const NAV_SECTIONS_STORAGE_KEY = "wispa-admin-nav-sections";
+
 /** localStorage key for the admin colour theme ("light" or "dark"). Without one, the admin is dark. */
 export const THEME_STORAGE_KEY = "wispa-admin-theme";

@@ -31,6 +31,7 @@ const dateTimeFormatter = new Intl.DateTimeFormat("en-GB", {
 
 const shortDateFormatter = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
 const longDateFormatter = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" });
+const numericDateFormatter = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" });
 
 export function formatDate(value: Date | string | null | undefined): string {
   if (!value) return "—";
@@ -46,6 +47,12 @@ export function formatDateTime(value: Date | string | null | undefined): string 
 export function formatLongDate(value: Date | string | null | undefined): string {
   if (!value) return "—";
   return longDateFormatter.format(new Date(value));
+}
+
+/** "09/12/2026": the UK's numeric date. */
+export function formatNumericDate(value: Date | string | null | undefined): string {
+  if (!value) return "—";
+  return numericDateFormatter.format(new Date(value));
 }
 
 /** "9 Dec": for cards and rows where the year is obvious. */

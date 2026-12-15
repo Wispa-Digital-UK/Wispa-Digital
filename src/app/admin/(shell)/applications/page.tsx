@@ -3,10 +3,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { ApplicantsTable } from "@/components/admin/ats/ApplicantsTable";
+import { ApplicantWorkspace } from "@/components/admin/ats/ApplicantWorkspace";
 import { AtsBoard } from "@/components/admin/ats/AtsBoard";
 import { AtsTabs } from "@/components/admin/ats/AtsTabs";
 import { JobFilter } from "@/components/admin/ats/JobFilter";
-import { OpenApplicant } from "@/components/admin/ats/OpenApplicant";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Pagination } from "@/components/ui/Pagination";
 import { atsStages } from "@/config/ats";
@@ -34,7 +34,6 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/adm
   const parsedStatus = applicationStatusSchema.safeParse(firstParam(params.status));
   const status = parsedStatus.success ? parsedStatus.data : undefined;
   const jobId = validId(firstParam(params.job));
-  const openId = validId(firstParam(params.open));
   const page = parsePage(params.page);
 
   const [counts, jobs, board, list] = await Promise.all([
@@ -61,6 +60,7 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/adm
     <>
       <AdminPageHeader
         title="Applicants"
+        titleClassName="bg-linear-to-b from-ink-950 to-ink-500 bg-clip-text text-transparent"
         description={
           jobTitle ? (
             <>
@@ -83,41 +83,41 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/adm
         }
       />
 
-      <div className="mb-5 motion-safe:animate-rise">
-        <AtsTabs status={status} counts={counts} hrefs={tabHrefs} />
-      </div>
+      <ApplicantWorkspace applications={shown} actorId={actor.userId} canDeleteAnyNote={actor.role === "owner"}>
+        <div className="mb-5 motion-safe:animate-rise">
+          <AtsTabs status={status} counts={counts} hrefs={tabHrefs} />
+        </div>
 
-      <div className="motion-safe:animate-rise motion-safe:[animation-delay:80ms]">
-        {counts.all === 0 ? (
-          <div className="rounded-3xl bg-card shadow-soft ring-1 ring-line">
-            <EmptyState
-              title={jobTitle ? "No applicants for this opening yet" : "No applicants yet"}
-              description="Applications sent from the Careers page will appear here, ready to move through each stage."
-            />
-          </div>
-        ) : board ? (
-          <AtsBoard board={board} counts={counts} openHref={openHref} received={received} stageHref={tabHrefs} />
-        ) : list && status ? (
-          <section aria-label={`${atsStages[status].label} applicants`} className="overflow-hidden rounded-3xl bg-card shadow-soft ring-1 ring-line">
-            <ApplicantsTable
-              applications={list.items}
-              openHref={openHref}
-              title={
-                <>
-                  <span className={`size-2 rounded-full ${atsStages[status].dot}`} aria-hidden="true" />
-                  {atsStages[status].label}
-                  <span className="text-xs font-normal text-ink-500">· {atsStages[status].hint}</span>
-                </>
-              }
-              serverPage={{ total: list.total, offset: (list.page - 1) * list.pageSize }}
-              footer={<Pagination page={list.page} pageSize={list.pageSize} total={list.total} hrefFor={(p) => href({ status, job: jobId, page: p })} />}
-              empty={<EmptyState title={`No one is ${atsStages[status].label.toLowerCase()}`} description="Move applicants here from the board or their drawer." />}
-            />
-          </section>
-        ) : null}
-      </div>
-
-      {openId ? <OpenApplicant actor={actor} id={openId} closeHref={href(here)} /> : null}
+        <div className="motion-safe:animate-rise motion-safe:[animation-delay:80ms]">
+          {counts.all === 0 ? (
+            <div className="rounded-3xl bg-card shadow-soft ring-1 ring-line">
+              <EmptyState
+                title={jobTitle ? "No applicants for this opening yet" : "No applicants yet"}
+                description="Applications sent from the Careers page will appear here, ready to move through each stage."
+              />
+            </div>
+          ) : board ? (
+            <AtsBoard board={board} counts={counts} openHref={openHref} received={received} stageHref={tabHrefs} />
+          ) : list && status ? (
+            <section aria-label={`${atsStages[status].label} applicants`} className="overflow-hidden rounded-3xl bg-card shadow-soft ring-1 ring-line">
+              <ApplicantsTable
+                applications={list.items}
+                openHref={openHref}
+                title={
+                  <>
+                    <span className={`size-2 rounded-full ${atsStages[status].dot}`} aria-hidden="true" />
+                    {atsStages[status].label}
+                    <span className="text-xs font-normal text-ink-500">· {atsStages[status].hint}</span>
+                  </>
+                }
+                serverPage={{ total: list.total, offset: (list.page - 1) * list.pageSize }}
+                footer={<Pagination page={list.page} pageSize={list.pageSize} total={list.total} hrefFor={(p) => href({ status, job: jobId, page: p })} />}
+                empty={<EmptyState title={`No one is ${atsStages[status].label.toLowerCase()}`} description="Move applicants here from the board or their drawer." />}
+              />
+            </section>
+          ) : null}
+        </div>
+      </ApplicantWorkspace>
     </>
   );
 }

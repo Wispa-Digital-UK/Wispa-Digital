@@ -27,7 +27,7 @@ export default function Hiring({ n, content }: SectionProps<"hiring">) {
     { scope: root },
   );
   return (
-    <section className="relative section-y" ref={root} aria-labelledby="steps-h">
+    <section className="relative section-y" id="hiring" ref={root} aria-labelledby="steps-h">
       <div className="wrap">
         <SectionHead n={n} label={content.label} titleId="steps-h" title={<Accent text={content.title} />} />
         <div className="relative" ref={steps}>

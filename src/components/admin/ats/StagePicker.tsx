@@ -27,7 +27,7 @@ export function StagePicker({ applicationId, status }: StagePickerProps) {
               key={value}
               className={cn(
                 "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium ring-1 transition-colors duration-150 ring-inset has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent-500",
-                active ? stage.chip : "text-ink-600 ring-line hover:bg-paper hover:text-ink-950",
+                active ? "bg-teal-400 text-on-accent ring-transparent shadow-[0_0_16px_rgb(45_212_191/0.35)]" : "text-ink-600 ring-ink-950/10 hover:bg-ink-950/[0.05] hover:text-ink-950",
               )}
             >
               <input
@@ -45,7 +45,7 @@ export function StagePicker({ applicationId, status }: StagePickerProps) {
                   })
                 }
               />
-              <span className={cn("size-1.5 rounded-full", stage.dot)} aria-hidden="true" />
+              <span className={cn("size-1.5 rounded-full", active ? "bg-on-accent" : stage.dot)} aria-hidden="true" />
               {stage.label}
             </label>
           );

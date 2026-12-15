@@ -1,8 +1,8 @@
 import "server-only";
-import { cacheTag } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import { siteDefaults } from "@/config/site";
 import { postPath } from "@/lib/blog";
-import { caseStudyPath, servicePath } from "@/lib/content-paths";
+import { caseStudyPath, jobPath, servicePath } from "@/lib/content-paths";
 import { query, queryOne, transaction } from "@/lib/db";
 import { pageKeys, pageTemplate } from "@/lib/page-builder";
 import { assertCan } from "@/lib/permissions";
@@ -11,6 +11,7 @@ import { isHiddenPath } from "@/lib/seo";
 import { PAGE_CONTENT_TABLE, SITE_SETTINGS_TABLE, toSiteSettings } from "@/models/system";
 import { logActivity } from "@/services/activity-log";
 import { listPublishedPosts } from "@/services/blog-posts";
+import { listOpenJobs } from "@/services/careers";
 import { listPublishedCaseStudies } from "@/services/case-studies";
 import { listPublishedServices } from "@/services/service-catalog";
 import { jsonb } from "@/services/shared";
@@ -45,9 +46,12 @@ export async function getSeoSettings(): Promise<SeoSettings> {
   "use cache";
   cacheTag(cacheTags.settings);
   try {
-    return await readSeo();
+    const seo = await readSeo();
+    cacheLife("max");
+    return seo;
   } catch (error) {
     console.error("[seo] could not load settings, serving defaults", error);
+    cacheLife("default");
     return pickSeo(siteDefaults);
   }
 }
@@ -119,18 +123,20 @@ export async function getSitemapPages(): Promise<SitemapPage[]> {
 /** Public, cached: every page and published post, each marked hidden when robots.txt keeps crawlers out. */
 export async function getSitemapEntries(): Promise<SitemapEntry[]> {
   "use cache";
-  cacheTag(cacheTags.settings, cacheTags.posts, cacheTags.caseStudies, cacheTags.services);
-  const [seo, pages, posts, caseStudies, services] = await Promise.all([
+  cacheTag(cacheTags.settings, cacheTags.posts, cacheTags.caseStudies, cacheTags.services, cacheTags.jobs);
+  const [seo, pages, posts, caseStudies, services, jobs] = await Promise.all([
     getSeoSettings(),
     getSitemapPages(),
     listPublishedPosts(),
     listPublishedCaseStudies(),
     listPublishedServices(),
+    listOpenJobs(),
   ]);
   return [
     ...pages.map((page) => ({ ...page, kind: "page" as const })),
     ...services.map((service) => ({ path: servicePath(service.slug), title: service.title, lastModified: service.updatedAt, kind: "page" as const })),
     ...caseStudies.map((item) => ({ path: caseStudyPath(item.slug), title: item.title, lastModified: item.updatedAt, kind: "page" as const })),
     ...posts.map((post) => ({ path: postPath(post.slug), title: post.title, lastModified: post.updatedAt, kind: "post" as const })),
+    ...jobs.map((job) => ({ path: jobPath(job.slug), title: job.title, lastModified: job.updatedAt, kind: "page" as const })),
   ].map((entry) => ({ ...entry, hidden: isHiddenPath(entry.path, seo) }));
 }

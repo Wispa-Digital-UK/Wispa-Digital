@@ -1,9 +1,10 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { HeaderStats } from "@/components/admin/HeaderStats";
+import { cn } from "@/lib/utils";
 import type { AdminPageHeaderProps } from "@/types/admin";
 
-export function AdminPageHeader({ title, description, actions, back, stats }: AdminPageHeaderProps) {
+export function AdminPageHeader({ title, titleClassName, description, actions, back, stats }: AdminPageHeaderProps) {
   return (
     <header className="mb-8">
       {back ? (
@@ -29,7 +30,7 @@ export function AdminPageHeader({ title, description, actions, back, stats }: Ad
       ) : null}
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div className="min-w-0">
-          <h1 className="text-2xl leading-tight tracking-[-0.02em] sm:text-[28px]">{title}</h1>
+          <h1 className={cn("text-2xl leading-tight tracking-[-0.02em] sm:text-[28px]", titleClassName)}>{title}</h1>
           {description ? <div className="mt-1.5 max-w-2xl text-sm leading-6 text-ink-500">{description}</div> : null}
           {stats?.length ? <HeaderStats stats={stats} /> : null}
         </div>

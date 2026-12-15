@@ -265,6 +265,9 @@ export interface JobOpeningRow {
   salary_range: string | null;
   summary: string;
   requirements: string[];
+  responsibilities: string[];
+  nice_to_have: string[];
+  benefits: string[];
   body: RichTextDoc;
   closes_at: string | null;
   is_open: boolean;
@@ -285,10 +288,15 @@ export interface JobOpening {
   salaryRange: string | null;
   summary: string;
   requirements: string[];
+  responsibilities: string[];
+  niceToHave: string[];
+  benefits: string[];
   body: RichTextDoc;
   /** yyyy-mm-dd */
   closesAt: string | null;
   isOpen: boolean;
   sortOrder: number;
   applicationCount: number;
+  postedAt: Date;
+  updatedAt: Date;
 }

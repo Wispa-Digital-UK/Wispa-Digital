@@ -28,3 +28,8 @@ export function accentWords(text: string): AccentWord[] {
 
 /** "1 section", "3 sections": a count with its noun. Pass the plural when it isn't just an added s. */
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+const htmlEntities: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+
+/** Text made safe to place inside HTML. */
+export const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (c) => htmlEntities[c]);

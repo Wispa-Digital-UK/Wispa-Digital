@@ -67,6 +67,17 @@ export interface ApplyRole {
   requirements: string[];
 }
 
+/** The role a job's own page applies for. */
+export interface ApplyJob {
+  id: string;
+  title: string;
+}
+
 export interface ApplicationFormProps {
-  roles: ApplyRole[];
+  /** The roles to pick from, on the general application page. */
+  roles?: ApplyRole[];
+  /** On a job's own page: the form applies for this role and shows no picker. */
+  job?: ApplyJob;
+  /** Tighter spacing and a full-width button, for the narrow column beside a job. */
+  compact?: boolean;
 }
