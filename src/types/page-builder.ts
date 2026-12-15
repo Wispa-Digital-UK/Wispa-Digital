@@ -2,7 +2,7 @@ import type { ComponentType, ReactNode } from "react";
 import type { pageTemplates } from "@/config/pages";
 import type { sectionDefinitions } from "@/config/sections";
 import type { ImageRef } from "@/types/content";
-import type { BlogPost, CaseStudy, Service, TeamMember, Technology, Testimonial } from "@/types/models/content";
+import type { BlogPost, CaseStudy, JobOpening, Service, TeamMember, Technology, Testimonial } from "@/types/models/content";
 import type { FieldMap, FieldValues } from "@/types/pages";
 
 /*
@@ -172,6 +172,7 @@ export interface SectionCollections {
   caseStudies: CaseStudy[];
   services: Service[];
   posts: BlogPost[];
+  jobs: JobOpening[];
 }
 
 export interface SectionCollectionsProviderProps {

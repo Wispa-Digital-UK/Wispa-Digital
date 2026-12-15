@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { HiringSteps } from "@/components/careers/HiringSteps";
 import MotionKit from "@/components/MotionKit";
 import PageHero from "@/components/PageHero";
 import ApplicationForm from "@/components/pages/ApplicationForm";
-import { employmentTypes, labelFor, workModes } from "@/config/options";
+import { jobTypeLabel, workModeLabel } from "@/lib/careers";
 import { listOpenJobs } from "@/services/careers";
 import type { ApplyRole } from "@/types/sections";
 
@@ -12,13 +13,6 @@ export const metadata: Metadata = {
   alternates: { canonical: "/careers/apply" },
 };
 
-const steps = [
-  "We read every application within a week.",
-  "If there’s a fit, a 30-minute call with the team lead.",
-  "A short, paid task or a portfolio walk-through.",
-  "Meet the team, then an offer.",
-];
-
 /** The job application page. Static: open roles are cached until a job opening is saved. */
 export default async function ApplyPage() {
   const jobs = await listOpenJobs();
@@ -26,7 +20,7 @@ export default async function ApplyPage() {
     id: job.id,
     slug: job.slug,
     title: job.title,
-    meta: [job.department, job.location, labelFor(employmentTypes, job.employmentType), labelFor(workModes, job.workMode)].join(" · "),
+    meta: [job.department, job.location, jobTypeLabel(job), workModeLabel(job)].join(" · "),
     summary: job.summary,
     requirements: job.requirements,
   }));
@@ -49,20 +43,10 @@ export default async function ApplyPage() {
           art: "careers",
         }}
       />
-      <section className="relative section-y" aria-label="Application">
+      <section className="relative section-y" id="apply" aria-label="Application">
         <div className="wrap grid grid-cols-[minmax(0,1.5fr)_minmax(0,0.8fr)] items-start gap-[clamp(28px,4vw,64px)] max-lg:grid-cols-1">
           <ApplicationForm roles={roles} />
-          <aside className="sticky top-[120px] grid gap-7 rounded-panel p-[clamp(28px,3vw,44px)] theme-dark bg-canvas text-fg max-lg:static">
-            <h2 className="font-display text-[26px] leading-[1.1] font-bold tracking-[-0.03em]">What happens next</h2>
-            <ol className="grid gap-4.5">
-              {steps.map((step, i) => (
-                <li key={step} className="grid grid-cols-[38px_minmax(0,1fr)] gap-3 text-[15px] text-fg-2">
-                  <span className="text-[12.5px] leading-[1.6] font-semibold text-accent">{String(i + 1).padStart(2, "0")}</span>
-                  {step}
-                </li>
-              ))}
-            </ol>
-          </aside>
+          <HiringSteps />
         </div>
       </section>
       <MotionKit />

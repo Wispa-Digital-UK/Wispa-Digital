@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { Accent } from "@/components/site/Accent";
+import { Breadcrumb } from "@/components/site/Breadcrumb";
 import { ButtonLink } from "@/components/site/ButtonLink";
 import { Eyebrow } from "@/components/site/Eyebrow";
 import { TextLink } from "@/components/site/TextLink";
@@ -12,8 +12,6 @@ import { createPageArt } from "@/lib/pageArt";
 import { cn } from "@/lib/utils";
 import type { ArtVariant } from "@/types/canvas";
 import type { PageHeroProps } from "@/types/site";
-
-const crumbLink = "text-fg-2 transition-colors duration-300 ease-[ease] hover:text-accent";
 
 /** Hero for the inner pages: breadcrumb, label, big headline, lead, actions and a generative canvas for the page
     (or a given visual, such as a case study's artwork). The entrance is CSS, so the headline needs no script to appear. */
@@ -45,23 +43,7 @@ export default function PageHero({ content, parent, index = "00", visual, compac
     >
       <div className="wrap grid grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] items-center gap-[clamp(24px,4vw,72px)] max-lg:grid-cols-1">
         <div>
-          <nav className="mb-7.5 flex animate-lift gap-2.5 text-[13.5px] leading-none font-medium text-muted" aria-label="Breadcrumb">
-            <Link href="/" className={crumbLink}>
-              Wispa
-            </Link>
-            <span aria-hidden="true">/</span>
-            {parent ? (
-              <>
-                <Link href={parent.href} className={crumbLink}>
-                  {parent.label}
-                </Link>
-                <span aria-hidden="true">/</span>
-              </>
-            ) : null}
-            <span aria-current="page" className="text-fg">
-              {crumb}
-            </span>
-          </nav>
+          <Breadcrumb parent={parent} current={crumb} className="mb-7.5 animate-lift" />
           <Eyebrow n={index} className="animate-lift" style={introDelay(0.05)}>
             {label}
           </Eyebrow>

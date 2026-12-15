@@ -1,5 +1,5 @@
 import "server-only";
-import { cacheTag } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import { query, queryOne, transaction } from "@/lib/db";
 import { NotFoundError, rethrowUnique } from "@/lib/errors";
 import { assertCan } from "@/lib/permissions";
@@ -21,6 +21,7 @@ const SLUG_TAKEN = "Another service already uses this slug.";
 export async function listPublishedServices(): Promise<Service[]> {
   "use cache";
   cacheTag(cacheTags.services);
+  cacheLife("max");
   const rows = await query<ServiceRow>(
     `select * from ${SERVICES_TABLE} where is_published order by sort_order, title`,
   );
@@ -30,6 +31,7 @@ export async function listPublishedServices(): Promise<Service[]> {
 export async function getPublishedService(slug: string): Promise<Service | null> {
   "use cache";
   cacheTag(cacheTags.services, cacheTags.item("services", slug));
+  cacheLife("max");
   const row = await queryOne<ServiceRow>(
     `select * from ${SERVICES_TABLE} where slug = $1 and is_published`,
     [slug],

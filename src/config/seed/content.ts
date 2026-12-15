@@ -117,6 +117,10 @@ export const seedJobs: Array<{
   workMode: WorkMode;
   summary: string;
   body: RichTextDoc;
+  responsibilities: string[];
+  requirements: string[];
+  niceToHave: string[];
+  benefits: string[];
 }> = [
   {
     slug: "senior-frontend-engineer",
@@ -126,12 +130,11 @@ export const seedJobs: Array<{
     employmentType: "full-time",
     workMode: "remote",
     summary: "Build fast, accessible interfaces with React and Next.js for clients across retail, services and SaaS.",
-    body: rt.doc(
-      rt.h2("What you'll do"),
-      rt.ul(["Lead front-end builds from kickoff to launch", "Work closely with designers on interaction details", "Mentor other engineers"]),
-      rt.h2("What we're looking for"),
-      rt.ul(["5+ years with React and TypeScript", "Strong eye for performance and accessibility", "Clear written communication"]),
-    ),
+    body: rt.doc(rt.p("You'll lead the front end of client builds, from the first prototype to launch day, in a small senior team.")),
+    responsibilities: ["Lead front-end builds from kickoff to launch", "Work closely with designers on interaction details", "Mentor other engineers"],
+    requirements: ["5+ years with React and TypeScript", "Strong eye for performance and accessibility", "Clear written communication"],
+    niceToHave: ["Shopify theme or Hydrogen experience", "GSAP or other animation work"],
+    benefits: ["Remote-first across the UK", "£1,000 yearly learning budget", "Private health cover"],
   },
   {
     slug: "product-designer",
@@ -141,10 +144,11 @@ export const seedJobs: Array<{
     employmentType: "full-time",
     workMode: "hybrid",
     summary: "Shape products end to end, from research and flows to polished UI and design systems.",
-    body: rt.doc(
-      rt.h2("What you'll do"),
-      rt.ul(["Run discovery and user research", "Design flows, prototypes and UI", "Maintain client design systems in Figma"]),
-    ),
+    body: rt.doc(rt.p("You'll shape client products end to end, from research and flows to polished UI and design systems.")),
+    responsibilities: ["Run discovery and user research", "Design flows, prototypes and UI", "Maintain client design systems in Figma"],
+    requirements: ["A portfolio of shipped product work", "Fluent in Figma and design systems", "Comfortable presenting to clients"],
+    niceToHave: ["Motion design skills", "E-commerce or Shopify experience"],
+    benefits: ["Hybrid working from our UK studio", "£1,000 yearly learning budget", "Private health cover"],
   },
 ];
 

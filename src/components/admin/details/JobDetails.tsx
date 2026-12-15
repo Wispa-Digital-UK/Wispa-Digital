@@ -3,6 +3,7 @@ import { DetailSection } from "@/components/admin/details/DetailSection";
 import { DetailText } from "@/components/admin/details/DetailText";
 import { EmptyValue } from "@/components/admin/details/EmptyValue";
 import { StatusBadge } from "@/components/admin/StatusBadge";
+import { jobLists } from "@/config/careers";
 import { employmentTypes, labelFor, workModes } from "@/config/options";
 import { richTextToPlain } from "@/lib/rich-text";
 import { plural } from "@/lib/text";
@@ -33,17 +34,19 @@ export function JobDetails({ job }: JobDetailsProps) {
         <DetailItem label="Summary" wide>
           <DetailText text={job.summary} />
         </DetailItem>
-        <DetailItem label="Requirements" wide>
-          {job.requirements.length ? (
-            <ul className="list-disc space-y-1 pl-5 marker:text-ink-400">
-              {job.requirements.map((requirement, index) => (
-                <li key={`${requirement}-${index}`}>{requirement}</li>
-              ))}
-            </ul>
-          ) : (
-            <EmptyValue />
-          )}
-        </DetailItem>
+        {jobLists.map((list) => (
+          <DetailItem key={list.key} label={list.title} wide>
+            {job[list.key].length ? (
+              <ul className="list-disc space-y-1 pl-5 marker:text-ink-400">
+                {job[list.key].map((item, index) => (
+                  <li key={`${item}-${index}`}>{item}</li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyValue />
+            )}
+          </DetailItem>
+        ))}
         <DetailItem label="Full description preview" wide>
           <DetailText text={truncate(richTextToPlain(job.body), 360)} />
         </DetailItem>

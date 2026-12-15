@@ -4,7 +4,7 @@ import type { PointerEvent, ReactNode } from "react";
 import type { ActionResult, ActionState, FieldErrors, FormAction } from "@/types/actions";
 import type { AdminActor, AdminRole, Permission } from "@/types/auth";
 import type { ChildrenProps, ClassNameProps, SelectOption } from "@/types/common";
-import type { AdminIcon, AdminNavGroup, MediaKind } from "@/types/config";
+import type { AdminIcon, AdminNavGroup, AdminNavItem, MediaKind } from "@/types/config";
 import type { ImageRef, RichTextDoc, VideoRef } from "@/types/content";
 import type { BlogPost, CaseStudy, JobOpening, Service, TeamMember, Technology, Testimonial } from "@/types/models/content";
 import type { Application, ApplicationNote, ApplicationStatus, Enquiry } from "@/types/models/inbox";
@@ -43,6 +43,8 @@ export interface AdminErrorProps {
 
 export interface AdminPageHeaderProps {
   title: string;
+  /** Extra classes for the title, e.g. a gradient. */
+  titleClassName?: string;
   description?: ReactNode;
   actions?: ReactNode;
   /** Small counts under the description, e.g. "3 published". */
@@ -170,6 +172,28 @@ export interface NavTip {
 
 export interface AdminNavLinksProps extends AdminNavProps {
   onNavigate?: () => void;
+}
+
+export interface NavSectionProps {
+  group: AdminNavGroup;
+  pathname: string;
+  open: boolean;
+  onToggle: () => void;
+  onNavigate?: () => void;
+  onTip: (link: HTMLElement, label: string) => void;
+  onTipEnd: () => void;
+}
+
+export interface NavItemProps {
+  item: AdminNavItem;
+  active: boolean;
+  onNavigate?: () => void;
+  onTip: (link: HTMLElement, label: string) => void;
+  onTipEnd: () => void;
+}
+
+export interface SidebarFooterProps {
+  actor: AdminActor;
 }
 
 export interface AdminMobileNavProps extends AdminNavProps {
@@ -908,8 +932,14 @@ export interface ApplicantDetailsProps {
 export interface AtsStage {
   label: string;
   hint: string;
+  /** The glowing dot beside the stage's name, also used for its meters. */
   dot: string;
-  edge: string;
+  /** The gradient's start colour at the top of the stage's column. */
+  tint: string;
+  /** The card avatar's gradient and shadow. */
+  avatar: string;
+  /** The card's hover border and glow. */
+  glow: string;
   chip: string;
 }
 
@@ -943,23 +973,77 @@ export interface ApplicantCardProps {
   dragging?: boolean;
 }
 
-export interface ApplicantDrawerProps extends ChildrenProps {
-  title: string;
-  closeHref: string;
+/** One board column: a stage, its cards and the drop target around them. */
+export interface StageColumnProps {
+  status: ApplicationStatus;
+  items: Application[];
+  total: number;
+  /** A card is being dragged over this column. */
+  over: boolean;
+  draggingId: string | null;
+  openHref: Record<string, string>;
+  received: Record<string, string>;
+  viewAllHref: string;
+  /** Returns whether a card is being dragged, so files or text dragged in from elsewhere are ignored. */
+  onDragOver: () => boolean;
+  onDragLeave: () => void;
+  onDrop: () => void;
+  onDragStart: (id: string) => void;
+  onDragEnd: () => void;
 }
 
-export interface ApplicantPanelProps {
+/** A filter pill above the board: "All" or one stage, with its count. */
+export interface StageTileProps {
+  href: string;
+  label: string;
+  count: number;
+  active: boolean;
+  /** The stage's dot, or the board icon for "All". */
+  marker: ReactNode;
+  /** Small text at the top right, such as the stage's share of everyone. */
+  aside?: string;
+  /** The meter's fill. */
+  children: ReactNode;
+}
+
+/** What the drawer loads for one applicant: the fresh record, the team's notes and a signed CV link. */
+export interface ApplicantRecord {
   application: Application;
   notes: ApplicationNote[];
   cvUrl: string | null;
-  actorId: string;
-  canDeleteAnyNote: boolean;
-  closeHref: string;
 }
 
-export interface OpenApplicantProps {
-  actor: AdminActor;
+/** The drawer's last load: whose it was, and the record (null when the application is gone or the load failed). */
+export interface ApplicantLoad {
   id: string;
+  record: ApplicantRecord | null;
+  failed: boolean;
+}
+
+/** Who is looking, for the drawer's note permissions. */
+export interface ApplicantViewer {
+  actorId: string;
+  canDeleteAnyNote: boolean;
+}
+
+/** The board or list, with the applicant drawer that their links open. */
+export interface ApplicantWorkspaceProps extends ChildrenProps, ApplicantViewer {
+  /** The applicants on screen, so the drawer can show one at once while the rest loads. */
+  applications: Application[];
+}
+
+export interface ApplicantDrawerProps extends ApplicantViewer {
+  applications: Application[];
+}
+
+export interface ApplicantPanelProps extends ApplicantViewer {
+  application: Application;
+  /** Null while the notes and CV link are still loading. */
+  notes: ApplicationNote[] | null;
+  cvUrl: string | null;
+  /** The notes and CV link couldn't be loaded. */
+  failed: boolean;
+  onRetry: () => void;
   closeHref: string;
 }
 

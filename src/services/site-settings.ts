@@ -1,5 +1,5 @@
 import "server-only";
-import { cacheTag } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import { siteDefaults } from "@/config/site";
 import { queryOne, transaction } from "@/lib/db";
 import { assertCan } from "@/lib/permissions";
@@ -20,6 +20,7 @@ async function readSettings(): Promise<SiteSettings> {
 export async function getSiteSettings(): Promise<SiteSettings> {
   "use cache";
   cacheTag(cacheTags.settings);
+  cacheLife("max");
   return readSettings();
 }
 

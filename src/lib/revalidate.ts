@@ -30,7 +30,7 @@ const entityPaths: Record<ContentEntity, PathSpec[]> = {
   team: [["/", "layout"]],
   testimonials: [["/", "layout"]],
   technologies: [["/", "layout"]],
-  jobs: ["/careers", "/careers/apply", "/sitemap.xml"],
+  jobs: ["/careers", ["/careers/[slug]", "page"], "/careers/apply", "/sitemap.xml"],
 };
 
 function revalidate(spec: PathSpec): void {

@@ -1,14 +1,10 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useOptimistic, useRef, useState, useTransition } from "react";
 import { setApplicationStatusAction } from "@/app/admin/(shell)/applications/actions";
-import { ApplicantCard } from "@/components/admin/ats/ApplicantCard";
-import { atsStages } from "@/config/ats";
+import { StageColumn } from "@/components/admin/ats/StageColumn";
 import { moveOnBoard } from "@/lib/ats";
-import { cn } from "@/lib/utils";
 import type { AtsBoardProps, AtsDrag } from "@/types/admin";
 import { APPLICATION_STATUSES, type ApplicationStatus } from "@/types/models/inbox";
 
@@ -26,11 +22,15 @@ export function AtsBoard({ board, counts, openHref, received, stageHref }: AtsBo
   const [error, setError] = useState<string | null>(null);
   const drag = useRef<AtsDrag | null>(null);
 
-  const drop = (to: ApplicationStatus) => {
-    const current = drag.current;
+  const endDrag = () => {
     drag.current = null;
     setOver(null);
     setDraggingId(null);
+  };
+
+  const drop = (to: ApplicationStatus) => {
+    const current = drag.current;
+    endDrag();
     if (!current || current.from === to) return;
     startTransition(async () => {
       move({ id: current.id, to });
@@ -47,84 +47,32 @@ export function AtsBoard({ board, counts, openHref, received, stageHref }: AtsBo
           {error}
         </p>
       ) : null}
-      <div className="-mx-1 grid auto-cols-[minmax(264px,1fr)] grid-flow-col gap-4 overflow-x-auto px-1 pb-3">
-        {APPLICATION_STATUSES.map((status) => {
-          const stage = atsStages[status];
-          const items = state.board[status];
-          const total = state.counts[status];
-          return (
-            <section
-              key={status}
-              aria-labelledby={`stage-${status}`}
-              onDragOver={(event) => {
-                if (!drag.current) return;
-                event.preventDefault();
-                event.dataTransfer.dropEffect = "move";
-                if (over !== status) setOver(status);
-              }}
-              onDragLeave={(event) => {
-                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOver(null);
-              }}
-              onDrop={(event) => {
-                event.preventDefault();
-                drop(status);
-              }}
-              className={cn(
-                "flex min-h-[420px] flex-col rounded-3xl border border-transparent bg-card/55 p-2.5 ring-1 ring-line transition-[background-color,box-shadow] duration-200",
-                over === status && "bg-accent-50/80 ring-2 ring-accent-300",
-              )}
-            >
-              <header className="flex items-center gap-2 px-2 pt-1.5 pb-3">
-                <span className={cn("size-2 rounded-full", stage.dot)} aria-hidden="true" />
-                <h2 id={`stage-${status}`} className="text-[13px] font-semibold text-ink-950">
-                  {stage.label}
-                </h2>
-                <span className="rounded-full bg-card px-2 py-0.5 text-[11px] font-semibold text-ink-600 tabular-nums ring-1 ring-line">{total}</span>
-                <span className="ml-auto truncate text-[11px] text-ink-400">{stage.hint}</span>
-              </header>
-              <ul className="flex flex-1 flex-col gap-2.5">
-                {items.map((application) => (
-                  <li
-                    key={application.id}
-                    draggable
-                    onDragStart={(event) => {
-                      drag.current = { id: application.id, from: status };
-                      event.dataTransfer.effectAllowed = "move";
-                      event.dataTransfer.setData("text/plain", application.name);
-                      setDraggingId(application.id);
-                    }}
-                    onDragEnd={() => {
-                      drag.current = null;
-                      setOver(null);
-                      setDraggingId(null);
-                    }}
-                    className="cursor-grab active:cursor-grabbing"
-                  >
-                    <ApplicantCard
-                      application={application}
-                      href={openHref[application.id] ?? `/admin/applications?open=${application.id}`}
-                      received={received[application.id] ?? ""}
-                      dragging={draggingId === application.id}
-                    />
-                  </li>
-                ))}
-                {items.length === 0 ? (
-                  <li className="grid flex-1 place-items-center rounded-2xl border border-dashed border-ink-200 px-4 py-10 text-center text-xs text-ink-400">
-                    Drop an applicant here
-                  </li>
-                ) : null}
-              </ul>
-              {total > items.length ? (
-                <Link
-                  href={stageHref[status]}
-                  className="mt-2.5 inline-flex h-9 items-center justify-center gap-1.5 rounded-xl text-xs font-medium text-accent-700 transition-colors hover:bg-card"
-                >
-                  View all {total} <ArrowRight className="size-3.5" aria-hidden="true" />
-                </Link>
-              ) : null}
-            </section>
-          );
-        })}
+      <div className="-mx-1 grid auto-cols-[minmax(224px,1fr)] grid-flow-col gap-3 overflow-x-auto px-1 pb-3">
+        {APPLICATION_STATUSES.map((status) => (
+          <StageColumn
+            key={status}
+            status={status}
+            items={state.board[status]}
+            total={state.counts[status]}
+            over={over === status}
+            draggingId={draggingId}
+            openHref={openHref}
+            received={received}
+            viewAllHref={stageHref[status]}
+            onDragOver={() => {
+              if (!drag.current) return false;
+              if (over !== status) setOver(status);
+              return true;
+            }}
+            onDragLeave={() => setOver(null)}
+            onDrop={() => drop(status)}
+            onDragStart={(id) => {
+              drag.current = { id, from: status };
+              setDraggingId(id);
+            }}
+            onDragEnd={endDrag}
+          />
+        ))}
       </div>
     </div>
   );

@@ -3,35 +3,41 @@ import Link from "next/link";
 import { signOutAction } from "@/app/admin/actions";
 import { roleLabels } from "@/lib/permissions";
 import { initials } from "@/lib/text";
+import { cn } from "@/lib/utils";
 import type { AdminUserMenuProps } from "@/types/admin";
 
 const actionClass =
-  "inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-lg text-xs font-medium text-ink-300 transition-colors duration-150 " +
-  "hover:bg-white/[0.08] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-accent-300";
+  "inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-white/[0.06] bg-white/[0.03] text-xs font-medium text-slate-300 transition-[color,background-color,border-color] duration-200 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-teal-300 collapsed:h-10 [&_svg]:size-3.5";
 
-/** Signed-in admin's name, role, account link and sign out (sidebar footer). */
+/** The signed-in admin's card at the foot of the sidebar: who they are, their role, their account and sign out. */
 export function AdminUserMenu({ actor }: AdminUserMenuProps) {
   return (
-    <div className="rounded-2xl bg-white/[0.05] p-2 ring-1 ring-white/[0.08] ring-inset backdrop-blur collapsed:bg-transparent collapsed:p-0 collapsed:ring-0">
-      <div className="flex items-center gap-3 px-1 py-1 collapsed:justify-center collapsed:px-0">
+    <div className="rounded-2xl border border-white/10 bg-[#0D1318] p-3 shadow-[0_12px_30px_-18px_rgb(0_0_0/0.8)] collapsed:border-transparent collapsed:bg-transparent collapsed:p-0 collapsed:shadow-none">
+      <div className="flex items-center gap-3 collapsed:justify-center">
         <span
-          className="grid size-9 shrink-0 place-items-center rounded-full bg-linear-to-br from-sun-400 to-accent-400 text-xs font-semibold text-on-accent ring-2 ring-white/15"
+          className="grid size-10 shrink-0 place-items-center rounded-full bg-linear-to-br from-teal-300 to-cyan-500 text-[13px] font-semibold text-on-accent ring-2 ring-teal-300/20 ring-offset-2 ring-offset-[#0D1318]"
           aria-hidden="true"
         >
           {initials(actor.name) || "A"}
         </span>
         <div className="min-w-0 collapsed:sr-only">
-          <p className="truncate text-[13px] font-semibold text-white">{actor.name}</p>
-          <p className="truncate text-xs text-ink-400">{roleLabels[actor.role]}</p>
+          <p className="truncate text-[13.5px] font-semibold text-slate-100">{actor.name}</p>
+          <p className="truncate text-xs text-slate-500">{roleLabels[actor.role]}</p>
         </div>
       </div>
-      <div className="mt-1.5 grid grid-cols-2 gap-1 collapsed:hidden">
-        <Link href="/admin/account" className={actionClass}>
-          <KeyRound className="size-3.5" aria-hidden="true" /> Account
+      <div className="mt-3 grid grid-cols-2 gap-2 border-t border-white/[0.06] pt-3 collapsed:grid-cols-1 collapsed:border-0">
+        <Link href="/admin/account" title="Account" className={cn(actionClass, "hover:border-white/10 hover:bg-white/[0.07] hover:text-white")}>
+          <KeyRound aria-hidden="true" />
+          <span className="collapsed:sr-only">Account</span>
         </Link>
         <form action={signOutAction}>
-          <button type="submit" className={actionClass}>
-            <LogOut className="size-3.5" aria-hidden="true" /> Sign out
+          <button
+            type="submit"
+            title="Sign out"
+            className={cn(actionClass, "hover:border-rose-400/30 hover:bg-rose-400/10 hover:text-rose-300")}
+          >
+            <LogOut aria-hidden="true" />
+            <span className="collapsed:sr-only">Sign out</span>
           </button>
         </form>
       </div>

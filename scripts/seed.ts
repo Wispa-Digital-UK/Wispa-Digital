@@ -116,9 +116,24 @@ async function main() {
     await seedTable(client, "job_openings", async () => {
       for (const [index, j] of seedJobs.entries()) {
         await client.query(
-          `insert into job_openings (slug, title, department, location, employment_type, work_mode, summary, body, sort_order, is_open)
-           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, true)`,
-          [j.slug, j.title, j.department, j.location, j.employmentType, j.workMode, j.summary, JSON.stringify(j.body), index],
+          `insert into job_openings
+             (slug, title, department, location, employment_type, work_mode, summary, body, responsibilities, requirements, nice_to_have, benefits, sort_order, is_open)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, true)`,
+          [
+            j.slug,
+            j.title,
+            j.department,
+            j.location,
+            j.employmentType,
+            j.workMode,
+            j.summary,
+            JSON.stringify(j.body),
+            j.responsibilities,
+            j.requirements,
+            j.niceToHave,
+            j.benefits,
+            index,
+          ],
         );
       }
       return seedJobs.length;

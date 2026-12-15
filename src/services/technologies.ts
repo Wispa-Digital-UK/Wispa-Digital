@@ -1,5 +1,5 @@
 import "server-only";
-import { cacheTag } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import { query, queryOne, transaction } from "@/lib/db";
 import { NotFoundError } from "@/lib/errors";
 import { assertCan } from "@/lib/permissions";
@@ -17,6 +17,7 @@ const ORDER = "category, sort_order, name";
 export async function listPublishedTechnologies(): Promise<Technology[]> {
   "use cache";
   cacheTag(cacheTags.technologies);
+  cacheLife("max");
   const rows = await query<TechnologyRow>(`select * from ${TECHNOLOGIES_TABLE} where is_published order by ${ORDER}`);
   return rows.map(toTechnology);
 }

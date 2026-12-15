@@ -24,6 +24,7 @@ import Work from "@/components/sections/Work";
 import type { SectionComponents } from "@/types/page-builder";
 import { BlogIndexPreview } from "./BlogIndexPreview";
 import { CaseIndexPreview } from "./CaseIndexPreview";
+import { OpeningsPreview } from "./OpeningsPreview";
 import { TeamPreview } from "./TeamPreview";
 import { TechStackPreview } from "./TechStackPreview";
 import { TestimonialsPreview } from "./TestimonialsPreview";
@@ -56,6 +57,7 @@ export const allSections: SectionComponents = {
   departments: Departments,
   disciplines: Disciplines,
   hiring: Hiring,
+  openings: OpeningsPreview,
   apply: Apply,
   caseChapters: CaseChapters,
   caseIndex: CaseIndexPreview,

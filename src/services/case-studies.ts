@@ -1,5 +1,5 @@
 import "server-only";
-import { cacheTag } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import { query, queryOne, transaction } from "@/lib/db";
 import { NotFoundError, rethrowUnique } from "@/lib/errors";
 import { assertCan } from "@/lib/permissions";
@@ -21,6 +21,7 @@ const SLUG_TAKEN = "Another case study already uses this slug.";
 export async function listPublishedCaseStudies(options: PublishedCaseStudiesQuery = {}): Promise<CaseStudy[]> {
   "use cache";
   cacheTag(cacheTags.caseStudies);
+  cacheLife("max");
   const rows = await query<CaseStudyRow>(
     `select * from ${CASE_STUDIES_TABLE}
      where is_published ${options.featuredOnly ? "and is_featured" : ""}
@@ -32,6 +33,7 @@ export async function listPublishedCaseStudies(options: PublishedCaseStudiesQuer
 export async function getPublishedCaseStudy(slug: string): Promise<CaseStudy | null> {
   "use cache";
   cacheTag(cacheTags.caseStudies, cacheTags.item("caseStudies", slug));
+  cacheLife("max");
   const row = await queryOne<CaseStudyRow>(`select * from ${CASE_STUDIES_TABLE} where slug = $1 and is_published`, [slug]);
   return row ? toCaseStudy(row) : null;
 }

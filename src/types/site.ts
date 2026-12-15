@@ -1,8 +1,8 @@
 import type { ComponentProps, ReactNode } from "react";
 import type { CaseKind } from "@/types/canvas";
-import type { ClassNameProps } from "@/types/common";
+import type { ChildrenProps, ClassNameProps } from "@/types/common";
 import type { ImageRef, Metric, RichTextDoc, RichTextHeading } from "@/types/content";
-import type { BlogPost, CaseStudy, Service, TeamMember, Technology, Testimonial } from "@/types/models/content";
+import type { BlogPost, CaseStudy, JobOpening, Service, TeamMember, Technology, Testimonial } from "@/types/models/content";
 import type { SectionContent, SectionProps, SectionType } from "@/types/page-builder";
 
 export type SiteButtonVariant = "solid" | "ghost";
@@ -60,6 +60,11 @@ export interface ServiceMenuItem {
   text: string;
   /** Shown as the speciality instead of a numbered department. */
   speciality?: boolean;
+}
+
+export interface MobileMenuProps {
+  open: boolean;
+  onClose: () => void;
 }
 
 export interface ServiceMenuCardProps {
@@ -260,10 +265,21 @@ export interface ServiceNeighbours {
   next: Service;
 }
 
+export interface LightProps extends ChildrenProps {
+  /** The band opens the page, so the nav starts on its light palette before any script runs. */
+  top?: boolean;
+}
+
 export interface CrumbLink {
   href: string;
   label: string;
 }
+
+export type BreadcrumbProps = ComponentProps<"nav"> & {
+  /** A page between home and this one, e.g. Careers above a job. */
+  parent?: CrumbLink;
+  current: string;
+};
 
 export type PageHeroProps = SectionProps<"pageHero"> & {
   /** A page between home and this one in the breadcrumb, e.g. Services above a service. */
@@ -317,3 +333,47 @@ export type RevealSectionProps = Omit<ComponentProps<"section">, "ref"> & {
   /** Split the first h2 into lines as it reveals. Off when that h2 is inside a card. */
   split?: boolean;
 };
+
+// --- Careers -------------------------------------------------------------------
+
+/** What a job's card needs; the Careers page sends only this much of each opening to the browser. */
+export type JobListing = Pick<JobOpening, "id" | "slug" | "title" | "department" | "location" | "employmentType" | "workMode" | "salaryRange" | "summary">;
+
+export interface JobCardProps {
+  job: JobListing;
+}
+
+export interface JobBadgeProps {
+  label: string;
+  /** Colour classes: a department's tone, or one of `jobBadgeTones`. */
+  tone: string;
+}
+
+export type OpeningsGridProps = SectionProps<"openings"> & {
+  jobs: JobListing[];
+};
+
+export interface JobProps {
+  job: JobOpening;
+}
+
+/** A job page's body and its sidebar, which shares the page's full address. */
+export interface JobOverviewProps extends JobProps {
+  url: string;
+}
+
+export interface JobListProps {
+  title: string;
+  items: string[];
+}
+
+export interface JobShareProps {
+  url: string;
+  title: string;
+}
+
+/** The foot of a job page: other openings, those in the same department first. */
+export interface JobRelatedProps extends JobProps {
+  n: string;
+  jobs: JobOpening[];
+}

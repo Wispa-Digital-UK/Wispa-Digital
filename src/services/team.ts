@@ -1,5 +1,5 @@
 import "server-only";
-import { cacheTag } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import { query, queryOne, transaction } from "@/lib/db";
 import { NotFoundError } from "@/lib/errors";
 import { assertCan } from "@/lib/permissions";
@@ -17,6 +17,7 @@ const ENTITY = "team_member";
 export async function listPublishedTeam(): Promise<TeamMember[]> {
   "use cache";
   cacheTag(cacheTags.team);
+  cacheLife("max");
   const rows = await query<TeamMemberRow>(`select * from ${TEAM_MEMBERS_TABLE} where is_published order by sort_order, name`);
   return rows.map(toTeamMember);
 }

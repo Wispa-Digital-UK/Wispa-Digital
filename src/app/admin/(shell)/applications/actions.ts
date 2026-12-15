@@ -8,12 +8,29 @@ import {
   addApplicationNote,
   deleteApplication,
   deleteApplicationNote,
+  getApplication,
+  getApplicationCvUrl,
+  listApplicationNotes,
   setApplicationRating,
   setApplicationStatus,
 } from "@/services/careers";
 import type { ActionResult, ActionState } from "@/types/actions";
+import type { ApplicantRecord } from "@/types/admin";
 
 // Applications are private: no public paths to revalidate.
+
+/**
+ * The applicant drawer's data: read when the drawer opens, so opening one never re-renders the board.
+ * Null when the application is gone. The CV link is signed here and expires, so it is never cached.
+ */
+export async function loadApplicantAction(id: string): Promise<ApplicantRecord | null> {
+  const actor = await requireAdmin();
+  const applicationId = parseId(id);
+  const [application, notes] = await Promise.all([getApplication(actor, applicationId), listApplicationNotes(actor, applicationId)]);
+  if (!application) return null;
+  const cvUrl = await getApplicationCvUrl(actor, application).catch(() => null);
+  return { application, notes, cvUrl };
+}
 
 export async function setApplicationStatusAction(id: string, status: unknown): Promise<ActionResult> {
   return runAction(async () => {

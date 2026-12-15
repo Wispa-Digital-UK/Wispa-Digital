@@ -400,6 +400,11 @@
     @apply theme-light;
   }
 
+  /* A page that opens on a light band (<Light top>) starts the nav light, before MotionKit has loaded. */
+  body:has(main [data-band-top]) [data-nav]:not([data-scrolled]) {
+    @apply theme-light;
+  }
+
   /* Wrappers that GSAP SplitText inserts; they need room for descenders. */
   .split-line {
     padding-bottom: 0.14em;
