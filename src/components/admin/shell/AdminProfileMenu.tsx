@@ -2,9 +2,10 @@
 
 import { ArrowUpRight, ChevronDown, KeyRound, LogOut } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
+import { useId } from "react";
 import { signOutAction } from "@/app/admin/actions";
-import { roleLabels, roleSummaries } from "@/lib/permissions";
+import { roleLabels, roleSummaries } from "@/config/permissions";
+import { usePopover } from "@/hooks/usePopover";
 import { initials } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import type { AdminProfileMenuProps } from "@/types/admin";
@@ -14,28 +15,8 @@ const itemClass =
 
 /** The top bar's avatar button and its menu: who is signed in, their role, account, the site and sign out. */
 export function AdminProfileMenu({ name, email, role }: AdminProfileMenuProps) {
-  const [open, setOpen] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
+  const { open, setOpen, root, button } = usePopover();
   const menuId = useId();
-
-  useEffect(() => {
-    if (!open) return;
-    const onPointer = (event: PointerEvent) => {
-      if (!root.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      setOpen(false);
-      button.current?.focus();
-    };
-    document.addEventListener("pointerdown", onPointer);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onPointer);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
 
   const avatar = initials(name) || "A";
 

@@ -1,5 +1,5 @@
 /**
- * Seeds the owner account, default site settings and starter content.
+ * Seeds the admin account, default site settings, starter content and demo sales data.
  * Safe to re-run: content is only inserted into empty tables.
  * Usage: npm run db:seed
  */
@@ -12,6 +12,7 @@ import {
   seedTechnologies,
   seedTestimonials,
 } from "../src/config/seed/content";
+import { seedClients, seedLeads } from "../src/config/seed/crm";
 import { siteDefaults } from "../src/config/site";
 import { readingMinutes } from "../src/lib/rich-text";
 import { upsertAdminUser } from "./lib/admin-user";
@@ -34,16 +35,16 @@ async function seedTable(client: Client, table: string, insert: () => Promise<nu
 async function main() {
   const client = await connect();
   try {
-    // Owner account
+    // Admin account
     const email = requireEnv("SEED_OWNER_EMAIL");
     const status = await upsertAdminUser(client, {
       email,
-      name: process.env.SEED_OWNER_NAME || "Site owner",
+      name: process.env.SEED_OWNER_NAME || "Site admin",
       password: requireEnv("SEED_OWNER_PASSWORD"),
-      role: "owner",
+      role: "admin",
       resetPassword: false,
     });
-    console.log(`✓ Owner ${status}: ${email}`);
+    console.log(`✓ Admin ${status}: ${email}`);
 
     // Site settings: fill only fields that are still at their empty defaults
     await client.query(
@@ -149,6 +150,36 @@ async function main() {
         );
       }
       return seedPosts.length;
+    });
+
+    console.log("Demo sales data:");
+    await seedTable(client, "clients", async () => {
+      for (const c of seedClients) {
+        await client.query(
+          `insert into clients (name, company, email, phone, status, health, notes, created_by)
+           values ($1, $2, $3, $4, $5, $6, $7, (select id from users where email = $8))`,
+          [c.name, c.company, c.email, c.phone, c.status, c.health, c.notes, email.toLowerCase()],
+        );
+      }
+      return seedClients.length;
+    });
+
+    await seedTable(client, "leads", async () => {
+      for (const l of seedLeads) {
+        const clientEmail = l.client === null ? null : seedClients[l.client].email;
+        await client.query(
+          `insert into leads
+             (name, company, email, phone, budget, source, stage, priority, details, client_id, assigned_to, created_by,
+              next_follow_up, created_at, updated_at, stage_changed_at)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9,
+                   (select id from clients where email = $10 limit 1),
+                   (select id from users where email = $11), (select id from users where email = $11),
+                   case when $12::int is null then null else date_trunc('hour', now()) + ($12::int || ' days')::interval end,
+                   now() - ($13::int || ' days')::interval, now() - ($13::int || ' days')::interval, now() - ($13::int || ' days')::interval)`,
+          [l.name, l.company, l.email, l.phone, l.budget, l.source, l.stage, l.priority, l.details, clientEmail, email.toLowerCase(), l.followUpInDays, l.addedDaysAgo],
+        );
+      }
+      return seedLeads.length;
     });
 
     console.log("✓ Seed complete.");

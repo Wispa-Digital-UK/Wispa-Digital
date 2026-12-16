@@ -16,6 +16,8 @@ export const schema = z.object({
   BETTER_AUTH_URL: z.url(),
   NEXT_PUBLIC_SITE_URL: z.url().default("http://localhost:3000"),
   IP_HASH_SALT: z.string().min(16).optional(),
+  RESEND_API_KEY: z.string().min(1).optional(),
+  EMAIL_FROM: z.string().min(3).optional(),
 });
 
 let cached: Env | undefined;

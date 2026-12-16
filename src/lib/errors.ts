@@ -15,7 +15,7 @@ export class NotFoundError extends Error {
   }
 }
 
-/** A user-facing rule was broken, e.g. removing the last owner. */
+/** A user-facing rule was broken, e.g. removing the last admin. */
 export class ConflictError extends Error {
   constructor(
     message: string,

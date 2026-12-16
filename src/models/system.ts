@@ -5,8 +5,10 @@ import type {
   ActivityRow,
   AdminUser,
   AdminUserRow,
+  AdminNotification,
   MediaItem,
   MediaRow,
+  NotificationRow,
   SiteSettings,
   SiteSettingsRow,
 } from "@/types/models/system";
@@ -17,6 +19,9 @@ export const MEDIA_TABLE = "media";
 export const SITE_SETTINGS_TABLE = "site_settings";
 export const PAGE_CONTENT_TABLE = "page_content";
 export const ACTIVITY_LOG_TABLE = "activity_log";
+export const ROLE_PERMISSIONS_TABLE = "role_permissions";
+export const ADMIN_INVITES_TABLE = "admin_invites";
+export const NOTIFICATIONS_TABLE = "notifications";
 
 // --- Admin users -------------------------------------------------------------
 
@@ -25,8 +30,13 @@ export const toAdminUser = (row: AdminUserRow): AdminUser => ({
   name: row.name,
   email: row.email,
   role: row.role,
+  status: row.status,
   createdAt: row.created_at,
+  invitedAt: row.invited_at,
+  lastLoginAt: row.last_login_at,
   lastSeenAt: row.last_seen_at,
+  inviteExpiresAt: row.invite_expires_at,
+  inviteExpired: row.invite_expired,
 });
 
 // --- Media -------------------------------------------------------------------
@@ -103,10 +113,23 @@ export const toSiteSettings = (row: SiteSettingsRow | null, defaults: SiteSettin
 
 export const toActivityEntry = (row: ActivityRow): ActivityEntry => ({
   id: String(row.id),
+  actorId: row.actor_id,
   actorEmail: row.actor_email,
   action: row.action,
   entityType: row.entity_type,
   entityId: row.entity_id,
   summary: row.summary,
   createdAt: row.created_at,
+});
+
+// --- Notifications -----------------------------------------------------------
+
+export const toNotification = (row: NotificationRow): AdminNotification => ({
+  id: row.id,
+  type: row.type,
+  title: row.title,
+  message: row.message,
+  link: row.link,
+  read: row.read_at !== null,
+  createdAt: row.created_at.toISOString(),
 });

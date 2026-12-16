@@ -10,7 +10,7 @@ import { updateTechnologyAction } from "../actions";
 export const metadata: Metadata = { title: "Edit technology" };
 
 export default async function EditTechnologyPage({ params }: PageProps<"/admin/technologies/[id]">) {
-  const actor = await requirePermission("content:write");
+  const actor = await requirePermission("content:edit");
   const { id } = await params;
   if (!idSchema.safeParse(id).success) notFound();
   const item = await getTechnology(actor, id);

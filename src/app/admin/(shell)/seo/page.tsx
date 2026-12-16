@@ -19,7 +19,7 @@ const panel = "overflow-hidden rounded-3xl bg-card shadow-soft ring-1 ring-line"
 const panelHeading = "flex items-center gap-2 border-b border-line px-5 py-4 text-sm font-semibold text-ink-950";
 
 export default async function SeoOverviewPage() {
-  const actor = await requirePermission("seo:manage");
+  const actor = await requirePermission("seo:view");
   const [seo, audit, [counts]] = await Promise.all([
     getSeoSettingsForEdit(actor),
     getSeoAudit(actor),

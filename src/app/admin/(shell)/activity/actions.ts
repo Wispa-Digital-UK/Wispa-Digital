@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { runAction } from "@/lib/actions";
 import { requireAdmin } from "@/lib/session";
+import { plural } from "@/lib/text";
 import { parseActivityId } from "@/lib/validations/actions";
 import { clearActivity, deleteActivity } from "@/services/activity-log";
 import type { ActionResult } from "@/types/actions";
@@ -11,7 +12,7 @@ export async function deleteActivityAction(id: string): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await requireAdmin();
     await deleteActivity(actor, parseActivityId(id));
-    return { ok: true };
+    return { ok: true, message: "Entry removed." };
   });
 }
 
@@ -19,7 +20,7 @@ export async function deleteActivityAction(id: string): Promise<ActionResult> {
 export async function clearActivityAction(entityType: string | null): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await requireAdmin();
-    await clearActivity(actor, z.string().trim().min(1).max(60).nullable().parse(entityType));
-    return { ok: true };
+    const removed = await clearActivity(actor, z.string().trim().min(1).max(60).nullable().parse(entityType));
+    return { ok: true, message: `Removed ${plural(removed, "entry", "entries")}.` };
   });
 }

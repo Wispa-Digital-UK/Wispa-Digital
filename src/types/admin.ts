@@ -2,17 +2,18 @@ import type { Editor } from "@tiptap/react";
 import type { LucideIcon } from "lucide-react";
 import type { PointerEvent, ReactNode } from "react";
 import type { ActionResult, ActionState, FieldErrors, FormAction } from "@/types/actions";
-import type { AdminActor, AdminRole, Permission } from "@/types/auth";
+import type { AdminActor, AdminRole, EditableRole, Permission } from "@/types/auth";
 import type { ChildrenProps, ClassNameProps, SelectOption } from "@/types/common";
 import type { AdminIcon, AdminNavGroup, AdminNavItem, MediaKind } from "@/types/config";
 import type { ImageRef, RichTextDoc, VideoRef } from "@/types/content";
 import type { BlogPost, CaseStudy, JobOpening, Service, TeamMember, Technology, Testimonial } from "@/types/models/content";
-import type { Application, ApplicationNote, ApplicationStatus, Enquiry } from "@/types/models/inbox";
+import type { Application, ApplicationStatus, Enquiry, EnquiryStatus, RecordNote } from "@/types/models/inbox";
 import type { RedirectStatus, SchemaData, SeoSchema } from "@/types/models/seo";
-import type { MediaItem } from "@/types/models/system";
+import type { Lead, LeadStage } from "@/types/models/crm";
+import type { ActivityEntry, AdminNotification, MediaItem, TeamOption } from "@/types/models/system";
 import type { PageKey, PageSectionSummary } from "@/types/page-builder";
 import type { JsonLdSite, SearchConsoleSummary, SeoCheck, SeoEntry, SeoSettings } from "@/types/seo";
-import type { ApplicationCounts, EntityOption } from "@/types/services";
+import type { ApplicationCounts, EntityOption, InviteResult, LeadBoard, LeadDetail, LeadFilters, LeadStats, NavCounts } from "@/types/services";
 import type { BadgeTone, ButtonSize, ButtonVariant } from "@/types/ui";
 
 export interface AdminFormContextValue {
@@ -161,6 +162,8 @@ export interface EnquiryListProps {
 
 export interface AdminNavProps {
   groups: AdminNavGroup[];
+  /** What is waiting per section, shown as badges. */
+  counts?: NavCounts;
 }
 
 /** The collapsed sidebar's tooltip: a label and where to draw it (viewport px). */
@@ -176,6 +179,7 @@ export interface AdminNavLinksProps extends AdminNavProps {
 
 export interface NavSectionProps {
   group: AdminNavGroup;
+  counts?: NavCounts;
   pathname: string;
   open: boolean;
   onToggle: () => void;
@@ -187,6 +191,8 @@ export interface NavSectionProps {
 export interface NavItemProps {
   item: AdminNavItem;
   active: boolean;
+  /** The item's badge count; nothing shows at zero. */
+  count?: number;
   onNavigate?: () => void;
   onTip: (link: HTMLElement, label: string) => void;
   onTipEnd: () => void;
@@ -208,6 +214,8 @@ export interface AdminUserMenuProps {
 /** One destination in the top bar's quick search. */
 export interface QuickSearchItem {
   label: string;
+  /** A second line, e.g. a lead's company. */
+  detail?: string;
   href: string;
   /** Where it sits, shown beside the label ("Content", "Create"). */
   group: string;
@@ -929,7 +937,8 @@ export interface ApplicantDetailsProps {
 // --- Applicant tracking -----------------------------------------------------------
 
 /** How a hiring stage looks: its name, a one-line hint and its colour classes. */
-export interface AtsStage {
+/** How a pipeline stage looks on a kanban board (hiring, leads): its colours and the words beside them. */
+export interface BoardStage {
   label: string;
   hint: string;
   /** The glowing dot beside the stage's name, also used for its meters. */
@@ -1009,7 +1018,7 @@ export interface StageTileProps {
 /** What the drawer loads for one applicant: the fresh record, the team's notes and a signed CV link. */
 export interface ApplicantRecord {
   application: Application;
-  notes: ApplicationNote[];
+  notes: RecordNote[];
   cvUrl: string | null;
 }
 
@@ -1039,7 +1048,7 @@ export interface ApplicantDrawerProps extends ApplicantViewer {
 export interface ApplicantPanelProps extends ApplicantViewer {
   application: Application;
   /** Null while the notes and CV link are still loading. */
-  notes: ApplicationNote[] | null;
+  notes: RecordNote[] | null;
   cvUrl: string | null;
   /** The notes and CV link couldn't be loaded. */
   failed: boolean;
@@ -1058,7 +1067,16 @@ export interface RatingStarsProps {
 }
 
 export interface NoteFormProps {
-  applicationId: string;
+  /** The bound Server Action that saves the note from the form's `body`. */
+  action: FormAction;
+  placeholder?: string;
+}
+
+export interface NoteListProps {
+  notes: RecordNote[];
+  actorId: string;
+  canDeleteAny: boolean;
+  deleteAction: (noteId: string) => Promise<ActionResult>;
 }
 
 export interface ApplicantsTableProps {
@@ -1269,4 +1287,221 @@ export interface PageActionMenuProps {
 
 export interface PageThumbnailProps {
   image: string;
+}
+
+export interface NotificationBellProps {
+  /** Unread count when the page rendered; the bell keeps it fresh. */
+  unread: number;
+  /** Smaller, for the mobile header. */
+  compact?: boolean;
+}
+
+export interface NotificationItemProps {
+  notification: AdminNotification;
+  onOpen: (notification: AdminNotification) => void;
+  onToggleRead: (notification: AdminNotification) => void;
+}
+
+export interface QuickAddItem {
+  label: string;
+  href: string;
+  icon: AdminIcon;
+  permission: Permission;
+  /** Set while the module is still to come, e.g. "Phase 2": the item shows, greyed out. */
+  soon?: string;
+}
+
+export interface QuickAddMenuProps {
+  items: Omit<QuickAddItem, "permission">[];
+}
+
+/** The last record search: what was searched for and what came back. */
+export interface RecordSearch {
+  term: string;
+  items: QuickSearchItem[];
+}
+
+/** A module that arrives in a later phase, as its placeholder page describes it. */
+export interface ModulePlan {
+  title: string;
+  description: string;
+  phase: string;
+  icon: AdminIcon;
+  /** What the module will do, one line each. */
+  features: string[];
+  /** Where the same work happens today, if anywhere. */
+  meanwhile?: { label: string; href: string };
+}
+
+export interface ModulePlaceholderProps {
+  plan: ModulePlan;
+}
+
+export interface MediaLibraryScreenProps {
+  /** The page's own address, for its search, filters and paging. */
+  basePath: "/admin/media" | "/admin/library";
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+export interface SideDrawerProps extends ChildrenProps {
+  open: boolean;
+  onClose: () => void;
+  title: ReactNode;
+  width?: "md" | "lg";
+}
+
+// --- CRM ----------------------------------------------------------------------
+
+/** What the person looking at leads may do with them. */
+export interface LeadAccess {
+  actorId: string;
+  canEdit: boolean;
+  canDelete: boolean;
+  canConvert: boolean;
+  canDeleteAnyNote: boolean;
+}
+
+/** Dates a lead card shows, formatted on the server so the board renders the same in every timezone. */
+export interface LeadCardMeta {
+  added: string;
+  followUp: string | null;
+}
+
+export interface LeadBoardProps {
+  board: LeadBoard;
+  openHref: Record<string, string>;
+  meta: Record<string, LeadCardMeta>;
+  stageHref: Record<LeadStage, string>;
+  canEdit: boolean;
+}
+
+export type LeadBoardState = Omit<LeadBoard, "total">;
+
+export interface LeadMove {
+  id: string;
+  to: LeadStage;
+}
+
+export interface LeadDrag {
+  id: string;
+  from: LeadStage;
+}
+
+export interface LeadColumnProps {
+  stage: LeadStage;
+  items: Lead[];
+  total: number;
+  value: number;
+  over: boolean;
+  draggingId: string | null;
+  draggable: boolean;
+  openHref: Record<string, string>;
+  meta: Record<string, LeadCardMeta>;
+  viewAllHref: string;
+  onDragOver: () => boolean;
+  onDragLeave: () => void;
+  onDrop: () => void;
+  onDragStart: (id: string) => void;
+  onDragEnd: () => void;
+}
+
+export interface LeadCardProps {
+  lead: Lead;
+  href: string;
+  meta?: LeadCardMeta;
+  dragging?: boolean;
+}
+
+export interface LeadWorkspaceProps extends ChildrenProps, LeadAccess {
+  /** The leads on screen, so the drawer can show one at once while its notes load. */
+  leads: Lead[];
+  team: TeamOption[];
+}
+
+export type LeadDrawerProps = Omit<LeadWorkspaceProps, "children">;
+
+export interface LeadLoad {
+  id: string;
+  detail: LeadDetail | null;
+  failed: boolean;
+}
+
+export interface LeadPanelProps extends LeadAccess {
+  lead: Lead;
+  team: TeamOption[];
+  /** Null while the notes and history load. */
+  detail: LeadDetail | null;
+  failed: boolean;
+  onRetry: () => void;
+  closeHref: string;
+}
+
+export interface LeadStagePickerProps {
+  leadId: string;
+  stage: LeadStage;
+  disabled?: boolean;
+}
+
+export interface LeadControlsProps {
+  lead: Lead;
+  team: TeamOption[];
+  disabled?: boolean;
+}
+
+export interface LeadsTableProps {
+  leads: Lead[];
+  openHref: Record<string, string>;
+  serverPage: ServerPage;
+  footer: ReactNode;
+  empty: ReactNode;
+  canDelete: boolean;
+}
+
+export type LeadView = "board" | "list";
+
+export interface LeadFiltersProps {
+  filters: LeadFilters;
+  view: LeadView;
+  team: TeamOption[];
+  resetHref: string;
+}
+
+export interface LeadStatsStripProps {
+  stats: LeadStats;
+}
+
+export interface ViewSwitchProps {
+  view: LeadView;
+  hrefs: Record<LeadView, string>;
+}
+
+export interface ActivityTimelineProps {
+  entries: ActivityEntry[];
+  empty?: string;
+}
+
+// --- Users and roles ----------------------------------------------------------
+
+export interface InviteLinkProps {
+  invite: InviteResult;
+}
+
+export interface ResendInviteButtonProps {
+  userId: string;
+  name: string;
+}
+
+export interface PermissionMatrixProps {
+  matrix: Record<EditableRole, Permission[]>;
+  canEdit: boolean;
+}
+
+// --- Enquiries ------------------------------------------------------------------
+
+export interface EnquiryControlsProps {
+  enquiryId: string;
+  status: EnquiryStatus;
+  assignedTo: string | null;
+  team: TeamOption[];
+  disabled?: boolean;
 }

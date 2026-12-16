@@ -9,7 +9,7 @@ import { createSchemaAction } from "../actions";
 export const metadata: Metadata = { title: "New structured data" };
 
 export default async function NewSchemaPage() {
-  await requirePermission("seo:manage");
+  await requirePermission("seo:create");
   const site = await getJsonLdSite();
   return (
     <>

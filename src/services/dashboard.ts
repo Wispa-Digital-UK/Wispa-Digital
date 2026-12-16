@@ -1,7 +1,9 @@
 import "server-only";
+import { cache } from "react";
 import { query, queryOne } from "@/lib/db";
+import { can } from "@/lib/permissions";
 import type { AdminActor } from "@/types/auth";
-import type { DashboardCounts, DashboardTrends } from "@/types/services";
+import type { DashboardCounts, DashboardTrends, NavCounts } from "@/types/services";
 
 export async function getDashboardCounts(_actor: AdminActor): Promise<DashboardCounts> {
   const row = await queryOne<DashboardCounts>(`
@@ -47,3 +49,18 @@ export async function getDashboardTrends(_actor: AdminActor): Promise<DashboardT
     edits: rows.map((row) => row.edits),
   };
 }
+
+/**
+ * The sidebar's badges: what is waiting in each section the actor can open (zero for the rest). One query,
+ * shared per request by the desktop sidebar and the mobile menu.
+ */
+export const getNavCounts = cache(async (actor: AdminActor): Promise<NavCounts> => {
+  const row = await queryOne<NavCounts>(
+    `select
+       case when $1 then (select count(*)::int from contact_enquiries where status = 'new') else 0 end as enquiries,
+       case when $2 then (select count(*)::int from job_applications where status = 'new') else 0 end as applications,
+       case when $3 then (select count(*)::int from leads where stage = 'new') else 0 end as leads`,
+    [can(actor, "enquiries:view"), can(actor, "careers:view"), can(actor, "leads:view")],
+  );
+  return row ?? { enquiries: 0, applications: 0, leads: 0 };
+});

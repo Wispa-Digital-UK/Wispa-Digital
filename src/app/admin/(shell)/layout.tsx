@@ -1,13 +1,22 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { AdminMobileBell } from "@/components/admin/AdminMobileBell";
 import { AdminMobileMenu } from "@/components/admin/AdminMobileMenu";
 import { AdminSidebarContent } from "@/components/admin/AdminSidebarContent";
 import { AdminSidebarSkeleton } from "@/components/admin/AdminSidebarSkeleton";
 import { AdminTopBar } from "@/components/admin/AdminTopBar";
+import { ToastProvider } from "@/components/admin/toast/ToastProvider";
 import { SidebarHeader } from "@/components/admin/shell/SidebarHeader";
 import { ThemeToggle } from "@/components/admin/shell/ThemeToggle";
 import { Logo } from "@/components/ui/Logo";
 import type { ChildrenProps } from "@/types/common";
+
+/*
+ * Entering the admin from outside (login, the page editor) may block on the session read:
+ * better-auth checks its cookie against the clock, so getAdminSession needs connection() and
+ * can't sit in "use cache: private". Moves between admin pages are still validated.
+ */
+export const instant = false;
 
 /**
  * The admin shell: a floating sidebar beside a top bar and the page. It is static; everything
@@ -15,7 +24,7 @@ import type { ChildrenProps } from "@/types/common";
  */
 export default function AdminShellLayout({ children }: ChildrenProps) {
   return (
-    <>
+    <ToastProvider>
       <a
         href="#admin-main"
         className="sr-only z-50 rounded-lg bg-card px-4 py-2 text-sm font-medium text-ink-950 shadow-lift focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
@@ -40,7 +49,12 @@ export default function AdminShellLayout({ children }: ChildrenProps) {
             <Link href="/admin" className="rounded-lg">
               <Logo />
             </Link>
-            <ThemeToggle className="ml-auto size-9 shadow-none" />
+            <div className="ml-auto flex items-center gap-1">
+              <Suspense fallback={<span className="size-9" />}>
+                <AdminMobileBell />
+              </Suspense>
+              <ThemeToggle className="size-9 shadow-none" />
+            </div>
           </header>
           <div className="sticky top-0 z-20 hidden bg-paper/80 px-10 pt-5 pb-4 backdrop-blur-md lg:block">
             <div className="mx-auto max-w-7xl">
@@ -54,6 +68,6 @@ export default function AdminShellLayout({ children }: ChildrenProps) {
           </main>
         </div>
       </div>
-    </>
+    </ToastProvider>
   );
 }

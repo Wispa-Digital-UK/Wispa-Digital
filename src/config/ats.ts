@@ -1,4 +1,4 @@
-import type { AtsStage } from "@/types/admin";
+import type { BoardStage } from "@/types/admin";
 import type { ApplicationStatus } from "@/types/models/inbox";
 
 /**
@@ -6,7 +6,7 @@ import type { ApplicationStatus } from "@/types/models/inbox";
  * the card's avatar and hover glow;
  * the label always sits beside it, so colour is never the only cue.
  */
-export const atsStages: Record<ApplicationStatus, AtsStage> = {
+export const atsStages: Record<ApplicationStatus, BoardStage> = {
   new: {
     label: "New",
     hint: "Just applied",

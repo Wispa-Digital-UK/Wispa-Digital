@@ -7,7 +7,7 @@ import { useClosedNavSections } from "@/hooks/useClosedNavSections";
 import type { AdminNavLinksProps, NavTip } from "@/types/admin";
 
 /** The admin's nav sections, each foldable and remembered, with the icon rail's label tooltip. */
-export function AdminNavLinks({ groups, onNavigate }: AdminNavLinksProps) {
+export function AdminNavLinks({ groups, counts, onNavigate }: AdminNavLinksProps) {
   const pathname = usePathname();
   const [closed, toggle] = useClosedNavSections();
   // Fixed, so the nav's scroll container doesn't clip it; CSS shows it only on the icon rail.
@@ -24,6 +24,7 @@ export function AdminNavLinks({ groups, onNavigate }: AdminNavLinksProps) {
         <NavSection
           key={group.label}
           group={group}
+          counts={counts}
           pathname={pathname}
           open={!closed.includes(group.label)}
           onToggle={() => toggle(group.label)}

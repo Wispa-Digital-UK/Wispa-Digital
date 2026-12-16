@@ -18,7 +18,7 @@ import { deletePostAction } from "./actions";
 export const metadata: Metadata = { title: "Blog posts" };
 
 export default async function BlogAdminPage() {
-  const actor = await requirePermission("content:write");
+  const actor = await requirePermission("content:view");
   await connection();
   const posts = await listPosts(actor);
   const now = new Date();

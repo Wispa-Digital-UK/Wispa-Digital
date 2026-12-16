@@ -1,10 +1,11 @@
 import type { ActionResult, FormAction } from "@/types/actions";
 import type { AdminRole } from "@/types/auth";
 import type { BlogPost, Testimonial } from "@/types/models/content";
-import type { SiteSettings } from "@/types/models/system";
+import type { Lead } from "@/types/models/crm";
+import type { SiteSettings, TeamOption } from "@/types/models/system";
 import type { FieldSpec, ListField } from "@/types/pages";
 import type { SeoSettings } from "@/types/seo";
-import type { EntityOption } from "@/types/services";
+import type { EntityOption, InviteResult } from "@/types/services";
 
 /** A form posting to one Server Action. */
 export interface ActionFormProps {
@@ -56,3 +57,11 @@ export interface ContentListEditorProps extends Omit<ContentFieldEditorProps, "s
 }
 
 export type SeoSettingsFormProps = Required<EntityFormProps<SeoSettings>>;
+
+export interface LeadFormProps extends EntityFormProps<Lead> {
+  team: TeamOption[];
+}
+
+export interface InviteAdminFormProps {
+  action: FormAction<InviteResult>;
+}

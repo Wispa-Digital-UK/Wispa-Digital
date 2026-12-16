@@ -20,7 +20,7 @@ export const metadata: Metadata = { title: "Redirects" };
 const mono = "font-mono text-[12.5px]";
 
 export default async function RedirectsPage({ searchParams }: PageProps<"/admin/seo/redirects">) {
-  const actor = await requirePermission("seo:manage");
+  const actor = await requirePermission("seo:view");
   const params = await searchParams;
   const from = notFoundPathSchema.safeParse(firstParam(params.from) ?? "").data;
   const added = firstParam(params.added);

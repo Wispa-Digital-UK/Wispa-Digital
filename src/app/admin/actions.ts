@@ -7,7 +7,9 @@ import { getAuth } from "@/lib/auth";
 import { requireAdmin } from "@/lib/session";
 import { changePasswordSchema } from "@/lib/validations/system";
 import { changeOwnPassword } from "@/services/admin-users";
+import { searchRecords } from "@/services/search";
 import type { ActionResult, ActionState } from "@/types/actions";
+import type { SearchResult } from "@/types/services";
 
 export async function signOutAction(): Promise<void> {
   await getAuth()
@@ -24,4 +26,11 @@ export async function changePasswordAction(_prev: ActionState, formData: FormDat
     await changeOwnPassword(actor, input.currentPassword, input.newPassword, session?.session.token ?? null);
     return { ok: true, message: "Password changed. Other devices have been signed out." };
   });
+}
+
+/** Records matching the top bar's search, limited to what the actor may open. */
+export async function searchRecordsAction(term: string): Promise<SearchResult[]> {
+  const actor = await requireAdmin();
+  const clean = typeof term === "string" ? term.trim().slice(0, 80) : "";
+  return clean.length < 2 ? [] : searchRecords(actor, clean);
 }

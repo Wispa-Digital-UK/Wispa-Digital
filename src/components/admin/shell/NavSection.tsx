@@ -9,7 +9,7 @@ import type { NavSectionProps } from "@/types/admin";
  * One labelled group of sidebar links. Its label folds the group shut; a folded group that holds the open page
  * keeps a teal dot. On the icon rail the label becomes a short rule and every link shows.
  */
-export function NavSection({ group, pathname, open, onToggle, onNavigate, onTip, onTipEnd }: NavSectionProps) {
+export function NavSection({ group, counts, pathname, open, onToggle, onNavigate, onTip, onTipEnd }: NavSectionProps) {
   const listId = useId();
   const holdsActive = group.items.some((item) => isNavItemActive(pathname, item.href));
   return (
@@ -32,6 +32,7 @@ export function NavSection({ group, pathname, open, onToggle, onNavigate, onTip,
             key={item.href}
             item={item}
             active={isNavItemActive(pathname, item.href)}
+            count={item.badge ? counts?.[item.badge] : undefined}
             onNavigate={onNavigate}
             onTip={onTip}
             onTipEnd={onTipEnd}

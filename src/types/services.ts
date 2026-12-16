@@ -1,8 +1,9 @@
-import type { Permission } from "@/types/auth";
-import type { MediaKind } from "@/types/config";
+import type { Permission, PermissionModule } from "@/types/auth";
+import type { AdminIcon, MediaKind } from "@/types/config";
 import type { BlogPost, CaseStudy, JobOpening, OrderedTable, Service } from "@/types/models/content";
-import type { ApplicationStatus, EnquiryStatus } from "@/types/models/inbox";
-import type { ActivityAction } from "@/types/models/system";
+import type { ClientStatus, Lead, LeadPriority, LeadSource, LeadStage } from "@/types/models/crm";
+import type { ApplicationStatus, Enquiry, EnquiryStatus, RecordNote } from "@/types/models/inbox";
+import type { ActivityAction, ActivityEntry, AdminNotification, NotificationType } from "@/types/models/system";
 
 export interface ActivityInput {
   action: ActivityAction;
@@ -34,9 +35,9 @@ export interface DashboardTrends {
   edits: number[];
 }
 
-/** Shared by the list helpers: which permission the table needs (content:write unless set). */
+/** Shared by the list helpers: whose permissions the table needs (content unless set). */
 interface TableAccess {
-  permission?: Permission;
+  module?: PermissionModule;
 }
 
 export interface MoveOptions extends TableAccess {
@@ -71,8 +72,23 @@ export interface PageQuery {
   page: number;
 }
 
-export interface ActivityQuery extends PageQuery {
+export interface ActivityFilters {
   entityType?: string;
+  action?: string;
+  actorEmail?: string;
+  /** yyyy-mm-dd, inclusive. */
+  from?: string;
+  to?: string;
+  search?: string;
+}
+
+export interface ActivityQuery extends PageQuery, ActivityFilters {}
+
+/** The values the activity log's filters offer. */
+export interface ActivityFilterOptions {
+  entityTypes: string[];
+  actions: string[];
+  actors: string[];
 }
 
 export interface ApplicationQuery extends PageQuery {
@@ -112,8 +128,22 @@ export interface EnquirySender {
   userAgent: string | null;
 }
 
-export interface EnquiryQuery extends PageQuery {
+export interface EnquiryFilters {
   status?: EnquiryStatus;
+  /** "me", "none", or unset for everyone. */
+  assignee?: "me" | "none";
+  search?: string;
+}
+
+export interface EnquiryQuery extends PageQuery, EnquiryFilters {}
+
+/** Enquiries per status, plus "all" (everything but spam). */
+export type EnquiryCounts = Record<EnquiryStatus | "all", number>;
+
+export interface EnquiryDetail {
+  enquiry: Enquiry;
+  notes: RecordNote[];
+  activity: ActivityEntry[];
 }
 
 export interface MediaQuery extends PageQuery {
@@ -196,4 +226,134 @@ export interface PublicJob {
   niceToHave: string[];
   benefits: string[];
   url: string;
+}
+
+export interface EmailMessage {
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+}
+
+/** A sent invite: the link to pass on, and whether it was emailed. */
+export interface InviteResult {
+  userId: string;
+  email: string;
+  link: string;
+  emailed: boolean;
+}
+
+/** Who an invite link is for, as the invite page shows it. */
+export interface InviteDetails {
+  name: string;
+  email: string;
+  expired: boolean;
+}
+
+export interface NotificationInput {
+  type: NotificationType;
+  title: string;
+  message?: string;
+  /** An admin path, e.g. /admin/enquiries/<id>. */
+  link?: string;
+}
+
+/** Who gets a notification: everyone whose role has a permission, or named people. Never `except`. */
+export type NotificationRecipients = ({ permission: Permission } | { userIds: string[] }) & { except?: string };
+
+export interface NotificationQuery extends PageQuery {
+  unread?: boolean;
+}
+
+export interface NotificationFeed {
+  items: AdminNotification[];
+  unread: number;
+}
+
+export interface LeadFilters {
+  search?: string;
+  /** "me", "none" or a user id. */
+  assignee?: string;
+  source?: LeadSource;
+  priority?: LeadPriority;
+  stage?: LeadStage;
+  /** yyyy-mm-dd, inclusive: when the lead was added. */
+  from?: string;
+  to?: string;
+}
+
+export interface LeadListQuery extends PageQuery, LeadFilters {}
+
+/** The pipeline board: the first cards of each stage, and each stage's full count and value. */
+export interface LeadBoard {
+  columns: Record<LeadStage, Lead[]>;
+  counts: Record<LeadStage, number>;
+  values: Record<LeadStage, number>;
+  total: number;
+}
+
+/** One quick change to a lead from the board or its drawer. */
+export type LeadChange =
+  | { field: "stage"; value: LeadStage }
+  | { field: "priority"; value: LeadPriority }
+  | { field: "assignedTo"; value: string | null }
+  | { field: "nextFollowUp"; value: Date | null };
+
+export interface LeadDetail {
+  lead: Lead;
+  notes: RecordNote[];
+  activity: ActivityEntry[];
+}
+
+/** Sales numbers for the dashboard. Values are pounds. */
+export interface LeadStats {
+  open: number;
+  pipelineValue: number;
+  /** Leads still in the New stage. */
+  fresh: number;
+  wonThisMonth: number;
+  wonValue: number;
+  /** Open leads whose follow-up is today or overdue. */
+  followUpsDue: number;
+  /** Open leads assigned to the actor. */
+  mine: number;
+}
+
+export interface ClientFilters {
+  search?: string;
+  status?: ClientStatus;
+}
+
+export interface ClientQuery extends PageQuery, ClientFilters {}
+
+/** What is waiting in each section, for the sidebar's badges. */
+export interface NavCounts {
+  enquiries: number;
+  applications: number;
+  leads: number;
+}
+
+/** One record found by the top bar's search. */
+export interface SearchResult {
+  label: string;
+  detail: string;
+  href: string;
+  group: string;
+  icon: AdminIcon;
+}
+
+/** A kind of record the top bar's search looks through. */
+export interface SearchSource {
+  permission: Permission;
+  group: string;
+  icon: AdminIcon;
+  /** Selects id, label and detail, with the search term as $1. */
+  sql: string;
+  href: (id: string, label: string) => string;
+}
+
+/** One column of a CSV export. */
+export interface CsvColumn<T> {
+  label: string;
+  value: (row: T) => string | number | null | undefined;
 }

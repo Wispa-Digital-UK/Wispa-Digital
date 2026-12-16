@@ -8,7 +8,7 @@ import { createTestimonialAction } from "../actions";
 export const metadata: Metadata = { title: "Add testimonial" };
 
 export default async function NewTestimonialPage() {
-  const actor = await requirePermission("content:write");
+  const actor = await requirePermission("content:create");
   const caseStudies = await listCaseStudyOptions(actor);
   return (
     <>

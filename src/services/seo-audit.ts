@@ -93,7 +93,7 @@ function brokenLinkChecks(
  * duplicates), broken internal links, addresses visitors hit that 404, and media alt text and posters.
  */
 export async function getSeoAudit(actor: AdminActor): Promise<SeoAudit> {
-  assertCan(actor, "seo:manage");
+  assertCan(actor, "seo:view");
   // One round of queries in parallel: the database is a long round trip away, so stages add up.
   const [seo, entries, pageRows, media, misses, linkTargets] = await Promise.all([
     readSeo(),

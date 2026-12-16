@@ -1,9 +1,12 @@
+import { Download, Search, SlidersHorizontal } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { DeleteAction } from "@/components/admin/data-table/DeleteAction";
 import { ActionButton } from "@/components/admin/row-actions";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Input } from "@/components/ui/Input";
 import { Pagination } from "@/components/ui/Pagination";
 import { Select } from "@/components/ui/Select";
 import { Card } from "@/components/ui/card";
@@ -12,25 +15,30 @@ import { can } from "@/lib/permissions";
 import { requirePermission } from "@/lib/session";
 import { buttonClasses } from "@/lib/ui-classes";
 import { humanize } from "@/lib/text";
-import { listHref } from "@/lib/url";
-import { firstParam, formatDateTime, parsePage } from "@/lib/utils";
-import { activityEntityTypes, listActivity } from "@/services/activity-log";
+import { listHref, singleParams } from "@/lib/url";
+import { formatDateTime, parsePage } from "@/lib/utils";
+import { activityFiltersSchema } from "@/lib/validations/system";
+import { activityFilterOptions, listActivity } from "@/services/activity-log";
 import { clearActivityAction, deleteActivityAction } from "./actions";
 
 export const metadata: Metadata = { title: "Activity log" };
 
-export default async function ActivityPage({ searchParams }: PageProps<"/admin/activity">) {
-  const actor = await requirePermission("activity:read");
-  const params = await searchParams;
-  const types = await activityEntityTypes();
-  const rawType = firstParam(params.type);
-  const entityType = rawType && types.includes(rawType) ? rawType : undefined;
-  const page = parsePage(params.page);
-  const result = await listActivity(actor, { page, entityType });
+const labelClass = "mb-1 block text-[11px] font-medium text-ink-500";
 
-  const href = (p: number) => listHref("/admin/activity", { type: entityType, page: p });
-  const canDelete = can(actor.role, "activity:delete");
-  const scope = entityType ? `${humanize(entityType).toLowerCase()} entries` : "entries";
+export default async function ActivityPage({ searchParams }: PageProps<"/admin/activity">) {
+  const actor = await requirePermission("activity:view");
+  const params = singleParams(await searchParams);
+  const filters = activityFiltersSchema.parse(params);
+  const page = parsePage(params.page);
+  const [result, options] = await Promise.all([listActivity(actor, { ...filters, page }), activityFilterOptions()]);
+
+  const query = { type: filters.entityType, action: filters.action, user: filters.actorEmail, from: filters.from, to: filters.to, search: filters.search };
+  const href = (p: number) => listHref("/admin/activity", { ...query, page: p });
+  const exportHref = listHref("/admin/activity/export", query);
+  const filtered = Object.values(query).some(Boolean);
+  const onlyType = filters.entityType && !filters.action && !filters.actorEmail && !filters.from && !filters.to && !filters.search;
+  const canDelete = can(actor, "activity:delete");
+  const scope = filters.entityType ? `${humanize(filters.entityType).toLowerCase()} entries` : "entries";
 
   return (
     <>
@@ -38,44 +46,110 @@ export default async function ActivityPage({ searchParams }: PageProps<"/admin/a
         title="Activity log"
         description="Every change made in the admin: who did what, and when."
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <form action="/admin/activity" className="flex items-center gap-2">
-              <label htmlFor="activity-type" className="text-[13px] text-ink-600">
-                Show
-              </label>
-              <Select id="activity-type" name="type" defaultValue={entityType ?? ""} className="w-48">
-                <option value="">All changes</option>
-                {types.map((type) => (
-                  <option key={type} value={type}>
-                    {humanize(type)}
-                  </option>
-                ))}
-              </Select>
-              <button type="submit" className={buttonClasses("secondary")}>
-                Filter
-              </button>
-            </form>
-            {canDelete && result.total > 0 ? (
+          <>
+            {can(actor, "activity:export") && result.total > 0 ? (
+              <a href={exportHref} className={buttonClasses("secondary")} download>
+                <Download aria-hidden="true" /> Export CSV
+              </a>
+            ) : null}
+            {canDelete && result.total > 0 && (!filtered || onlyType) ? (
               <ActionButton
-                action={clearActivityAction.bind(null, entityType ?? null)}
+                action={clearActivityAction.bind(null, filters.entityType ?? null)}
                 variant="danger"
                 size="md"
                 redirectTo="/admin/activity"
                 confirm={{
-                  title: entityType ? `Remove all ${scope}?` : "Clear the whole activity log?",
+                  title: filters.entityType ? `Remove all ${scope}?` : "Clear the whole activity log?",
                   body: `All ${result.total} ${scope} will be removed for good. Changes made from now on are still recorded.`,
                   confirmLabel: "Remove",
                 }}
               >
-                {entityType ? "Clear these" : "Clear log"}
+                {filters.entityType ? "Clear these" : "Clear log"}
               </ActionButton>
             ) : null}
-          </div>
+          </>
         }
       />
+
+      <form
+        action="/admin/activity"
+        className="mb-5 grid gap-3 rounded-2xl bg-card p-4 shadow-soft ring-1 ring-line sm:grid-cols-2 lg:grid-cols-[minmax(200px,1.5fr)_repeat(3,minmax(0,1fr))] xl:grid-cols-[minmax(200px,1.5fr)_repeat(5,minmax(0,1fr))_auto]"
+      >
+        <div className="sm:col-span-2 lg:col-span-1">
+          <label htmlFor="activity-search" className={labelClass}>
+            Search
+          </label>
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-400" aria-hidden="true" />
+            <Input id="activity-search" name="search" type="search" defaultValue={filters.search} placeholder="What changed" className="pl-9" />
+          </div>
+        </div>
+        <div>
+          <label htmlFor="activity-type" className={labelClass}>
+            Record
+          </label>
+          <Select id="activity-type" name="type" defaultValue={filters.entityType ?? ""}>
+            <option value="">Any record</option>
+            {options.entityTypes.map((type) => (
+              <option key={type} value={type}>
+                {humanize(type)}
+              </option>
+            ))}
+          </Select>
+        </div>
+        <div>
+          <label htmlFor="activity-action" className={labelClass}>
+            Action
+          </label>
+          <Select id="activity-action" name="action" defaultValue={filters.action ?? ""}>
+            <option value="">Any action</option>
+            {options.actions.map((action) => (
+              <option key={action} value={action}>
+                {humanize(action)}
+              </option>
+            ))}
+          </Select>
+        </div>
+        <div>
+          <label htmlFor="activity-user" className={labelClass}>
+            Who
+          </label>
+          <Select id="activity-user" name="user" defaultValue={filters.actorEmail ?? ""}>
+            <option value="">Anyone</option>
+            {options.actors.map((email) => (
+              <option key={email} value={email}>
+                {email}
+              </option>
+            ))}
+          </Select>
+        </div>
+        <div>
+          <label htmlFor="activity-from" className={labelClass}>
+            From
+          </label>
+          <Input id="activity-from" name="from" type="date" defaultValue={filters.from} />
+        </div>
+        <div>
+          <label htmlFor="activity-to" className={labelClass}>
+            To
+          </label>
+          <Input id="activity-to" name="to" type="date" defaultValue={filters.to} />
+        </div>
+        <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-4 xl:col-span-1">
+          <button type="submit" className={buttonClasses("secondary", "md")}>
+            <SlidersHorizontal aria-hidden="true" /> Apply
+          </button>
+          {filtered ? (
+            <Link href="/admin/activity" className={buttonClasses("ghost", "md")}>
+              Reset
+            </Link>
+          ) : null}
+        </div>
+      </form>
+
       <Card>
         {result.items.length === 0 ? (
-          <EmptyState title="No activity yet" />
+          <EmptyState title={filtered ? "Nothing matches these filters" : "No activity yet"} description={filtered ? "Try a wider date range or reset the filters." : undefined} />
         ) : (
           <>
             <Table>

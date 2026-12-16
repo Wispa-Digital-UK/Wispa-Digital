@@ -46,11 +46,27 @@ const password = z
   .min(10, "Use at least 10 characters")
   .max(128, "Use at most 128 characters");
 
-export const createAdminSchema = z.object({
+export const inviteAdminSchema = z.object({
   name: requiredText("Name", 80),
   email: z.email("Enter a valid email address").max(200).transform((v) => v.toLowerCase()),
-  password,
   role: z.enum(ADMIN_ROLES),
+});
+
+/** The invite page: a new password, typed twice. */
+export const acceptInviteSchema = z
+  .object({
+    token: z.string().regex(/^[\w-]{43}$/, "This invite link is not valid."),
+    password,
+    confirmPassword: z.string(),
+  })
+  .refine((v) => v.password === v.confirmPassword, { message: "Passwords don't match", path: ["confirmPassword"] });
+
+export const adminStatusSchema = z.object({ userId: idSchema, status: z.enum(["active", "suspended"]) });
+
+/** One role's row of the permission matrix; unknown permissions are dropped by the service. */
+export const rolePermissionsSchema = z.object({
+  role: z.enum(ADMIN_ROLES).exclude(["admin"]),
+  permissions: z.array(z.string().regex(/^[a-z]+:[a-z]+$/)).max(200),
 });
 export const updateRoleSchema = z.object({ userId: idSchema, role: z.enum(ADMIN_ROLES) });
 
@@ -132,3 +148,24 @@ export const seoSettingsSchema = z.object({
     .refine((paths) => paths.every((path) => path.startsWith("/")), "Start each path with /, e.g. /careers/apply")
     .transform((paths) => [...new Set(paths.map(normalizePath))]),
 });
+
+const filterValue = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .optional()
+    .catch(undefined)
+    .transform((value) => value || undefined);
+
+/** The activity log's filters from the address bar (`type`, `action`, `user`, `from`, `to`, `search`). */
+export const activityFiltersSchema = z
+  .object({
+    type: filterValue(60),
+    action: filterValue(30),
+    user: filterValue(200),
+    from: z.iso.date().optional().catch(undefined),
+    to: z.iso.date().optional().catch(undefined),
+    search: filterValue(100),
+  })
+  .transform(({ type, user, ...rest }) => ({ ...rest, entityType: type, actorEmail: user }));

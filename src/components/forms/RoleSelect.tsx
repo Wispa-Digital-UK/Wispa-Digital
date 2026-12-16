@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Select } from "@/components/ui/Select";
-import { roleLabels } from "@/lib/permissions";
+import { roleLabels } from "@/config/permissions";
 import { ADMIN_ROLES, type AdminRole } from "@/types/auth";
 import type { RoleSelectProps } from "@/types/forms";
 

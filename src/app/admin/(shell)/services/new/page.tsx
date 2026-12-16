@@ -7,7 +7,7 @@ import { createServiceAction } from "../actions";
 export const metadata: Metadata = { title: "New service" };
 
 export default async function NewServicePage() {
-  await requirePermission("content:write");
+  await requirePermission("content:create");
   return (
     <>
       <AdminPageHeader title="New service" back={{ href: "/admin/services", label: "Services" }} />

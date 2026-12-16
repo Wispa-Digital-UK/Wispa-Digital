@@ -8,7 +8,7 @@ import { updateSiteSettingsAction } from "./actions";
 export const metadata: Metadata = { title: "Site settings" };
 
 export default async function SiteSettingsPage() {
-  const actor = await requirePermission("settings:write");
+  const actor = await requirePermission("settings:view");
   const settings = await getSiteSettingsForEdit(actor);
   return (
     <>
