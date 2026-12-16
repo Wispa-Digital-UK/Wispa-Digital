@@ -17,26 +17,35 @@ const ENTITY = "contact_enquiry";
 /** Enquiries one visitor can send in an hour before the form asks them to email instead. */
 const HOURLY_LIMIT = 5;
 
+/*
+ * The database tracks follow-up as new / in_progress / replied / closed / spam, with
+ * status_changed_by/at. The inbox shows two states, so anything past "new" reads as handled,
+ * and marking an enquiry handled stores "closed".
+ */
+const STORED_STATUS: Record<EnquiryStatus, string> = { new: "new", handled: "closed" };
+const STATUS_FILTER: Record<EnquiryStatus, string> = {
+  new: "where e.status = 'new'",
+  handled: "where e.status <> 'new'",
+};
+
 const selectEnquiry = `
-  select e.*, u.name as handled_by_name
+  select e.id, e.name, e.email, e.service_id, e.service_label, e.company, e.website, e.timing, e.message,
+    case when e.status = 'new' then 'new' else 'handled' end as status,
+    e.status_changed_by as handled_by, e.status_changed_at as handled_at, e.created_at,
+    u.name as handled_by_name
   from ${CONTACT_ENQUIRIES_TABLE} e
-  left join ${USERS_TABLE} u on u.id = e.handled_by`;
+  left join ${USERS_TABLE} u on u.id = e.status_changed_by`;
 
 export async function listEnquiries(
   actor: AdminActor,
   options: EnquiryQuery,
 ): Promise<Paginated<Enquiry>> {
   assertCan(actor, "inbox:manage");
-  const params: unknown[] = [];
-  let where = "";
-  if (options.status) {
-    params.push(options.status);
-    where = `where e.status = $1`;
-  }
+  const where = options.status ? STATUS_FILTER[options.status] : "";
   const offset = (options.page - 1) * ADMIN_PAGE_SIZE;
   const [rows, count] = await Promise.all([
-    query<EnquiryRow>(`${selectEnquiry} ${where} order by e.created_at desc limit ${ADMIN_PAGE_SIZE} offset ${offset}`, params),
-    queryOne<CountRow>(`select count(*)::int as total from ${CONTACT_ENQUIRIES_TABLE} e ${where}`, params),
+    query<EnquiryRow>(`${selectEnquiry} ${where} order by e.created_at desc limit ${ADMIN_PAGE_SIZE} offset ${offset}`),
+    queryOne<CountRow>(`select count(*)::int as total from ${CONTACT_ENQUIRIES_TABLE} e ${where}`),
   ]);
   return { items: rows.map(toEnquiry), total: count?.total ?? 0, page: options.page, pageSize: ADMIN_PAGE_SIZE };
 }
@@ -52,10 +61,9 @@ export async function setEnquiryStatus(actor: AdminActor, id: string, status: En
   await transaction(async (client) => {
     const row = await queryOne<{ name: string }>(
       `update ${CONTACT_ENQUIRIES_TABLE}
-       set status = $2, handled_by = case when $2 = 'handled' then $3::uuid end,
-           handled_at = case when $2 = 'handled' then now() end
+       set status = $2, status_changed_by = $3, status_changed_at = now()
        where id = $1 returning name`,
-      [id, status, actor.userId],
+      [id, STORED_STATUS[status], actor.userId],
       client,
     );
     if (!row) throw new NotFoundError();
