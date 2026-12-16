@@ -15,9 +15,9 @@ const fieldInput =
   "peer h-[52px] rounded-2xl border-[rgb(6_24_32/0.12)] bg-[#f7f9f9] pl-12 text-[15px] text-[#060b10] shadow-none placeholder:text-[#8a97a1] " +
   "hover:border-[rgb(6_24_32/0.22)] focus:border-[#14b3bb] focus:bg-white focus:ring-[#14b3bb]/20";
 
-export function LoginForm({ next }: LoginFormProps) {
+export function LoginForm({ next, email: initialEmail = "" }: LoginFormProps) {
   const [state, dispatch, pending] = useActionState<ActionState, FormData>(signInAction, null);
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(initialEmail);
   const [showPassword, setShowPassword] = useState(false);
   const errors = state && !state.ok ? (state.fieldErrors ?? {}) : {};
 

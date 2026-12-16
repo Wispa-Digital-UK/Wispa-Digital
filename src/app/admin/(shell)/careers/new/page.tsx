@@ -7,7 +7,7 @@ import { createJobAction } from "../actions";
 export const metadata: Metadata = { title: "New job opening" };
 
 export default async function NewJobPage() {
-  await requirePermission("careers:manage");
+  await requirePermission("careers:create");
   return (
     <>
       <AdminPageHeader title="New job opening" back={{ href: "/admin/careers", label: "Job openings" }} />

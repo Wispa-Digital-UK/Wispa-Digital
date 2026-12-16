@@ -10,7 +10,7 @@ import { updateTeamMemberAction } from "../actions";
 export const metadata: Metadata = { title: "Edit team member" };
 
 export default async function EditTeamMemberPage({ params }: PageProps<"/admin/team/[id]">) {
-  const actor = await requirePermission("content:write");
+  const actor = await requirePermission("team:edit");
   const { id } = await params;
   if (!idSchema.safeParse(id).success) notFound();
   const member = await getTeamMember(actor, id);

@@ -49,7 +49,7 @@ const values = (input: TestimonialInput) => [
 ];
 
 export async function createTestimonial(actor: AdminActor, input: TestimonialInput): Promise<Testimonial> {
-  assertCan(actor, "content:write");
+  assertCan(actor, "content:create");
   return transaction(async (client) => {
     const sortOrder = await nextSortOrder(client, TESTIMONIALS_TABLE);
     const row = await queryOne<TestimonialRow>(
@@ -65,7 +65,7 @@ export async function createTestimonial(actor: AdminActor, input: TestimonialInp
 }
 
 export async function updateTestimonial(actor: AdminActor, id: string, input: TestimonialInput): Promise<Testimonial> {
-  assertCan(actor, "content:write");
+  assertCan(actor, "content:edit");
   return transaction(async (client) => {
     const row = await queryOne<TestimonialRow>(
       `update ${TESTIMONIALS_TABLE} set quote = $1, author_name = $2, author_role = $3, company = $4, avatar = $5,

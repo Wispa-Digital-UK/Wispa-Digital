@@ -16,7 +16,7 @@ import { deleteServiceAction, moveServiceAction, setServicePublishedAction } fro
 export const metadata: Metadata = { title: "Services" };
 
 export default async function ServicesAdminPage() {
-  const actor = await requirePermission("content:write");
+  const actor = await requirePermission("content:view");
   const services = await listServices(actor);
 
   return (

@@ -1,7 +1,9 @@
 import {
   AlertTriangle,
   ArrowRight,
+  BellRing,
   BriefcaseBusiness,
+  Building2,
   FileStack,
   FileText,
   FolderKanban,
@@ -13,7 +15,10 @@ import {
   Paintbrush,
   PenLine,
   SearchCheck,
+  Target,
+  Trophy,
   UploadCloud,
+  UserPlus,
   UserRoundSearch,
 } from "lucide-react";
 import type { Metadata } from "next";
@@ -35,11 +40,13 @@ import { can } from "@/lib/permissions";
 import { seoBand } from "@/lib/seo-score";
 import { requireAdmin } from "@/lib/session";
 import { initials, plural } from "@/lib/text";
-import { formatDateTime } from "@/lib/utils";
+import { formatDateTime, formatMoney } from "@/lib/utils";
 import { recentActivity } from "@/services/activity-log";
 import { countApplicationsByStatus, listRecentApplications } from "@/services/careers";
+import { countActiveClients } from "@/services/clients";
 import { getDashboardCounts, getDashboardTrends, TREND_DAYS } from "@/services/dashboard";
 import { listEnquiries } from "@/services/enquiries";
+import { getLeadStats } from "@/services/leads";
 import { getSeoAudit } from "@/services/seo-audit";
 import type { DashboardQuickAction, HeroAction, HeroChip, StatCardProps } from "@/types/admin";
 
@@ -47,53 +54,60 @@ export const metadata: Metadata = { title: "Dashboard" };
 
 const quickActions: DashboardQuickAction[] = [
   {
+    label: "Add a lead",
+    description: "Start tracking a new opportunity",
+    href: "/admin/leads/new",
+    icon: UserPlus,
+    permission: "leads:create",
+  },
+  {
     label: "Review applicants",
     description: "Move people through hiring",
     href: "/admin/applications",
     icon: UserRoundSearch,
-    permission: "careers:manage",
+    permission: "careers:edit",
   },
   {
     label: "Customize pages",
     description: "Edit sections with a live preview",
     href: "/admin/pages",
     icon: FileStack,
-    permission: "content:write",
+    permission: "content:edit",
   },
   {
     label: "Write a post",
     description: "Draft, schedule or publish",
     href: "/admin/blog/new",
     icon: PenLine,
-    permission: "content:write",
+    permission: "content:create",
   },
   {
     label: "Post a job",
     description: "Open a new role on Careers",
     href: "/admin/careers/new",
     icon: BriefcaseBusiness,
-    permission: "careers:manage",
+    permission: "careers:create",
   },
   {
     label: "Check SEO",
     description: "Fix what holds pages back",
     href: "/admin/seo",
     icon: SearchCheck,
-    permission: "seo:manage",
+    permission: "seo:view",
   },
   {
     label: "Add a case study",
     description: "Show off recent work",
     href: "/admin/work/new",
     icon: FolderPlus,
-    permission: "content:write",
+    permission: "content:create",
   },
   {
     label: "Upload media",
     description: "Images for any field",
     href: "/admin/media",
     icon: UploadCloud,
-    permission: "media:manage",
+    permission: "media:create",
   },
 ];
 
@@ -104,27 +118,31 @@ const thisWeek = (values: number[]) => sum(values.slice(-7));
 
 export default async function DashboardPage({ searchParams }: PageProps<"/admin">) {
   const actor = await requireAdmin();
-  const canInbox = can(actor.role, "inbox:manage");
-  const canCareers = can(actor.role, "careers:manage");
-  const canContent = can(actor.role, "content:write");
-  const canSeo = can(actor.role, "seo:manage");
-  // The activity log is hidden for now (see config/admin-nav.ts); put this back with it.
-  // const canActivity = can(actor.role, "activity:read");
-  const canActivity = false;
+  const canInbox = can(actor, "enquiries:view");
+  const canCareers = can(actor, "careers:view");
+  const canContent = can(actor, "content:view");
+  const canSeo = can(actor, "seo:view");
+  const canActivity = can(actor, "activity:view");
+  const canLeads = can(actor, "leads:view");
+  const canClients = can(actor, "clients:view");
 
-  const [counts, trends, activity, enquiries, applicants, pipeline, audit, params] = await Promise.all([
+  const [counts, trends, activity, enquiries, applicants, pipeline, audit, sales, activeClients, params] = await Promise.all([
     getDashboardCounts(actor),
     getDashboardTrends(actor),
-    canActivity ? recentActivity(6) : [],
+    canActivity ? recentActivity(10) : [],
     canInbox ? listEnquiries(actor, { page: 1 }) : null,
     canCareers ? listRecentApplications(actor, 5) : null,
     canCareers ? countApplicationsByStatus(actor) : null,
     canSeo ? getSeoAudit(actor) : null,
+    canLeads ? getLeadStats(actor) : null,
+    canClients ? countActiveClients(actor) : null,
     searchParams,
   ]);
 
   // What is waiting for this role, for the hero.
   const waiting = [
+    sales?.followUpsDue ? plural(sales.followUpsDue, "follow-up", "follow-ups") + " due" : null,
+    sales?.fresh ? plural(sales.fresh, "new lead") : null,
     canInbox && counts.newEnquiries ? plural(counts.newEnquiries, "new enquiry", "new enquiries") : null,
     canCareers && counts.newApplications ? plural(counts.newApplications, "new application", "new applications") : null,
   ].filter(Boolean);
@@ -135,6 +153,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin"
       : "Nothing waiting. Everything is up to date.";
 
   const chips: HeroChip[] = [
+    ...(sales ? [{ label: `${formatMoney(sales.pipelineValue)} in the pipeline`, icon: Target }] : []),
     ...(canCareers
       ? [
           {
@@ -156,6 +175,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin"
   ].slice(0, 3);
 
   const heroActions: HeroAction[] = [
+    ...(sales ? [{ label: "Open pipeline", href: "/admin/leads", icon: Target }] : []),
     ...(canContent ? [{ label: "Customize pages", href: "/admin/pages", icon: Paintbrush }] : []),
     ...(canCareers
       ? [
@@ -170,6 +190,48 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin"
   ].slice(0, 2);
 
   const stats: StatCardProps[] = [];
+  if (sales) {
+    stats.push(
+      {
+        label: "Open leads",
+        value: sales.open,
+        href: "/admin/leads",
+        icon: Target,
+        tone: "teal",
+        attention: sales.fresh > 0,
+        note: `${formatMoney(sales.pipelineValue)} pipeline · ${sales.mine} yours`,
+      },
+      {
+        label: "Won this month",
+        value: sales.wonThisMonth,
+        href: "/admin/leads?stage=won",
+        icon: Trophy,
+        tone: "sun",
+        note: `${formatMoney(sales.wonValue)} signed`,
+      },
+    );
+  }
+  if (activeClients !== null) {
+    stats.push({
+      label: "Active clients",
+      value: activeClients,
+      href: "/admin/clients?status=active",
+      icon: Building2,
+      tone: "violet",
+      note: "Revenue and projects arrive in Phases 2 and 3",
+    });
+  }
+  if (sales) {
+    stats.push({
+      label: "Follow-ups due",
+      value: sales.followUpsDue,
+      href: "/admin/leads?view=list",
+      icon: BellRing,
+      tone: "rose",
+      attention: sales.followUpsDue > 0,
+      note: "Open leads due today or overdue",
+    });
+  }
   if (canInbox) {
     stats.push({
       label: "New enquiries",
@@ -316,7 +378,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin"
         ]
       : []),
   ];
-  const actions = quickActions.filter((action) => can(actor.role, action.permission)).slice(0, 5);
+  const actions = quickActions.filter((action) => can(actor, action.permission)).slice(0, 5);
 
   return (
     <>
@@ -326,7 +388,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin"
           role="alert"
         >
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning-600" aria-hidden="true" />
-          You don&apos;t have permission to open that page. Ask an owner if you need access.
+          You don&apos;t have permission to open that page. Ask an admin if you need access.
         </p>
       ) : null}
 

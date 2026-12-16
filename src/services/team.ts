@@ -47,7 +47,7 @@ const values = (input: TeamMemberInput) => [
 ];
 
 export async function createTeamMember(actor: AdminActor, input: TeamMemberInput): Promise<TeamMember> {
-  assertCan(actor, "content:write");
+  assertCan(actor, "team:create");
   return transaction(async (client) => {
     const sortOrder = await nextSortOrder(client, TEAM_MEMBERS_TABLE);
     const row = await queryOne<TeamMemberRow>(
@@ -63,7 +63,7 @@ export async function createTeamMember(actor: AdminActor, input: TeamMemberInput
 }
 
 export async function updateTeamMember(actor: AdminActor, id: string, input: TeamMemberInput): Promise<TeamMember> {
-  assertCan(actor, "content:write");
+  assertCan(actor, "team:edit");
   return transaction(async (client) => {
     const row = await queryOne<TeamMemberRow>(
       `update ${TEAM_MEMBERS_TABLE} set name = $1, role = $2, photo = $3, bio = $4, linkedin_url = $5, is_published = $6
@@ -77,7 +77,7 @@ export async function updateTeamMember(actor: AdminActor, id: string, input: Tea
   });
 }
 
-const tableOptions = { table: TEAM_MEMBERS_TABLE, entityType: ENTITY, labelColumn: "name" } as const;
+const tableOptions = { table: TEAM_MEMBERS_TABLE, entityType: ENTITY, labelColumn: "name", module: "team" } as const;
 
 export const deleteTeamMember = (actor: AdminActor, id: string) => deleteItem(actor, id, { ...tableOptions, hasSlug: false });
 export const moveTeamMember = (actor: AdminActor, id: string, position: number) => moveItem(actor, id, position, tableOptions);

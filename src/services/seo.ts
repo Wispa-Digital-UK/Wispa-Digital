@@ -57,12 +57,12 @@ export async function getSeoSettings(): Promise<SeoSettings> {
 }
 
 export async function getSeoSettingsForEdit(actor: AdminActor): Promise<SeoSettings> {
-  assertCan(actor, "seo:manage");
+  assertCan(actor, "seo:view");
   return readSeo();
 }
 
 export async function updateSeoSettings(actor: AdminActor, input: SeoSettingsInput): Promise<void> {
-  assertCan(actor, "seo:manage");
+  assertCan(actor, "seo:edit");
   await transaction(async (client) => {
     await client.query(
       `insert into ${SITE_SETTINGS_TABLE} (

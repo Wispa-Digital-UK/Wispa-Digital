@@ -29,7 +29,7 @@ export const metadata: Metadata = { title: "Applicants" };
 const validId = (value: string | undefined) => (value && idSchema.safeParse(value).success ? value : undefined);
 
 export default async function ApplicationsPage({ searchParams }: PageProps<"/admin/applications">) {
-  const actor = await requirePermission("careers:manage");
+  const actor = await requirePermission("careers:view");
   const params = await searchParams;
   const parsedStatus = applicationStatusSchema.safeParse(firstParam(params.status));
   const status = parsedStatus.success ? parsedStatus.data : undefined;
@@ -83,7 +83,7 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/adm
         }
       />
 
-      <ApplicantWorkspace applications={shown} actorId={actor.userId} canDeleteAnyNote={actor.role === "owner"}>
+      <ApplicantWorkspace applications={shown} actorId={actor.userId} canDeleteAnyNote={actor.role === "admin"}>
         <div className="mb-5 motion-safe:animate-rise">
           <AtsTabs status={status} counts={counts} hrefs={tabHrefs} />
         </div>

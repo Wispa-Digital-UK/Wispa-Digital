@@ -32,3 +32,8 @@ export function blankRow(columns: ColumnSpec[]): Record<string, string> {
 export function toSelectOptions(records: EntityOption[]): SelectOption[] {
   return records.map((record) => ({ value: record.id, label: record.label }));
 }
+
+/** A label map such as `leadSourceLabels` as select options, in its own order. */
+export function labelOptions(labels: Record<string, string>): SelectOption[] {
+  return Object.entries(labels).map(([value, label]) => ({ value, label }));
+}

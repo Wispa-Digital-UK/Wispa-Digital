@@ -16,7 +16,7 @@ import { deleteTeamMemberAction, moveTeamMemberAction, setTeamMemberPublishedAct
 export const metadata: Metadata = { title: "Team" };
 
 export default async function TeamAdminPage() {
-  const actor = await requirePermission("content:write");
+  const actor = await requirePermission("team:view");
   const members = await listTeam(actor);
 
   return (

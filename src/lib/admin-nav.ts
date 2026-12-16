@@ -7,7 +7,7 @@ import type { AdminNavGroup } from "@/types/config";
 /** The admin nav with items the actor's role can't use removed, and groups left empty dropped. */
 export function adminNavFor(actor: AdminActor): AdminNavGroup[] {
   return adminNav
-    .map((group) => ({ ...group, items: group.items.filter((item) => !item.permission || can(actor.role, item.permission)) }))
+    .map((group) => ({ ...group, items: group.items.filter((item) => !item.permission || can(actor, item.permission)) }))
     .filter((group) => group.items.length > 0);
 }
 

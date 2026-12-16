@@ -8,7 +8,7 @@ import { createPostAction } from "../actions";
 export const metadata: Metadata = { title: "New post" };
 
 export default async function NewPostPage() {
-  const actor = await requirePermission("content:write");
+  const actor = await requirePermission("content:create");
   const authors = await listAuthorOptions(actor);
   return (
     <>

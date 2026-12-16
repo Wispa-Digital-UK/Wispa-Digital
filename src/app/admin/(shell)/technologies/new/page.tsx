@@ -7,7 +7,7 @@ import { createTechnologyAction } from "../actions";
 export const metadata: Metadata = { title: "Add technology" };
 
 export default async function NewTechnologyPage() {
-  await requirePermission("content:write");
+  await requirePermission("content:create");
   return (
     <>
       <AdminPageHeader title="Add technology" back={{ href: "/admin/technologies", label: "Technologies" }} />

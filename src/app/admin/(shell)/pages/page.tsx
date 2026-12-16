@@ -14,7 +14,7 @@ const tileIcon = "grid size-10 shrink-0 place-items-center rounded-xl bg-accent-
 
 /** Every page of the website, each with a miniature of its layout and a way into the visual editor. */
 export default async function PagesAdminPage() {
-  const actor = await requirePermission("content:write");
+  const actor = await requirePermission("content:view");
   const pages = await listPageSummaries(actor);
   const customized = pages.filter((page) => page.updatedAt);
   const live = pages.reduce((total, page) => total + page.sections.filter((section) => !section.hidden).length, 0);

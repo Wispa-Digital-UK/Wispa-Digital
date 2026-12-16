@@ -146,3 +146,19 @@ export type THProps = ComponentProps<"th">;
 export type TRProps = ComponentProps<"tr">;
 
 export type TDProps = ComponentProps<"td">;
+
+export type ToastTone = "success" | "error" | "info";
+
+export interface Toast {
+  id: number;
+  tone: ToastTone;
+  message: string;
+}
+
+/** Shows a short message in the corner; errors stay a little longer. */
+export type ShowToast = (message: string, tone?: ToastTone) => void;
+
+export interface ToastItemProps {
+  toast: Toast;
+  onDismiss: (id: number) => void;
+}

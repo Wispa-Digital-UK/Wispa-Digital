@@ -34,7 +34,7 @@ const EXTENSIONS: Record<string, string> = {
 };
 
 export async function listMedia(actor: AdminActor, options: MediaQuery): Promise<Paginated<MediaItem>> {
-  assertCan(actor, "media:manage");
+  assertCan(actor, "media:view");
   const params: unknown[] = [];
   const conditions: string[] = [];
   if (options.search) {
@@ -56,7 +56,7 @@ export async function listMedia(actor: AdminActor, options: MediaQuery): Promise
 
 /** Step 1: reserve a unique path and get a signed URL the browser uploads to. */
 export async function requestMediaUpload(actor: AdminActor, input: RequestUploadInput): Promise<SignedUpload> {
-  assertCan(actor, "media:manage");
+  assertCan(actor, "media:create");
   const now = new Date();
   const month = String(now.getUTCMonth() + 1).padStart(2, "0");
   const path = `uploads/${now.getUTCFullYear()}/${month}/${randomUUID()}.${EXTENSIONS[input.mimeType]}`;
@@ -128,7 +128,7 @@ async function optimiseUpload(bucket: string, input: FinalizeMediaInput): Promis
 
 /** Step 2: after the upload succeeds, optimise it (images) and record it in the library. */
 export async function finalizeMediaUpload(actor: AdminActor, input: FinalizeMediaInput): Promise<MediaItem> {
-  assertCan(actor, "media:manage");
+  assertCan(actor, "media:create");
   const bucket = mediaBucket();
   if (!(await objectExists(bucket, input.path))) {
     throw new ConflictError("The upload didn't finish. Please try again.");
@@ -171,7 +171,7 @@ export async function finalizeMediaUpload(actor: AdminActor, input: FinalizeMedi
 }
 
 export async function updateMediaAlt(actor: AdminActor, id: string, alt: string): Promise<MediaItem> {
-  assertCan(actor, "media:manage");
+  assertCan(actor, "media:edit");
   return transaction(async (client) => {
     const row = await queryOne<MediaRow>(`update ${MEDIA_TABLE} set alt = $2 where id = $1 returning *`, [id, alt], client);
     if (!row) throw new NotFoundError();
@@ -182,7 +182,7 @@ export async function updateMediaAlt(actor: AdminActor, id: string, alt: string)
 
 /** A video's poster: the frame (or image) shown before it plays. */
 export async function updateMediaPoster(actor: AdminActor, id: string, poster: ImageRef | null): Promise<MediaItem> {
-  assertCan(actor, "media:manage");
+  assertCan(actor, "media:edit");
   return transaction(async (client) => {
     const row = await queryOne<MediaRow>(
       `update ${MEDIA_TABLE} set poster = $2 where id = $1 and kind = 'video' returning *`,
@@ -222,7 +222,7 @@ export async function findMediaUsage(url: string): Promise<string[]> {
 }
 
 export async function deleteMedia(actor: AdminActor, id: string, options: DeleteMediaOptions = {}): Promise<void> {
-  assertCan(actor, "media:manage");
+  assertCan(actor, "media:delete");
   const item = await queryOne<MediaRow>(`select * from ${MEDIA_TABLE} where id = $1`, [id]);
   if (!item) throw new NotFoundError();
 

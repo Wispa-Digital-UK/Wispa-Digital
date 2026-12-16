@@ -1,17 +1,24 @@
 "use client";
 
-import { CornerDownLeft, Search } from "lucide-react";
+import { CornerDownLeft, LoaderCircle, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { searchRecordsAction } from "@/app/admin/actions";
 import { adminIcons } from "@/components/admin/admin-icons";
 import { cn } from "@/lib/utils";
-import type { AdminQuickSearchProps } from "@/types/admin";
+import type { AdminQuickSearchProps, QuickSearchItem, RecordSearch } from "@/types/admin";
 
-const LIMIT = 8;
+/** Sections shown at most; records add up to four of each kind below them. */
+const LIMIT = 6;
+/** Typing pause before records are searched. */
+const DEBOUNCE_MS = 250;
 const noSubscribe = () => () => {};
 const isMac = () => /mac|iphone|ipad/i.test(navigator.userAgent);
 
-/** "Jump to…" search in the top bar: type part of a section's name, pick it, go. Ctrl/⌘ K focuses it. */
+/**
+ * The top bar's search: type part of a section's name to jump there, or two letters or more to find
+ * leads, clients, enquiries, applicants, posts and jobs by name. Ctrl/⌘ K focuses it.
+ */
 export function AdminQuickSearch({ items }: AdminQuickSearchProps) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
@@ -19,12 +26,35 @@ export function AdminQuickSearch({ items }: AdminQuickSearchProps) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
+  const [records, setRecords] = useState<RecordSearch>({ term: "", items: [] });
   const mac = useSyncExternalStore(noSubscribe, isMac, () => false);
+  const term = query.trim();
 
-  const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return (q ? items.filter((item) => `${item.label} ${item.group}`.toLowerCase().includes(q)) : items).slice(0, LIMIT);
-  }, [items, query]);
+  useEffect(() => {
+    if (term.length < 2) return;
+    let live = true;
+    const timer = window.setTimeout(() => {
+      searchRecordsAction(term).then(
+        (found) => {
+          if (live) setRecords({ term, items: found });
+        },
+        () => {
+          if (live) setRecords({ term, items: [] });
+        },
+      );
+    }, DEBOUNCE_MS);
+    return () => {
+      live = false;
+      window.clearTimeout(timer);
+    };
+  }, [term]);
+
+  const searching = term.length >= 2 && records.term !== term;
+  const results = useMemo<QuickSearchItem[]>(() => {
+    const q = term.toLowerCase();
+    const sections = (q ? items.filter((item) => `${item.label} ${item.group}`.toLowerCase().includes(q)) : items).slice(0, LIMIT);
+    return records.term === term && term.length >= 2 ? [...sections, ...records.items] : sections;
+  }, [items, records, term]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -69,12 +99,12 @@ export function AdminQuickSearch({ items }: AdminQuickSearchProps) {
         ref={input}
         type="search"
         role="combobox"
-        aria-label="Jump to a section"
+        aria-label="Search records or jump to a section"
         aria-expanded={showList}
         aria-controls={listId}
         aria-autocomplete="list"
         aria-activedescendant={showList ? `${listId}-${active}` : undefined}
-        placeholder="Jump to a section…"
+        placeholder="Search or jump to…"
         value={query}
         onChange={(event) => {
           setQuery(event.target.value);
@@ -86,6 +116,9 @@ export function AdminQuickSearch({ items }: AdminQuickSearchProps) {
         onKeyDown={onKeyDown}
         className="h-11 w-full rounded-full border border-line bg-card pr-20 pl-11 text-sm text-ink-900 shadow-soft transition-[border-color,box-shadow] duration-150 placeholder:text-ink-400 hover:border-ink-200 focus:border-accent-300 focus:shadow-[0_0_0_4px_rgb(124_77_255/0.12)] focus:outline-none [&::-webkit-search-cancel-button]:hidden"
       />
+      {searching ? (
+        <LoaderCircle className="pointer-events-none absolute top-1/2 right-16 size-4 -translate-y-1/2 animate-spin text-ink-400" aria-label="Searching" />
+      ) : null}
       <kbd className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 rounded-md border border-line bg-ink-50 px-1.5 py-0.5 font-sans text-[11px] font-medium text-ink-500">
         {mac ? "⌘" : "Ctrl"} K
       </kbd>
@@ -93,14 +126,14 @@ export function AdminQuickSearch({ items }: AdminQuickSearchProps) {
         <ul
           id={listId}
           role="listbox"
-          aria-label="Sections"
-          className="absolute inset-x-0 top-full z-30 mt-2 animate-fade-in overflow-hidden rounded-2xl border border-line bg-card p-1.5 shadow-lift"
+          aria-label="Results"
+          className="absolute inset-x-0 top-full z-30 mt-2 max-h-[min(480px,70vh)] animate-fade-in overflow-y-auto overscroll-contain rounded-2xl border border-line bg-card p-1.5 shadow-lift"
         >
           {results.map((item, i) => {
             const Icon = adminIcons[item.icon];
             return (
               <li
-                key={item.href}
+                key={`${item.group}:${item.href}`}
                 id={`${listId}-${i}`}
                 role="option"
                 aria-selected={i === active}
@@ -122,7 +155,10 @@ export function AdminQuickSearch({ items }: AdminQuickSearchProps) {
                 >
                   <Icon className="size-4" strokeWidth={1.75} />
                 </span>
-                <span className="min-w-0 flex-1 truncate font-medium">{item.label}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">{item.label}</span>
+                  {item.detail ? <span className="block truncate text-xs text-ink-500">{item.detail}</span> : null}
+                </span>
                 <span className="text-xs text-ink-400">{item.group}</span>
                 {i === active ? <CornerDownLeft className="size-3.5 text-ink-400" aria-hidden="true" /> : null}
               </li>

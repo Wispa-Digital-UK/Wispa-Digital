@@ -18,6 +18,9 @@ export const cacheTags = {
   redirects: "seo-redirects",
   schemas: "seo-schemas",
   adminRole: (userId: string) => `admin-role:${userId}`,
+  rolePermissions: "role-permissions",
+  /** Who can be assigned work: active admins, by name. */
+  teamOptions: "team-options",
   item: (entity: ContentEntity, slug: string) => `${entity}:${slug}`,
 } as const;
 

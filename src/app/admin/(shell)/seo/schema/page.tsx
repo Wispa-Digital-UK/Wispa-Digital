@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: "Structured data" };
 const typeLabel = (type: string) => schemaTypes.find((option) => option.value === type)?.label ?? type;
 
 export default async function SchemasPage() {
-  const actor = await requirePermission("seo:manage");
+  const actor = await requirePermission("seo:view");
   const schemas = await listSchemas(actor);
   const addButton = (
     <LinkButton href="/admin/seo/schema/new" size="sm">

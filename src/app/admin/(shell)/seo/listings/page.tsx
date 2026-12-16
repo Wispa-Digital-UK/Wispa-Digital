@@ -12,7 +12,7 @@ import type { SeoEntryKind } from "@/types/seo";
 export const metadata: Metadata = { title: "Search listings" };
 
 export default async function SeoListingsPage({ searchParams }: PageProps<"/admin/seo/listings">) {
-  const actor = await requirePermission("seo:manage");
+  const actor = await requirePermission("seo:view");
   const rawKind = firstParam((await searchParams).kind);
   const kind: SeoEntryKind | undefined = rawKind === "page" || rawKind === "post" ? rawKind : undefined;
   const [seo, entries] = await Promise.all([getSeoSettingsForEdit(actor), listSeoEntries(actor)]);

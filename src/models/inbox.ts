@@ -1,8 +1,9 @@
-import type { Application, ApplicationNote, ApplicationNoteRow, ApplicationRow, Enquiry, EnquiryRow } from "@/types/models/inbox";
+import type { Application, ApplicationRow, Enquiry, EnquiryRow, RecordNote, RecordNoteRow } from "@/types/models/inbox";
 
 export const CONTACT_ENQUIRIES_TABLE = "contact_enquiries";
 export const JOB_APPLICATIONS_TABLE = "job_applications";
 export const APPLICATION_NOTES_TABLE = "application_notes";
+export const ENQUIRY_NOTES_TABLE = "enquiry_notes";
 
 export const toEnquiry = (row: EnquiryRow): Enquiry => ({
   id: row.id,
@@ -13,9 +14,14 @@ export const toEnquiry = (row: EnquiryRow): Enquiry => ({
   website: row.website,
   timing: row.timing,
   message: row.message,
+  phone: row.phone,
+  source: row.source,
   status: row.status,
-  handledAt: row.handled_at,
-  handledByName: row.handled_by_name ?? null,
+  statusChangedAt: row.status_changed_at,
+  statusChangedByName: row.status_changed_by_name ?? null,
+  assignedTo: row.assigned_to,
+  assignedToName: row.assigned_to_name ?? null,
+  leadId: row.lead_id,
   createdAt: row.created_at,
 });
 
@@ -38,7 +44,7 @@ export const toApplication = (row: ApplicationRow): Application => ({
   createdAt: row.created_at,
 });
 
-export const toApplicationNote = (row: ApplicationNoteRow): ApplicationNote => ({
+export const toRecordNote = (row: RecordNoteRow): RecordNote => ({
   id: row.id,
   authorId: row.author_id,
   body: row.body,

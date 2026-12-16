@@ -13,7 +13,7 @@ import { updateRedirectAction } from "../actions";
 export const metadata: Metadata = { title: "Edit redirect" };
 
 export default async function EditRedirectPage({ params }: PageProps<"/admin/seo/redirects/[id]">) {
-  const actor = await requirePermission("seo:manage");
+  const actor = await requirePermission("seo:edit");
   const { id } = await params;
   if (!idSchema.safeParse(id).success) notFound();
   const item = await getRedirect(actor, id);

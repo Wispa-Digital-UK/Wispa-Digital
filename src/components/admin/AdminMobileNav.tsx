@@ -7,7 +7,7 @@ import { Logo } from "@/components/ui/Logo";
 import type { AdminMobileNavProps } from "@/types/admin";
 
 /** Slide-over navigation for small screens, built on <dialog>. */
-export function AdminMobileNav({ groups, footer }: AdminMobileNavProps) {
+export function AdminMobileNav({ groups, counts, footer }: AdminMobileNavProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDialogElement>(null);
 
@@ -50,7 +50,7 @@ export function AdminMobileNav({ groups, footer }: AdminMobileNavProps) {
             </button>
           </div>
           <div className="flex-1 overflow-y-auto px-3 pt-2 pb-6">
-            <AdminNavLinks groups={groups} onNavigate={() => setOpen(false)} />
+            <AdminNavLinks groups={groups} counts={counts} onNavigate={() => setOpen(false)} />
           </div>
           {footer ? (
             // Close the drawer when a footer link (Account) is followed.

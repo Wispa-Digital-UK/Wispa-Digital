@@ -17,7 +17,7 @@ const panelHeading = "flex items-center gap-2 border-b border-line px-5 py-4 tex
 const fileLink = "inline-flex h-8 items-center gap-1.5 rounded-full bg-paper px-3 text-xs font-medium text-ink-700 hover:text-ink-950";
 
 export default async function SeoSettingsPage() {
-  const actor = await requirePermission("seo:manage");
+  const actor = await requirePermission("seo:view");
   const [seo, entries] = await Promise.all([getSeoSettingsForEdit(actor), getSitemapEntries()]);
   const baseUrl = seoBaseUrl(seo);
   const listed = entries.filter((entry) => !isHiddenPath(entry.path, seo));

@@ -63,13 +63,13 @@ export async function logNotFound(path: string, referrer: string | null): Promis
 // --- Admin ------------------------------------------------------------------------
 
 export async function listRedirects(actor: AdminActor): Promise<Redirect[]> {
-  assertCan(actor, "seo:manage");
+  assertCan(actor, "seo:view");
   const rows = await query<RedirectRow>(`select * from ${REDIRECTS_TABLE} order by created_at desc`);
   return rows.map(toRedirect);
 }
 
 export async function getRedirect(actor: AdminActor, id: string): Promise<Redirect | null> {
-  assertCan(actor, "seo:manage");
+  assertCan(actor, "seo:view");
   const row = await queryOne<RedirectRow>(`select * from ${REDIRECTS_TABLE} where id = $1`, [id]);
   return row ? toRedirect(row) : null;
 }
@@ -94,7 +94,7 @@ async function checkRedirect(input: RedirectInput, id: string | null): Promise<R
 }
 
 export async function createRedirect(actor: AdminActor, input: RedirectInput): Promise<Redirect> {
-  assertCan(actor, "seo:manage");
+  assertCan(actor, "seo:create");
   const checked = await checkRedirect(input, null);
   try {
     return await transaction(async (client) => {
@@ -115,7 +115,7 @@ export async function createRedirect(actor: AdminActor, input: RedirectInput): P
 }
 
 export async function updateRedirect(actor: AdminActor, id: string, input: RedirectInput): Promise<Redirect> {
-  assertCan(actor, "seo:manage");
+  assertCan(actor, "seo:edit");
   const checked = await checkRedirect(input, id);
   try {
     return await transaction(async (client) => {
@@ -135,7 +135,7 @@ export async function updateRedirect(actor: AdminActor, id: string, input: Redir
 }
 
 export async function setRedirectEnabled(actor: AdminActor, id: string, enabled: boolean): Promise<void> {
-  assertCan(actor, "seo:manage");
+  assertCan(actor, "seo:edit");
   await transaction(async (client) => {
     const row = await queryOne<RedirectRow>(`update ${REDIRECTS_TABLE} set is_enabled = $2 where id = $1 returning *`, [id, enabled], client);
     if (!row) throw new NotFoundError();
@@ -149,7 +149,7 @@ export async function setRedirectEnabled(actor: AdminActor, id: string, enabled:
 }
 
 export async function deleteRedirect(actor: AdminActor, id: string): Promise<void> {
-  assertCan(actor, "seo:manage");
+  assertCan(actor, "seo:delete");
   await transaction(async (client) => {
     const row = await queryOne<RedirectRow>(`delete from ${REDIRECTS_TABLE} where id = $1 returning *`, [id], client);
     if (!row) throw new NotFoundError();
@@ -176,13 +176,13 @@ export async function recordMove(client: Queryable, actor: AdminActor, from: str
 // --- 404 log --------------------------------------------------------------------
 
 export async function listNotFound(actor: AdminActor, limit = 50): Promise<NotFoundEntry[]> {
-  assertCan(actor, "seo:manage");
+  assertCan(actor, "seo:view");
   const rows = await query<NotFoundRow>(`select * from ${NOT_FOUND_TABLE} order by hits desc, last_seen desc limit $1`, [limit]);
   return rows.map(toNotFoundEntry);
 }
 
 export async function dismissNotFound(actor: AdminActor, path: string | null): Promise<void> {
-  assertCan(actor, "seo:manage");
+  assertCan(actor, "seo:edit");
   if (path) await query(`delete from ${NOT_FOUND_TABLE} where path = $1`, [path]);
   else await query(`delete from ${NOT_FOUND_TABLE}`);
 }

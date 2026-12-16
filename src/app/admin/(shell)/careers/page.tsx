@@ -19,7 +19,7 @@ import { deleteJobAction, moveJobAction, setJobOpenAction } from "./actions";
 export const metadata: Metadata = { title: "Job openings" };
 
 export default async function JobsAdminPage() {
-  const actor = await requirePermission("careers:manage");
+  const actor = await requirePermission("careers:view");
   const jobs = await listJobs(actor);
 
   return (
