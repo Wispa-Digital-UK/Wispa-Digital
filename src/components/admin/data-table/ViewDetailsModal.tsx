@@ -5,13 +5,15 @@ import { Modal } from "@/components/ui/Modal";
 import type { ViewDetailsModalProps } from "@/types/admin";
 
 /** A record's details in a read-only dialog: Esc, the backdrop, the header's × and Close all dismiss it. */
-export function ViewDetailsModal({ open, onClose, title, description, actions, children }: ViewDetailsModalProps) {
+export function ViewDetailsModal({ open, onClose, title, description, actions, icon, eyebrow, children }: ViewDetailsModalProps) {
   return (
     <Modal
       open={open}
       onClose={onClose}
       title={title}
       description={description}
+      icon={icon}
+      eyebrow={eyebrow}
       size="lg"
       footer={
         <>

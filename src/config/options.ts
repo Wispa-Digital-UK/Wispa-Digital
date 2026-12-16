@@ -1,5 +1,8 @@
 import type { SelectOption } from "@/types/common";
 
+/** The blog Author select's "Other" choice: a typed name, saved to Team as a hidden guest author. */
+export const OTHER_AUTHOR = "other";
+
 /** Fixed option lists shared by admin forms, validation and public pages. */
 export const technologyCategories = [
   { value: "frontend", label: "Frontend" },

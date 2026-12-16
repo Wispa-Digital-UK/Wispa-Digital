@@ -423,6 +423,8 @@ export interface SelectFieldProps extends FieldBaseProps {
   options: ReadonlyArray<SelectOption>;
   /** Adds an empty first option with this label. */
   emptyLabel?: string;
+  /** Called with the new value, for forms that react to the choice. */
+  onChange?: (value: string) => void;
 }
 
 export interface SwitchFieldProps {
@@ -792,7 +794,10 @@ export interface ViewActionProps extends ChildrenProps {
   /** Adds a primary link beside Close in the dialog footer, e.g. to the edit page. */
   editHref?: string;
   /** Text of that link. Defaults to "Edit". */
-  editLabel?: string;
+  editLabel?: ReactNode;
+  /** Optional icon tile and small caps line in the dialog header. */
+  icon?: ReactNode;
+  eyebrow?: string;
   /** Keep the scroll position when following the link (it opens a drawer on the same page). */
   editScroll?: boolean;
 }
@@ -834,6 +839,8 @@ export interface ViewDetailsModalProps extends ChildrenProps {
   description?: string;
   /** Extra footer buttons, drawn after Close. */
   actions?: ReactNode;
+  icon?: ReactNode;
+  eyebrow?: string;
 }
 
 export interface DeleteConfirmationDialogProps {
@@ -871,6 +878,8 @@ export interface DetailItemProps {
   label: string;
   /** Spans both columns, for long text. Empty values show as a dash. */
   wide?: boolean;
+  /** Optional icon to the left of the label and value. */
+  icon?: ReactNode;
   children?: ReactNode;
 }
 
@@ -881,9 +890,11 @@ export interface DetailImageProps {
 
 export interface DetailTagsProps {
   items: string[];
+  /** Outlined pills instead of filled ones. */
+  outline?: boolean;
 }
 
-export interface DetailTextProps {
+export interface DetailTextProps extends ClassNameProps {
   /** Plain text; line breaks are kept. */
   text: string | null | undefined;
 }
