@@ -121,6 +121,10 @@ export interface ModalProps extends ChildrenProps {
   description?: string;
   size?: "sm" | "md" | "lg" | "xl";
   footer?: ReactNode;
+  /** Optional icon tile beside the title. */
+  icon?: ReactNode;
+  /** Optional small caps line above the title, e.g. "Enquiry details". */
+  eyebrow?: string;
 }
 
 export interface PaginationProps {

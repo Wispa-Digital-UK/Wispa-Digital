@@ -1,5 +1,6 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
+import { OTHER_AUTHOR } from "@/config/options";
 import { query, queryOne, transaction } from "@/lib/db";
 import { postPath } from "@/lib/blog";
 import { NotFoundError, rethrowUnique } from "@/lib/errors";
@@ -9,9 +10,9 @@ import { readingMinutes } from "@/lib/rich-text";
 import { BLOG_POSTS_TABLE, TEAM_MEMBERS_TABLE, toBlogPost } from "@/models/content";
 import { logActivity } from "@/services/activity-log";
 import { recordMove } from "@/services/seo-redirects";
-import { deleteItem, jsonb } from "@/services/shared";
+import { deleteItem, jsonb, nextSortOrder } from "@/services/shared";
 import type { AdminActor } from "@/types/auth";
-import type { SlugRow } from "@/types/db";
+import type { Queryable, SlugRow } from "@/types/db";
 import type { BlogPost, BlogPostRow } from "@/types/models/content";
 import type { PublishedPostsQuery, SavedPost } from "@/types/services";
 import type { BlogPostInput } from "@/types/validations";
@@ -93,14 +94,37 @@ function publishedAt(input: BlogPostInput): Date | null {
   return input.publishedAt ?? new Date();
 }
 
-function values(input: BlogPostInput): unknown[] {
+/**
+ * The post's author id. "Other" reuses a team member with the typed name, or adds one as a
+ * hidden guest author (kept off the About page) so the name is in the list for the next post.
+ */
+async function resolveAuthorId(client: Queryable, actor: AdminActor, input: BlogPostInput): Promise<string | null> {
+  if (input.authorId !== OTHER_AUTHOR) return input.authorId;
+  const name = input.authorName ?? "";
+  const existing = await queryOne<{ id: string }>(
+    `select id from ${TEAM_MEMBERS_TABLE} where lower(name) = lower($1) order by created_at limit 1`,
+    [name],
+    client,
+  );
+  if (existing) return existing.id;
+  const row = await queryOne<{ id: string }>(
+    `insert into ${TEAM_MEMBERS_TABLE} (name, role, is_published, sort_order) values ($1, 'Guest author', false, $2) returning id`,
+    [name, await nextSortOrder(client, TEAM_MEMBERS_TABLE)],
+    client,
+  );
+  if (!row) throw new Error("Insert returned no row");
+  await logActivity(client, actor, { action: "create", entityType: "team_member", entityId: row.id, summary: `Added guest author “${name}”` });
+  return row.id;
+}
+
+function values(input: BlogPostInput, authorId: string | null): unknown[] {
   return [
     input.slug,
     input.title,
     input.excerpt,
     jsonb(input.cover),
     jsonb(input.body),
-    input.authorId,
+    authorId,
     input.tags,
     input.status,
     publishedAt(input),
@@ -123,7 +147,7 @@ export async function createPost(actor: AdminActor, input: BlogPostInput): Promi
         `insert into ${BLOG_POSTS_TABLE}
            (slug, title, excerpt, cover, body, author_id, tags, status, published_at, reading_minutes, seo_title, seo_description)
          values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) returning *`,
-        values(input),
+        values(input, await resolveAuthorId(client, actor, input)),
         client,
       );
       if (!row) throw new Error("Insert returned no row");
@@ -154,7 +178,7 @@ export async function updatePost(
            slug = $1, title = $2, excerpt = $3, cover = $4, body = $5, author_id = $6, tags = $7,
            status = $8, published_at = $9, reading_minutes = $10, seo_title = $11, seo_description = $12
          where id = $13 returning *`,
-        [...values(input), id],
+        [...values(input, await resolveAuthorId(client, actor, input)), id],
         client,
       );
       if (!row) throw new NotFoundError();

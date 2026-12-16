@@ -1,4 +1,4 @@
-import { CheckCheck, Download, RotateCcw, Search } from "lucide-react";
+import { ArrowRight, CheckCheck, Download, Inbox, RotateCcw, Search } from "lucide-react";
 import type { Metadata } from "next";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { DataTable, DeleteAction, RecordCell, RunAction, TableActions, ViewAction } from "@/components/admin/data-table";
@@ -154,7 +154,13 @@ export default async function EnquiriesPage({ searchParams }: PageProps<"/admin/
                   title={`Enquiry from ${enquiry.name}`}
                   description={`Received ${formatDateTime(enquiry.createdAt)}`}
                   editHref={`/admin/enquiries/${enquiry.id}`}
-                  editLabel="Open enquiry"
+                  editLabel={
+                    <>
+                      Open enquiry <ArrowRight aria-hidden="true" />
+                    </>
+                  }
+                  icon={<Inbox />}
+                  eyebrow="Enquiry details"
                 >
                   <EnquiryDetails enquiry={enquiry} />
                 </ViewAction>

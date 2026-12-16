@@ -8,7 +8,7 @@ import { LinkButton } from "@/components/ui/LinkButton";
 import type { ViewActionProps } from "@/types/admin";
 
 /** Eye button that opens the record's details, rendered on the server and passed in as children, read-only. */
-export function ViewAction({ label, title, description, editHref, editLabel = "Edit", editScroll, children }: ViewActionProps) {
+export function ViewAction({ label, title, description, editHref, editLabel = "Edit", editScroll, icon, eyebrow, children }: ViewActionProps) {
   const [open, setOpen] = useState(false);
   // The dialog is created the first time it opens (then kept), not up front for every row of the table.
   const [mounted, setMounted] = useState(false);
@@ -33,6 +33,8 @@ export function ViewAction({ label, title, description, editHref, editLabel = "E
           onClose={close}
           title={title}
           description={description}
+          icon={icon}
+          eyebrow={eyebrow}
           actions={
             editHref ? (
               <LinkButton href={editHref} scroll={editScroll} onClick={close}>

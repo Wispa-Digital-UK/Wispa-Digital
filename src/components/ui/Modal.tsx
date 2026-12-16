@@ -2,13 +2,14 @@
 
 import { X } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
+import { eyebrowClasses } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import type { ModalProps } from "@/types/ui";
 
 const sizes = { sm: "max-w-md", md: "max-w-lg", lg: "max-w-3xl", xl: "max-w-5xl" };
 
 /** Native <dialog>: focus trapping, Esc and inert background come for free. */
-export function Modal({ open, onClose, title, description, size = "md", footer, children }: ModalProps) {
+export function Modal({ open, onClose, title, description, size = "md", footer, icon, eyebrow, children }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -40,15 +41,23 @@ export function Modal({ open, onClose, title, description, size = "md", footer, 
       {open ? (
         <div className="flex max-h-[85vh] flex-col">
           <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
-            <div>
-              <h2 id={titleId} className="text-base leading-6 font-semibold">
-                {title}
-              </h2>
-              {description ? (
-                <p id={descriptionId} className="mt-0.5 text-[13px] text-ink-500">
-                  {description}
-                </p>
+            <div className="flex min-w-0 items-center gap-4">
+              {icon ? (
+                <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-accent-500/10 text-accent-500 [&_svg]:size-6" aria-hidden="true">
+                  {icon}
+                </span>
               ) : null}
+              <div className="min-w-0">
+                {eyebrow ? <p className={eyebrowClasses}>{eyebrow}</p> : null}
+                <h2 id={titleId} className={cn("leading-6 font-semibold", icon ? "text-lg" : "text-base")}>
+                  {title}
+                </h2>
+                {description ? (
+                  <p id={descriptionId} className="mt-0.5 text-[13px] text-ink-500">
+                    {description}
+                  </p>
+                ) : null}
+              </div>
             </div>
             <button
               type="button"
