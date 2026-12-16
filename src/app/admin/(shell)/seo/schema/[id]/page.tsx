@@ -13,7 +13,7 @@ import { updateSchemaAction } from "../actions";
 export const metadata: Metadata = { title: "Edit structured data" };
 
 export default async function EditSchemaPage({ params, searchParams }: PageProps<"/admin/seo/schema/[id]">) {
-  const actor = await requirePermission("seo:manage");
+  const actor = await requirePermission("seo:edit");
   const [{ id }, query] = await Promise.all([params, searchParams]);
   if (!idSchema.safeParse(id).success) notFound();
   const [schema, site] = await Promise.all([getSchema(actor, id), getJsonLdSite()]);

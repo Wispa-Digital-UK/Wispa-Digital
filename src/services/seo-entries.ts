@@ -25,7 +25,7 @@ interface PostSeoRow {
 
 /** Every page and post with its search title and description, for the bulk editor and the health check. */
 export async function listSeoEntries(actor: AdminActor): Promise<SeoEntry[]> {
-  assertCan(actor, "seo:manage");
+  assertCan(actor, "seo:view");
   const [rows, posts] = await Promise.all([
     readPageRows(),
     query<PostSeoRow>(
@@ -76,7 +76,7 @@ export async function listSeoEntries(actor: AdminActor): Promise<SeoEntry[]> {
 
 /** Saves one row of the bulk editor. A live post whose slug changes gets a redirect from its old address. */
 export async function updateSeoEntry(actor: AdminActor, input: SeoEntryInput): Promise<SeoEntryResult> {
-  assertCan(actor, "seo:manage");
+  assertCan(actor, "seo:edit");
 
   if (input.kind === "page") {
     if (!isPageKey(input.id)) throw new NotFoundError();

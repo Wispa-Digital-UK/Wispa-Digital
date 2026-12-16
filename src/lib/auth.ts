@@ -17,7 +17,7 @@ export function createAuth() {
     database: getPool(),
     emailAndPassword: {
       enabled: true,
-      // Admins are created only by the seed script or by an owner in /admin/users.
+      // Admins are created only by the seed script or by invite from /admin/users.
       disableSignUp: true,
       autoSignIn: false,
       minPasswordLength: 10,

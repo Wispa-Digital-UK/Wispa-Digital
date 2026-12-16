@@ -83,7 +83,7 @@ function values(input: CaseStudyInput): unknown[] {
 }
 
 export async function createCaseStudy(actor: AdminActor, input: CaseStudyInput): Promise<CaseStudy> {
-  assertCan(actor, "content:write");
+  assertCan(actor, "content:create");
   try {
     return await transaction(async (client) => {
       const sortOrder = await nextSortOrder(client, CASE_STUDIES_TABLE);
@@ -109,7 +109,7 @@ export async function updateCaseStudy(
   id: string,
   input: CaseStudyInput,
 ): Promise<SavedCaseStudy> {
-  assertCan(actor, "content:write");
+  assertCan(actor, "content:edit");
   try {
     return await transaction(async (client) => {
       const previous = await queryOne<SlugRow>(`select slug from ${CASE_STUDIES_TABLE} where id = $1 for update`, [id], client);

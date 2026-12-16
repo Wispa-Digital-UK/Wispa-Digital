@@ -35,7 +35,7 @@ export async function getTechnology(_actor: AdminActor, id: string): Promise<Tec
 const values = (input: TechnologyInput) => [input.name, input.category, jsonb(input.logo), input.description, input.isPublished];
 
 export async function createTechnology(actor: AdminActor, input: TechnologyInput): Promise<Technology> {
-  assertCan(actor, "content:write");
+  assertCan(actor, "content:create");
   return transaction(async (client) => {
     const sortOrder = await nextSortOrder(client, TECHNOLOGIES_TABLE);
     const row = await queryOne<TechnologyRow>(
@@ -51,7 +51,7 @@ export async function createTechnology(actor: AdminActor, input: TechnologyInput
 }
 
 export async function updateTechnology(actor: AdminActor, id: string, input: TechnologyInput): Promise<Technology> {
-  assertCan(actor, "content:write");
+  assertCan(actor, "content:edit");
   return transaction(async (client) => {
     const row = await queryOne<TechnologyRow>(
       `update ${TECHNOLOGIES_TABLE} set name = $1, category = $2, logo = $3, description = $4, is_published = $5

@@ -116,7 +116,7 @@ function summaryFor(verb: string, row: BlogPostRow): string {
 }
 
 export async function createPost(actor: AdminActor, input: BlogPostInput): Promise<BlogPost> {
-  assertCan(actor, "content:write");
+  assertCan(actor, "content:create");
   try {
     return await transaction(async (client) => {
       const row = await queryOne<BlogPostRow>(
@@ -140,7 +140,7 @@ export async function updatePost(
   id: string,
   input: BlogPostInput,
 ): Promise<SavedPost> {
-  assertCan(actor, "content:write");
+  assertCan(actor, "content:edit");
   try {
     return await transaction(async (client) => {
       const previous = await queryOne<SlugRow & { live: boolean }>(

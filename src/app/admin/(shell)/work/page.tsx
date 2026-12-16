@@ -16,7 +16,7 @@ import { deleteCaseStudyAction, moveCaseStudyAction, setCaseStudyFeaturedAction,
 export const metadata: Metadata = { title: "Case studies" };
 
 export default async function CaseStudiesAdminPage() {
-  const actor = await requirePermission("content:write");
+  const actor = await requirePermission("content:view");
   const items = await listCaseStudies(actor);
 
   return (

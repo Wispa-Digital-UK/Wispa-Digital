@@ -1,4 +1,4 @@
-import type { AdminRole } from "@/types/auth";
+import type { AdminRole, AdminStatus } from "@/types/auth";
 import type { MediaKind, SiteSettingsValues } from "@/types/config";
 import type { ImageRef, SocialLink } from "@/types/content";
 
@@ -9,8 +9,13 @@ export interface AdminUserRow {
   name: string;
   email: string;
   role: AdminRole;
+  status: AdminStatus;
   created_at: Date;
+  invited_at: Date | null;
+  last_login_at: Date | null;
   last_seen_at: Date | null;
+  invite_expires_at: Date | null;
+  invite_expired: boolean;
 }
 
 export interface AdminUser {
@@ -18,8 +23,20 @@ export interface AdminUser {
   name: string;
   email: string;
   role: AdminRole;
+  status: AdminStatus;
   createdAt: Date;
+  invitedAt: Date | null;
+  lastLoginAt: Date | null;
   lastSeenAt: Date | null;
+  /** When the open invite stops working; null once they have accepted. */
+  inviteExpiresAt: Date | null;
+  inviteExpired: boolean;
+}
+
+/** An active admin as a choice, e.g. who a lead is assigned to. */
+export interface TeamOption {
+  value: string;
+  label: string;
 }
 
 // --- Media -------------------------------------------------------------------
@@ -125,7 +142,14 @@ export type ActivityAction =
   | "upload"
   | "status"
   | "role"
-  | "password";
+  | "password"
+  | "assign"
+  | "convert"
+  | "note"
+  | "invite"
+  | "suspend"
+  | "activate"
+  | "permissions";
 
 export interface ActivityRow {
   id: string;
@@ -141,10 +165,43 @@ export interface ActivityRow {
 
 export interface ActivityEntry {
   id: string;
+  actorId: string | null;
   actorEmail: string;
   action: ActivityAction;
   entityType: string;
   entityId: string | null;
   summary: string;
   createdAt: Date;
+}
+
+// --- Notifications -----------------------------------------------------------
+
+export type NotificationType =
+  | "enquiry"
+  | "application"
+  | "lead_assigned"
+  | "enquiry_assigned"
+  | "follow_up"
+  | "system";
+
+export interface NotificationRow {
+  id: string;
+  user_id: string;
+  type: NotificationType;
+  title: string;
+  message: string;
+  link: string | null;
+  read_at: Date | null;
+  created_at: Date;
+}
+
+/** A notification as the bell shows it; dates are ISO strings because the bell is a client component. */
+export interface AdminNotification {
+  id: string;
+  type: NotificationType;
+  title: string;
+  message: string;
+  link: string | null;
+  read: boolean;
+  createdAt: string;
 }

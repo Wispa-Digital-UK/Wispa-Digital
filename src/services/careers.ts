@@ -9,15 +9,16 @@ import { assertCan } from "@/lib/permissions";
 import { cacheTags } from "@/lib/revalidate";
 import { createSignedUpload, objectExists, privateBucket, removeObjects, signedDownloadUrl } from "@/lib/storage";
 import { JOB_OPENINGS_TABLE, toJobOpening } from "@/models/content";
-import { APPLICATION_NOTES_TABLE, JOB_APPLICATIONS_TABLE, toApplication, toApplicationNote } from "@/models/inbox";
+import { APPLICATION_NOTES_TABLE, JOB_APPLICATIONS_TABLE, toApplication, toRecordNote } from "@/models/inbox";
 import { USERS_TABLE } from "@/models/system";
 import { logActivity } from "@/services/activity-log";
+import { notify } from "@/services/notifications";
 import { deleteItem, jsonb, moveItem, nextSortOrder, setFlag } from "@/services/shared";
 import type { AdminActor } from "@/types/auth";
 import type { Paginated } from "@/types/content";
 import type { CountRow, SlugRow } from "@/types/db";
 import type { JobOpening, JobOpeningRow } from "@/types/models/content";
-import { APPLICATION_STATUSES, type Application, type ApplicationNote, type ApplicationNoteRow, type ApplicationRow, type ApplicationStatus } from "@/types/models/inbox";
+import { APPLICATION_STATUSES, type Application, type ApplicationRow, type ApplicationStatus, type RecordNote, type RecordNoteRow } from "@/types/models/inbox";
 import type { ApplicationCounts, ApplicationQuery, EnquirySender, EntityOption, NewApplication, SavedJob, SignedUpload } from "@/types/services";
 import type { JobOpeningInput } from "@/types/validations";
 
@@ -93,18 +94,27 @@ export async function createApplication(input: NewApplication, sender: EnquirySe
     throw new ConflictError("Your CV didn't finish uploading. Please attach it again.", "cv");
   }
 
-  await query(
-    `insert into ${JOB_APPLICATIONS_TABLE}
-       (job_id, job_title, name, email, phone, portfolio_url, cover_letter, cv_path, cv_filename, ip_hash)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-    [input.jobId, jobTitle, input.name, input.email.toLowerCase(), input.phone, input.portfolioUrl, input.coverLetter, input.cvPath, input.cvFilename, sender.ipHash],
-  );
+  await transaction(async (client) => {
+    const row = await queryOne<{ id: string }>(
+      `insert into ${JOB_APPLICATIONS_TABLE}
+         (job_id, job_title, name, email, phone, portfolio_url, cover_letter, cv_path, cv_filename, ip_hash)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) returning id`,
+      [input.jobId, jobTitle, input.name, input.email.toLowerCase(), input.phone, input.portfolioUrl, input.coverLetter, input.cvPath, input.cvFilename, sender.ipHash],
+      client,
+    );
+    if (!row) throw new Error("Insert returned no row");
+    await notify(
+      client,
+      { permission: "careers:view" },
+      { type: "application", title: `${input.name} applied`, message: jobTitle, link: `/admin/applications?open=${row.id}` },
+    );
+  });
 }
 
 // --- Admin: openings -------------------------------------------------------------
 
 export async function listJobs(actor: AdminActor): Promise<JobOpening[]> {
-  assertCan(actor, "careers:manage");
+  assertCan(actor, "careers:view");
   const rows = await query<JobOpeningRow>(
     `select j.*, j.closes_at::text as closes_at,
        (select count(*)::int from ${JOB_APPLICATIONS_TABLE} a where a.job_id = j.id) as application_count
@@ -114,13 +124,13 @@ export async function listJobs(actor: AdminActor): Promise<JobOpening[]> {
 }
 
 export async function listJobOptions(actor: AdminActor): Promise<EntityOption[]> {
-  assertCan(actor, "careers:manage");
+  assertCan(actor, "careers:view");
   const rows = await query<{ id: string; title: string }>(`select id, title from ${JOB_OPENINGS_TABLE} order by title`);
   return rows.map((row) => ({ id: row.id, label: row.title }));
 }
 
 export async function getJob(actor: AdminActor, id: string): Promise<JobOpening | null> {
-  assertCan(actor, "careers:manage");
+  assertCan(actor, "careers:view");
   const row = await queryOne<JobOpeningRow>(`select *, closes_at::text as closes_at from ${JOB_OPENINGS_TABLE} where id = $1`, [id]);
   return row ? toJobOpening(row) : null;
 }
@@ -144,7 +154,7 @@ const values = (input: JobOpeningInput) => [
 ];
 
 export async function createJob(actor: AdminActor, input: JobOpeningInput): Promise<JobOpening> {
-  assertCan(actor, "careers:manage");
+  assertCan(actor, "careers:create");
   try {
     return await transaction(async (client) => {
       const sortOrder = await nextSortOrder(client, JOB_OPENINGS_TABLE);
@@ -171,7 +181,7 @@ export async function updateJob(
   id: string,
   input: JobOpeningInput,
 ): Promise<SavedJob> {
-  assertCan(actor, "careers:manage");
+  assertCan(actor, "careers:edit");
   try {
     return await transaction(async (client) => {
       const previous = await queryOne<SlugRow>(`select slug from ${JOB_OPENINGS_TABLE} where id = $1 for update`, [id], client);
@@ -194,7 +204,7 @@ export async function updateJob(
   }
 }
 
-const tableOptions = { table: JOB_OPENINGS_TABLE, entityType: ENTITY, labelColumn: "title", permission: "careers:manage" } as const;
+const tableOptions = { table: JOB_OPENINGS_TABLE, entityType: ENTITY, labelColumn: "title", module: "careers" } as const;
 
 /** Applications keep their job title snapshot when an opening is deleted. */
 export const deleteJob = (actor: AdminActor, id: string) => deleteItem(actor, id, { ...tableOptions, hasSlug: true });
@@ -221,7 +231,7 @@ export async function listApplications(
   actor: AdminActor,
   options: ApplicationQuery,
 ): Promise<Paginated<Application>> {
-  assertCan(actor, "careers:manage");
+  assertCan(actor, "careers:view");
   const filters: string[] = [];
   const params: unknown[] = [];
   if (options.status) {
@@ -243,7 +253,7 @@ export async function listApplications(
 
 /** Applications per hiring stage, for the tabs. */
 export async function countApplicationsByStatus(actor: AdminActor, jobId?: string): Promise<ApplicationCounts> {
-  assertCan(actor, "careers:manage");
+  assertCan(actor, "careers:view");
   const { where, params } = jobFilter(jobId);
   const rows = await query<{ status: ApplicationStatus; total: number }>(
     `select a.status, count(*)::int as total from ${JOB_APPLICATIONS_TABLE} a ${where} group by a.status`,
@@ -256,7 +266,7 @@ export async function countApplicationsByStatus(actor: AdminActor, jobId?: strin
 
 /** The newest applications in every stage, for the board. */
 export async function listApplicationBoard(actor: AdminActor, jobId?: string): Promise<Record<ApplicationStatus, Application[]>> {
-  assertCan(actor, "careers:manage");
+  assertCan(actor, "careers:view");
   const { where, params } = jobFilter(jobId);
   const rows = await query<ApplicationRow>(
     `select * from (
@@ -273,19 +283,19 @@ export async function listApplicationBoard(actor: AdminActor, jobId?: string): P
 
 /** The newest applications, for the dashboard. */
 export async function listRecentApplications(actor: AdminActor, limit: number): Promise<Application[]> {
-  assertCan(actor, "careers:manage");
+  assertCan(actor, "careers:view");
   const rows = await query<ApplicationRow>(`${selectApplication} order by a.created_at desc limit $1`, [limit]);
   return rows.map(toApplication);
 }
 
 export async function getApplication(actor: AdminActor, id: string): Promise<Application | null> {
-  assertCan(actor, "careers:manage");
+  assertCan(actor, "careers:view");
   const row = await queryOne<ApplicationRow>(`${selectApplication} where a.id = $1`, [id]);
   return row ? toApplication(row) : null;
 }
 
 export async function setApplicationStatus(actor: AdminActor, id: string, status: ApplicationStatus): Promise<void> {
-  assertCan(actor, "careers:manage");
+  assertCan(actor, "careers:edit");
   await transaction(async (client) => {
     const current = await queryOne<{ name: string; job_title: string; status: ApplicationStatus }>(
       `select name, job_title, status from ${JOB_APPLICATIONS_TABLE} where id = $1 for update`,
@@ -310,24 +320,24 @@ export async function setApplicationStatus(actor: AdminActor, id: string, status
 
 /** A 1–5 rating, or null to clear it. */
 export async function setApplicationRating(actor: AdminActor, id: string, rating: number | null): Promise<void> {
-  assertCan(actor, "careers:manage");
+  assertCan(actor, "careers:edit");
   const row = await queryOne<{ id: string }>(`update ${JOB_APPLICATIONS_TABLE} set rating = $2 where id = $1 returning id`, [id, rating]);
   if (!row) throw new NotFoundError();
 }
 
-export async function listApplicationNotes(actor: AdminActor, applicationId: string): Promise<ApplicationNote[]> {
-  assertCan(actor, "careers:manage");
-  const rows = await query<ApplicationNoteRow>(
+export async function listApplicationNotes(actor: AdminActor, applicationId: string): Promise<RecordNote[]> {
+  assertCan(actor, "careers:view");
+  const rows = await query<RecordNoteRow>(
     `select n.id, n.author_id, n.body, n.created_at, u.name as author_name
      from ${APPLICATION_NOTES_TABLE} n left join ${USERS_TABLE} u on u.id = n.author_id
      where n.application_id = $1 order by n.created_at`,
     [applicationId],
   );
-  return rows.map(toApplicationNote);
+  return rows.map(toRecordNote);
 }
 
 export async function addApplicationNote(actor: AdminActor, applicationId: string, body: string): Promise<void> {
-  assertCan(actor, "careers:manage");
+  assertCan(actor, "careers:edit");
   await transaction(async (client) => {
     const application = await queryOne<{ name: string }>(`select name from ${JOB_APPLICATIONS_TABLE} where id = $1`, [applicationId], client);
     if (!application) throw new NotFoundError();
@@ -345,25 +355,25 @@ export async function addApplicationNote(actor: AdminActor, applicationId: strin
   });
 }
 
-/** Authors can delete their own notes; owners can delete any. */
+/** Authors can delete their own notes; admins can delete any. */
 export async function deleteApplicationNote(actor: AdminActor, noteId: string): Promise<void> {
-  assertCan(actor, "careers:manage");
+  assertCan(actor, "careers:edit");
   const row = await queryOne<{ id: string }>(
     `delete from ${APPLICATION_NOTES_TABLE} where id = $1 and (author_id = $2 or $3) returning id`,
-    [noteId, actor.userId, actor.role === "owner"],
+    [noteId, actor.userId, actor.role === "admin"],
   );
   if (!row) throw new NotFoundError();
 }
 
 /** Signed, 10-minute download link for the applicant's CV. */
 export async function getApplicationCvUrl(actor: AdminActor, application: Application): Promise<string | null> {
-  assertCan(actor, "careers:manage");
+  assertCan(actor, "careers:view");
   if (!application.cvPath) return null;
   return signedDownloadUrl(privateBucket(), application.cvPath, application.cvFilename ?? "cv");
 }
 
 export async function deleteApplication(actor: AdminActor, id: string): Promise<void> {
-  assertCan(actor, "careers:manage");
+  assertCan(actor, "careers:delete");
   const cvPath = await transaction(async (client) => {
     const row = await queryOne<{ name: string; job_title: string; cv_path: string | null }>(
       `delete from ${JOB_APPLICATIONS_TABLE} where id = $1 returning name, job_title, cv_path`,

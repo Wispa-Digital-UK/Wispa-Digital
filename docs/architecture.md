@@ -4,6 +4,8 @@ Marketing site + admin CMS for Wispa Digital. Updated after each build phase.
 
 **Status (7 Dec 2026):** the admin panel, database, auth and route protection are built (brief phases 3 and 4, done first at the owner's request). The new public site (phases 1–2) and the final pass (phase 5) are still to do. Until then, the old one-page site is served from `src/app/(website)/`.
 
+**Agency OS (16 Dec 2026):** the admin is growing into an agency operating system in phases. Phase 1 (core foundation) is built: the full sidebar with routing stubs, RBAC with five roles and an editable permission matrix, invites, notifications, the activity log with filters and CSV export, the CRM dashboard, and the Leads pipeline with enquiry → lead → client conversion. Phases 2+ (client records, proposals, invoices, projects, tasks, messages, growth tools) wait for the go-ahead.
+
 ---
 
 ## 1. Stack
@@ -87,12 +89,18 @@ Data flows one way: `app/` → `services/` → `models/` + `lib/db`. Client comp
 ## 3. Request flow and security
 
 1. **`src/proxy.ts`** redirects `/admin/*` to `/login?next=…` when there is no Better Auth session cookie, and sends `/login` to `/admin` when there is one. It's an optimistic check only. Its matcher also catches addresses **no route answers** (never real pages, assets or `/api`): for those it asks `/api/seo/resolve` (a cached lookup, 2 s timeout) and returns a real 307/308 if a redirect is saved; otherwise the request falls through to the 404 page and the miss is logged after the response. `/blog/*` is left to the post page, which calls `redirectOrNotFound()` from `generateMetadata`, so crawlers get the real status.
-2. **`requireAdmin()`** (`src/lib/session.ts`) is the real gate. It validates the session with Better Auth **and** requires a row in `admins`. It runs on every admin page and at the start of every Server Action.
-3. **Services** call `assertCan(actor, permission)` before every protected read and mutation (`src/lib/permissions.ts`). Pages use `requirePermission()`, and the nav hides what a role can't open:
-   - **Owner**: everything, including `settings:write`, `users:manage` and `activity:delete` (removing activity log entries).
-   - **Admin**: `careers:manage` (jobs and applicants), `inbox:manage` (enquiries), `seo:manage`, `media:manage`, `activity:read`.
-   - **HR**: `careers:manage` only (Applicants and Job openings).
-   - **Editor**: `content:write` (pages, services, case studies, blog, team, testimonials, technologies), `media:manage`, `activity:read`.
+2. **`requireAdmin()`** (`src/lib/session.ts`) is the real gate. It validates the session with Better Auth **and** requires an active row in `admins`. It runs on every admin page and at the start of every Server Action.
+3. **Services** call `assertCan(actor, permission)` before every protected read and mutation (`src/lib/permissions.ts`). Pages use `requirePermission()`, buttons check `can(actor, …)`, and the nav hides what a role can't open. A permission is `module:action` (`leads:edit`, `activity:export`); the modules and the actions each one has are in `config/permissions.ts`.
+   - **Admin**: everything, always (not editable), including users, integrations and site settings.
+   - **Manager**: sales, projects, inbox, content, team, media, growth and analytics, and viewing the activity log.
+   - **HR**: careers (applicants, job openings) and the team page.
+   - **Editor**: content (pages, services, case studies, blog, testimonials, technologies, FAQs) and media.
+   - **SEO**: SEO, newsletter and campaigns.
+
+   The defaults are `defaultGrants`; an admin can change any role's row on the Users page, which saves it to `role_permissions`. `getAdminAccess(userId)` reads role, status and permissions together under `"use cache"` (tags `admin-role:<id>` and `role-permissions`), so a page load doesn't wait on the database; saving a role or the matrix expires the tags. The actor carries its permissions, so `can()` is a set lookup.
+   - **Status**: `active`, `invited` (no password yet) or `suspended` (signed out everywhere, can't sign in). Only active admins pass `requireAdmin()` or the login check.
+   - **Invites**: `/admin/users` creates the user as invited with a random 32-byte token; only its SHA-256 is stored (`admin_invites`, 7 days). The link is `/login/invite/<token>`, emailed through Resend when `RESEND_API_KEY` is set and otherwise shown to copy. Accepting sets the password, activates the account and sends them to `/login`.
+   - There is always at least one active admin: the last one can't be demoted, suspended or removed.
 4. **Login** (`src/app/login/actions.ts`):
    - Checks that the email belongs to an admin.
    - Rate-limits attempts per IP and per email (in memory, per server instance).
@@ -172,12 +180,15 @@ The `team`, `testimonials` and `techStack` sections (allowed on every page, adde
 
 ## 5. Database
 
-Migrations: `supabase/migrations/*.sql`, applied in name order by `npm run db:migrate` (starting with `20261207000000_init.sql`; `20261212…_media_video_variants` adds video and image variants to `media`; `20261213…_seo_hub` adds `seo_redirects`, `seo_schemas`, `seo_not_found` and the new SEO settings columns). All ids are uuid except `activity_log.id`, which is a bigint identity.
+Migrations: `supabase/migrations/*.sql`, applied in name order by `npm run db:migrate` (starting with `20261207000000_init.sql`; `20261212…_media_video_variants` adds video and image variants to `media`; `20261213…_seo_hub` adds `seo_redirects`, `seo_schemas`, `seo_not_found` and the new SEO settings columns; `20261216…_agency_os_core` renames the roles (owner → admin, admin → manager), adds admin status and invites, `role_permissions`, `notifications`, `clients`, `leads`, `lead_notes`, `enquiry_notes` and the new enquiry columns). All ids are uuid except `activity_log.id`, which is a bigint identity.
 
 | Table | Purpose / key columns |
 |---|---|
 | `users`, `sessions`, `accounts`, `verifications` | Better Auth (snake_case mapping in `src/lib/auth.ts`). The password hash is in `accounts.password` (provider `credential`). |
-| `admins` | `user_id` PK → users, `role` (`owner`/`editor`), `created_by` |
+| `admins` | `user_id` PK → users, `role` (admin/manager/hr/editor/seo), `status` (active/invited/suspended), `invited_at`, `last_login_at`, `created_by` |
+| `admin_invites` | `user_id` PK → users, `token_hash` ∪ (SHA-256), `expires_at`, `created_by` |
+| `role_permissions` | `role` PK (not admin), `permissions[]`: a saved row of the permission matrix; no row means the defaults |
+| `notifications` | `user_id` → users, `type`, `title`, `message`, `link`, `read_at`; rows older than 90 days are pruned when new ones are added |
 | `site_settings` | Single row (id = 1): `site_name`, `logo`, `favicon`, `contact_email/phone`, `address`, `social_links`, `seo_title/description`, `og_image`, `announcement_*` |
 | `page_content` | `page_key` PK, `content` jsonb, `updated_by` |
 | `services` | `slug` ∪, `title`, `icon`, `short_description` (one line for cards and the menu), `headline`, `intro`, `items` jsonb (what's included), `related[]` (slugs), `is_speciality`, `cover`, `seo_*`, `sort_order`, `is_published`. `body` and `deliverables[]` are no longer edited or shown |
@@ -188,7 +199,10 @@ Migrations: `supabase/migrations/*.sql`, applied in name order by `npm run db:mi
 | `technologies` | `name`, `category`, `logo`, `description`, `sort_order`, `is_published` |
 | `job_openings` | `slug` ∪, `title`, `department`, `location`, `employment_type`, `work_mode`, `salary_range`, `summary`, `body`, `requirements[]`, `responsibilities[]`, `nice_to_have[]`, `benefits[]`, `closes_at`, `is_open`, `sort_order` |
 | `job_applications` | `job_id` → job_openings (set null) + `job_title` snapshot, applicant fields, `cv_path` (private bucket), `status` (new/reviewed), `reviewed_by/at`, `ip_hash` |
-| `contact_enquiries` | `name`, `email`, `service_id` → services (set null) + `service_label`, `message`, `status` (new/handled), `handled_by/at`, `ip_hash` |
+| `contact_enquiries` | `name`, `email`, `phone`, `service_id` → services (set null) + `service_label`, `message`, `source`, `status` (new/in_progress/replied/closed/spam), `status_changed_by/at`, `assigned_to` → users, `lead_id` → leads, `ip_hash` |
+| `enquiry_notes`, `lead_notes` | Team notes on an enquiry or lead: `author_id`, `body` |
+| `clients` | `name`, `company`, `email`, `phone`, `status` (active/inactive), `health` (good/at_risk/critical), `notes` |
+| `leads` | `name`, `email`, `phone`, `company`, `budget` (pounds), `source`, `stage` (new/contacted/proposal_sent/negotiation/won/lost), `priority`, `assigned_to` → users, `next_follow_up`, `details`, `enquiry_id` ∪ → contact_enquiries, `client_id` → clients, `stage_changed_at` |
 | `media` | `bucket`, `path`, `url`, `filename`, `mime_type`, `size_bytes`, `width`, `height`, `alt`, `uploaded_by` |
 | `activity_log` | `actor_id`, `actor_email`, `action`, `entity_type`, `entity_id`, `summary`, `metadata` |
 | `schema_migrations` | Created by `scripts/migrate.ts` to track applied files |
@@ -205,12 +219,13 @@ The migration also creates the Storage buckets `media` (public, 10 MB, images) a
    - `BETTER_AUTH_SECRET`: 32+ random characters.
    - `BETTER_AUTH_URL` and `NEXT_PUBLIC_SITE_URL`.
    - `IP_HASH_SALT`.
-   - `SEED_OWNER_*`.
+   - `SEED_OWNER_*` (the first admin account).
+   - Optional: `RESEND_API_KEY` and `EMAIL_FROM` to email invites.
 3. Install and set up the database:
    ```bash
    npm install
    npm run db:migrate     # creates tables + buckets
-   npm run db:seed        # owner account, settings defaults, starter content (only into empty tables)
+   npm run db:seed        # admin account, settings defaults, starter content, demo leads and clients (only into empty tables)
    npm run dev            # http://localhost:3000/login
    ```
 4. To add or recover an admin from the CLI:
@@ -225,7 +240,10 @@ Checks: `npm run lint`, `npm run typecheck`, `npx next build`.
 
 | Route | What it does |
 |---|---|
-| `/admin` | Role-aware: hero with live clock and what's waiting, inbox chart, stat cards (enquiries, applications, live posts, SEO health), hiring pipeline, recent applicants and enquiries (rows open in place), activity |
+| `/admin` | Role-aware: hero with what's waiting, inbox chart, stat cards (open leads and pipeline value, won this month, active clients, follow-ups due, then enquiries, applications, live posts, SEO health as room allows), hiring pipeline, recent applicants and enquiries (rows open in place), the last 10 changes, quick actions |
+| `/admin/leads` | Sales pipeline: a board with a column per stage (count and value in each header), drag to move, or a paginated list; filters for search, owner, source, priority and date added; four headline numbers; CSV export. `?open=<id>` opens the lead drawer (stage, owner, priority, follow-up, contact, notes, history, Convert to client, delete), built like the applicant drawer. `/admin/leads/new` and `/admin/leads/[id]` hold the full form |
+| `/admin/clients` | Clients list with status filter, search and CSV export. Clients come from converting a lead; full records arrive in Phase 2 |
+| `/admin/notifications` | Everything the bell shows: mark read or unread, clear read ones. The top bar's bell polls the unread count every minute while the tab is visible |
 | `/admin/pages`, `/admin/pages/[key]` | Visual page editor for Home, About, Services, Case studies, Careers and Contact: edit text and images, reorder, hide, add or remove sections, live preview on desktop/tablet/mobile, SEO fields, reset to defaults. |
 | `/admin/services` | CRUD, publish toggle, reorder |
 | `/admin/work` | Case studies CRUD: cover, gallery, metrics, tags, featured, publish, reorder |
@@ -234,11 +252,13 @@ Checks: `npm run lint`, `npm run typecheck`, `npx next build`.
 | `/admin/careers` | Job openings CRUD: about the role, responsibilities / requirements / nice-to-have / benefits lists (`config/careers.ts`), open toggle, closing date |
 | `/admin/applications` | Applicant tracking: a board with a column per stage (New, Shortlisted, Interviewing, Selected, Rejected), drag to move, per-stage lists, job filter. `?open=<id>` opens the applicant drawer: stage, 1–5 rating, team notes, CV download (10-minute signed URL), delete. The drawer is always mounted and slides on a CSS transform; links set `?open=` with `history.pushState`, so opening and closing never re-render the page on the server. It shows the applicant from the board's data at once and loads the notes and CV link with `loadApplicantAction` |
 | `/admin/seo` | SEO Hub: Overview (health score and fixes, Search Console card), Search listings (bulk title/description/address editor), Structured data (JSON-LD builder), Redirects (with the 404 log), Settings (defaults, canonical address, robots.txt and sitemap control) |
-| `/admin/enquiries` | Inbox: filter, view, mark handled, delete |
+| `/admin/enquiries`, `/admin/enquiries/[id]` | Inbox with status tabs and counts (spam only under its own tab), owner filter, search and CSV export. An enquiry's page has status, owner, team notes, history, reply by email, and Convert to lead (then a link to that lead) |
 | `/admin/media` | Upload images (optimised to WebP sizes on upload) and videos (compressed in the browser, with a poster frame), filter by type, search, edit alt text or video title and poster, copy URL, delete (warns if the file is in use) |
-| `/admin/settings` | Owners only: logo, favicon, contact details, social links, announcement bar |
-| `/admin/users` | Owners only: create admins, change roles, reset passwords, remove. The last owner can't be removed or demoted. |
-| `/admin/activity` | Audit log with an entity filter; owners can remove single entries or clear the log (or one type). Hidden from the menu and dashboard for now (commented out in `config/admin-nav.ts`), but still recorded and reachable by URL |
+| `/admin/settings` | Admins only by default: logo, favicon, contact details, social links, announcement bar |
+| `/admin/users` | Users and roles: invite, resend an invite, change roles, suspend or reactivate, reset passwords, remove, and the permission matrix per role (save, discard, reset to defaults) |
+| `/admin/activity` | Audit log with filters (record, action, person, date range, search) and CSV export; with `activity:delete`, remove single entries or clear the log (or one type) |
+| `/admin/library` | The media library again under System; the same screen and data as `/admin/media` |
+| `/admin/analytics`, `proposals`, `invoices`, `projects`, `tasks`, `deliverables`, `faqs`, `hiring-pipeline`, `messages`, `newsletter`, `campaigns`, `integrations` | Placeholders behind their permission: what the module will do, its phase, and where to go meanwhile (`config/roadmap.ts`) |
 | `/admin/account` | Change your own password (signs out other devices) |
 
 ### Public forms
@@ -255,8 +275,18 @@ Checks: `npm run lint`, `npm run typecheck`, `npx next build`.
 - Post bodies are rendered on the server by `components/site/RichText` (no editor code on the page); links keep only http(s), mailto, tel and relative URLs. Each post page carries `BlogPosting` JSON-LD, and every post is in `sitemap.xml`.
 - The header nav and the footer's Explore list both come from `nav` in `lib/content.ts` (Blog included).
 
+### Agency OS building blocks
+
+- **Activity**: every mutation calls `logActivity(client, actor, …)` inside its transaction, so a change and its log entry commit together. `listRecordActivity(type, id)` feeds the history timelines on leads and enquiries.
+- **Notifications**: `notify(client, recipients, input)` writes rows for everyone with a permission (`{ permission: "enquiries:view" }`) or for named people (`{ userIds }`), minus the actor. New enquiries, new applications and assignments (leads, enquiries) notify today.
+- **Drawers**: `?open=<id>` with `useOpenParam`, `SideDrawer` and `DrawerLinks` (links on the same page only push history, so the page never re-renders on the server).
+- **CSV**: `lib/csv` quotes cells, guards against spreadsheet formulas, and `exportCsv(permission, name, columns, load)` backs each `/export` route.
+- **Toasts**: `useToast()` inside the admin shell; `useRowAction` toasts an action's message or error.
+- **Search**: the top bar searches sections and records (leads, clients, enquiries, applicants, posts, case studies, jobs) in one `union all` query, filtered by permission.
+
 ## 8. Pending
 
+- **Agency OS Phase 2+** (after approval): client records and contacts, proposals, invoices and payments, then projects, tasks, deliverables, messages, newsletter, campaigns, analytics and integrations.
 - **Phase 1:** public design system (`components/ui` additions, `components/layout` header/footer/nav), motion (`motion` package, reduced-motion aware).
 - **Phase 2:**
   - Remove `gsap`, `@gsap/react`, `lenis`, `three` and the old components.

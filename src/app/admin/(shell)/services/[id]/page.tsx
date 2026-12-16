@@ -15,7 +15,7 @@ import { updateServiceAction } from "../actions";
 export const metadata: Metadata = { title: "Edit service" };
 
 export default async function EditServicePage({ params, searchParams }: PageProps<"/admin/services/[id]">) {
-  const actor = await requirePermission("content:write");
+  const actor = await requirePermission("content:edit");
   const [{ id }, query] = await Promise.all([params, searchParams]);
   if (!idSchema.safeParse(id).success) notFound();
   const service = await getService(actor, id);

@@ -1,7 +1,7 @@
 import { KeyRound, LogOut } from "lucide-react";
 import Link from "next/link";
 import { signOutAction } from "@/app/admin/actions";
-import { roleLabels } from "@/lib/permissions";
+import { roleLabels } from "@/config/permissions";
 import { initials } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import type { AdminUserMenuProps } from "@/types/admin";

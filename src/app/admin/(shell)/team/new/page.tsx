@@ -7,7 +7,7 @@ import { createTeamMemberAction } from "../actions";
 export const metadata: Metadata = { title: "Add team member" };
 
 export default async function NewTeamMemberPage() {
-  await requirePermission("content:write");
+  await requirePermission("team:create");
   return (
     <>
       <AdminPageHeader title="Add team member" back={{ href: "/admin/team", label: "Team" }} />

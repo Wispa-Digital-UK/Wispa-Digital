@@ -8,6 +8,9 @@ import { parseArgs } from "node:util";
 import { upsertAdminUser } from "./lib/admin-user";
 import { connect } from "./lib/db";
 
+const ROLES = ["admin", "manager", "hr", "editor", "seo"] as const;
+const isRole = (value: string): value is (typeof ROLES)[number] => (ROLES as readonly string[]).includes(value);
+
 async function main() {
   const { values } = parseArgs({
     options: {
@@ -20,9 +23,9 @@ async function main() {
   });
 
   if (!values.email || !values.password) {
-    throw new Error("Required: --email and --password. Optional: --name, --role owner|editor, --reset");
+    throw new Error("Required: --email and --password. Optional: --name, --role admin|manager|hr|editor|seo, --reset");
   }
-  if (values.role !== undefined && values.role !== "owner" && values.role !== "editor") throw new Error("--role must be owner or editor");
+  if (values.role !== undefined && !isRole(values.role)) throw new Error("--role must be admin, manager, hr, editor or seo");
 
   const client = await connect();
   try {

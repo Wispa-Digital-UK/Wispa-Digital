@@ -3,8 +3,11 @@ import { adminIcons } from "@/components/admin/admin-icons";
 import { cn } from "@/lib/utils";
 import type { NavItemProps } from "@/types/admin";
 
-/** One sidebar link. The open page is a glowing teal pill with a bar at the sidebar's edge; on the icon rail the label shows as a tooltip. */
-export function NavItem({ item, active, onNavigate, onTip, onTipEnd }: NavItemProps) {
+/**
+ * One sidebar link. The open page is a glowing teal pill with a bar at the sidebar's edge; on the icon rail the label
+ * shows as a tooltip. A count of what is waiting shows as a pill, or as a dot on the icon rail.
+ */
+export function NavItem({ item, active, count, onNavigate, onTip, onTipEnd }: NavItemProps) {
   const Icon = adminIcons[item.icon];
   return (
     <li className="relative">
@@ -31,12 +34,28 @@ export function NavItem({ item, active, onNavigate, onTip, onTipEnd }: NavItemPr
             : "border-transparent text-slate-400 hover:border-white/[0.06] hover:bg-white/[0.04] hover:text-slate-100",
         )}
       >
-        <Icon
-          className={cn("size-[18px] shrink-0 transition-colors duration-200", active ? "text-on-accent" : "text-slate-500 group-hover:text-teal-300")}
-          strokeWidth={1.75}
-          aria-hidden="true"
-        />
+        <span className="relative shrink-0">
+          <Icon
+            className={cn("size-[18px] transition-colors duration-200", active ? "text-on-accent" : "text-slate-500 group-hover:text-teal-300")}
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
+          {count ? (
+            <span className="absolute -top-1 -right-1 hidden size-2 rounded-full bg-teal-300 shadow-[0_0_8px_rgb(45_212_191/0.9)] collapsed:block" aria-hidden="true" />
+          ) : null}
+        </span>
         <span className="truncate collapsed:sr-only">{item.label}</span>
+        {count ? (
+          <span
+            className={cn(
+              "ml-auto grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums collapsed:sr-only",
+              active ? "bg-night/15 text-on-accent" : "bg-teal-400/15 text-teal-300 ring-1 ring-teal-300/25 ring-inset",
+            )}
+          >
+            {count > 99 ? "99+" : count}
+            <span className="sr-only"> waiting</span>
+          </span>
+        ) : null}
       </Link>
     </li>
   );

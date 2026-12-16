@@ -18,7 +18,7 @@ import { deleteTestimonialAction, moveTestimonialAction, setTestimonialPublished
 export const metadata: Metadata = { title: "Testimonials" };
 
 export default async function TestimonialsAdminPage() {
-  const actor = await requirePermission("content:write");
+  const actor = await requirePermission("content:view");
   const [items, caseStudies] = await Promise.all([listTestimonials(actor), listCaseStudyOptions(actor)]);
   const caseStudyLabel = new Map(caseStudies.map((option) => [option.id, option.label]));
   const byline = (authorRole: string | null, company: string | null) => [authorRole, company].filter(Boolean).join(", ");

@@ -15,7 +15,7 @@ import { updateJobAction } from "../actions";
 export const metadata: Metadata = { title: "Edit job opening" };
 
 export default async function EditJobPage({ params, searchParams }: PageProps<"/admin/careers/[id]">) {
-  const actor = await requirePermission("careers:manage");
+  const actor = await requirePermission("careers:edit");
   const [{ id }, query] = await Promise.all([params, searchParams]);
   if (!idSchema.safeParse(id).success) notFound();
   const job = await getJob(actor, id);

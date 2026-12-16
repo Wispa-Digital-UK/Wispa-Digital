@@ -6,7 +6,7 @@ export interface AdminUserInput {
   name: string;
   password: string;
   /** Omit to keep an existing admin's role (new admins default to editor). */
-  role?: "owner" | "editor";
+  role?: "admin" | "manager" | "hr" | "editor" | "seo";
   /** Overwrite the password if the account already exists. */
   resetPassword: boolean;
 }
@@ -46,8 +46,8 @@ export async function upsertAdminUser(client: Client, input: AdminUserInput): Pr
     }
 
     await client.query(
-      `insert into admins (user_id, role) values ($1, coalesce($2, 'editor'))
-       on conflict (user_id) do update set role = coalesce($2, admins.role)`,
+      `insert into admins (user_id, role, status) values ($1, coalesce($2, 'editor'), 'active')
+       on conflict (user_id) do update set role = coalesce($2, admins.role), status = 'active'`,
       [userId, input.role ?? null],
     );
     await client.query(

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { CV_MAX_BYTES, CV_MIME_TYPES } from "@/config/options";
-import { APPLICATION_STATUSES } from "@/types/models/inbox";
+import { APPLICATION_STATUSES, ENQUIRY_STATUSES } from "@/types/models/inbox";
 import { idSchema, optionalText, requiredText } from "@/lib/validations/common";
 
 /** The public contact form. `confirm_email` is a honeypot: people never see it, bots fill it in. */
@@ -45,4 +45,19 @@ export const applicationSchema = z.object({
   cvPath: cvPathSchema,
   cvFilename: z.string().trim().min(1).max(200),
   confirm_email: z.string().max(0).optional(),
+});
+
+export const enquiryStatusSchema = z.enum(ENQUIRY_STATUSES);
+
+/** The enquiry list's filters from the address bar; anything malformed is dropped rather than refused. */
+export const enquiryFiltersSchema = z.object({
+  status: enquiryStatusSchema.optional().catch(undefined),
+  assignee: z.enum(["me", "none"]).optional().catch(undefined),
+  search: z
+    .string()
+    .trim()
+    .max(100)
+    .optional()
+    .catch(undefined)
+    .transform((value) => value || undefined),
 });

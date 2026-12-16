@@ -1,14 +1,13 @@
 "use client";
 
 import { Badge } from "@/components/ui/Badge";
-import { capitalize } from "@/lib/text";
+import { humanize } from "@/lib/text";
 import type { StatusBadgeProps } from "@/types/admin";
 import type { BadgeTone } from "@/types/ui";
 
 const tones: Record<string, BadgeTone> = {
   published: "success",
   open: "success",
-  handled: "success",
   reviewed: "success",
   live: "success",
   scheduled: "accent",
@@ -16,10 +15,26 @@ const tones: Record<string, BadgeTone> = {
   draft: "neutral",
   hidden: "neutral",
   closed: "neutral",
-  owner: "accent",
+  in_progress: "accent",
+  replied: "success",
+  spam: "danger",
+  // Admin roles and account states.
   admin: "warning",
+  manager: "accent",
   hr: "success",
   editor: "neutral",
+  seo: "accent",
+  active: "success",
+  invited: "warning",
+  suspended: "danger",
+  expired: "danger",
+  inactive: "neutral",
+  // Sales stages.
+  contacted: "accent",
+  proposal_sent: "accent",
+  negotiation: "warning",
+  won: "success",
+  lost: "neutral",
   // Hiring stages.
   shortlisted: "accent",
   interviewing: "warning",
@@ -31,12 +46,20 @@ const tones: Record<string, BadgeTone> = {
   upload: "accent",
   update: "accent",
   delete: "danger",
+  status: "accent",
+  assign: "accent",
+  convert: "success",
+  note: "neutral",
+  invite: "accent",
+  suspend: "danger",
+  activate: "success",
+  permissions: "warning",
 };
 
 export function StatusBadge({ status, label }: StatusBadgeProps) {
   return (
     <Badge tone={tones[status] ?? "neutral"} dot>
-      {label ?? capitalize(status)}
+      {label ?? humanize(status)}
     </Badge>
   );
 }

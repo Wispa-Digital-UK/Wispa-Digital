@@ -11,7 +11,7 @@ import { updateTestimonialAction } from "../actions";
 export const metadata: Metadata = { title: "Edit testimonial" };
 
 export default async function EditTestimonialPage({ params }: PageProps<"/admin/testimonials/[id]">) {
-  const actor = await requirePermission("content:write");
+  const actor = await requirePermission("content:edit");
   const { id } = await params;
   if (!idSchema.safeParse(id).success) notFound();
   const [item, caseStudies] = await Promise.all([getTestimonial(actor, id), listCaseStudyOptions(actor)]);

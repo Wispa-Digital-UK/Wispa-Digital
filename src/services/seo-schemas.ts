@@ -38,19 +38,19 @@ export async function getPublishedSchemas(): Promise<SeoSchema[]> {
 }
 
 export async function listSchemas(actor: AdminActor): Promise<SeoSchema[]> {
-  assertCan(actor, "seo:manage");
+  assertCan(actor, "seo:view");
   const rows = await query<SeoSchemaRow>(`select * from ${SCHEMAS_TABLE} order by target, sort_order, created_at`);
   return rows.map(toSeoSchema);
 }
 
 export async function getSchema(actor: AdminActor, id: string): Promise<SeoSchema | null> {
-  assertCan(actor, "seo:manage");
+  assertCan(actor, "seo:view");
   const row = await queryOne<SeoSchemaRow>(`select * from ${SCHEMAS_TABLE} where id = $1`, [id]);
   return row ? toSeoSchema(row) : null;
 }
 
 export async function createSchema(actor: AdminActor, input: SeoSchemaInput): Promise<SeoSchema> {
-  assertCan(actor, "seo:manage");
+  assertCan(actor, "seo:create");
   return transaction(async (client) => {
     const row = await queryOne<SeoSchemaRow>(
       `insert into ${SCHEMAS_TABLE} (type, name, target, data, is_enabled, sort_order)
@@ -65,7 +65,7 @@ export async function createSchema(actor: AdminActor, input: SeoSchemaInput): Pr
 }
 
 export async function updateSchema(actor: AdminActor, id: string, input: SeoSchemaInput): Promise<SeoSchema> {
-  assertCan(actor, "seo:manage");
+  assertCan(actor, "seo:edit");
   return transaction(async (client) => {
     const row = await queryOne<SeoSchemaRow>(
       `update ${SCHEMAS_TABLE} set type = $1, name = $2, target = $3, data = $4, is_enabled = $5 where id = $6 returning *`,
@@ -79,7 +79,7 @@ export async function updateSchema(actor: AdminActor, id: string, input: SeoSche
 }
 
 export async function setSchemaEnabled(actor: AdminActor, id: string, enabled: boolean): Promise<void> {
-  assertCan(actor, "seo:manage");
+  assertCan(actor, "seo:edit");
   await transaction(async (client) => {
     const row = await queryOne<SeoSchemaRow>(`update ${SCHEMAS_TABLE} set is_enabled = $2 where id = $1 returning *`, [id, enabled], client);
     if (!row) throw new NotFoundError();
@@ -93,7 +93,7 @@ export async function setSchemaEnabled(actor: AdminActor, id: string, enabled: b
 }
 
 export async function deleteSchema(actor: AdminActor, id: string): Promise<void> {
-  assertCan(actor, "seo:manage");
+  assertCan(actor, "seo:delete");
   await transaction(async (client) => {
     const row = await queryOne<SeoSchemaRow>(`delete from ${SCHEMAS_TABLE} where id = $1 returning *`, [id], client);
     if (!row) throw new NotFoundError();

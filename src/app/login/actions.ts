@@ -7,7 +7,7 @@ import { formObject, zodToFieldErrors } from "@/lib/actions";
 import { getAuth } from "@/lib/auth";
 import { clientIp, takeToken } from "@/lib/rate-limit";
 import { loginSchema } from "@/lib/validations/system";
-import { isAdminEmail } from "@/services/admin-users";
+import { isAdminEmail, recordLogin } from "@/services/admin-users";
 import type { ActionResult, ActionState } from "@/types/actions";
 
 const INVALID = "That email and password don't match an admin account.";
@@ -44,6 +44,8 @@ export async function signInAction(_prev: ActionState, formData: FormData): Prom
     console.error("[login] sign-in failed", error);
     return { ok: false, message: "Sign-in is unavailable right now. Please try again." };
   }
+
+  await recordLogin(email).catch((error: unknown) => console.error("[login] could not record the sign-in", error));
 
   redirect(safeNext(next));
 }

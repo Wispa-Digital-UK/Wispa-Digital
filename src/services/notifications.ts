@@ -1,0 +1,94 @@
+import "server-only";
+import { cache } from "react";
+import { ADMIN_PAGE_SIZE } from "@/config/admin-nav";
+import { query, queryOne } from "@/lib/db";
+import { can, permissionsFor } from "@/lib/permissions";
+import { ADMINS_TABLE, NOTIFICATIONS_TABLE, ROLE_PERMISSIONS_TABLE, toNotification } from "@/models/system";
+import type { AdminActor, AdminRole } from "@/types/auth";
+import type { Paginated } from "@/types/content";
+import type { CountRow, Queryable } from "@/types/db";
+import type { AdminNotification, NotificationRow } from "@/types/models/system";
+import type { NotificationFeed, NotificationInput, NotificationQuery, NotificationRecipients } from "@/types/services";
+
+/** Notifications older than this are cleared out whenever new ones are sent. */
+const KEEP_DAYS = 90;
+
+/** Active admins whose role has the permission (with the matrix as saved on the Users page). */
+async function usersWith(client: Queryable, recipients: NotificationRecipients): Promise<string[]> {
+  if ("userIds" in recipients) return recipients.userIds;
+  const rows = await query<{ user_id: string; role: AdminRole; permissions: string[] | null }>(
+    `select a.user_id, a.role, rp.permissions
+     from ${ADMINS_TABLE} a left join ${ROLE_PERMISSIONS_TABLE} rp on rp.role = a.role
+     where a.status = 'active'`,
+    [],
+    client,
+  );
+  return rows
+    .filter((row) => can({ permissions: permissionsFor(row.role, row.permissions) }, recipients.permission))
+    .map((row) => row.user_id);
+}
+
+/**
+ * Sends a notification to everyone who should see it. Pass the transaction client so it is sent
+ * only if the change it is about commits. `except` leaves out the person who caused it.
+ */
+export async function notify(client: Queryable, recipients: NotificationRecipients, input: NotificationInput): Promise<void> {
+  const userIds = (await usersWith(client, recipients)).filter((id) => id !== recipients.except);
+  if (userIds.length === 0) return;
+  await query(
+    `insert into ${NOTIFICATIONS_TABLE} (user_id, type, title, message, link)
+     select unnest($1::uuid[]), $2, $3, $4, $5`,
+    [userIds, input.type, input.title, input.message ?? "", input.link ?? null],
+    client,
+  );
+  await query(`delete from ${NOTIFICATIONS_TABLE} where created_at < now() - make_interval(days => $1)`, [KEEP_DAYS], client);
+}
+
+/** The bell's dropdown: the newest few and how many are unread. */
+export async function getNotificationFeed(actor: AdminActor, limit = 8): Promise<NotificationFeed> {
+  const [rows, unread] = await Promise.all([
+    query<NotificationRow>(`select * from ${NOTIFICATIONS_TABLE} where user_id = $1 order by created_at desc limit $2`, [actor.userId, limit]),
+    countUnreadNotifications(actor),
+  ]);
+  return { items: rows.map(toNotification), unread };
+}
+
+/** The bell's badge. Shared per request by the desktop and mobile bells. */
+export const countUnreadNotifications = cache(async (actor: AdminActor): Promise<number> => {
+  const row = await queryOne<CountRow>(
+    `select count(*)::int as total from ${NOTIFICATIONS_TABLE} where user_id = $1 and read_at is null`,
+    [actor.userId],
+  );
+  return row?.total ?? 0;
+});
+
+export async function listNotifications(actor: AdminActor, options: NotificationQuery): Promise<Paginated<AdminNotification>> {
+  const where = `where user_id = $1 ${options.unread ? "and read_at is null" : ""}`;
+  const offset = (options.page - 1) * ADMIN_PAGE_SIZE;
+  const [rows, count] = await Promise.all([
+    query<NotificationRow>(
+      `select * from ${NOTIFICATIONS_TABLE} ${where} order by created_at desc limit ${ADMIN_PAGE_SIZE} offset ${offset}`,
+      [actor.userId],
+    ),
+    queryOne<CountRow>(`select count(*)::int as total from ${NOTIFICATIONS_TABLE} ${where}`, [actor.userId]),
+  ]);
+  return { items: rows.map(toNotification), total: count?.total ?? 0, page: options.page, pageSize: ADMIN_PAGE_SIZE };
+}
+
+/** Marks one notification (or, with no id, all of them) as read or unread. Only ever the actor's own. */
+export async function setNotificationsRead(actor: AdminActor, id: string | null, read: boolean): Promise<void> {
+  await query(
+    `update ${NOTIFICATIONS_TABLE} set read_at = ${read ? "coalesce(read_at, now())" : "null"}
+     where user_id = $1 and ($2::uuid is null or id = $2)`,
+    [actor.userId, id],
+  );
+}
+
+/** Deletes the actor's notifications that have been read. */
+export async function clearReadNotifications(actor: AdminActor): Promise<number> {
+  const rows = await query<{ id: string }>(
+    `delete from ${NOTIFICATIONS_TABLE} where user_id = $1 and read_at is not null returning id`,
+    [actor.userId],
+  );
+  return rows.length;
+}

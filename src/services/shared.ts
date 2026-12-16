@@ -23,7 +23,7 @@ export async function nextSortOrder(client: Queryable, table: OrderedTable): Pro
  * renumbers the list (or the item's scope, e.g. its technology category) 0, 1, 2… so ties can't remain.
  */
 export async function moveItem(actor: AdminActor, id: string, position: number, options: MoveOptions): Promise<void> {
-  assertCan(actor, options.permission ?? "content:write");
+  assertCan(actor, `${options.module ?? "content"}:edit`);
   const { table, entityType, labelColumn, scopeColumn } = options;
 
   await transaction(async (client) => {
@@ -74,7 +74,7 @@ export async function setFlag(
   value: boolean,
   options: FlagOptions,
 ): Promise<Pick<DeletedItem, "slug">> {
-  assertCan(actor, options.permission ?? "content:write");
+  assertCan(actor, `${options.module ?? "content"}:publish`);
   const { table, entityType, labelColumn, column } = options;
   const hasSlug = table !== "team_members" && table !== "testimonials" && table !== "technologies";
 
@@ -104,7 +104,7 @@ export async function deleteItem(
   id: string,
   options: DeleteOptions,
 ): Promise<DeletedItem> {
-  assertCan(actor, options.permission ?? "content:write");
+  assertCan(actor, `${options.module ?? "content"}:delete`);
   const { table, entityType, labelColumn, hasSlug } = options;
   return transaction(async (client) => {
     const row = await queryOne<{ label: string; slug: string | null }>(

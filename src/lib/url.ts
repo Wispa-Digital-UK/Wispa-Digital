@@ -24,3 +24,8 @@ export function richTextHref(href: unknown): string | null {
   const trimmed = href.trim();
   return /^(https?:|mailto:|tel:|\/(?!\/)|#)/i.test(trimmed) ? trimmed : null;
 }
+
+/** A page's search params with one value each, ready for a filters schema. */
+export function singleParams(params: Record<string, string | string[] | undefined>): Record<string, string | undefined> {
+  return Object.fromEntries(Object.entries(params).map(([key, value]) => [key, Array.isArray(value) ? value[0] : value]));
+}

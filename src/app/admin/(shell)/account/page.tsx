@@ -4,7 +4,7 @@ import { StatusBadge } from "@/components/admin/StatusBadge";
 import { ChangePasswordForm } from "@/components/forms/ChangePasswordForm";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { requireAdmin } from "@/lib/session";
-import { roleLabels } from "@/lib/permissions";
+import { roleLabels } from "@/config/permissions";
 import { changePasswordAction } from "@/app/admin/actions";
 
 export const metadata: Metadata = { title: "Account" };

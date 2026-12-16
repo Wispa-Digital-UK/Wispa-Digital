@@ -80,7 +80,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
           </div>
         </div>
 
-        <p className="text-center text-xs text-[#687681]">Accounts are created by a site owner. Ask them if you need access.</p>
+        <p className="text-center text-xs text-[#687681]">Access is by invite from an admin. Ask them if you need an account.</p>
       </main>
     </div>
   );

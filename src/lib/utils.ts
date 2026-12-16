@@ -61,6 +61,25 @@ export function formatShortDate(value: Date | string | null | undefined): string
   return shortDateFormatter.format(new Date(value));
 }
 
+const moneyFormatter = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", maximumFractionDigits: 0 });
+
+/** Pounds with no pence, e.g. "£12,500"; a dash when there is no amount. */
+export function formatMoney(value: number | null | undefined): string {
+  return value === null || value === undefined ? "—" : moneyFormatter.format(value);
+}
+
+const relativeFormatter = new Intl.RelativeTimeFormat("en-GB", { numeric: "auto" });
+
+/** "just now", "5 minutes ago", "yesterday"; past a week, the date and time. Call it only in the browser or per request. */
+export function timeAgo(value: Date | string, now = Date.now()): string {
+  const seconds = Math.round((new Date(value).getTime() - now) / 1000);
+  if (seconds > -45) return "just now";
+  if (seconds > -3600) return relativeFormatter.format(Math.round(seconds / 60), "minute");
+  if (seconds > -86_400) return relativeFormatter.format(Math.round(seconds / 3600), "hour");
+  if (seconds > -604_800) return relativeFormatter.format(Math.round(seconds / 86_400), "day");
+  return formatDateTime(value);
+}
+
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;

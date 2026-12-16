@@ -15,7 +15,7 @@ import { updateCaseStudyAction } from "../actions";
 export const metadata: Metadata = { title: "Edit case study" };
 
 export default async function EditCaseStudyPage({ params, searchParams }: PageProps<"/admin/work/[id]">) {
-  const actor = await requirePermission("content:write");
+  const actor = await requirePermission("content:edit");
   const [{ id }, query] = await Promise.all([params, searchParams]);
   if (!idSchema.safeParse(id).success) notFound();
   const item = await getCaseStudy(actor, id);

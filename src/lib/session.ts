@@ -5,9 +5,8 @@ import { connection } from "next/server";
 import { cache } from "react";
 import { getAuth } from "@/lib/auth";
 import { can } from "@/lib/permissions";
-import { getAdminRole } from "@/services/admin-users";
-import type { Permission } from "@/types/auth";
-import type { AdminActor } from "@/types/auth";
+import { getAdminAccess } from "@/services/admin-users";
+import type { AdminActor, Permission } from "@/types/auth";
 
 /**
  * Data Access Layer for the signed-in admin. Reads the session cookie, so call
@@ -23,14 +22,15 @@ export const getAdminSession = cache(async (): Promise<AdminActor | null> => {
   const session = await getAuth().api.getSession({ headers: requestHeaders });
   if (!session) return null;
 
-  const role = await getAdminRole(session.user.id);
-  if (!role) return null;
+  const access = await getAdminAccess(session.user.id);
+  if (access?.status !== "active") return null;
 
   return {
     userId: session.user.id,
     email: session.user.email,
     name: session.user.name,
-    role,
+    role: access.role,
+    permissions: access.permissions,
   };
 });
 
@@ -44,6 +44,6 @@ export async function requireAdmin(): Promise<AdminActor> {
 /** For pages: sends admins without `permission` back to the dashboard. */
 export async function requirePermission(permission: Permission): Promise<AdminActor> {
   const actor = await requireAdmin();
-  if (!can(actor.role, permission)) redirect("/admin?denied=1");
+  if (!can(actor, permission)) redirect("/admin?denied=1");
   return actor;
 }

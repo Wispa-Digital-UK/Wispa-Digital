@@ -52,7 +52,7 @@ export async function getService(_actor: AdminActor, id: string): Promise<Servic
 }
 
 export async function createService(actor: AdminActor, input: ServiceInput): Promise<Service> {
-  assertCan(actor, "content:write");
+  assertCan(actor, "content:create");
   try {
     return await transaction(async (client) => {
       const sortOrder = await nextSortOrder(client, SERVICES_TABLE);
@@ -93,7 +93,7 @@ export async function updateService(
   id: string,
   input: ServiceInput,
 ): Promise<SavedService> {
-  assertCan(actor, "content:write");
+  assertCan(actor, "content:edit");
   try {
     return await transaction(async (client) => {
       const previous = await queryOne<SlugRow>(`select slug from ${SERVICES_TABLE} where id = $1 for update`, [id], client);

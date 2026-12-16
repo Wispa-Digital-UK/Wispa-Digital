@@ -60,7 +60,7 @@ export async function listPageSummaries(_actor: AdminActor): Promise<PageSummary
 
 /** Validates the editor's document against the page's template and section specs, then stores it. */
 export async function savePageDocument(actor: AdminActor, key: PageKey, input: unknown): Promise<PageDocument> {
-  assertCan(actor, "content:write");
+  assertCan(actor, "content:edit");
   const document = parseDocument(key, input);
 
   await transaction(async (client) => {
@@ -81,7 +81,7 @@ export async function savePageDocument(actor: AdminActor, key: PageKey, input: u
 
 /** Removes the stored document so the page falls back to its template's layout. */
 export async function resetPageDocument(actor: AdminActor, key: PageKey): Promise<PageDocument> {
-  assertCan(actor, "content:write");
+  assertCan(actor, "content:edit");
   await transaction(async (client) => {
     await client.query(`delete from ${PAGE_CONTENT_TABLE} where page_key = $1`, [key]);
     await logActivity(client, actor, {

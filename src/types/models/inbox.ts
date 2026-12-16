@@ -1,4 +1,7 @@
-export type EnquiryStatus = "new" | "handled";
+export const ENQUIRY_STATUSES = ["new", "in_progress", "replied", "closed", "spam"] as const;
+
+/** Where an enquiry is: new, being worked on, answered, done, or junk. */
+export type EnquiryStatus = (typeof ENQUIRY_STATUSES)[number];
 
 export const APPLICATION_STATUSES = ["new", "shortlisted", "interviewing", "selected", "rejected"] as const;
 
@@ -15,11 +18,16 @@ export interface EnquiryRow {
   website: string | null;
   timing: string | null;
   message: string;
+  phone: string | null;
+  source: string;
   status: EnquiryStatus;
-  handled_by: string | null;
-  handled_at: Date | null;
+  status_changed_by: string | null;
+  status_changed_at: Date | null;
+  assigned_to: string | null;
+  lead_id: string | null;
   created_at: Date;
-  handled_by_name?: string | null;
+  status_changed_by_name?: string | null;
+  assigned_to_name?: string | null;
 }
 
 export interface Enquiry {
@@ -31,9 +39,14 @@ export interface Enquiry {
   website: string | null;
   timing: string | null;
   message: string;
+  phone: string | null;
+  source: string;
   status: EnquiryStatus;
-  handledAt: Date | null;
-  handledByName: string | null;
+  statusChangedAt: Date | null;
+  statusChangedByName: string | null;
+  assignedTo: string | null;
+  assignedToName: string | null;
+  leadId: string | null;
   createdAt: Date;
 }
 
@@ -75,7 +88,8 @@ export interface Application {
   createdAt: Date;
 }
 
-export interface ApplicationNoteRow {
+/** A dated team note on an applicant, a lead or an enquiry. */
+export interface RecordNoteRow {
   id: string;
   author_id: string | null;
   body: string;
@@ -83,7 +97,7 @@ export interface ApplicationNoteRow {
   author_name: string | null;
 }
 
-export interface ApplicationNote {
+export interface RecordNote {
   id: string;
   authorId: string | null;
   body: string;

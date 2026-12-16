@@ -7,7 +7,7 @@ import { createCaseStudyAction } from "../actions";
 export const metadata: Metadata = { title: "New case study" };
 
 export default async function NewCaseStudyPage() {
-  await requirePermission("content:write");
+  await requirePermission("content:create");
   return (
     <>
       <AdminPageHeader title="New case study" back={{ href: "/admin/work", label: "Case studies" }} />

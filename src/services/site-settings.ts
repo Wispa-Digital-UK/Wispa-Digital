@@ -30,7 +30,7 @@ export async function getSiteSettingsForEdit(_actor: AdminActor): Promise<SiteSe
 }
 
 export async function updateSiteSettings(actor: AdminActor, input: SiteSettingsInput): Promise<void> {
-  assertCan(actor, "settings:write");
+  assertCan(actor, "settings:edit");
   await transaction(async (client) => {
     await client.query(
       `insert into ${SITE_SETTINGS_TABLE} (

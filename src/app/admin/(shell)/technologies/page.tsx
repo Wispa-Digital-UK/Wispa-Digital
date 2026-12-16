@@ -16,7 +16,7 @@ import { deleteTechnologyAction, moveTechnologyAction, setTechnologyPublishedAct
 export const metadata: Metadata = { title: "Technologies" };
 
 export default async function TechnologiesAdminPage() {
-  const actor = await requirePermission("content:write");
+  const actor = await requirePermission("content:view");
   const items = await listTechnologies(actor);
   const groups = technologyCategories
     .map((category) => ({ ...category, items: items.filter((item) => item.category === category.value) }))

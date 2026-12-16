@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: PageProps<"/admin/pages/[key]
 const pages = pageKeys.map((key) => ({ key, title: pageTemplate(key).title, path: pageTemplate(key).path }));
 
 export default async function CustomizePage({ params }: PageProps<"/admin/pages/[key]">) {
-  const actor = await requirePermission("content:write");
+  const actor = await requirePermission("content:edit");
   const { key } = await params;
   if (!isPageKey(key)) notFound();
   const document = await getPageDocumentForEdit(actor, key);

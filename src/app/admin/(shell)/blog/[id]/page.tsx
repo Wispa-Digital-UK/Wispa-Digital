@@ -17,7 +17,7 @@ import { updatePostAction } from "../actions";
 export const metadata: Metadata = { title: "Edit post" };
 
 export default async function EditPostPage({ params, searchParams }: PageProps<"/admin/blog/[id]">) {
-  const actor = await requirePermission("content:write");
+  const actor = await requirePermission("content:edit");
   await connection();
   const [{ id }, query] = await Promise.all([params, searchParams]);
   if (!idSchema.safeParse(id).success) notFound();

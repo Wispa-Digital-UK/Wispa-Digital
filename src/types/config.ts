@@ -1,10 +1,27 @@
 import type { caseVisuals, employmentTypes, mediaKinds, serviceIcons, socialPlatforms, technologyCategories, workModes } from "@/config/options";
 import type { siteDefaults } from "@/config/site";
 import type { Permission } from "@/types/auth";
+import type { NavCounts } from "@/types/services";
 import type { Metric, RichTextDoc } from "@/types/content";
+import type { ClientHealth, ClientStatus, LeadPriority, LeadSource, LeadStage } from "@/types/models/crm";
 
 export type AdminIcon =
   | "dashboard"
+  | "analytics"
+  | "leads"
+  | "clients"
+  | "proposals"
+  | "invoices"
+  | "projects"
+  | "tasks"
+  | "deliverables"
+  | "faqs"
+  | "pipeline"
+  | "messages"
+  | "newsletter"
+  | "campaigns"
+  | "integrations"
+  | "notifications"
   | "seo"
   | "settings"
   | "pages"
@@ -26,6 +43,8 @@ export interface AdminNavItem {
   href: string;
   icon: AdminIcon;
   permission?: Permission;
+  /** Which of the sidebar's counts shows as a badge beside it. */
+  badge?: keyof NavCounts;
 }
 
 export interface AdminNavGroup {
@@ -62,3 +81,32 @@ export interface SeedCaseStudy {
 }
 
 export type SiteSettingsValues = typeof siteDefaults;
+
+/** A demo client for `npm run db:seed`. */
+export interface SeedClient {
+  name: string;
+  company: string;
+  email: string;
+  phone: string | null;
+  status: ClientStatus;
+  health: ClientHealth;
+  notes: string | null;
+}
+
+/** A demo lead for `npm run db:seed`. Days are relative to the day the seed runs. */
+export interface SeedLead {
+  name: string;
+  company: string | null;
+  email: string | null;
+  phone: string | null;
+  budget: number | null;
+  source: LeadSource;
+  stage: LeadStage;
+  priority: LeadPriority;
+  details: string;
+  addedDaysAgo: number;
+  /** Negative means overdue. */
+  followUpInDays: number | null;
+  /** Index into the seeded clients, for leads that were won. */
+  client: number | null;
+}

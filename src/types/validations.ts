@@ -7,8 +7,9 @@ import type {
   technologySchema,
   testimonialSchema,
 } from "@/lib/validations/content";
+import type { leadSchema } from "@/lib/validations/crm";
 import type { redirectSchema, seoEntrySchema, seoSchemaFormSchema } from "@/lib/validations/seo";
-import type { createAdminSchema, finalizeMediaSchema, requestUploadSchema, seoSettingsSchema, siteSettingsSchema } from "@/lib/validations/system";
+import type { finalizeMediaSchema, inviteAdminSchema, requestUploadSchema, seoSettingsSchema, siteSettingsSchema } from "@/lib/validations/system";
 import type { z } from "zod";
 
 export type ServiceInput = z.infer<typeof serviceSchema>;
@@ -29,7 +30,9 @@ export type SiteSettingsInput = z.infer<typeof siteSettingsSchema>;
 
 export type SeoSettingsInput = z.infer<typeof seoSettingsSchema>;
 
-export type CreateAdminInput = z.infer<typeof createAdminSchema>;
+export type InviteAdminInput = z.infer<typeof inviteAdminSchema>;
+
+export type LeadInput = z.infer<typeof leadSchema>;
 
 export type RequestUploadInput = z.infer<typeof requestUploadSchema>;
 
