@@ -4,7 +4,7 @@ import { COMMON_SECTIONS } from "./common";
 export const workTemplate = definePageTemplate({
   title: "Case studies",
   path: "/case-studies",
-  description: "Every case study, filtered by department.",
+  description: "One case study told in full, then the clients and a way to get in touch.",
   allowed: ["pageHero", "caseIndex", "caseChapters", "work", ...COMMON_SECTIONS],
   sections: [
     {
@@ -15,15 +15,15 @@ export const workTemplate = definePageTemplate({
         label: "Selected work",
         art: "work",
         title: "Work that *shows the work.*",
-        lead: "Selected engagements across commerce, brand, websites and applied AI. Each one is a connected system, not a one-off deliverable.",
+        lead: "Fewer projects, shown properly: the thinking, the system and every screen that came out of it.",
         primaryLabel: "Start a project",
         primaryHref: "/contact",
-        secondaryLabel: "",
-        secondaryHref: "",
+        secondaryLabel: "See the work",
+        secondaryHref: "#case-studies",
       },
     },
-    { id: "partners", type: "partners" },
     { id: "index", type: "caseIndex" },
+    { id: "partners", type: "partners" },
     { id: "contact", type: "contact" },
   ],
   seo: {
