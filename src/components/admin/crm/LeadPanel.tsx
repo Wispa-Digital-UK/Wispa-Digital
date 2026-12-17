@@ -4,6 +4,8 @@ import { addLeadNoteAction, convertLeadAction, deleteLeadAction, deleteLeadNoteA
 import { ActivityTimeline } from "@/components/admin/activity/ActivityTimeline";
 import { LeadControls } from "@/components/admin/crm/LeadControls";
 import { LeadStagePicker } from "@/components/admin/crm/LeadStagePicker";
+import { EmailComposer } from "@/components/admin/email/EmailComposer";
+import { EmailHistory } from "@/components/admin/email/EmailHistory";
 import { NoteForm } from "@/components/admin/notes/NoteForm";
 import { NoteList } from "@/components/admin/notes/NoteList";
 import { ActionButton } from "@/components/admin/row-actions";
@@ -22,7 +24,7 @@ const ghostAction = cn(action, "bg-ink-950/[0.04] text-ink-800 ring-1 ring-ink-9
  * Everything about one lead, for the drawer: contact, stage, owner, follow-up, notes and history.
  * `detail` is null while the notes and history load; the rest shows straight away.
  */
-export function LeadPanel({ lead, team, detail, failed, onRetry, actorId, canEdit, canDelete, canConvert, canDeleteAnyNote, closeHref }: LeadPanelProps) {
+export function LeadPanel({ lead, team, detail, failed, onRetry, actorId, canEdit, canDelete, canConvert, canPropose, canEmail, canDeleteAnyNote, closeHref }: LeadPanelProps) {
   const loading = detail === null && !failed;
   const stage = leadStages[lead.stage];
   const loadError = (
@@ -72,7 +74,13 @@ export function LeadPanel({ lead, team, detail, failed, onRetry, actorId, canEdi
               <UserRoundCheck aria-hidden="true" /> Client · {lead.clientName}
             </Link>
           ) : null}
-          {lead.email ? (
+          {lead.email && canEmail ? (
+            <EmailComposer
+              recipient={{ owner: { kind: "lead", id: lead.id }, to: lead.email, name: lead.name, subject: "Following up from Wispa Digital" }}
+              label="Email"
+              className={ghostAction}
+            />
+          ) : lead.email ? (
             <a href={`mailto:${lead.email}`} className={ghostAction}>
               <Mail aria-hidden="true" /> Email
             </a>
@@ -87,9 +95,11 @@ export function LeadPanel({ lead, team, detail, failed, onRetry, actorId, canEdi
               <Pencil aria-hidden="true" /> Edit
             </Link>
           ) : null}
-          <Link href="/admin/proposals" className={ghostAction} title="Proposals arrive in Phase 2">
-            <FileSignature aria-hidden="true" /> Attach proposal
-          </Link>
+          {canPropose && lead.stage !== "lost" ? (
+            <Link href={lead.clientId ? `/admin/proposals/new?client=${lead.clientId}` : `/admin/proposals/new?lead=${lead.id}`} className={ghostAction}>
+              <FileSignature aria-hidden="true" /> New proposal
+            </Link>
+          ) : null}
         </div>
       </div>
 
@@ -149,6 +159,15 @@ export function LeadPanel({ lead, team, detail, failed, onRetry, actorId, canEdi
         )}
         {canEdit ? <NoteForm action={addLeadNoteAction.bind(null, lead.id)} placeholder="Log a call, a meeting or the next step…" /> : null}
       </div>
+
+      {detail?.emails.length ? (
+        <div className={sectionClass}>
+          <h3 className={headingClass}>
+            Emails <span className="text-ink-400">· {detail.emails.length}</span>
+          </h3>
+          <EmailHistory emails={detail.emails} />
+        </div>
+      ) : null}
 
       <div className={sectionClass}>
         <h3 className={headingClass}>History</h3>

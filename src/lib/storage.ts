@@ -1,7 +1,7 @@
 import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { env } from "@/lib/env";
-import type { SignedUpload } from "@/types/services";
+import type { SignedUpload, StoredObjectInfo } from "@/types/services";
 
 let client: SupabaseClient | undefined;
 
@@ -43,6 +43,13 @@ export async function objectExists(bucket: string, path: string): Promise<boolea
   const { data, error } = await supabase().storage.from(bucket).exists(path);
   if (error) return false;
   return data;
+}
+
+/** An uploaded object's type and size, or null when nothing is there. */
+export async function objectInfo(bucket: string, path: string): Promise<StoredObjectInfo | null> {
+  const { data, error } = await supabase().storage.from(bucket).info(path);
+  if (error || !data) return null;
+  return { mimeType: data.contentType ?? "application/octet-stream", size: data.size ?? 0 };
 }
 
 /** Stores a file. Paths are never reused (each holds a UUID), so files can be cached for a year. */

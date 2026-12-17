@@ -14,6 +14,8 @@ export function EnquiryDetails({ enquiry }: EnquiryDetailsProps) {
     <>
       <DetailSection title="Message">
         <DetailItem label="Looking for">{enquiry.serviceLabel ?? "Not specified"}</DetailItem>
+        {enquiry.source === "quote" ? <DetailItem label="Budget">{enquiry.budget}</DetailItem> : null}
+        {enquiry.startingPoint ? <DetailItem label="Starting point">{[enquiry.startingPoint, enquiry.engagement].filter(Boolean).join(" · ")}</DetailItem> : null}
         <DetailItem label="Status">
           <StatusBadge status={enquiry.status} label={enquiryStatusLabels[enquiry.status]} />
         </DetailItem>

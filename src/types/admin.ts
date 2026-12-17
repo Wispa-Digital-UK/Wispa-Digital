@@ -1,3 +1,4 @@
+import type { ChartUnit } from "@/types/analytics";
 import type { Editor } from "@tiptap/react";
 import type { LucideIcon } from "lucide-react";
 import type { PointerEvent, ReactNode } from "react";
@@ -7,9 +8,10 @@ import type { ChildrenProps, ClassNameProps, SelectOption } from "@/types/common
 import type { AdminIcon, AdminNavGroup, AdminNavItem, MediaKind } from "@/types/config";
 import type { ImageRef, RichTextDoc, VideoRef } from "@/types/content";
 import type { BlogPost, CaseStudy, JobOpening, Service, TeamMember, Technology, Testimonial } from "@/types/models/content";
-import type { Application, ApplicationStatus, Enquiry, EnquiryStatus, RecordNote } from "@/types/models/inbox";
+import type { Application, ApplicationStatus, Enquiry, EnquiryAttachment, EnquiryStatus, RecordNote } from "@/types/models/inbox";
 import type { RedirectStatus, SchemaData, SeoSchema } from "@/types/models/seo";
-import type { Lead, LeadStage } from "@/types/models/crm";
+import type { ClientContact, Lead, LeadStage } from "@/types/models/crm";
+import type { EmailLog } from "@/types/models/email";
 import type { ActivityEntry, AdminNotification, MediaItem, TeamOption } from "@/types/models/system";
 import type { PageKey, PageSectionSummary, PageSummary } from "@/types/page-builder";
 import type { JsonLdSite, SearchConsoleSummary, SeoCheck, SeoEntry, SeoSettings } from "@/types/seo";
@@ -31,6 +33,8 @@ export interface AdminFormProps<T> {
   /** "bar": sticky save bar for long editors. "inline": compact, for dialogs and small forms. */
   layout?: "bar" | "inline";
   className?: string;
+  /** Runs once per successful submit, e.g. to close the dialog the form sits in. */
+  onSuccess?: (result: ActionResult<T>) => void;
 }
 
 export interface AdminFormStatusProps<T> {
@@ -86,6 +90,8 @@ export interface StatCardProps {
   footer?: ReactNode;
   /** Shown after the number, e.g. "/100". */
   suffix?: string;
+  /** Shown instead of the number, e.g. an amount in pounds. */
+  display?: string;
   note?: string;
   /** Highlights the card when something is waiting (e.g. new enquiries). */
   attention?: boolean;
@@ -154,6 +160,10 @@ export interface TrendChartProps {
   /** ISO dates, oldest first, one per value. */
   days: string[];
   series: TrendSeries[];
+  /** Pounds get £ labels. Counts by default. */
+  unit?: ChartUnit;
+  /** Picks out the last day as "Today". Off for a range that ended earlier. */
+  endsToday?: boolean;
 }
 
 export interface EnquiryListProps {
@@ -807,6 +817,18 @@ export interface EditActionProps {
   scroll?: boolean;
 }
 
+/** An icon link in a table row, e.g. to start a proposal for the record. */
+export interface LinkActionProps extends ChildrenProps {
+  href: string;
+  /** Accessible name, e.g. "New proposal for Jane Doe". */
+  label: string;
+  tooltip: string;
+}
+
+export interface EmailActionProps {
+  recipient: EmailRecipient;
+}
+
 export interface DeleteActionProps {
   action: () => Promise<ActionResult>;
   /** The record's name, for the accessible label ("Delete Web development"). */
@@ -928,6 +950,19 @@ export interface JobDetailsProps {
 
 export interface EnquiryDetailsProps {
   enquiry: Enquiry;
+}
+
+export interface QuoteBriefCardProps {
+  enquiry: Enquiry;
+  /** On the enquiry's own page, or beside a proposal being written from it. */
+  context: "enquiry" | "proposal";
+  /** Listed under the brief beside a proposal; the enquiry page shows them in their own card. */
+  attachments?: EnquiryAttachment[];
+}
+
+export interface AttachmentListProps {
+  enquiryId: string;
+  attachments: EnquiryAttachment[];
 }
 
 export interface ApplicantDetailsProps {
@@ -1306,6 +1341,9 @@ export interface LeadAccess {
   canEdit: boolean;
   canDelete: boolean;
   canConvert: boolean;
+  canPropose: boolean;
+  /** Email is set up and they may edit leads, so the composer can send. */
+  canEmail: boolean;
   canDeleteAnyNote: boolean;
 }
 
@@ -1321,6 +1359,13 @@ export interface LeadBoardProps {
   meta: Record<string, LeadCardMeta>;
   stageHref: Record<LeadStage, string>;
   canEdit: boolean;
+  quick: LeadQuickAccess;
+}
+
+/** The shortcuts a lead card offers on hover: email the lead, start a proposal. */
+export interface LeadQuickAccess {
+  email: boolean;
+  propose: boolean;
 }
 
 export type LeadBoardState = Omit<LeadBoard, "total">;
@@ -1345,6 +1390,8 @@ export interface LeadColumnProps {
   draggable: boolean;
   openHref: Record<string, string>;
   meta: Record<string, LeadCardMeta>;
+  quick: LeadQuickAccess;
+  onEmail: (lead: Lead) => void;
   viewAllHref: string;
   onDragOver: () => boolean;
   onDragLeave: () => void;
@@ -1358,6 +1405,8 @@ export interface LeadCardProps {
   href: string;
   meta?: LeadCardMeta;
   dragging?: boolean;
+  quick?: LeadQuickAccess;
+  onEmail?: (lead: Lead) => void;
 }
 
 export interface LeadWorkspaceProps extends ChildrenProps, LeadAccess {
@@ -1423,6 +1472,11 @@ export interface ViewSwitchProps {
   hrefs: Record<LeadView, string>;
 }
 
+export interface ClientContactsProps {
+  contacts: ClientContact[];
+  canEdit: boolean;
+}
+
 export interface ActivityTimelineProps {
   entries: ActivityEntry[];
   empty?: string;
@@ -1452,4 +1506,39 @@ export interface EnquiryControlsProps {
   assignedTo: string | null;
   team: TeamOption[];
   disabled?: boolean;
+}
+
+/** Who an email from the composer goes to, and the record it is logged against. */
+export interface EmailRecipient {
+  owner: { kind: "enquiry" | "lead" | "client"; id: string };
+  to: string;
+  name: string;
+  /** The subject it starts with. */
+  subject: string;
+}
+
+export interface EmailComposerDialogProps {
+  open: boolean;
+  onClose: () => void;
+  recipient: EmailRecipient;
+  onSent?: () => void;
+}
+
+export interface EmailComposerProps extends ClassNameProps {
+  recipient: EmailRecipient;
+  /** Text of the button that opens it. */
+  label: string;
+  onSent?: () => void;
+}
+
+export interface ScreenNoticeProps {
+  enquiryId: string;
+  /** The signs the screen found, joined with " · ". */
+  note: string;
+  canEdit: boolean;
+}
+
+export interface EmailHistoryProps {
+  emails: EmailLog[];
+  empty?: string;
 }

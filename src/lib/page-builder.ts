@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { z } from "zod";
 import { pageTemplates } from "@/config/pages";
-import { sectionDefinitions } from "@/config/sections";
+import { renamedSections, sectionDefinitions } from "@/config/sections";
 import { fieldsSchema, resolveFields, seoFields } from "@/lib/page-fields";
 import { isRecord } from "@/lib/utils";
 import type {
@@ -83,6 +83,12 @@ export function addableSections(key: PageKey, sections: SectionInstance[]): Sect
   return pageTemplate(key).allowed.filter((type) => !used.has(type));
 }
 
+/** A stored section of a renamed type, moved to its new type. Its old settings don't fit the new fields. */
+function upgradeSection(raw: unknown): unknown {
+  if (!isRecord(raw) || typeof raw.type !== "string" || !Object.hasOwn(renamedSections, raw.type)) return raw;
+  return { ...raw, type: renamedSections[raw.type], settings: {} };
+}
+
 /**
  * Reads a stored document defensively: unknown or disallowed sections are dropped, and each
  * setting falls back to its default when it's missing or no longer valid. Never throws.
@@ -94,7 +100,8 @@ export function resolveDocument(key: PageKey, stored: unknown): PageDocument {
   const types = new Set<SectionType>();
   const sections: SectionInstance[] = [];
 
-  for (const raw of stored.sections) {
+  for (const entry of stored.sections) {
+    const raw = upgradeSection(entry);
     if (!isRecord(raw) || typeof raw.id !== "string" || !isSectionType(raw.type) || !allowed.has(raw.type)) continue;
     if (ids.has(raw.id) || types.has(raw.type)) continue;
     ids.add(raw.id);

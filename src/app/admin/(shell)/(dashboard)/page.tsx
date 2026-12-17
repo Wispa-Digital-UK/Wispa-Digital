@@ -1,9 +1,11 @@
 import {
   AlertTriangle,
+  AlarmClock,
   ArrowRight,
   BellRing,
   BriefcaseBusiness,
   Building2,
+  CircleDollarSign,
   FileStack,
   FileText,
   FolderKanban,
@@ -13,6 +15,7 @@ import {
   Inbox,
   Layers,
   Paintbrush,
+  ReceiptText,
   PenLine,
   SearchCheck,
   Target,
@@ -46,9 +49,11 @@ import { countApplicationsByStatus, listRecentApplications } from "@/services/ca
 import { countActiveClients } from "@/services/clients";
 import { getDashboardCounts, getDashboardTrends, TREND_DAYS } from "@/services/dashboard";
 import { listEnquiries } from "@/services/enquiries";
+import { getRevenueStats } from "@/services/invoices";
 import { getLeadStats } from "@/services/leads";
 import { getSeoAudit } from "@/services/seo-audit";
 import type { DashboardQuickAction, HeroAction, HeroChip, StatCardProps } from "@/types/admin";
+import type { RevenueStats } from "@/types/services";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -116,6 +121,37 @@ const STAT_DELAYS = ["[animation-delay:120ms]", "[animation-delay:170ms]", "[ani
 
 const thisWeek = (values: number[]) => sum(values.slice(-7));
 
+/** Revenue this month, what is owed and what is late, for people who can see invoices. */
+const moneyCards = (revenue: RevenueStats): StatCardProps[] => [
+  {
+    label: "Revenue this month",
+    value: revenue.paidThisMonth,
+    display: formatMoney(revenue.paidThisMonth),
+    href: "/admin/analytics?tab=revenue",
+    icon: CircleDollarSign,
+    tone: "teal",
+    note: "Payments received since the 1st",
+  },
+  {
+    label: "Outstanding",
+    value: revenue.outstanding,
+    display: formatMoney(revenue.outstanding),
+    href: "/admin/invoices",
+    icon: ReceiptText,
+    tone: "sun",
+    note: revenue.draftCount ? `Sent and unpaid · ${revenue.draftCount} drafts not sent` : "Sent and unpaid",
+  },
+  {
+    label: "Overdue invoices",
+    value: revenue.overdueCount,
+    href: "/admin/invoices?status=overdue",
+    icon: AlarmClock,
+    tone: "rose",
+    attention: revenue.overdueCount > 0,
+    note: revenue.overdueCount ? `${formatMoney(revenue.overdueValue)} past its due date` : "Nothing is late",
+  },
+];
+
 export default async function DashboardPage({ searchParams }: PageProps<"/admin">) {
   const actor = await requireAdmin();
   const canInbox = can(actor, "enquiries:view");
@@ -125,8 +161,9 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin"
   const canActivity = can(actor, "activity:view");
   const canLeads = can(actor, "leads:view");
   const canClients = can(actor, "clients:view");
+  const canInvoices = can(actor, "invoices:view");
 
-  const [counts, trends, activity, enquiries, applicants, pipeline, audit, sales, activeClients, params] = await Promise.all([
+  const [counts, trends, activity, enquiries, applicants, pipeline, audit, sales, activeClients, revenue, params] = await Promise.all([
     getDashboardCounts(actor),
     getDashboardTrends(actor),
     canActivity ? recentActivity(10) : [],
@@ -136,6 +173,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin"
     canSeo ? getSeoAudit(actor) : null,
     canLeads ? getLeadStats(actor) : null,
     canClients ? countActiveClients(actor) : null,
+    canInvoices ? getRevenueStats(actor) : null,
     searchParams,
   ]);
 
@@ -218,7 +256,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin"
       href: "/admin/clients?status=active",
       icon: Building2,
       tone: "violet",
-      note: "Revenue and projects arrive in Phases 2 and 3",
+      note: "Clients with work in progress",
     });
   }
   if (sales) {
@@ -437,6 +475,16 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin"
           </li>
         ))}
       </ul>
+
+      {revenue ? (
+        <ul className="mt-5 grid gap-5 sm:grid-cols-3">
+          {moneyCards(revenue).map((stat) => (
+            <li key={stat.label} className="motion-safe:animate-rise motion-safe:[animation-delay:290ms]">
+              <StatCard {...stat} />
+            </li>
+          ))}
+        </ul>
+      ) : null}
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-8 motion-safe:animate-rise motion-safe:[animation-delay:300ms]">

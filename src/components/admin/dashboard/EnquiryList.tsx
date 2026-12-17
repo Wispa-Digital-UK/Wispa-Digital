@@ -48,7 +48,7 @@ export function EnquiryList({ enquiries }: EnquiryListProps) {
                 <ExpandableRow
                   name={enquiry.name}
                   subtitle={enquiry.company ?? enquiry.email}
-                  middle={enquiry.serviceLabel ?? "Not specified"}
+                  middle={enquiry.source === "quote" ? `Quote: ${enquiry.serviceLabel ?? "not sure yet"}` : (enquiry.serviceLabel ?? "Not specified")}
                   end={formatDateTime(enquiry.createdAt)}
                 >
                   <p className="line-clamp-4 text-sm leading-6 whitespace-pre-wrap text-ink-800">{enquiry.message || "No message."}</p>

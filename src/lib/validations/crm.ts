@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { idSchema, optionalDateTime, optionalText, requiredText } from "@/lib/validations/common";
+import { checkbox, idSchema, optionalDateTime, optionalPounds, optionalText, optionalUrl, requiredText } from "@/lib/validations/common";
 import { CLIENT_STATUSES, LEAD_PRIORITIES, LEAD_SOURCES, LEAD_STAGES } from "@/types/models/crm";
 
 export const leadStageSchema = z.enum(LEAD_STAGES);
@@ -8,23 +8,6 @@ export const leadPrioritySchema = z.enum(LEAD_PRIORITIES);
 
 /** An admin a record is assigned to; empty means nobody. */
 export const assigneeSchema = z.preprocess((value) => (value === "" ? null : value), idSchema.nullable());
-
-/** Pounds, as typed: "12500", "12,500" or "£12,500.50". Empty means not known yet. */
-const budget = z.preprocess(
-  (value) => (typeof value === "string" ? value.replace(/[£,\s]/g, "") : value),
-  z
-    .string()
-    .optional()
-    .transform((value, ctx) => {
-      if (!value) return null;
-      const amount = Number(value);
-      if (!Number.isFinite(amount) || amount < 0 || amount > 9_999_999_999) {
-        ctx.addIssue({ code: "custom", message: "Enter an amount in pounds, e.g. 12500" });
-        return z.NEVER;
-      }
-      return Math.round(amount * 100) / 100;
-    }),
-);
 
 export const leadSchema = z
   .object({
@@ -38,7 +21,7 @@ export const leadSchema = z
       .transform((value) => (value ? value.toLowerCase() : null)),
     phone: optionalText(40),
     company: optionalText(160),
-    budget,
+    budget: optionalPounds(),
     source: z.enum(LEAD_SOURCES, "Choose where the lead came from"),
     stage: leadStageSchema,
     priority: leadPrioritySchema,
@@ -79,3 +62,32 @@ export const clientFiltersSchema = z.object({
   search: filterText,
   status: z.enum(CLIENT_STATUSES).optional().catch(undefined),
 });
+
+const optionalEmail = z
+  .string()
+  .trim()
+  .max(200)
+  .optional()
+  .refine((value) => !value || z.email().safeParse(value).success, "Enter a valid email address")
+  .transform((value) => (value ? value.toLowerCase() : null));
+
+export const clientSchema = z.object({
+  name: requiredText("Name", 160),
+  company: optionalText(160),
+  email: optionalEmail,
+  phone: optionalText(40),
+  website: optionalUrl(),
+  address: optionalText(500),
+  status: z.enum(CLIENT_STATUSES, "Choose a status"),
+  notes: optionalText(5000),
+});
+
+export const clientContactSchema = z
+  .object({
+    name: requiredText("Name", 160),
+    role: optionalText(120),
+    email: optionalEmail,
+    phone: optionalText(40),
+    isPrimary: checkbox(),
+  })
+  .refine((value) => value.email || value.phone, { message: "Add an email or a phone number", path: ["email"] });

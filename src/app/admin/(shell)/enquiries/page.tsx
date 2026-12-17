@@ -5,6 +5,7 @@ import { DataTable, DeleteAction, RecordCell, RunAction, TableActions, ViewActio
 import { EnquiryDetails } from "@/components/admin/details";
 import { FilterTabs } from "@/components/admin/FilterTabs";
 import { StatusBadge } from "@/components/admin/StatusBadge";
+import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
 import { Pagination } from "@/components/ui/Pagination";
@@ -117,6 +118,16 @@ export default async function EnquiriesPage({ searchParams }: PageProps<"/admin/
               cellClassName: "min-w-64 max-w-md text-[13px] leading-5 text-ink-600",
               cell: (enquiry) => (
                 <>
+                  {enquiry.status === "spam" && enquiry.screenNote ? (
+                    <Badge tone="warning" className="mr-1.5 align-[1px]">
+                      Sales pitch
+                    </Badge>
+                  ) : null}
+                  {enquiry.source === "quote" ? (
+                    <Badge tone="accent" className="mr-1.5 align-[1px]">
+                      Quote{enquiry.budget ? ` · ${enquiry.budget}` : ""}
+                    </Badge>
+                  ) : null}
                   {enquiry.serviceLabel ? <span className="mr-1 font-medium text-ink-800">{enquiry.serviceLabel}:</span> : null}
                   {truncate(enquiry.message, 120)}
                 </>

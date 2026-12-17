@@ -1,9 +1,19 @@
-import type { Application, ApplicationRow, Enquiry, EnquiryRow, RecordNote, RecordNoteRow } from "@/types/models/inbox";
+import type {
+  Application,
+  ApplicationRow,
+  Enquiry,
+  EnquiryAttachment,
+  EnquiryAttachmentRow,
+  EnquiryRow,
+  RecordNote,
+  RecordNoteRow,
+} from "@/types/models/inbox";
 
 export const CONTACT_ENQUIRIES_TABLE = "contact_enquiries";
 export const JOB_APPLICATIONS_TABLE = "job_applications";
 export const APPLICATION_NOTES_TABLE = "application_notes";
 export const ENQUIRY_NOTES_TABLE = "enquiry_notes";
+export const ENQUIRY_ATTACHMENTS_TABLE = "enquiry_attachments";
 
 export const toEnquiry = (row: EnquiryRow): Enquiry => ({
   id: row.id,
@@ -13,6 +23,9 @@ export const toEnquiry = (row: EnquiryRow): Enquiry => ({
   company: row.company,
   website: row.website,
   timing: row.timing,
+  startingPoint: row.starting_point,
+  engagement: row.engagement,
+  budget: row.budget,
   message: row.message,
   phone: row.phone,
   source: row.source,
@@ -22,6 +35,7 @@ export const toEnquiry = (row: EnquiryRow): Enquiry => ({
   assignedTo: row.assigned_to,
   assignedToName: row.assigned_to_name ?? null,
   leadId: row.lead_id,
+  screenNote: row.screen_note ?? null,
   createdAt: row.created_at,
 });
 
@@ -49,5 +63,15 @@ export const toRecordNote = (row: RecordNoteRow): RecordNote => ({
   authorId: row.author_id,
   body: row.body,
   authorName: row.author_name,
+  createdAt: row.created_at,
+});
+
+export const toEnquiryAttachment = (row: EnquiryAttachmentRow): EnquiryAttachment => ({
+  id: row.id,
+  enquiryId: row.enquiry_id,
+  path: row.path,
+  filename: row.filename,
+  mimeType: row.mime_type,
+  sizeBytes: row.size_bytes,
   createdAt: row.created_at,
 });

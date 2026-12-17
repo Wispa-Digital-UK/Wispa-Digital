@@ -76,13 +76,18 @@ export interface ClientRow {
   company: string | null;
   email: string | null;
   phone: string | null;
+  website: string | null;
+  address: string | null;
   status: ClientStatus;
+  /** Worked out in SQL from the client's overdue invoices. */
   health: ClientHealth;
   notes: string | null;
   created_at: Date;
   updated_at: Date;
   lead_count?: number;
   won_value?: string | null;
+  revenue?: string | null;
+  outstanding?: string | null;
 }
 
 export interface Client {
@@ -91,11 +96,40 @@ export interface Client {
   company: string | null;
   email: string | null;
   phone: string | null;
+  website: string | null;
+  address: string | null;
   status: ClientStatus;
+  /** Good, at risk (an invoice is overdue) or critical (one is over 30 days overdue). */
   health: ClientHealth;
   notes: string | null;
   leadCount: number;
-  /** What the client's won leads were worth; invoiced revenue arrives with Invoices. */
+  /** What the client's won leads were worth. */
   wonValue: number;
+  /** Payments received. */
+  revenue: number;
+  /** Still owed on sent invoices. */
+  outstanding: number;
   createdAt: Date;
+}
+
+export interface ClientContactRow {
+  id: string;
+  client_id: string;
+  name: string;
+  role: string | null;
+  email: string | null;
+  phone: string | null;
+  is_primary: boolean;
+  created_at: Date;
+}
+
+/** A person at a client: who to write to, and who signs off. */
+export interface ClientContact {
+  id: string;
+  clientId: string;
+  name: string;
+  role: string | null;
+  email: string | null;
+  phone: string | null;
+  isPrimary: boolean;
 }

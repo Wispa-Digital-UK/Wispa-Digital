@@ -11,6 +11,7 @@ import { ViewSwitch } from "@/components/admin/crm/ViewSwitch";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Pagination } from "@/components/ui/Pagination";
 import { leadStages } from "@/config/crm";
+import { canSendEmail } from "@/lib/email";
 import { can } from "@/lib/permissions";
 import { requirePermission } from "@/lib/session";
 import { buttonClasses } from "@/lib/ui-classes";
@@ -26,6 +27,7 @@ export const metadata: Metadata = { title: "Leads" };
 
 export default async function LeadsPage({ searchParams }: PageProps<"/admin/leads">) {
   const actor = await requirePermission("leads:view");
+  const canEmail = can(actor, "leads:edit") && canSendEmail();
   const params = singleParams(await searchParams);
   const filters = leadFiltersSchema.parse(params);
   const view: LeadView = params.view === "list" || filters.stage ? "list" : "board";
@@ -104,6 +106,8 @@ export default async function LeadsPage({ searchParams }: PageProps<"/admin/lead
         canEdit={can(actor, "leads:edit")}
         canDelete={can(actor, "leads:delete")}
         canConvert={can(actor, "clients:create") && can(actor, "leads:edit")}
+        canPropose={can(actor, "proposals:create")}
+        canEmail={canEmail}
         canDeleteAnyNote={actor.role === "admin"}
       >
         <div className="motion-safe:animate-rise motion-safe:[animation-delay:80ms]">
@@ -122,7 +126,14 @@ export default async function LeadsPage({ searchParams }: PageProps<"/admin/lead
               />
             </div>
           ) : board ? (
-            <LeadBoard board={board} openHref={openHref} meta={meta} stageHref={stageHref} canEdit={can(actor, "leads:edit")} />
+            <LeadBoard
+              board={board}
+              openHref={openHref}
+              meta={meta}
+              stageHref={stageHref}
+              canEdit={can(actor, "leads:edit")}
+              quick={{ email: canEmail, propose: can(actor, "proposals:create") }}
+            />
           ) : list ? (
             <section aria-label="Leads" className="overflow-hidden rounded-3xl bg-card shadow-soft ring-1 ring-line">
               <LeadsTable

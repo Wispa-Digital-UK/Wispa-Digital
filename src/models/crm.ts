@@ -1,8 +1,10 @@
-import type { Client, ClientRow, Lead, LeadRow } from "@/types/models/crm";
+import type { Client, ClientContact, ClientContactRow, ClientRow, Lead, LeadRow } from "@/types/models/crm";
 
 export const LEADS_TABLE = "leads";
 export const LEAD_NOTES_TABLE = "lead_notes";
 export const CLIENTS_TABLE = "clients";
+export const CLIENT_CONTACTS_TABLE = "client_contacts";
+export const CLIENT_NOTES_TABLE = "client_notes";
 
 const iso = (value: Date | null) => (value ? value.toISOString() : null);
 
@@ -36,10 +38,24 @@ export const toClient = (row: ClientRow): Client => ({
   company: row.company,
   email: row.email,
   phone: row.phone,
+  website: row.website,
+  address: row.address,
   status: row.status,
   health: row.health,
   notes: row.notes,
   leadCount: row.lead_count ?? 0,
   wonValue: row.won_value ? Number(row.won_value) : 0,
+  revenue: row.revenue ? Number(row.revenue) : 0,
+  outstanding: row.outstanding ? Number(row.outstanding) : 0,
   createdAt: row.created_at,
+});
+
+export const toClientContact = (row: ClientContactRow): ClientContact => ({
+  id: row.id,
+  clientId: row.client_id,
+  name: row.name,
+  role: row.role,
+  email: row.email,
+  phone: row.phone,
+  isPrimary: row.is_primary,
 });
