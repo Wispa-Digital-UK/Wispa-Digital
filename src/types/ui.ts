@@ -72,6 +72,8 @@ export interface AmbientVideoProps extends ClassNameProps {
   type: string;
   poster?: string;
   title: string;
+  /** How much to download before it scrolls into view. Defaults to "none"; "auto" buffers it with the page so it plays at once. */
+  preload?: "none" | "metadata" | "auto";
 }
 
 export interface YouTubeFacadeProps extends ClassNameProps {

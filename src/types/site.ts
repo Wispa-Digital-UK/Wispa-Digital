@@ -233,10 +233,11 @@ export interface FilterPillsProps {
   onChange: (value: string) => void;
 }
 
-export type CaseIndexGridProps = SectionProps<"caseIndex"> & {
-  cases: CaseStudy[];
-  filters: CaseFilter[];
-};
+/** The case-studies hub's featured case study: its film over the client, engagement, title and departments. */
+export type CaseFeatureProps = Pick<SectionContent<"caseIndex">, "client" | "kind" | "caseTitle" | "tags" | "caseHref">;
+
+/** The outlined note under the featured case study, with its button. */
+export type CaseNoteProps = Pick<SectionContent<"caseIndex">, "noteTitle" | "noteText" | "noteLabel" | "noteHref">;
 
 /** A boxed "nothing here yet" message with an outlined mark behind it and actions under it. */
 export interface EmptyStateProps {
