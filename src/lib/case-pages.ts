@@ -6,6 +6,9 @@ import type { CaseChapter, CaseDepartment } from "@/types/site";
 /** The still from Interior Shop Fitters' before/after film, shown on its cards. */
 export const ISF_POSTER = "/work/isf/before-poster.jpg";
 
+/** Interior Shop Fitters' homepage scrolling on its drawing grid (1200 × 840). */
+export const ISF_HOMEPAGE_FILM = "/work/isf/homepage.mp4";
+
 /** The case study after this one, wrapping round, so every case study leads somewhere. */
 export function nextCaseStudy(cases: CaseStudy[], slug: string): CaseStudy | null {
   const i = cases.findIndex((c) => c.slug === slug);

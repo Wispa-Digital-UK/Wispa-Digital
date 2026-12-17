@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { caseVisuals, employmentTypes, serviceIcons, technologyCategories, values, workModes } from "@/config/options";
+import { caseVisuals, employmentTypes, OTHER_AUTHOR, serviceIcons, technologyCategories, values, workModes } from "@/config/options";
 import {
   checkbox,
   idSchema,
@@ -84,11 +84,17 @@ export const blogPostSchema = z.object({
     .string()
     .optional()
     .transform((v) => (v ? v : null))
-    .pipe(idSchema.nullable()),
+    .pipe(z.union([idSchema, z.literal(OTHER_AUTHOR)]).nullable()),
+  /** Typed when the author is "Other". */
+  authorName: optionalText(80),
   tags: tagsField(10),
   status: z.enum(["draft", "published"]),
   publishedAt: optionalDateTime(),
   ...seoFields,
+}).superRefine((post, ctx) => {
+  if (post.authorId === OTHER_AUTHOR && !post.authorName) {
+    ctx.addIssue({ code: "custom", path: ["authorName"], message: "Author name is required" });
+  }
 });
 export const teamMemberSchema = z.object({
   name: requiredText("Name", 80),

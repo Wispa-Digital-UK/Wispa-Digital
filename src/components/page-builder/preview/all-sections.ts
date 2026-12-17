@@ -1,3 +1,4 @@
+import CaseIndex from "@/components/case-studies/CaseIndex";
 import PageHero from "@/components/PageHero";
 import Apply from "@/components/pages/Apply";
 import CaseChapters from "@/components/pages/CaseChapters";
@@ -23,7 +24,6 @@ import Thesis from "@/components/sections/Thesis";
 import Work from "@/components/sections/Work";
 import type { SectionComponents } from "@/types/page-builder";
 import { BlogIndexPreview } from "./BlogIndexPreview";
-import { CaseIndexPreview } from "./CaseIndexPreview";
 import { OpeningsPreview } from "./OpeningsPreview";
 import { TeamPreview } from "./TeamPreview";
 import { TechStackPreview } from "./TechStackPreview";
@@ -60,7 +60,7 @@ export const allSections: SectionComponents = {
   openings: OpeningsPreview,
   apply: Apply,
   caseChapters: CaseChapters,
-  caseIndex: CaseIndexPreview,
+  caseIndex: CaseIndex,
   blogIndex: BlogIndexPreview,
   contactForm: ContactForm,
 };

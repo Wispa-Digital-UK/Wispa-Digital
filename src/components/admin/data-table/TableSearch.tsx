@@ -1,12 +1,13 @@
 "use client";
 
 import { Search, X } from "lucide-react";
+import { cn } from "@/lib/utils";
 import type { TableSearchProps } from "@/types/admin";
 
 /** The toolbar's search box, with a clear button once something is typed. */
-export function TableSearch({ value, onChange, placeholder, label }: TableSearchProps) {
+export function TableSearch({ value, onChange, placeholder, label, className }: TableSearchProps) {
   return (
-    <div className="relative w-full sm:w-72">
+    <div className={cn("relative w-full sm:w-72", className)}>
       <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink-400" aria-hidden="true" />
       <input
         type="search"

@@ -8,6 +8,7 @@ import { RichTextField } from "@/components/admin/RichTextField";
 import { DateTimeField, SelectField, SlugField, TextareaField, TextField } from "@/components/admin/fields";
 import { ImageField, TagsField } from "@/components/admin/json-fields";
 import { SeoFields } from "@/components/forms/SeoFields";
+import { OTHER_AUTHOR } from "@/config/options";
 import { toSelectOptions } from "@/lib/form-fields";
 import { emptyDoc } from "@/lib/rich-text";
 import type { BlogPostFormProps } from "@/types/forms";
@@ -15,6 +16,7 @@ import type { PostStatus } from "@/types/models/content";
 
 export function BlogPostForm({ action, initial, authors }: BlogPostFormProps) {
   const [status, setStatus] = useState<PostStatus>(initial?.status ?? "draft");
+  const [authorId, setAuthorId] = useState(initial?.authorId ?? "");
 
   return (
     <AdminForm action={action} submitLabel={initial ? "Save post" : "Create post"}>
@@ -61,11 +63,15 @@ export function BlogPostForm({ action, initial, authors }: BlogPostFormProps) {
               <SelectField
                 name="authorId"
                 label="Author"
-                options={toSelectOptions(authors)}
+                options={[...toSelectOptions(authors), { value: OTHER_AUTHOR, label: "Other" }]}
                 emptyLabel="No author"
                 defaultValue={initial?.authorId}
+                onChange={setAuthorId}
                 hint="Authors come from Team."
               />
+              {authorId === OTHER_AUTHOR ? (
+                <TextField name="authorName" label="Author name" required maxLength={80} hint="Added to the author list for your next posts." />
+              ) : null}
               <TagsField name="tags" label="Tags" defaultValue={initial?.tags ?? []} />
             </FormSection>
             <FormSection title="Cover image">

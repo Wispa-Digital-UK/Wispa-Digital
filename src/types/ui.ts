@@ -72,6 +72,8 @@ export interface AmbientVideoProps extends ClassNameProps {
   type: string;
   poster?: string;
   title: string;
+  /** How much to download before it scrolls into view. Defaults to "none"; "auto" buffers it with the page so it plays at once. */
+  preload?: "none" | "metadata" | "auto";
 }
 
 export interface YouTubeFacadeProps extends ClassNameProps {
@@ -121,6 +123,10 @@ export interface ModalProps extends ChildrenProps {
   description?: string;
   size?: "sm" | "md" | "lg" | "xl";
   footer?: ReactNode;
+  /** Optional icon tile beside the title. */
+  icon?: ReactNode;
+  /** Optional small caps line above the title, e.g. "Enquiry details". */
+  eyebrow?: string;
 }
 
 export interface PaginationProps {

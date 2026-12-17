@@ -13,7 +13,7 @@ import type { RedirectStatus, SchemaData, SeoSchema } from "@/types/models/seo";
 import type { ClientContact, Lead, LeadStage } from "@/types/models/crm";
 import type { EmailLog } from "@/types/models/email";
 import type { ActivityEntry, AdminNotification, MediaItem, TeamOption } from "@/types/models/system";
-import type { PageKey, PageSectionSummary, PageSummary } from "@/types/page-builder";
+import type { PageKey, PageSectionSummary } from "@/types/page-builder";
 import type { JsonLdSite, SearchConsoleSummary, SeoCheck, SeoEntry, SeoSettings } from "@/types/seo";
 import type { ApplicationCounts, EntityOption, InviteResult, LeadBoard, LeadDetail, LeadFilters, LeadStats, NavCounts } from "@/types/services";
 import type { BadgeTone, ButtonSize, ButtonVariant } from "@/types/ui";
@@ -433,6 +433,8 @@ export interface SelectFieldProps extends FieldBaseProps {
   options: ReadonlyArray<SelectOption>;
   /** Adds an empty first option with this label. */
   emptyLabel?: string;
+  /** Called with the new value, for forms that react to the choice. */
+  onChange?: (value: string) => void;
 }
 
 export interface SwitchFieldProps {
@@ -699,7 +701,7 @@ export interface TableToolbarProps {
   reorderable?: boolean;
 }
 
-export interface TableSearchProps {
+export interface TableSearchProps extends ClassNameProps {
   value: string;
   onChange: (value: string) => void;
   placeholder: string;
@@ -802,7 +804,10 @@ export interface ViewActionProps extends ChildrenProps {
   /** Adds a primary link beside Close in the dialog footer, e.g. to the edit page. */
   editHref?: string;
   /** Text of that link. Defaults to "Edit". */
-  editLabel?: string;
+  editLabel?: ReactNode;
+  /** Optional icon tile and small caps line in the dialog header. */
+  icon?: ReactNode;
+  eyebrow?: string;
   /** Keep the scroll position when following the link (it opens a drawer on the same page). */
   editScroll?: boolean;
 }
@@ -856,6 +861,8 @@ export interface ViewDetailsModalProps extends ChildrenProps {
   description?: string;
   /** Extra footer buttons, drawn after Close. */
   actions?: ReactNode;
+  icon?: ReactNode;
+  eyebrow?: string;
 }
 
 export interface DeleteConfirmationDialogProps {
@@ -893,6 +900,8 @@ export interface DetailItemProps {
   label: string;
   /** Spans both columns, for long text. Empty values show as a dash. */
   wide?: boolean;
+  /** Optional icon to the left of the label and value. */
+  icon?: ReactNode;
   children?: ReactNode;
 }
 
@@ -903,9 +912,11 @@ export interface DetailImageProps {
 
 export interface DetailTagsProps {
   items: string[];
+  /** Outlined pills instead of filled ones. */
+  outline?: boolean;
 }
 
-export interface DetailTextProps {
+export interface DetailTextProps extends ClassNameProps {
   /** Plain text; line breaks are kept. */
   text: string | null | undefined;
 }
@@ -1262,14 +1273,66 @@ export interface RecentApplicantsProps {
   applications: Application[];
 }
 
+/** One website page as the Pages list shows it: built on the server, so dates arrive already formatted. */
+export interface PageListItem {
+  key: PageKey;
+  title: string;
+  path: string;
+  description: string;
+  sections: PageSectionSummary[];
+  /** Thumbnail image shown in the list. */
+  image: string;
+  /** How many of its sections are hidden. */
+  hidden: number;
+  /** Saved at least once, rather than still on the template's layout. */
+  customized: boolean;
+  /** "Custom SEO · share image", "Default SEO"… */
+  seo: string;
+  /** "Edited 12 Dec 2026, 10:04 by Sam", or a note that nothing changed yet. */
+  edited: string;
+}
+
+/** The Pages list's filter: every page, or only those in one state. */
+export type PageFilter = "all" | "customized" | "default" | "hidden";
+
+export interface PagesHeaderProps extends ChildrenProps {
+  title: string;
+  description: string;
+  icon: LucideIcon;
+  actions?: ReactNode;
+}
+
+export interface PageStatCardProps {
+  label: string;
+  value: string;
+  icon: LucideIcon;
+  tone: DashboardTone;
+  note?: string;
+}
+
+export interface PageListProps {
+  pages: PageListItem[];
+}
+
+export interface PageFiltersProps {
+  query: string;
+  onQueryChange: (value: string) => void;
+  filter: PageFilter;
+  onFilterChange: (value: PageFilter) => void;
+}
+
 export interface PageCardProps {
-  pageKey: PageKey;
-  summary: PageSummary;
+  page: PageListItem;
+}
+
+export interface PageActionMenuProps {
+  title: string;
+  editor: string;
+  path: string;
 }
 
 export interface PageThumbnailProps {
-  path: string;
-  sections: PageSectionSummary[];
+  image: string;
 }
 
 export interface NotificationBellProps {
