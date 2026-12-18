@@ -16,6 +16,7 @@ const columns: CsvColumn<Enquiry>[] = [
   { label: "Timing", value: (enquiry) => enquiry.timing },
   { label: "Status", value: (enquiry) => enquiryStatusLabels[enquiry.status] },
   { label: "Owner", value: (enquiry) => enquiry.assignedToName },
+  { label: "Reference", value: (enquiry) => enquiry.reference },
   { label: "Received", value: (enquiry) => formatDateTime(enquiry.createdAt) },
   { label: "Message", value: (enquiry) => enquiry.message },
 ];

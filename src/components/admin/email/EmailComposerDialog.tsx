@@ -11,7 +11,7 @@ import type { EmailComposerDialogProps } from "@/types/admin";
 
 /**
  * Writes and sends an email to an enquiry, lead or client without leaving the admin. It goes out
- * through Resend in the branded layout, with the writer as reply-to, and lands in the record's history.
+ * through Resend in the branded layout, with the company inbox as reply-to, and lands in the record's history.
  */
 export function EmailComposerDialog({ open, onClose, recipient, onSent }: EmailComposerDialogProps) {
   const toast = useToast();

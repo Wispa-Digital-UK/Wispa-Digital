@@ -36,6 +36,7 @@ export const toEnquiry = (row: EnquiryRow): Enquiry => ({
   assignedToName: row.assigned_to_name ?? null,
   leadId: row.lead_id,
   screenNote: row.screen_note ?? null,
+  reference: row.reference,
   createdAt: row.created_at,
 });
 

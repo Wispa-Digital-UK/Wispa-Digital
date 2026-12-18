@@ -52,7 +52,7 @@ export default async function EnquiryPage({ params }: PageProps<"/admin/enquirie
         description={
           <span className="inline-flex flex-wrap items-center gap-2">
             <StatusBadge status={enquiry.status} label={enquiryStatusLabels[enquiry.status]} />
-            Received {formatDateTime(enquiry.createdAt)}
+            {enquiry.reference} · Received {formatDateTime(enquiry.createdAt)}
           </span>
         }
         back={{ href: "/admin/enquiries", label: "Enquiries" }}

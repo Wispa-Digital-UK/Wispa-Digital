@@ -5,18 +5,13 @@ import { startTransition, useActionState } from "react";
 import { acceptInviteAction } from "@/app/login/invite/actions";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/Input";
+import { authFieldIcon as fieldIcon, authFieldInput as fieldInput, authLabelTone as labelTone, authSubmitClasses, authSubmitDiscClasses } from "@/lib/ui-classes";
 import type { ActionState } from "@/types/actions";
 import type { AcceptInviteFormProps } from "@/types/auth";
 
-const labelTone = "[&>label]:text-[#34424c]";
-const fieldIcon = "pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-[#8a97a1] transition-colors peer-focus:text-[#087c82]";
-const fieldInput =
-  "peer h-[52px] rounded-2xl border-[rgb(6_24_32/0.12)] bg-[#f7f9f9] pl-12 text-[15px] text-[#060b10] shadow-none placeholder:text-[#8a97a1] " +
-  "hover:border-[rgb(6_24_32/0.22)] focus:border-[#14b3bb] focus:bg-white focus:ring-[#14b3bb]/20";
-
-/** Sets the password for an invited admin. The email is fixed by the invite. */
-export function AcceptInviteForm({ token, email }: AcceptInviteFormProps) {
-  const [state, dispatch, pending] = useActionState<ActionState, FormData>(acceptInviteAction, null);
+/** Sets the password for an invited admin, or a client invited to the portal. The email is fixed by the invite. */
+export function AcceptInviteForm({ token, email, action = acceptInviteAction }: AcceptInviteFormProps) {
+  const [state, dispatch, pending] = useActionState<ActionState, FormData>(action, null);
   const errors = state && !state.ok ? (state.fieldErrors ?? {}) : {};
 
   return (
@@ -75,12 +70,12 @@ export function AcceptInviteForm({ token, email }: AcceptInviteFormProps) {
       <button
         type="submit"
         disabled={pending}
-        className="group relative isolate mt-3 flex h-14 w-full items-center justify-between overflow-hidden rounded-full bg-[#5ce3df] pr-2 pl-7 font-brand text-[15px] font-bold text-[#02171a] transition-colors duration-500 before:absolute before:inset-0 before:-z-10 before:translate-y-[101%] before:rounded-[inherit] before:bg-[#060b10] before:transition-transform before:duration-500 before:ease-[cubic-bezier(0.16,1,0.3,1)] hover:text-white hover:before:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#14b3bb] disabled:pointer-events-none disabled:opacity-70"
+        className={authSubmitClasses}
       >
         {pending ? "Setting your password…" : "Set password"}
         <span
           aria-hidden="true"
-          className="grid size-10 place-items-center rounded-full bg-[#02171a] text-[#5ce3df] transition-colors duration-500 group-hover:bg-[#f3f6f6] group-hover:text-[#060b10]"
+          className={authSubmitDiscClasses}
         >
           {pending ? <Loader2 className="size-4 animate-spin" /> : <ArrowUpRight className="size-4" />}
         </span>

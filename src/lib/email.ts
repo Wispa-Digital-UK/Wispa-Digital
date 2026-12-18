@@ -1,10 +1,11 @@
 import "server-only";
+import { siteUrl } from "@/config/site";
 import { formatPounds, lineAmount } from "@/lib/billing";
 import { env } from "@/lib/env";
 import { escapeHtml } from "@/lib/text";
-import { formatDate } from "@/lib/utils";
+import { formatDate, formatDateTime } from "@/lib/utils";
 import type { Invoice, LineItem, Proposal } from "@/types/models/billing";
-import type { BillingSender, EmailMessage, EmailSendResult } from "@/types/services";
+import type { BillingSender, EmailMessage, EmailSendResult, NewEnquiry, ReceivedEnquiry } from "@/types/services";
 
 /** True when Resend is set up, so the admin can say whether an email went or a link needs sharing. */
 export function canSendEmail(): boolean {
@@ -126,23 +127,49 @@ export function inviteEmail(to: string, name: string, invitedBy: string, roleLab
   };
 }
 
-/** A written reply from someone on the team, with their address to answer to. */
-export function replyEmail(to: string, name: string, subject: string, message: string, signature: string, sender: BillingSender, replyTo: string | null): EmailMessage {
+/**
+ * A client's invite to their portal: what it's for, a one-time link to choose a password, and where to sign in
+ * afterwards. No password is ever sent; they set their own.
+ */
+export function portalInviteEmail(to: string, name: string, clientName: string, invitedBy: string, link: string, sender: BillingSender, reset = false): EmailMessage {
+  const portal = new URL("/portal/login", siteUrl).toString();
+  const first = name.trim().split(/\s+/)[0] || name;
+  const lines = reset
+    ? [`Hi ${first},`, `${invitedBy} at ${sender.name} sent you a link to choose a new password for your client portal.`, "Your login is still this email address."]
+    : [
+        `Hi ${first},`,
+        `${invitedBy} at ${sender.name} has set up a client portal for ${clientName}. It's where you can follow your projects, see invoices and pick up anything that needs you.`,
+        "Choose a password to get started. Your login is this email address.",
+      ];
+  const after = [`The link works once, for 7 days. After that, sign in any time at ${portal}`, "If you weren't expecting this, you can ignore it."];
+  const heading = reset ? "Choose a new password" : "Your client portal is ready";
+  return {
+    to,
+    subject: reset ? `A new password for your client portal at ${sender.name}` : `Your client portal at ${sender.name}`,
+    replyTo: sender.email || undefined,
+    text: [...lines, `Set your password: ${link}`, ...after, `Thanks,\n${sender.name}`].join("\n\n"),
+    html: layout(sender, lines[1], heading, lines.map(paragraph).join("") + button("Set your password", link) + after.map(paragraph).join("") + signOff(sender.name)),
+  };
+}
+
+/** A written reply from someone on the team. Answers go to the company inbox, not the writer's own. */
+export function replyEmail(to: string, name: string, subject: string, message: string, signature: string, sender: BillingSender): EmailMessage {
   return {
     to,
     subject,
-    replyTo: replyTo ?? undefined,
+    replyTo: sender.email || undefined,
     text: [`Hi ${name},`, message, `Thanks,\n${signature}\n${sender.name}`].join("\n\n"),
     html: layout(sender, message.slice(0, 120), subject, paragraph(`Hi ${name},`) + message.split(/\n{2,}/).map(paragraph).join("") + signOff(`${signature}, ${sender.name}`)),
   };
 }
 
 /**
- * The automatic answer to a real enquiry: it arrived, and when to expect a reply. It repeats nothing the
- * sender typed beyond a cleaned first name, so the form can't be used to send someone else a message.
+ * The automatic answer to a real enquiry: it arrived, its reference, and when to expect a reply. It repeats
+ * nothing the sender typed beyond a cleaned first name, so the form can't be used to send someone else a message.
  */
-export function enquiryReceivedEmail(to: string, name: string, quote: boolean, sender: BillingSender): EmailMessage {
-  const first = name.trim().split(/\s+/)[0]?.replace(/[^\p{L}'’-]/gu, "").slice(0, 30) || "there";
+export function enquiryReceivedEmail(enquiry: NewEnquiry, received: ReceivedEnquiry, sender: BillingSender): EmailMessage {
+  const first = enquiry.name.trim().split(/\s+/)[0]?.replace(/[^\p{L}'’-]/gu, "").slice(0, 30) || "there";
+  const quote = enquiry.source === "quote";
   const what = quote ? "quote request" : "message";
   const lines = [
     `Hi ${first},`,
@@ -150,14 +177,61 @@ export function enquiryReceivedEmail(to: string, name: string, quote: boolean, s
     quote
       ? "We’ll read through what you need and any files you attached, then come back with a few questions or a proposal."
       : "We’ll read it properly and get back to you with an answer, or a couple of questions if we need more detail.",
-    "If there’s anything to add in the meantime, just reply to this email.",
   ];
+  const summary: [string, string][] = [
+    ["Reference", received.reference],
+    ["Received", formatDateTime(received.createdAt)],
+    ...(enquiry.attachments.length ? [["Files attached", String(enquiry.attachments.length)] as [string, string]] : []),
+  ];
+  const after = `This is an automatic message. Reply to it to reach us, and quote ${received.reference} if you write separately.`;
+  return {
+    to: enquiry.email,
+    subject: `We received your ${quote ? "quote request" : "enquiry"} · ${sender.name} (${received.reference})`,
+    replyTo: sender.email || undefined,
+    text: [...lines, summary.map(([label, value]) => `${label}: ${value}`).join("\n"), `Thanks,\n${sender.name}\n${siteUrl}`, after].join("\n\n"),
+    html: layout(
+      sender,
+      `Thanks for your ${what}. Your reference is ${received.reference}.`,
+      `Thanks, ${first}. We’ve got it.`,
+      lines.map(paragraph).join("") + facts(summary) + signOff(sender.name) + paragraph(after),
+    ),
+  };
+}
+
+/**
+ * Tells the team a real enquiry came in: everything the sender wrote, and a link to it in the admin.
+ * Replying goes straight to the sender. Sent to the team only, so repeating what they typed is fine.
+ */
+export function enquiryAlertEmail(to: string, enquiry: NewEnquiry, received: ReceivedEnquiry, sender: BillingSender): EmailMessage {
+  const quote = enquiry.source === "quote";
+  const link = new URL(`/admin/enquiries/${received.id}`, siteUrl).toString();
+  const rows: [string, string | null | undefined][] = [
+    ["Reference", received.reference],
+    ["Name", enquiry.name],
+    ["Email", enquiry.email],
+    ["Company", enquiry.company],
+    ["Website", enquiry.website],
+    ["Looking for", enquiry.needs.join(", ")],
+    ["Timing", enquiry.timing],
+    ["Budget", enquiry.budget],
+    ["Files", enquiry.attachments.length ? String(enquiry.attachments.length) : null],
+    ["Source", quote ? "Quote request (home page)" : "Contact form"],
+    ["Received", formatDateTime(received.createdAt)],
+  ];
+  const shown = rows.filter((row): row is [string, string] => Boolean(row[1]));
+  const what = quote ? "quote request" : "enquiry";
   return {
     to,
-    subject: quote ? `We’ve got your quote request · ${sender.name}` : `We’ve got your message · ${sender.name}`,
-    replyTo: sender.email || undefined,
-    text: [...lines, `Thanks,\n${sender.name}`].join("\n\n"),
-    html: layout(sender, `Thanks for your ${what}. We’ll reply within one working day.`, `Thanks, ${first}. We’ve got it.`, lines.map(paragraph).join("") + signOff(sender.name)),
+    subject: `🔔 New ${what} from ${enquiry.name} · ${enquiry.company || enquiry.email}`,
+    replyTo: enquiry.email,
+    text: [shown.map(([label, value]) => `${label}: ${value}`).join("\n"), enquiry.message, `View in the dashboard: ${link}`].join("\n\n"),
+    html: layout(
+      sender,
+      `${enquiry.name}: ${enquiry.message.slice(0, 100)}`,
+      `New ${what} from ${enquiry.name}`,
+      facts(shown) + enquiry.message.split(/\n{2,}/).map(paragraph).join("") + button("View in dashboard", link) +
+        `<p style="margin:0 0 16px;${font}font-size:13px;line-height:1.6;${muted}">Reply to this email to answer ${escapeHtml(enquiry.name)} directly.</p>`,
+    ),
   };
 }
 

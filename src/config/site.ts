@@ -1,3 +1,4 @@
+import { CONTACT_EMAIL } from "@/lib/contact";
 import type { ImageRef, SocialLink } from "@/types/content";
 
 /**
@@ -8,7 +9,7 @@ export const siteDefaults = {
   siteName: "Wispa Digital",
   logo: null as ImageRef | null,
   favicon: null as ImageRef | null,
-  contactEmail: "hello@wispadigital.com",
+  contactEmail: CONTACT_EMAIL,
   contactPhone: "",
   address: "",
   socialLinks: [] as SocialLink[],

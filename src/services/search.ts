@@ -52,7 +52,7 @@ const sources: SearchSource[] = [
     group: "Enquiries",
     icon: "enquiries",
     sql: `select id, name as label, email as detail from ${CONTACT_ENQUIRIES_TABLE}
-          where name ilike $1 or email ilike $1 or company ilike $1 order by created_at desc`,
+          where reference ilike $1 or name ilike $1 or email ilike $1 or company ilike $1 order by created_at desc`,
     href: (id) => `/admin/enquiries/${id}`,
   },
   {

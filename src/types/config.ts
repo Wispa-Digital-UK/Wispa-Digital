@@ -5,6 +5,7 @@ import type { NavCounts } from "@/types/services";
 import type { Metric, RichTextDoc } from "@/types/content";
 import type { ClientStatus, LeadPriority, LeadSource, LeadStage } from "@/types/models/crm";
 import type { LineItem, PaymentMethod, ProposalStatus } from "@/types/models/billing";
+import type { DeliverableStatus, ProjectStatus } from "@/types/models/portal";
 
 export type AdminIcon =
   | "dashboard"
@@ -164,4 +165,47 @@ export interface SeedInvoice {
   sent: boolean;
   notes: string | null;
   payments: SeedPayment[];
+}
+
+/** A deliverable on a demo portal project. Day counts are from today; negative is in the past. */
+export interface SeedDeliverable {
+  title: string;
+  description: string | null;
+  status: DeliverableStatus;
+  dueInDays: number | null;
+  submittedDaysAgo: number | null;
+  approvedDaysAgo: number | null;
+}
+
+/** A demo portal project. `budget` and `internalNotes` are team-only, there to prove the portal never shows them. */
+export interface SeedProject {
+  name: string;
+  summary: string;
+  status: ProjectStatus;
+  progress: number;
+  startedDaysAgo: number;
+  dueInDays: number | null;
+  budget: number;
+  internalNotes: string;
+  clientVisible: boolean;
+  deliverables: SeedDeliverable[];
+}
+
+/** A demo portal invoice: one line, 20% VAT. `paid` is the share already paid (0, part or 1). */
+export interface SeedPortalInvoice {
+  description: string;
+  amount: number;
+  issuedDaysAgo: number;
+  dueInDays: number;
+  paid: number;
+}
+
+/** A demo client with a portal login, for `npm run db:seed` with SEED_PORTAL_PASSWORD set. */
+export interface SeedPortalClient {
+  name: string;
+  company: string;
+  email: string;
+  login: { name: string; email: string };
+  projects: SeedProject[];
+  invoices: SeedPortalInvoice[];
 }

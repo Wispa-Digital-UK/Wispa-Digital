@@ -15,6 +15,7 @@ import type { EmailLog } from "@/types/models/email";
 import type { ActivityEntry, AdminNotification, MediaItem, TeamOption } from "@/types/models/system";
 import type { PageKey, PageSectionSummary } from "@/types/page-builder";
 import type { JsonLdSite, SearchConsoleSummary, SeoCheck, SeoEntry, SeoSettings } from "@/types/seo";
+import type { PortalLogin } from "@/types/models/portal";
 import type { ApplicationCounts, EntityOption, InviteResult, LeadBoard, LeadDetail, LeadFilters, LeadStats, NavCounts } from "@/types/services";
 import type { BadgeTone, ButtonSize, ButtonVariant } from "@/types/ui";
 
@@ -1554,6 +1555,16 @@ export interface InviteLinkProps {
 export interface ResendInviteButtonProps {
   userId: string;
   name: string;
+  /** The admin team's resend unless a client portal login passes its own. */
+  action?: (userId: string) => Promise<ActionResult<InviteResult>>;
+  /** Button text; "Resend invite" unless the link is for something else, like a new password. */
+  label?: string;
+}
+
+export interface PortalAccessListProps {
+  clientId: string;
+  logins: PortalLogin[];
+  canEdit: boolean;
 }
 
 export interface PermissionMatrixProps {

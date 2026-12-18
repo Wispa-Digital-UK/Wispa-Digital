@@ -7,12 +7,14 @@ import { ActivityTimeline } from "@/components/admin/activity/ActivityTimeline";
 import { InvoicesTable } from "@/components/admin/billing/InvoicesTable";
 import { ProposalsTable } from "@/components/admin/billing/ProposalsTable";
 import { ClientContacts } from "@/components/admin/crm/ClientContacts";
+import { PortalAccessList } from "@/components/admin/crm/PortalAccessList";
 import { EmailComposer } from "@/components/admin/email/EmailComposer";
 import { EmailHistory } from "@/components/admin/email/EmailHistory";
 import { NoteForm } from "@/components/admin/notes/NoteForm";
 import { NoteList } from "@/components/admin/notes/NoteList";
 import { ActionButton } from "@/components/admin/row-actions";
 import { ClientContactForm } from "@/components/forms/ClientContactForm";
+import { PortalInviteForm } from "@/components/forms/PortalInviteForm";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -27,7 +29,8 @@ import { cn, formatDate, formatMoney } from "@/lib/utils";
 import { idSchema } from "@/lib/validations/common";
 import { getClientDetail } from "@/services/clients";
 import { listEmails } from "@/services/emails";
-import { addClientNoteAction, deleteClientAction, deleteClientNoteAction } from "../actions";
+import { listPortalLogins } from "@/services/portal-access";
+import { addClientNoteAction, deleteClientAction, deleteClientNoteAction, invitePortalUserAction } from "../actions";
 
 export const metadata: Metadata = { title: "Client" };
 
@@ -35,7 +38,7 @@ export default async function ClientPage({ params }: PageProps<"/admin/clients/[
   const actor = await requirePermission("clients:view");
   const { id } = await params;
   if (!idSchema.safeParse(id).success) notFound();
-  const [detail, emails] = await Promise.all([getClientDetail(actor, id), listEmails(actor, { kind: "client", id })]);
+  const [detail, emails, logins] = await Promise.all([getClientDetail(actor, id), listEmails(actor, { kind: "client", id }), listPortalLogins(actor, id)]);
   if (!detail) notFound();
   const { client, contacts, notes, leads, proposals, invoices, activity } = detail;
   const canEdit = can(actor, "clients:edit");
@@ -193,6 +196,22 @@ export default async function ClientPage({ params }: PageProps<"/admin/clients/[
               {canEdit ? (
                 <div className="border-t border-line pt-5">
                   <ClientContactForm clientId={id} />
+                </div>
+              ) : null}
+            </CardBody>
+          </Card>
+
+          <Card>
+            <CardHeader title="Portal access" description="Who at this client can sign in to their portal." />
+            <CardBody className="space-y-5">
+              <PortalAccessList clientId={id} logins={logins} canEdit={canEdit} />
+              {canEdit ? (
+                <div className="border-t border-line pt-5">
+                  <PortalInviteForm
+                    action={invitePortalUserAction.bind(null, id)}
+                    defaultName={logins.length ? undefined : client.name}
+                    defaultEmail={logins.length ? undefined : (client.email ?? undefined)}
+                  />
                 </div>
               ) : null}
             </CardBody>

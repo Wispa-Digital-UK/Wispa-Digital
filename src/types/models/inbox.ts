@@ -34,6 +34,7 @@ export interface EnquiryRow {
   assigned_to: string | null;
   lead_id: string | null;
   screen_note: string | null;
+  reference: string;
   created_at: Date;
   status_changed_by_name?: string | null;
   assigned_to_name?: string | null;
@@ -62,6 +63,8 @@ export interface Enquiry {
   leadId: string | null;
   /** Why the screen filed it as a sales pitch; null for everything it let through. */
   screenNote: string | null;
+  /** ENQ-2026-0001: the number the sender was given in their confirmation email. */
+  reference: string;
   createdAt: Date;
 }
 

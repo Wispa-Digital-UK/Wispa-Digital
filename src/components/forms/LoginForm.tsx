@@ -6,17 +6,11 @@ import { signInAction } from "@/app/login/actions";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/Input";
 import type { ActionState } from "@/types/actions";
+import { authFieldIcon as fieldIcon, authFieldInput as fieldInput, authLabelTone as labelTone, authSubmitClasses, authSubmitDiscClasses } from "@/lib/ui-classes";
 import type { LoginFormProps } from "@/types/auth";
 
-/* Public-site tokens: light band ink #060b10 / #687681, accent #087c82 / #14b3bb, hero accent #5ce3df on #02171a. */
-const labelTone = "[&>label]:text-[#34424c]";
-const fieldIcon = "pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-[#8a97a1] transition-colors peer-focus:text-[#087c82]";
-const fieldInput =
-  "peer h-[52px] rounded-2xl border-[rgb(6_24_32/0.12)] bg-[#f7f9f9] pl-12 text-[15px] text-[#060b10] shadow-none placeholder:text-[#8a97a1] " +
-  "hover:border-[rgb(6_24_32/0.22)] focus:border-[#14b3bb] focus:bg-white focus:ring-[#14b3bb]/20";
-
-export function LoginForm({ next, email: initialEmail = "" }: LoginFormProps) {
-  const [state, dispatch, pending] = useActionState<ActionState, FormData>(signInAction, null);
+export function LoginForm({ next, email: initialEmail = "", action = signInAction, placeholder = "you@wispadigital.com" }: LoginFormProps) {
+  const [state, dispatch, pending] = useActionState<ActionState, FormData>(action, null);
   const [email, setEmail] = useState(initialEmail);
   const [showPassword, setShowPassword] = useState(false);
   const errors = state && !state.ok ? (state.fieldErrors ?? {}) : {};
@@ -45,7 +39,7 @@ export function LoginForm({ next, email: initialEmail = "" }: LoginFormProps) {
             name="email"
             type="email"
             autoComplete="username"
-            placeholder="you@wispadigital.com"
+            placeholder={placeholder}
             required
             autoFocus
             value={email}
@@ -91,12 +85,12 @@ export function LoginForm({ next, email: initialEmail = "" }: LoginFormProps) {
       <button
         type="submit"
         disabled={pending}
-        className="group relative isolate mt-3 flex h-14 w-full items-center justify-between overflow-hidden rounded-full bg-[#5ce3df] pr-2 pl-7 font-brand text-[15px] font-bold text-[#02171a] transition-colors duration-500 before:absolute before:inset-0 before:-z-10 before:translate-y-[101%] before:rounded-[inherit] before:bg-[#060b10] before:transition-transform before:duration-500 before:ease-[cubic-bezier(0.16,1,0.3,1)] hover:text-white hover:before:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#14b3bb] disabled:pointer-events-none disabled:opacity-70"
+        className={authSubmitClasses}
       >
         {pending ? "Signing in…" : "Sign in"}
         <span
           aria-hidden="true"
-          className="grid size-10 place-items-center rounded-full bg-[#02171a] text-[#5ce3df] transition-colors duration-500 group-hover:bg-[#f3f6f6] group-hover:text-[#060b10]"
+          className={authSubmitDiscClasses}
         >
           {pending ? <Loader2 className="size-4 animate-spin" /> : <ArrowUpRight className="size-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />}
         </span>

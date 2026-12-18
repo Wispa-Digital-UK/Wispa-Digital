@@ -8,6 +8,13 @@ import type { EmailLog } from "@/types/models/email";
 import type { ActivityAction, ActivityEntry, AdminNotification, NotificationType } from "@/types/models/system";
 import type { ProposalFormDefaults } from "@/types/forms";
 
+/** Who an activity entry is by: staff (the default) or a client. */
+export interface ActivityActor {
+  userId: string | null;
+  email: string;
+  type?: "staff" | "client";
+}
+
 export interface ActivityInput {
   action: ActivityAction;
   entityType: string;
@@ -134,6 +141,8 @@ export interface EnquiryScreen {
 /** What intake did with an enquiry, so the caller knows whether to answer it. */
 export interface ReceivedEnquiry {
   id: string;
+  reference: string;
+  createdAt: Date;
   outreach: boolean;
 }
 

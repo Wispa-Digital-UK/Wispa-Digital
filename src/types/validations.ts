@@ -10,6 +10,7 @@ import type {
 import type { invoiceSchema, paymentSchema, proposalSchema } from "@/lib/validations/billing";
 import type { clientContactSchema, clientSchema, leadSchema } from "@/lib/validations/crm";
 import type { replySchema } from "@/lib/validations/email";
+import type { portalInviteSchema } from "@/lib/validations/portal";
 import type { redirectSchema, seoEntrySchema, seoSchemaFormSchema } from "@/lib/validations/seo";
 import type { finalizeMediaSchema, inviteAdminSchema, requestUploadSchema, seoSettingsSchema, siteSettingsSchema } from "@/lib/validations/system";
 import type { z } from "zod";
@@ -33,6 +34,7 @@ export type SiteSettingsInput = z.infer<typeof siteSettingsSchema>;
 export type SeoSettingsInput = z.infer<typeof seoSettingsSchema>;
 
 export type InviteAdminInput = z.infer<typeof inviteAdminSchema>;
+export type PortalInviteInput = z.infer<typeof portalInviteSchema>;
 
 export type LeadInput = z.infer<typeof leadSchema>;
 

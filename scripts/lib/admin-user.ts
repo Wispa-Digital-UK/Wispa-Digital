@@ -21,6 +21,12 @@ export async function upsertAdminUser(client: Client, input: AdminUserInput): Pr
   try {
     const existing = await client.query<{ id: string }>("select id from users where email = $1", [email]);
     let userId = existing.rows[0]?.id;
+    // A user is staff or a client, never both. (The portal table exists once its migration has run.)
+    const portal = await client.query<{ ready: boolean }>("select to_regclass('portal_users') is not null as ready");
+    if (userId && portal.rows[0].ready) {
+      const isClient = await client.query("select 1 from portal_users where user_id = $1", [userId]);
+      if (isClient.rowCount) throw new Error(`${email} is a client portal login. Use a different email for the staff account.`);
+    }
     const status = userId ? "updated" : "created";
 
     if (!userId) {

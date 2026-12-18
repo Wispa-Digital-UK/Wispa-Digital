@@ -7,6 +7,7 @@ export const emailKindLabels: Record<EmailKind, string> = {
   invoice: "Invoice",
   reminder: "Reminder",
   auto_reply: "Auto-reply",
+  enquiry_alert: "Team alert",
 };
 
 export const emailKindTones: Record<EmailKind, BadgeTone> = {
@@ -15,4 +16,5 @@ export const emailKindTones: Record<EmailKind, BadgeTone> = {
   invoice: "success",
   reminder: "warning",
   auto_reply: "neutral",
+  enquiry_alert: "neutral",
 };
