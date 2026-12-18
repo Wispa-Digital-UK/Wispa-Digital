@@ -16,6 +16,8 @@ export function LeadColumn({
   draggable,
   openHref,
   meta,
+  quick,
+  onEmail,
   viewAllHref,
   onDragOver,
   onDragLeave,
@@ -73,7 +75,14 @@ export function LeadColumn({
             onDragEnd={onDragEnd}
             className={draggable ? "cursor-grab active:cursor-grabbing" : undefined}
           >
-            <LeadCard lead={lead} href={openHref[lead.id] ?? `/admin/leads?open=${lead.id}`} meta={meta[lead.id]} dragging={draggingId === lead.id} />
+            <LeadCard
+              lead={lead}
+              href={openHref[lead.id] ?? `/admin/leads?open=${lead.id}`}
+              meta={meta[lead.id]}
+              dragging={draggingId === lead.id}
+              quick={quick}
+              onEmail={onEmail}
+            />
           </li>
         ))}
         {items.length === 0 ? (

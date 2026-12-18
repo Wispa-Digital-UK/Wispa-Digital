@@ -20,6 +20,8 @@ export function EnquiryDetails({ enquiry }: EnquiryDetailsProps) {
       <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-8">
         <dl>
           <DetailItem label="Looking for">{services.length ? <DetailTags items={services} outline /> : "Not specified"}</DetailItem>
+          {enquiry.source === "quote" ? <DetailItem label="Budget">{enquiry.budget}</DetailItem> : null}
+          {enquiry.startingPoint ? <DetailItem label="Starting point">{[enquiry.startingPoint, enquiry.engagement].filter(Boolean).join(" · ")}</DetailItem> : null}
         </dl>
         <dl className="sm:border-l sm:border-line sm:pl-8">
           <DetailItem label="Status">

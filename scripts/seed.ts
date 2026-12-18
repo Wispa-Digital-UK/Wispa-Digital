@@ -1,8 +1,9 @@
 /**
- * Seeds the admin account, default site settings, starter content and demo sales data.
+ * Seeds the admin account, default site settings, starter content and demo sales and billing data.
  * Safe to re-run: content is only inserted into empty tables (template case studies: when their slug is free).
  * Usage: npm run db:seed
  */
+import { randomBytes } from "node:crypto";
 import type { Client } from "pg";
 import {
   seedCaseStudies,
@@ -13,8 +14,9 @@ import {
   seedTestimonials,
 } from "../src/config/seed/content";
 import { seedCaseStudyPages } from "../src/config/seed/case-study-pages";
-import { seedClients, seedLeads } from "../src/config/seed/crm";
+import { seedClients, seedInvoices, seedLeads, seedProposals } from "../src/config/seed/crm";
 import { siteDefaults } from "../src/config/site";
+import { priceLines, roundMoney } from "../src/lib/billing";
 import { caseSectionsSchema } from "../src/lib/case-sections";
 import { readingMinutes } from "../src/lib/rich-text";
 import { upsertAdminUser } from "./lib/admin-user";
@@ -190,12 +192,28 @@ async function main() {
     await seedTable(client, "clients", async () => {
       for (const c of seedClients) {
         await client.query(
-          `insert into clients (name, company, email, phone, status, health, notes, created_by)
-           values ($1, $2, $3, $4, $5, $6, $7, (select id from users where email = $8))`,
-          [c.name, c.company, c.email, c.phone, c.status, c.health, c.notes, email.toLowerCase()],
+          `insert into clients (name, company, email, phone, website, address, status, notes, created_by, created_at, updated_at)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, (select id from users where email = $9),
+                   now() - ($10::int || ' days')::interval, now() - ($10::int || ' days')::interval)`,
+          [c.name, c.company, c.email, c.phone, c.website, c.address, c.status, c.notes, email.toLowerCase(), c.addedDaysAgo],
         );
       }
       return seedClients.length;
+    });
+
+    await seedTable(client, "client_contacts", async () => {
+      let count = 0;
+      for (const c of seedClients) {
+        for (const contact of c.contacts) {
+          await client.query(
+            `insert into client_contacts (client_id, name, role, email, phone, is_primary)
+             values ((select id from clients where email = $1 limit 1), $2, $3, $4, $5, $6)`,
+            [c.email, contact.name, contact.role, contact.email, contact.phone, contact.isPrimary],
+          );
+          count++;
+        }
+      }
+      return count;
     });
 
     await seedTable(client, "leads", async () => {
@@ -214,6 +232,105 @@ async function main() {
         );
       }
       return seedLeads.length;
+    });
+
+    await seedTable(client, "proposals", async () => {
+      for (const p of seedProposals) {
+        // A proposal for a won lead belongs to its client; the details on it are whoever it was written for.
+        const customer = p.client !== null ? seedClients[p.client] : seedLeads[p.lead!];
+        const totals = priceLines(p.items, p.discount, p.taxRate);
+        await client.query(
+          `insert into proposals
+             (title, lead_id, client_id, customer_name, customer_company, customer_email, status, items,
+              subtotal, discount, tax_rate, tax, total, valid_until, notes, terms, public_token,
+              sent_at, viewed_at, responded_at, response_note, created_by, created_at, updated_at)
+           values ($1,
+                   (select id from leads where email = $2 limit 1), (select id from clients where email = $3 limit 1),
+                   $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
+                   current_date - $14::int + 30, $15, $16, $17,
+                   case when $18::int is null then null else now() - ($18::int || ' days')::interval end,
+                   case when $7 in ('viewed', 'accepted', 'rejected') then now() - (coalesce($19::int, $18::int - 1) || ' days')::interval end,
+                   case when $19::int is null then null else now() - ($19::int || ' days')::interval end,
+                   $20, (select id from users where email = $21),
+                   now() - ($14::int || ' days')::interval, now() - ($14::int || ' days')::interval)`,
+          [
+            p.title,
+            p.lead === null ? null : seedLeads[p.lead].email,
+            p.client === null ? null : seedClients[p.client].email,
+            customer.name,
+            customer.company,
+            customer.email,
+            p.status,
+            JSON.stringify(p.items),
+            totals.subtotal,
+            totals.discount,
+            p.taxRate,
+            totals.tax,
+            totals.total,
+            p.createdDaysAgo,
+            p.notes,
+            "Prices are in pounds and exclude VAT unless shown. 50% is invoiced to start and the rest on launch.",
+            randomBytes(24).toString("base64url"),
+            p.sentDaysAgo,
+            p.respondedDaysAgo,
+            p.responseNote,
+            email.toLowerCase(),
+          ],
+        );
+      }
+      return seedProposals.length;
+    });
+
+    await seedTable(client, "invoices", async () => {
+      for (const inv of seedInvoices) {
+        const c = seedClients[inv.client];
+        const totals = priceLines(inv.items, inv.discount, inv.taxRate);
+        const payments = inv.payments.map((payment) => ({ ...payment, amount: roundMoney(totals.total * payment.share) }));
+        const paid = roundMoney(payments.reduce((sum, payment) => sum + payment.amount, 0));
+        const status = !inv.sent ? "draft" : paid >= totals.total ? "paid" : "sent";
+        const lastPayment = payments.length ? Math.min(...payments.map((payment) => payment.daysAgo)) : null;
+        const { rows } = await client.query<{ id: string }>(
+          `insert into invoices
+             (client_id, proposal_id, customer_name, customer_company, customer_email, status, issue_date, due_date, items,
+              subtotal, discount, tax_rate, tax, total, amount_paid, notes, public_token, sent_at, paid_at, created_by, created_at, updated_at)
+           values ((select id from clients where email = $1 limit 1), (select id from proposals where title = $2 limit 1),
+                   $3, $4, $5, $6, current_date - $7::int, current_date + $8::int, $9, $10, $11, $12, $13, $14, $15, $16, $17,
+                   case when $6 = 'draft' then null else now() - ($7::int || ' days')::interval end,
+                   case when $6 = 'paid' then now() - ($18::int || ' days')::interval end,
+                   (select id from users where email = $19),
+                   now() - ($7::int || ' days')::interval, now() - ($7::int || ' days')::interval)
+           returning id`,
+          [
+            c.email,
+            inv.proposal === null ? null : seedProposals[inv.proposal].title,
+            c.name,
+            c.company,
+            c.email,
+            status,
+            inv.issuedDaysAgo,
+            inv.dueInDays,
+            JSON.stringify(inv.items),
+            totals.subtotal,
+            totals.discount,
+            inv.taxRate,
+            totals.tax,
+            totals.total,
+            paid,
+            inv.notes,
+            randomBytes(24).toString("base64url"),
+            lastPayment,
+            email.toLowerCase(),
+          ],
+        );
+        for (const payment of payments) {
+          await client.query(
+            `insert into payments (invoice_id, amount, method, paid_on, reference, created_by, created_at)
+             values ($1, $2, $3, current_date - $4::int, $5, (select id from users where email = $6), now() - ($4::int || ' days')::interval)`,
+            [rows[0].id, payment.amount, payment.method, payment.daysAgo, payment.reference, email.toLowerCase()],
+          );
+        }
+      }
+      return seedInvoices.length;
     });
 
     console.log("✓ Seed complete.");

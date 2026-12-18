@@ -11,6 +11,8 @@ const icons: Record<NotificationType, AdminIcon> = {
   lead_assigned: "leads",
   enquiry_assigned: "enquiries",
   follow_up: "leads",
+  proposal: "proposals",
+  invoice: "invoices",
   system: "notifications",
 };
 

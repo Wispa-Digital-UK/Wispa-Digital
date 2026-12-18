@@ -15,7 +15,7 @@ import Deliverables from "@/components/sections/Deliverables";
 import Faq from "@/components/sections/Faq";
 import Hero from "@/components/sections/Hero";
 import Partners from "@/components/sections/Partners";
-import Pricing from "@/components/sections/Pricing";
+import Quote from "@/components/sections/Quote";
 import Services from "@/components/sections/Services";
 import Shopify from "@/components/sections/Shopify";
 import Studio from "@/components/sections/Studio";
@@ -45,7 +45,7 @@ export const allSections: SectionComponents = {
   deliverables: Deliverables,
   approach: Approach,
   studio: Studio,
-  pricing: Pricing,
+  quote: Quote,
   faq: Faq,
   contact: Contact,
   principles: Principles,

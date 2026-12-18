@@ -1,6 +1,7 @@
 import "server-only";
 import { query } from "@/lib/db";
 import { can } from "@/lib/permissions";
+import { INVOICES_TABLE, PROPOSALS_TABLE } from "@/models/billing";
 import { CLIENTS_TABLE, LEADS_TABLE } from "@/models/crm";
 import { CONTACT_ENQUIRIES_TABLE, JOB_APPLICATIONS_TABLE } from "@/models/inbox";
 import type { AdminActor } from "@/types/auth";
@@ -28,7 +29,23 @@ const sources: SearchSource[] = [
     icon: "clients",
     sql: `select id, name as label, coalesce(company, email, '') as detail from ${CLIENTS_TABLE}
           where name ilike $1 or email ilike $1 or company ilike $1 order by created_at desc`,
-    href: (_id, label) => `/admin/clients?search=${encodeURIComponent(label)}`,
+    href: (id) => `/admin/clients/${id}`,
+  },
+  {
+    permission: "proposals:view",
+    group: "Proposals",
+    icon: "proposals",
+    sql: `select id, number || ' · ' || title as label, customer_name as detail from ${PROPOSALS_TABLE}
+          where number ilike $1 or title ilike $1 or customer_name ilike $1 or customer_company ilike $1 order by created_at desc`,
+    href: (id) => `/admin/proposals/${id}`,
+  },
+  {
+    permission: "invoices:view",
+    group: "Invoices",
+    icon: "invoices",
+    sql: `select id, number as label, coalesce(customer_company, customer_name) as detail from ${INVOICES_TABLE}
+          where number ilike $1 or customer_name ilike $1 or customer_company ilike $1 order by issue_date desc, created_at desc`,
+    href: (id) => `/admin/invoices/${id}`,
   },
   {
     permission: "enquiries:view",

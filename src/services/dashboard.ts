@@ -59,8 +59,9 @@ export const getNavCounts = cache(async (actor: AdminActor): Promise<NavCounts> 
     `select
        case when $1 then (select count(*)::int from contact_enquiries where status = 'new') else 0 end as enquiries,
        case when $2 then (select count(*)::int from job_applications where status = 'new') else 0 end as applications,
-       case when $3 then (select count(*)::int from leads where stage = 'new') else 0 end as leads`,
-    [can(actor, "enquiries:view"), can(actor, "careers:view"), can(actor, "leads:view")],
+       case when $3 then (select count(*)::int from leads where stage = 'new') else 0 end as leads,
+       case when $4 then (select count(*)::int from invoices where status = 'sent' and due_date < current_date) else 0 end as invoices`,
+    [can(actor, "enquiries:view"), can(actor, "careers:view"), can(actor, "leads:view"), can(actor, "invoices:view")],
   );
-  return row ?? { enquiries: 0, applications: 0, leads: 0 };
+  return row ?? { enquiries: 0, applications: 0, leads: 0, invoices: 0 };
 });

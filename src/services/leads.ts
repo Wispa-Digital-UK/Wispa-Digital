@@ -9,6 +9,7 @@ import { CLIENTS_TABLE, LEAD_NOTES_TABLE, LEADS_TABLE, toLead } from "@/models/c
 import { CONTACT_ENQUIRIES_TABLE, toRecordNote } from "@/models/inbox";
 import { USERS_TABLE } from "@/models/system";
 import { listRecordActivity, logActivity } from "@/services/activity-log";
+import { listEmails } from "@/services/emails";
 import { notify } from "@/services/notifications";
 import type { AdminActor } from "@/types/auth";
 import type { Paginated } from "@/types/content";
@@ -113,16 +114,23 @@ export async function exportLeads(actor: AdminActor, filters: LeadFilters): Prom
   return rows.map(toLead);
 }
 
+/** A client's leads, newest first, for its page. */
+export async function listClientLeads(actor: AdminActor, clientId: string): Promise<Lead[]> {
+  assertCan(actor, "leads:view");
+  const rows = await query<LeadRow>(`${selectLead} where l.client_id = $1 order by l.created_at desc`, [clientId]);
+  return rows.map(toLead);
+}
+
 export async function getLead(actor: AdminActor, id: string): Promise<Lead | null> {
   assertCan(actor, "leads:view");
   const row = await queryOne<LeadRow>(`${selectLead} where l.id = $1`, [id]);
   return row ? toLead(row) : null;
 }
 
-/** Everything the lead drawer shows beyond the card: notes and the change history. */
+/** Everything the lead drawer shows beyond the card: notes, emails and the change history. */
 export async function getLeadDetail(actor: AdminActor, id: string): Promise<LeadDetail | null> {
   assertCan(actor, "leads:view");
-  const [lead, notes, activity] = await Promise.all([
+  const [lead, notes, activity, emails] = await Promise.all([
     getLead(actor, id),
     query<RecordNoteRow>(
       `select n.id, n.author_id, n.body, n.created_at, u.name as author_name
@@ -131,8 +139,9 @@ export async function getLeadDetail(actor: AdminActor, id: string): Promise<Lead
       [id],
     ),
     listRecordActivity(ENTITY, id, 30),
+    listEmails(actor, { kind: "lead", id }, 10),
   ]);
-  return lead ? { lead, notes: notes.map(toRecordNote), activity } : null;
+  return lead ? { lead, notes: notes.map(toRecordNote), activity, emails } : null;
 }
 
 /** Tells someone a lead is theirs now, unless they assigned it to themselves. */
@@ -339,10 +348,14 @@ export async function convertEnquiryToLead(actor: AdminActor, enquiryId: string)
       company: string | null;
       message: string;
       service_label: string | null;
+      starting_point: string | null;
+      engagement: string | null;
+      budget: string | null;
+      timing: string | null;
       assigned_to: string | null;
       lead_id: string | null;
     }>(
-      `select name, email, phone, company, message, service_label, assigned_to, lead_id
+      `select name, email, phone, company, message, service_label, starting_point, engagement, budget, timing, assigned_to, lead_id
        from ${CONTACT_ENQUIRIES_TABLE} where id = $1 for update`,
       [enquiryId],
       client,
@@ -350,7 +363,13 @@ export async function convertEnquiryToLead(actor: AdminActor, enquiryId: string)
     if (!enquiry) throw new NotFoundError();
     if (enquiry.lead_id) throw new ConflictError("This enquiry is already a lead.");
 
-    const details = [enquiry.service_label ? `Looking for: ${enquiry.service_label}` : null, enquiry.message || null].filter(Boolean).join("\n\n");
+    const brief = [
+      enquiry.starting_point ? `Starting point: ${enquiry.starting_point}${enquiry.engagement ? ` (${enquiry.engagement})` : ""}` : null,
+      enquiry.service_label ? `Looking for: ${enquiry.service_label}` : null,
+      enquiry.budget ? `Budget: ${enquiry.budget}` : null,
+      enquiry.timing ? `Start: ${enquiry.timing}` : null,
+    ].filter(Boolean);
+    const details = [brief.join("\n"), enquiry.message].filter(Boolean).join("\n\n");
     const assignee = enquiry.assigned_to ?? actor.userId;
     const lead = await queryOne<{ id: string }>(
       `insert into ${LEADS_TABLE} (name, email, phone, company, source, assigned_to, details, enquiry_id, created_by)

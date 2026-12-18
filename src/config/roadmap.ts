@@ -2,43 +2,6 @@ import type { ModulePlan } from "@/types/admin";
 
 /** Modules whose pages are in the sidebar now and are built in a later phase. */
 export const moduleRoadmap = {
-  analytics: {
-    title: "Analytics",
-    description: "Revenue, leads and delivery in charts, with date ranges and exports.",
-    phase: "Phase 2",
-    icon: "analytics",
-    features: [
-      "Tabs for Overview, Leads, Revenue, Projects and SEO",
-      "Leads over time and the conversion funnel from New to Won",
-      "Revenue by month and by service, project status and client growth",
-      "Last 7, 30 or 90 days or a custom range, exported as CSV or PDF",
-    ],
-    meanwhile: { label: "Open the leads pipeline", href: "/admin/leads" },
-  },
-  proposals: {
-    title: "Proposals",
-    description: "Priced proposals for leads and clients, shared by a private link.",
-    phase: "Phase 2",
-    icon: "proposals",
-    features: [
-      "Builder with services, quantities, prices, discount, tax, notes and terms",
-      "Numbered automatically, with totals worked out as you type",
-      "A private link where the client views, accepts or declines; the status follows",
-      "PDF download and email sending, linked back to the lead or client",
-    ],
-  },
-  invoices: {
-    title: "Invoices and payments",
-    description: "Invoices from draft to paid, with partial payments and reminders.",
-    phase: "Phase 2",
-    icon: "invoices",
-    features: [
-      "Sequential invoice numbers, line items, tax and discount",
-      "Draft, Sent, Paid, Overdue and Cancelled, with overdue spotted automatically",
-      "Part and full payments with a payment history",
-      "PDF download, email sending and reminder emails; revenue on the dashboard",
-    ],
-  },
   projects: {
     title: "Active projects",
     description: "Every client project with its team, budget, deadline and progress.",

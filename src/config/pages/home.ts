@@ -4,8 +4,8 @@ import { COMMON_SECTIONS } from "./common";
 export const homeTemplate = definePageTemplate({
   title: "Home",
   path: "/",
-  description: "The hero, the Shopify practice, capabilities, AI, work, pricing and the closing call to action.",
-  allowed: ["hero", "shopify", "services", "ai", "work", "deliverables", "approach", "pricing", ...COMMON_SECTIONS],
+  description: "The hero, the Shopify practice, capabilities, AI, work, quote request and the closing call to action.",
+  allowed: ["hero", "shopify", "services", "ai", "work", "deliverables", "approach", "quote", ...COMMON_SECTIONS],
   sections: [
     { id: "hero", type: "hero" },
     { id: "partners", type: "partners" },
@@ -17,7 +17,7 @@ export const homeTemplate = definePageTemplate({
     { id: "deliverables", type: "deliverables" },
     { id: "approach", type: "approach" },
     { id: "studio", type: "studio" },
-    { id: "pricing", type: "pricing" },
+    { id: "quote", type: "quote" },
     { id: "faq", type: "faq" },
     { id: "contact", type: "contact" },
   ],

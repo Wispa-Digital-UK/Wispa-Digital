@@ -15,7 +15,7 @@ export const adminNav: AdminNavGroup[] = [
       { label: "Leads pipeline", href: "/admin/leads", icon: "leads", permission: "leads:view", badge: "leads" },
       { label: "Clients", href: "/admin/clients", icon: "clients", permission: "clients:view" },
       { label: "Proposals", href: "/admin/proposals", icon: "proposals", permission: "proposals:view" },
-      { label: "Invoices and payments", href: "/admin/invoices", icon: "invoices", permission: "invoices:view" },
+      { label: "Invoices and payments", href: "/admin/invoices", icon: "invoices", permission: "invoices:view", badge: "invoices" },
     ],
   },
   {

@@ -17,7 +17,7 @@ import { hiringSection } from "./hiring";
 import { openingsSection } from "./openings";
 import { pageHeroSection } from "./page-hero";
 import { partnersSection } from "./partners";
-import { pricingSection } from "./pricing";
+import { quoteSection } from "./quote";
 import { principlesSection } from "./principles";
 import { servicesSection } from "./services";
 import { shopifySection } from "./shopify";
@@ -41,7 +41,7 @@ export const sectionDefinitions = {
   deliverables: deliverablesSection,
   approach: approachSection,
   studio: studioSection,
-  pricing: pricingSection,
+  quote: quoteSection,
   faq: faqSection,
   contact: contactSection,
   principles: principlesSection,
@@ -60,3 +60,8 @@ export const sectionDefinitions = {
   blogIndex: blogIndexSection,
   contactForm: contactFormSection,
 } as const;
+
+/** Section types that were renamed. A saved page keeps the section in its place under the new type, with fresh defaults. */
+export const renamedSections: Record<string, keyof typeof sectionDefinitions> = {
+  pricing: "quote",
+};

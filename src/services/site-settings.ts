@@ -9,6 +9,7 @@ import { logActivity } from "@/services/activity-log";
 import { jsonb } from "@/services/shared";
 import type { AdminActor } from "@/types/auth";
 import type { SiteSettings, SiteSettingsRow } from "@/types/models/system";
+import type { BillingSender } from "@/types/services";
 import type { SiteSettingsInput } from "@/types/validations";
 
 async function readSettings(): Promise<SiteSettings> {
@@ -22,6 +23,17 @@ export async function getSiteSettings(): Promise<SiteSettings> {
   cacheTag(cacheTags.settings);
   cacheLife("max");
   return readSettings();
+}
+
+/** Who proposals and invoices are from: the business name and contact details from Site settings. */
+export async function getBillingSender(): Promise<BillingSender> {
+  const settings = await getSiteSettings();
+  return {
+    name: settings.siteName,
+    email: settings.contactEmail,
+    phone: settings.contactPhone || null,
+    address: settings.address || null,
+  };
 }
 
 /** Uncached read for the admin form. */

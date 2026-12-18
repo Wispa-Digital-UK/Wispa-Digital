@@ -57,8 +57,9 @@ export const config = {
     "/admin/:path*",
     "/preview/:path*",
     "/login",
-    // Everything no route answers. Keep the page list in step with src/config/pages and the (website) routes:
+    // Everything no route answers. Keep the page list in step with src/config/pages, the (website) routes
+    // and the (documents) routes for proposal and invoice links:
     // a path left out here would run this proxy on every visit to it.
-    "/((?!_next/|api/|admin(?:/|$)|login$|preview/|blog(?:/|$)|about$|services(?:/|$)|case-studies(?:/|$)|careers(?:/|$)|contact$|favicon\\.ico$|robots\\.txt$|sitemap\\.xml$|\\.well-known/|.*\\.(?:svg|png|jpe?g|gif|webp|avif|ico|mp4|webm|woff2?|ttf|css|js|map|txt|xml|json|webmanifest)$).+)",
+    "/((?!_next/|api/|admin(?:/|$)|login$|preview/|proposal/|invoice/|blog(?:/|$)|about$|services(?:/|$)|case-studies(?:/|$)|careers(?:/|$)|contact$|favicon\\.ico$|robots\\.txt$|sitemap\\.xml$|\\.well-known/|.*\\.(?:svg|png|jpe?g|gif|webp|avif|ico|mp4|webm|woff2?|ttf|css|js|map|txt|xml|json|webmanifest)$).+)",
   ],
 };

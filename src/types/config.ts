@@ -5,7 +5,8 @@ import type { NavCounts } from "@/types/services";
 import type { CaseSection } from "@/types/case-sections";
 import type { Metric, RichTextDoc, VideoRef } from "@/types/content";
 import type { CaseFact } from "@/types/models/content";
-import type { ClientHealth, ClientStatus, LeadPriority, LeadSource, LeadStage } from "@/types/models/crm";
+import type { ClientStatus, LeadPriority, LeadSource, LeadStage } from "@/types/models/crm";
+import type { LineItem, PaymentMethod, ProposalStatus } from "@/types/models/billing";
 
 export type AdminIcon =
   | "dashboard"
@@ -98,14 +99,25 @@ export interface SeedCaseStudyPage extends Omit<SeedCaseStudy, "challenge" | "so
 export type SiteSettingsValues = typeof siteDefaults;
 
 /** A demo client for `npm run db:seed`. */
+export interface SeedContact {
+  name: string;
+  role: string | null;
+  email: string | null;
+  phone: string | null;
+  isPrimary: boolean;
+}
+
 export interface SeedClient {
   name: string;
   company: string;
   email: string;
   phone: string | null;
+  website: string | null;
+  address: string | null;
   status: ClientStatus;
-  health: ClientHealth;
   notes: string | null;
+  addedDaysAgo: number;
+  contacts: SeedContact[];
 }
 
 /** A demo lead for `npm run db:seed`. Days are relative to the day the seed runs. */
@@ -124,4 +136,47 @@ export interface SeedLead {
   followUpInDays: number | null;
   /** Index into the seeded clients, for leads that were won. */
   client: number | null;
+}
+
+/** A demo proposal for `npm run db:seed`, for one seeded lead or client. Days are relative to the seed run. */
+export interface SeedProposal {
+  title: string;
+  /** Index into the seeded leads. */
+  lead: number | null;
+  /** Index into the seeded clients. */
+  client: number | null;
+  status: ProposalStatus;
+  items: LineItem[];
+  discount: number;
+  taxRate: number;
+  createdDaysAgo: number;
+  sentDaysAgo: number | null;
+  respondedDaysAgo: number | null;
+  responseNote: string | null;
+  notes: string | null;
+}
+
+export interface SeedPayment {
+  daysAgo: number;
+  /** The share of the invoice's total, 1 for all of it. */
+  share: number;
+  method: PaymentMethod;
+  reference: string | null;
+}
+
+/** A demo invoice for `npm run db:seed`. Its status follows from its payments, so a part-paid one stays sent. */
+export interface SeedInvoice {
+  /** Index into the seeded clients. */
+  client: number;
+  /** Index into the seeded proposals. */
+  proposal: number | null;
+  items: LineItem[];
+  discount: number;
+  taxRate: number;
+  issuedDaysAgo: number;
+  /** Negative when the due date has passed. */
+  dueInDays: number;
+  sent: boolean;
+  notes: string | null;
+  payments: SeedPayment[];
 }

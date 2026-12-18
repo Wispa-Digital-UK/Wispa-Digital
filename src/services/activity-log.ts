@@ -13,8 +13,11 @@ import type { ActivityFilterOptions, ActivityFilters, ActivityInput, ActivityQue
 /** Most rows a CSV export returns. */
 const EXPORT_LIMIT = 10_000;
 
-/** Records an admin mutation. Pass the transaction client so it commits atomically. */
-export async function logActivity(client: Queryable, actor: Pick<AdminActor, "userId" | "email">, entry: ActivityInput): Promise<void> {
+/**
+ * Records a mutation. Pass the transaction client so it commits atomically. The actor is an admin,
+ * or (with no user id) a customer answering a proposal by its link.
+ */
+export async function logActivity(client: Queryable, actor: { userId: string | null; email: string }, entry: ActivityInput): Promise<void> {
   await query(
     `insert into ${ACTIVITY_LOG_TABLE} (actor_id, actor_email, action, entity_type, entity_id, summary, metadata)
      values ($1, $2, $3, $4, $5, $6, $7)`,

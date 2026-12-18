@@ -1,5 +1,7 @@
 /* Small helpers for the admin's hand-drawn SVG charts (no chart library in the bundle). */
 
+import type { ChartUnit } from "@/types/analytics";
+
 export type ChartPoint = readonly [x: number, y: number];
 
 /**
@@ -61,3 +63,12 @@ export const shortDay = (iso: string) => dayFormat.format(new Date(`${iso}T00:00
 export const longDay = (iso: string) => longDayFormat.format(new Date(`${iso}T00:00:00Z`));
 
 export const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
+
+const compactPounds = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", notation: "compact", maximumFractionDigits: 1 });
+const pounds = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", maximumFractionDigits: 0 });
+
+/** A chart value in full: "£12,500" or "1,204". */
+export const chartValue = (value: number, unit: ChartUnit = "count") => (unit === "pounds" ? pounds.format(value) : value.toLocaleString("en-GB"));
+
+/** A short axis label: "£1.5K" or "40". */
+export const axisValue = (value: number, unit: ChartUnit = "count") => (unit === "pounds" ? compactPounds.format(value) : String(value));

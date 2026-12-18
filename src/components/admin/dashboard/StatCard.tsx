@@ -6,7 +6,7 @@ import { Sparkline } from "./Sparkline";
 import { tones } from "./tones";
 
 /** Dashboard metric tile with its two-week trend; links to the matching list. */
-export function StatCard({ label, value, href, icon: Icon, tone, trend, footer, suffix, note, attention = false }: StatCardProps) {
+export function StatCard({ label, value, href, icon: Icon, tone, trend, footer, suffix, display, note, attention = false }: StatCardProps) {
   const t = tones[tone];
   return (
     <Link
@@ -32,7 +32,7 @@ export function StatCard({ label, value, href, icon: Icon, tone, trend, footer, 
         )}
       </div>
       <p className="relative mt-5 font-display text-[34px] leading-none font-semibold tracking-tight text-ink-950">
-        {value.toLocaleString("en-GB")}
+        {display ?? value.toLocaleString("en-GB")}
         {suffix ? <span className="ml-0.5 text-base font-medium text-ink-400">{suffix}</span> : null}
       </p>
       {note ? <p className="relative mt-2 text-xs text-ink-500">{note}</p> : null}

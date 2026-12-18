@@ -1,5 +1,6 @@
 import { requestCvUploadAction } from "@/app/(website)/careers/apply/actions";
 import { CV_MAX_BYTES, CV_MIME_TYPES } from "@/config/options";
+import { putSignedUpload } from "@/lib/signed-upload";
 
 /** Why a CV can't be sent, or null when it's fine. Checked before uploading so nobody waits for a refusal. */
 export function cvProblem(file: File): string | null {
@@ -12,12 +13,5 @@ export function cvProblem(file: File): string | null {
 export async function uploadCv(file: File): Promise<string> {
   const ticket = await requestCvUploadAction({ filename: file.name, mimeType: file.type, sizeBytes: file.size });
   if (!ticket.ok || !ticket.data) throw new Error(ticket.ok ? "The upload couldn't start." : ticket.message);
-
-  // Same request shape as supabase-js uploadToSignedUrl.
-  const body = new FormData();
-  body.append("cacheControl", "3600");
-  body.append("", file);
-  const response = await fetch(ticket.data.signedUrl, { method: "PUT", headers: { "x-upsert": "false" }, body });
-  if (!response.ok) throw new Error("Your CV didn't upload. Please try again.");
-  return ticket.data.path;
+  return putSignedUpload(ticket.data, file, "Your CV didn't upload. Please try again.");
 }
