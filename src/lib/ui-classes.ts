@@ -26,6 +26,25 @@ export function buttonClasses(variant: ButtonVariant = "primary", size: ButtonSi
   return cn(buttonBase, buttonVariants[variant], buttonSizes[size], className);
 }
 
+/*
+ * Sign-in forms (admin and client portal), in the public site's tokens: light band ink #060b10 / #687681,
+ * accent #087c82 / #14b3bb, hero accent #5ce3df on #02171a.
+ */
+export const authLabelTone = "[&>label]:text-[#34424c]";
+export const authFieldIcon =
+  "pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-[#8a97a1] transition-colors peer-focus:text-[#087c82]";
+export const authFieldInput =
+  "peer h-[52px] rounded-2xl border-[rgb(6_24_32/0.12)] bg-[#f7f9f9] pl-12 text-[15px] text-[#060b10] shadow-none placeholder:text-[#8a97a1] " +
+  "hover:border-[rgb(6_24_32/0.22)] focus:border-[#14b3bb] focus:bg-white focus:ring-[#14b3bb]/20";
+/** The website's primary button: teal pill, dark arrow disc; a dark fill rises on hover. */
+export const authSubmitClasses =
+  "group relative isolate mt-3 flex h-14 w-full items-center justify-between overflow-hidden rounded-full bg-[#5ce3df] pr-2 pl-7 font-brand text-[15px] font-bold text-[#02171a] " +
+  "transition-colors duration-500 before:absolute before:inset-0 before:-z-10 before:translate-y-[101%] before:rounded-[inherit] before:bg-[#060b10] before:transition-transform " +
+  "before:duration-500 before:ease-[cubic-bezier(0.16,1,0.3,1)] hover:text-white hover:before:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-3 " +
+  "focus-visible:outline-[#14b3bb] disabled:pointer-events-none disabled:opacity-70";
+export const authSubmitDiscClasses =
+  "grid size-10 place-items-center rounded-full bg-[#02171a] text-[#5ce3df] transition-colors duration-500 group-hover:bg-[#f3f6f6] group-hover:text-[#060b10]";
+
 /** Shared look of the admin text inputs, textareas and selects. */
 export const controlClasses =
   "block w-full rounded-lg border border-ink-200 bg-card px-3 text-sm text-ink-950 shadow-xs " +

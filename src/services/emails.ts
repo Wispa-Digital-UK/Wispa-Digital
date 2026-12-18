@@ -1,7 +1,8 @@
 import "server-only";
 import { leadStages } from "@/config/crm";
 import { query, queryOne, transaction } from "@/lib/db";
-import { canSendEmail, enquiryReceivedEmail, replyEmail, sendEmail } from "@/lib/email";
+import { canSendEmail, enquiryAlertEmail, enquiryReceivedEmail, replyEmail, sendEmail } from "@/lib/email";
+import { env } from "@/lib/env";
 import { ConflictError, NotFoundError } from "@/lib/errors";
 import { assertCan } from "@/lib/permissions";
 import { EMAIL_LOG_TABLE, toEmailLog } from "@/models/email";
@@ -61,14 +62,23 @@ export async function sendLoggedEmail(actor: AdminActor | null, kind: EmailKind,
   return result.ok;
 }
 
-/** Tells someone who sent a real enquiry that it arrived. Does nothing without email set up; never throws. */
-export async function sendEnquiryAutoReply(enquiry: ReceivedEnquiry, to: Pick<NewEnquiry, "name" | "email" | "source">): Promise<void> {
-  if (enquiry.outreach || !canSendEmail()) return;
+/**
+ * After a real enquiry is saved: the sender gets a confirmation with their reference, and the team an alert
+ * at ADMIN_NOTIFY_EMAIL, or the site's contact email when that isn't set. Both are logged against the
+ * enquiry. Skips sales pitches and does nothing without email set up; never throws.
+ */
+export async function sendEnquiryEmails(received: ReceivedEnquiry, enquiry: NewEnquiry): Promise<void> {
+  if (received.outreach || !canSendEmail()) return;
   try {
     const sender = await getBillingSender();
-    await sendLoggedEmail(null, "auto_reply", enquiryReceivedEmail(to.email, to.name, to.source === "quote", sender), { enquiryId: enquiry.id });
+    const team = env().ADMIN_NOTIFY_EMAIL || sender.email;
+    const links = { enquiryId: received.id };
+    await Promise.all([
+      sendLoggedEmail(null, "auto_reply", enquiryReceivedEmail(enquiry, received, sender), links),
+      team ? sendLoggedEmail(null, "enquiry_alert", enquiryAlertEmail(team, enquiry, received, sender), links) : null,
+    ]);
   } catch (error) {
-    console.error("[email] auto-reply failed", error);
+    console.error("[email] enquiry emails failed", error);
   }
 }
 
@@ -112,7 +122,7 @@ async function recipient(owner: EmailOwner): Promise<{ name: string; email: stri
 }
 
 /**
- * Emails a written reply to an enquiry, lead or client from the admin, with the writer as reply-to.
+ * Emails a written reply to an enquiry, lead or client from the admin; answers go to the site's contact email.
  * It is logged on the record's history; a new enquiry becomes replied and a new lead contacted.
  */
 export async function sendReply(actor: AdminActor, owner: EmailOwner, input: ReplyInput): Promise<string> {
@@ -122,7 +132,7 @@ export async function sendReply(actor: AdminActor, owner: EmailOwner, input: Rep
   if (!to.email) throw new ConflictError(`There’s no email address for ${to.name}. Add one first.`);
 
   const firstName = to.name.split(/\s+/)[0] ?? to.name;
-  const sent = await sendLoggedEmail(actor, "reply", replyEmail(to.email, firstName, input.subject, input.message, actor.name, sender, actor.email), to.links);
+  const sent = await sendLoggedEmail(actor, "reply", replyEmail(to.email, firstName, input.subject, input.message, actor.name, sender), to.links);
   if (!sent) throw new ConflictError("Resend couldn’t send it. The attempt is in the email history; check the address and try again.");
 
   await transaction(async (client) => {

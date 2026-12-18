@@ -1,4 +1,6 @@
 import type { createAuth } from "@/lib/auth";
+import type { ActionResult, ActionState } from "@/types/actions";
+import type { PortalUserStatus } from "@/types/models/portal";
 
 export const ADMIN_ROLES = ["admin", "manager", "hr", "editor", "seo"] as const;
 
@@ -75,14 +77,41 @@ export interface LoginFormProps {
   next?: string;
   /** Filled in when someone has just set their password from an invite. */
   email?: string;
+  /** The sign-in action; the admin one unless the client portal passes its own. */
+  action?: (state: ActionState, formData: FormData) => Promise<ActionResult>;
+  placeholder?: string;
 }
 
 export type LoginPanelProps = Pick<PageProps<"/login">, "searchParams">;
 
+export type PortalLoginPanelProps = Pick<PageProps<"/portal/login">, "searchParams">;
+
+/** What the portal session check reads for a user: their client and whether they may sign in. */
+export interface PortalAccess {
+  clientId: string;
+  clientName: string;
+  status: PortalUserStatus;
+  /** Also has an admins row. Such a user is treated as staff and kept out of the portal. */
+  staff: boolean;
+}
+
+/** A signed-in client on /portal. `clientId` comes from their portal_users row, never from the request. */
+export interface PortalActor {
+  userId: string;
+  email: string;
+  name: string;
+  clientId: string;
+  clientName: string;
+}
+
 export interface AcceptInviteFormProps {
   token: string;
   email: string;
+  /** The admin invite's action unless the client portal passes its own. */
+  action?: (state: ActionState, formData: FormData) => Promise<ActionResult>;
 }
+
+export type PortalInvitePanelProps = Pick<PageProps<"/portal/invite/[token]">, "params">;
 
 /** The invite page's token, read behind a Suspense boundary. */
 export type InvitePanelProps = Pick<PageProps<"/login/invite/[token]">, "params">;

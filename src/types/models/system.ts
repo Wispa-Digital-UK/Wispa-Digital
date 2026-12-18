@@ -155,7 +155,8 @@ export type ActivityAction =
   | "duplicate"
   | "payment"
   | "cancel"
-  | "respond";
+  | "respond"
+  | "login";
 
 export interface ActivityRow {
   id: string;

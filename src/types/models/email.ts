@@ -1,4 +1,4 @@
-export const EMAIL_KINDS = ["reply", "proposal", "invoice", "reminder", "auto_reply"] as const;
+export const EMAIL_KINDS = ["reply", "proposal", "invoice", "reminder", "auto_reply", "enquiry_alert"] as const;
 
 /** What an email was: a written reply, a proposal, invoice or payment reminder, or the automatic answer to an enquiry. */
 export type EmailKind = (typeof EMAIL_KINDS)[number];

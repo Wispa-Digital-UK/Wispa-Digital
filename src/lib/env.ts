@@ -18,6 +18,7 @@ export const schema = z.object({
   IP_HASH_SALT: z.string().min(16).optional(),
   RESEND_API_KEY: z.string().min(1).optional(),
   EMAIL_FROM: z.string().min(3).optional(),
+  ADMIN_NOTIFY_EMAIL: z.email().optional(),
 });
 
 let cached: Env | undefined;

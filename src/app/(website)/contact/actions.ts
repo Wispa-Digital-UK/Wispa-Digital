@@ -5,7 +5,7 @@ import { after } from "next/server";
 import { runAction } from "@/lib/actions";
 import { clientIp, hashIp, takeToken } from "@/lib/rate-limit";
 import { attachmentUploadSchema, enquirySchema, quoteRequestSchema } from "@/lib/validations/inbox";
-import { sendEnquiryAutoReply } from "@/services/emails";
+import { sendEnquiryEmails } from "@/services/emails";
 import { createEnquiry, createEnquiryUpload } from "@/services/enquiries";
 import type { ActionResult } from "@/types/actions";
 import type { NewEnquiry, SignedUpload } from "@/types/services";
@@ -22,14 +22,14 @@ export async function requestAttachmentUploadAction(input: unknown): Promise<Act
   });
 }
 
-/** Saves an enquiry unless the sender is going too fast; a real one is answered by email once the form has its reply. */
+/** Saves an enquiry unless the sender is going too fast; once the form has its reply, a real one is confirmed to the sender and the team is emailed. */
 async function receiveEnquiry(enquiry: NewEnquiry): Promise<ActionResult> {
   const ipHash = hashIp(await clientIp());
   if (!takeToken(`enquiry:${ipHash}`, 3, 60_000)) {
     return { ok: false, message: TOO_FAST };
   }
   const received = await createEnquiry(enquiry, { ipHash, userAgent: (await headers()).get("user-agent") });
-  after(() => sendEnquiryAutoReply(received, enquiry));
+  after(() => sendEnquiryEmails(received, enquiry));
   return { ok: true };
 }
 

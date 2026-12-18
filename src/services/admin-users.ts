@@ -1,11 +1,11 @@
 import "server-only";
-import { createHash, randomBytes } from "node:crypto";
 import { hashPassword, verifyPassword } from "better-auth/crypto";
 import { cacheLife, cacheTag } from "next/cache";
 import { allPermissions, defaultGrants, roleLabels } from "@/config/permissions";
 import { query, queryOne, transaction } from "@/lib/db";
 import { canSendEmail, inviteEmail, sendEmail } from "@/lib/email";
 import { env } from "@/lib/env";
+import { hashInviteToken as hashToken, INVITE_DAYS, newInviteToken } from "@/lib/invite-tokens";
 import { ConflictError, isCheckViolation, NotFoundError } from "@/lib/errors";
 import { assertCan, permissionsFor } from "@/lib/permissions";
 import { cacheTags } from "@/lib/revalidate";
@@ -23,8 +23,6 @@ import type { InviteAdminInput } from "@/types/validations";
  */
 
 const ENTITY = "admin_user";
-const INVITE_DAYS = 7;
-
 /** A role the database doesn't accept yet means its migration hasn't run. */
 function rethrowRoleNotReady(error: unknown): never {
   if (isCheckViolation(error)) {
@@ -33,7 +31,6 @@ function rethrowRoleNotReady(error: unknown): never {
   throw error;
 }
 
-const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
 const inviteLink = (token: string) => new URL(`/login/invite/${token}`, env().NEXT_PUBLIC_SITE_URL).toString();
 
@@ -108,7 +105,7 @@ async function activeAdminCount(client: Queryable): Promise<number> {
 
 /** Replaces any open invite for the user with a new one and returns its token. */
 async function issueInvite(client: Queryable, userId: string, createdBy: string): Promise<string> {
-  const token = randomBytes(32).toString("base64url");
+  const token = newInviteToken();
   await query(
     `insert into ${ADMIN_INVITES_TABLE} (user_id, token_hash, expires_at, created_by)
      values ($1, $2, now() + make_interval(days => $3), $4)
@@ -378,7 +375,8 @@ export async function changeOwnPassword(
   });
 }
 
-async function setCredentialPassword(client: Queryable, userId: string, passwordHash: string): Promise<void> {
+/** Sets a user's sign-in password, adding the credential account if they have none yet. */
+export async function setCredentialPassword(client: Queryable, userId: string, passwordHash: string): Promise<void> {
   const result = await client.query(
     `update accounts set password = $2, updated_at = now() where user_id = $1 and provider_id = 'credential'`,
     [userId, passwordHash],

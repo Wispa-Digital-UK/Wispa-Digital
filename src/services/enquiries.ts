@@ -45,7 +45,7 @@ function filterSql(actor: AdminActor, filters: EnquiryFilters, params: unknown[]
   else if (filters.assignee === "none") where.push("e.assigned_to is null");
   if (filters.search) {
     const term = add(`%${filters.search}%`);
-    where.push(`(e.name ilike ${term} or e.email ilike ${term} or e.company ilike ${term} or e.message ilike ${term})`);
+    where.push(`(e.reference ilike ${term} or e.name ilike ${term} or e.email ilike ${term} or e.company ilike ${term} or e.message ilike ${term})`);
   }
   return `where ${where.join(" and ")}`;
 }
@@ -232,10 +232,10 @@ export async function createEnquiry(input: NewEnquiry, sender: EnquirySender): P
   const quote = input.source === "quote";
   const screen = screenEnquiry(input);
   return transaction(async (client) => {
-    const row = await queryOne<{ id: string }>(
+    const row = await queryOne<{ id: string; reference: string; created_at: Date }>(
       `insert into ${CONTACT_ENQUIRIES_TABLE}
          (name, email, company, website, service_label, timing, budget, message, source, ip_hash, user_agent, status, screen_note)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) returning id`,
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) returning id, reference, created_at`,
       [
         input.name,
         input.email,
@@ -261,7 +261,8 @@ export async function createEnquiry(input: NewEnquiry, sender: EnquirySender): P
         client,
       );
     }
-    if (screen.outreach) return { id: row.id, outreach: true };
+    const received = { id: row.id, reference: row.reference, createdAt: row.created_at };
+    if (screen.outreach) return { ...received, outreach: true };
     const about = [input.needs.join(", "), quote ? input.budget : null].filter(Boolean).join(" · ");
     await notify(
       client,
@@ -273,6 +274,6 @@ export async function createEnquiry(input: NewEnquiry, sender: EnquirySender): P
         link: `/admin/enquiries/${row.id}`,
       },
     );
-    return { id: row.id, outreach: false };
+    return { ...received, outreach: false };
   });
 }

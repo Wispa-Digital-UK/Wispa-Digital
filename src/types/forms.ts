@@ -68,6 +68,13 @@ export interface InviteAdminFormProps {
   action: FormAction<InviteResult>;
 }
 
+/** Gives one of a client's people portal access; the name and email start as the client's own. */
+export interface PortalInviteFormProps {
+  action: FormAction<InviteResult>;
+  defaultName?: string;
+  defaultEmail?: string;
+}
+
 export type ClientFormProps = EntityFormProps<Client>;
 
 export interface ClientContactFormProps {

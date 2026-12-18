@@ -315,6 +315,7 @@ export async function getPublicProposal(token: string): Promise<Proposal | null>
 const customerActor = (proposal: { customer_name: string; customer_email: string | null }) => ({
   userId: null,
   email: proposal.customer_email ?? proposal.customer_name,
+  type: "client" as const,
 });
 
 /** The first time the customer opens it: marks it viewed and tells the team. */

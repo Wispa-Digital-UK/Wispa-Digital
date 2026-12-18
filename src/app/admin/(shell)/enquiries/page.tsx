@@ -163,7 +163,7 @@ export default async function EnquiriesPage({ searchParams }: PageProps<"/admin/
                 <ViewAction
                   label={`enquiry from ${enquiry.name}`}
                   title={`Enquiry from ${enquiry.name}`}
-                  description={`Received ${formatDateTime(enquiry.createdAt)}`}
+                  description={`${enquiry.reference} · Received ${formatDateTime(enquiry.createdAt)}`}
                   editHref={`/admin/enquiries/${enquiry.id}`}
                   editLabel={
                     <>

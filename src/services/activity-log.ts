@@ -8,22 +8,23 @@ import type { AdminActor } from "@/types/auth";
 import type { Paginated } from "@/types/content";
 import type { CountRow, Queryable } from "@/types/db";
 import type { ActivityEntry, ActivityRow } from "@/types/models/system";
-import type { ActivityFilterOptions, ActivityFilters, ActivityInput, ActivityQuery } from "@/types/services";
+import type { ActivityActor, ActivityFilterOptions, ActivityFilters, ActivityInput, ActivityQuery } from "@/types/services";
 
 /** Most rows a CSV export returns. */
 const EXPORT_LIMIT = 10_000;
 
 /**
- * Records a mutation. Pass the transaction client so it commits atomically. The actor is an admin,
- * or (with no user id) a customer answering a proposal by its link.
+ * Records a mutation. Pass the transaction client so it commits atomically. The actor is staff, or a
+ * client (`type: "client"`): signed in to the portal, or answering a proposal by its link with no user id.
  */
-export async function logActivity(client: Queryable, actor: { userId: string | null; email: string }, entry: ActivityInput): Promise<void> {
+export async function logActivity(client: Queryable, actor: ActivityActor, entry: ActivityInput): Promise<void> {
   await query(
-    `insert into ${ACTIVITY_LOG_TABLE} (actor_id, actor_email, action, entity_type, entity_id, summary, metadata)
-     values ($1, $2, $3, $4, $5, $6, $7)`,
+    `insert into ${ACTIVITY_LOG_TABLE} (actor_id, actor_email, actor_type, action, entity_type, entity_id, summary, metadata)
+     values ($1, $2, $3, $4, $5, $6, $7, $8)`,
     [
       actor.userId,
       actor.email,
+      actor.type ?? "staff",
       entry.action,
       entry.entityType,
       entry.entityId ?? null,

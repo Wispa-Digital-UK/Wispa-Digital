@@ -19,7 +19,9 @@ import { siteDefaults } from "../src/config/site";
 import { priceLines, roundMoney } from "../src/lib/billing";
 import { caseSectionsSchema } from "../src/lib/case-sections";
 import { readingMinutes } from "../src/lib/rich-text";
+import { seedPortalClients } from "../src/config/seed/portal";
 import { upsertAdminUser } from "./lib/admin-user";
+import { upsertPortalUser } from "./lib/portal-user";
 import { connect, requireEnv } from "./lib/db";
 
 async function isEmpty(client: Client, table: string): Promise<boolean> {
@@ -34,6 +36,73 @@ async function seedTable(client: Client, table: string, insert: () => Promise<nu
   }
   const count = await insert();
   console.log(`  ✓ ${table}: ${count} row(s)`);
+}
+
+/**
+ * Two demo clients with portal logins, their projects, deliverables and invoices. Needs SEED_PORTAL_PASSWORD
+ * (the password for both logins). Each client is added once, matched by email, even into a database with data.
+ */
+async function seedPortalDemo(client: Client, ownerEmail: string) {
+  const password = process.env.SEED_PORTAL_PASSWORD;
+  if (!password) {
+    console.log("Client portal demo: skipped (set SEED_PORTAL_PASSWORD to add two demo clients with portal logins)");
+    return;
+  }
+  console.log("Client portal demo:");
+  for (const demo of seedPortalClients) {
+    const found = await client.query("select 1 from clients where email = $1", [demo.email]);
+    if (found.rowCount) {
+      console.log(`  · ${demo.company}: already there, skipped`);
+      continue;
+    }
+    const { rows } = await client.query<{ id: string }>(
+      `insert into clients (name, company, email, status, notes, created_by) values ($1, $2, $3, 'active', 'Demo client for the portal.', (select id from users where email = $4))
+       returning id`,
+      [demo.name, demo.company, demo.email, ownerEmail],
+    );
+    const clientId = rows[0].id;
+
+    for (const project of demo.projects) {
+      const inserted = await client.query<{ id: string }>(
+        `insert into projects (client_id, name, summary, status, progress, start_date, due_date, budget, internal_notes, client_visible, created_by)
+         values ($1, $2, $3, $4, $5, current_date - $6::int, current_date + $7::int, $8, $9, $10, (select id from users where email = $11))
+         returning id`,
+        [clientId, project.name, project.summary, project.status, project.progress, project.startedDaysAgo, project.dueInDays, project.budget, project.internalNotes, project.clientVisible, ownerEmail],
+      );
+      for (const deliverable of project.deliverables) {
+        await client.query(
+          `insert into deliverables (project_id, title, description, status, due_date, submitted_at, approved_at)
+           values ($1, $2, $3, $4, current_date + $5::int, now() - ($6::int || ' days')::interval, now() - ($7::int || ' days')::interval)`,
+          [inserted.rows[0].id, deliverable.title, deliverable.description, deliverable.status, deliverable.dueInDays, deliverable.submittedDaysAgo, deliverable.approvedDaysAgo],
+        );
+      }
+    }
+
+    for (const invoice of demo.invoices) {
+      const items = [{ description: invoice.description, quantity: 1, unitPrice: invoice.amount }];
+      const totals = priceLines(items, 0, 20);
+      const paid = roundMoney(totals.total * invoice.paid);
+      const status = paid >= totals.total ? "paid" : "sent";
+      const created = await client.query<{ id: string }>(
+        `insert into invoices
+           (client_id, customer_name, customer_company, customer_email, status, issue_date, due_date, items, subtotal, discount, tax_rate, tax, total,
+            amount_paid, public_token, sent_at, paid_at, created_by)
+         values ($1, $2, $3, $4, $5, current_date - $6::int, current_date + $7::int, $8, $9, 0, 20, $10, $11, $12, $13,
+                 now() - ($6::int || ' days')::interval, case when $5 = 'paid' then now() end, (select id from users where email = $14))
+         returning id`,
+        [clientId, demo.name, demo.company, demo.email, status, invoice.issuedDaysAgo, invoice.dueInDays, JSON.stringify(items), totals.subtotal, totals.tax, totals.total, paid, randomBytes(24).toString("base64url"), ownerEmail],
+      );
+      if (paid > 0) {
+        await client.query(
+          `insert into payments (invoice_id, amount, method, paid_on, reference, created_by) values ($1, $2, 'bank_transfer', current_date, 'DEMO', (select id from users where email = $3))`,
+          [created.rows[0].id, paid, ownerEmail],
+        );
+      }
+    }
+
+    const login = await upsertPortalUser(client, { email: demo.login.email, name: demo.login.name, password, clientId, resetPassword: false });
+    console.log(`  ✓ ${demo.company}: ${demo.projects.length} project(s), ${demo.invoices.length} invoice(s), portal login ${login}: ${demo.login.email}`);
+  }
 }
 
 async function main() {
@@ -332,6 +401,8 @@ async function main() {
       }
       return seedInvoices.length;
     });
+
+    await seedPortalDemo(client, email.toLowerCase());
 
     console.log("✓ Seed complete.");
   } finally {

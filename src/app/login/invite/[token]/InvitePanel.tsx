@@ -1,14 +1,13 @@
 import Link from "next/link";
 import { AcceptInviteForm } from "@/components/forms/AcceptInviteForm";
+import { INVITE_TOKEN } from "@/lib/invite-tokens";
 import { getInvite } from "@/services/admin-users";
 import type { InvitePanelProps } from "@/types/auth";
-
-const TOKEN = /^[\w-]{43}$/;
 
 /** Reads the invite behind a Suspense boundary: who it is for, or why it no longer works. */
 export async function InvitePanel({ params }: InvitePanelProps) {
   const { token } = await params;
-  const invite = TOKEN.test(token) ? await getInvite(token) : null;
+  const invite = INVITE_TOKEN.test(token) ? await getInvite(token) : null;
 
   if (!invite || invite.expired) {
     return (
