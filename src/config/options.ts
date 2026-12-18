@@ -111,5 +111,25 @@ export const CV_MIME_TYPES = [
 ] as const;
 export const CV_MAX_BYTES = 5 * 1024 * 1024;
 
+/** Requirements attached to an enquiry: what the private bucket accepts for them, and how many. */
+export const ATTACHMENT_MIME_TYPES = [
+  ...CV_MIME_TYPES,
+  "application/vnd.ms-excel",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.ms-powerpoint",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "text/plain",
+  "text/csv",
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+  "application/zip",
+  "application/x-zip-compressed",
+] as const;
+export const ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
+export const MAX_ATTACHMENTS = 3;
+/** What the file picker offers; the types above are checked again before uploading. */
+export const ATTACHMENT_ACCEPT = ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.png,.jpg,.jpeg,.webp,.zip";
+
 /** The job title stored on an application sent without picking an opening. */
 export const GENERAL_APPLICATION = "General application";

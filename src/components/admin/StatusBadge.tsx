@@ -40,6 +40,13 @@ const tones: Record<string, BadgeTone> = {
   interviewing: "warning",
   selected: "success",
   rejected: "neutral",
+  // Proposals and invoices.
+  sent: "accent",
+  viewed: "warning",
+  accepted: "success",
+  overdue: "danger",
+  paid: "success",
+  cancelled: "neutral",
   // Activity log actions.
   create: "success",
   publish: "success",
@@ -54,6 +61,12 @@ const tones: Record<string, BadgeTone> = {
   suspend: "danger",
   activate: "success",
   permissions: "warning",
+  send: "accent",
+  remind: "warning",
+  duplicate: "accent",
+  payment: "success",
+  cancel: "danger",
+  respond: "success",
 };
 
 export function StatusBadge({ status, label }: StatusBadgeProps) {

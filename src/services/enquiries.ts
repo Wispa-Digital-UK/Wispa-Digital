@@ -1,18 +1,21 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { ADMIN_PAGE_SIZE } from "@/config/admin-nav";
 import { enquiryStatusLabels } from "@/config/crm";
 import { query, queryOne, transaction } from "@/lib/db";
+import { screenEnquiry } from "@/lib/enquiry-screen";
 import { ConflictError, NotFoundError } from "@/lib/errors";
 import { assertCan } from "@/lib/permissions";
-import { CONTACT_ENQUIRIES_TABLE, ENQUIRY_NOTES_TABLE, toEnquiry, toRecordNote } from "@/models/inbox";
+import { createSignedUpload, objectInfo, privateBucket, removeObjects, signedDownloadUrl } from "@/lib/storage";
+import { CONTACT_ENQUIRIES_TABLE, ENQUIRY_ATTACHMENTS_TABLE, ENQUIRY_NOTES_TABLE, toEnquiry, toEnquiryAttachment, toRecordNote } from "@/models/inbox";
 import { USERS_TABLE } from "@/models/system";
 import { listRecordActivity, logActivity } from "@/services/activity-log";
 import { notify } from "@/services/notifications";
 import type { AdminActor } from "@/types/auth";
 import type { Paginated } from "@/types/content";
 import type { CountRow } from "@/types/db";
-import type { Enquiry, EnquiryRow, EnquiryStatus, RecordNoteRow } from "@/types/models/inbox";
-import type { EnquiryCounts, EnquiryDetail, EnquiryFilters, EnquiryQuery, EnquirySender, NewEnquiry } from "@/types/services";
+import type { Enquiry, EnquiryAttachment, EnquiryAttachmentRow, EnquiryRow, EnquiryStatus, RecordNoteRow } from "@/types/models/inbox";
+import type { EnquiryCounts, EnquiryDetail, EnquiryFilters, EnquiryQuery, EnquirySender, NewEnquiry, ReceivedEnquiry, SignedUpload } from "@/types/services";
 import { ENQUIRY_STATUSES } from "@/types/models/inbox";
 
 const ENTITY = "contact_enquiry";
@@ -92,7 +95,7 @@ export async function getEnquiry(actor: AdminActor, id: string): Promise<Enquiry
 /** The enquiry page: the enquiry, its team notes and its history. */
 export async function getEnquiryDetail(actor: AdminActor, id: string): Promise<EnquiryDetail | null> {
   assertCan(actor, "enquiries:view");
-  const [enquiry, notes, activity] = await Promise.all([
+  const [enquiry, notes, activity, attachments] = await Promise.all([
     getEnquiry(actor, id),
     query<RecordNoteRow>(
       `select n.id, n.author_id, n.body, n.created_at, u.name as author_name
@@ -101,8 +104,26 @@ export async function getEnquiryDetail(actor: AdminActor, id: string): Promise<E
       [id],
     ),
     listRecordActivity(ENTITY, id, 20),
+    listEnquiryAttachments(actor, id),
   ]);
-  return enquiry ? { enquiry, notes: notes.map(toRecordNote), activity } : null;
+  return enquiry ? { enquiry, notes: notes.map(toRecordNote), activity, attachments } : null;
+}
+
+/** Files the sender attached, oldest first. */
+export async function listEnquiryAttachments(actor: AdminActor, enquiryId: string): Promise<EnquiryAttachment[]> {
+  assertCan(actor, "enquiries:view");
+  const rows = await query<EnquiryAttachmentRow>(
+    `select * from ${ENQUIRY_ATTACHMENTS_TABLE} where enquiry_id = $1 order by created_at, filename`,
+    [enquiryId],
+  );
+  return rows.map(toEnquiryAttachment);
+}
+
+/** Signed, 10-minute download link for one attachment, or null when it isn't this enquiry's. */
+export async function getEnquiryAttachmentUrl(actor: AdminActor, enquiryId: string, attachmentId: string): Promise<string | null> {
+  assertCan(actor, "enquiries:view");
+  const row = await queryOne<EnquiryAttachmentRow>(`select * from ${ENQUIRY_ATTACHMENTS_TABLE} where id = $1 and enquiry_id = $2`, [attachmentId, enquiryId]);
+  return row ? signedDownloadUrl(privateBucket(), row.path, row.filename) : null;
 }
 
 export async function setEnquiryStatus(actor: AdminActor, id: string, status: EnquiryStatus): Promise<void> {
@@ -175,15 +196,27 @@ export async function deleteEnquiryNote(actor: AdminActor, noteId: string): Prom
 
 export async function deleteEnquiry(actor: AdminActor, id: string): Promise<void> {
   assertCan(actor, "enquiries:delete");
-  await transaction(async (client) => {
+  const paths = await transaction(async (client) => {
+    const files = await query<{ path: string }>(`select path from ${ENQUIRY_ATTACHMENTS_TABLE} where enquiry_id = $1`, [id], client);
     const row = await queryOne<{ name: string }>(`delete from ${CONTACT_ENQUIRIES_TABLE} where id = $1 returning name`, [id], client);
     if (!row) throw new NotFoundError();
     await logActivity(client, actor, { action: "delete", entityType: ENTITY, entityId: id, summary: `Deleted enquiry from ${row.name}` });
+    return files.map((file) => file.path);
   });
+  await removeObjects(privateBucket(), paths).catch((error) => console.error("[enquiries] attachment cleanup failed", error));
 }
 
-/** Saves an enquiry from the public contact form; it shows up as "new" in the inbox, and everyone who handles the inbox is told. */
-export async function createEnquiry(input: NewEnquiry, sender: EnquirySender): Promise<void> {
+/** A one-time upload URL for an attachment in the private bucket, under a fresh folder so names never clash. */
+export async function createEnquiryUpload(filename: string): Promise<SignedUpload> {
+  const safeName = filename.replace(/[^\w.-]+/g, "-").replace(/^-+|-+$/g, "").slice(-120) || "attachment";
+  return createSignedUpload(privateBucket(), `enquiries/${randomUUID()}/${safeName}`);
+}
+
+/**
+ * Saves an enquiry from a public form. A real one shows up as "new" and everyone who handles the inbox is told;
+ * one that reads like a sales pitch is filed under spam with the reasons, quietly.
+ */
+export async function createEnquiry(input: NewEnquiry, sender: EnquirySender): Promise<ReceivedEnquiry> {
   const recent = await queryOne<CountRow>(
     `select count(*)::int as total from ${CONTACT_ENQUIRIES_TABLE}
      where ip_hash = $1 and created_at > now() - interval '1 hour'`,
@@ -192,11 +225,17 @@ export async function createEnquiry(input: NewEnquiry, sender: EnquirySender): P
   if ((recent?.total ?? 0) >= HOURLY_LIMIT) {
     throw new ConflictError("You've sent a few enquiries already. Please email us directly and we'll pick it up.");
   }
-  await transaction(async (client) => {
+  const files = await Promise.all(input.attachments.map((file) => objectInfo(privateBucket(), file.path)));
+  if (files.some((file) => !file)) {
+    throw new ConflictError("One of your files didn't finish uploading. Please attach it again.", "attachments");
+  }
+  const quote = input.source === "quote";
+  const screen = screenEnquiry(input);
+  return transaction(async (client) => {
     const row = await queryOne<{ id: string }>(
       `insert into ${CONTACT_ENQUIRIES_TABLE}
-         (name, email, company, website, service_label, timing, message, ip_hash, user_agent)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9) returning id`,
+         (name, email, company, website, service_label, timing, budget, message, source, ip_hash, user_agent, status, screen_note)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) returning id`,
       [
         input.name,
         input.email,
@@ -204,22 +243,36 @@ export async function createEnquiry(input: NewEnquiry, sender: EnquirySender): P
         input.website,
         input.needs.length ? input.needs.join(", ") : null,
         input.timing,
+        input.budget ?? null,
         input.message,
+        input.source,
         sender.ipHash,
         sender.userAgent?.slice(0, 300) ?? null,
+        screen.outreach ? "spam" : "new",
+        screen.outreach ? screen.signs.join(" · ") : null,
       ],
       client,
     );
     if (!row) throw new Error("Insert returned no row");
+    for (const [i, file] of input.attachments.entries()) {
+      await query(
+        `insert into ${ENQUIRY_ATTACHMENTS_TABLE} (enquiry_id, path, filename, mime_type, size_bytes) values ($1, $2, $3, $4, $5)`,
+        [row.id, file.path, file.filename, files[i]!.mimeType, Math.max(files[i]!.size, 1)],
+        client,
+      );
+    }
+    if (screen.outreach) return { id: row.id, outreach: true };
+    const about = [input.needs.join(", "), quote ? input.budget : null].filter(Boolean).join(" · ");
     await notify(
       client,
       { permission: "enquiries:view" },
       {
         type: "enquiry",
-        title: `New enquiry from ${input.name}`,
-        message: input.company ?? (input.needs.join(", ") || input.email),
+        title: quote ? `New quote request from ${input.name}` : `New enquiry from ${input.name}`,
+        message: input.company ?? (about || input.email),
         link: `/admin/enquiries/${row.id}`,
       },
     );
+    return { id: row.id, outreach: false };
   });
 }

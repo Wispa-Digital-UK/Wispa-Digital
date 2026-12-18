@@ -1,9 +1,12 @@
 import type { Permission, PermissionModule } from "@/types/auth";
 import type { AdminIcon, MediaKind } from "@/types/config";
 import type { BlogPost, CaseStudy, JobOpening, OrderedTable, Service } from "@/types/models/content";
-import type { ClientStatus, Lead, LeadPriority, LeadSource, LeadStage } from "@/types/models/crm";
-import type { ApplicationStatus, Enquiry, EnquiryStatus, RecordNote } from "@/types/models/inbox";
+import type { Invoice, InvoiceState, Payment, Proposal, ProposalState } from "@/types/models/billing";
+import type { Client, ClientContact, ClientStatus, Lead, LeadPriority, LeadSource, LeadStage } from "@/types/models/crm";
+import type { ApplicationStatus, Enquiry, EnquiryAttachment, EnquirySource, EnquiryStatus, RecordNote } from "@/types/models/inbox";
+import type { EmailLog } from "@/types/models/email";
 import type { ActivityAction, ActivityEntry, AdminNotification, NotificationType } from "@/types/models/system";
+import type { ProposalFormDefaults } from "@/types/forms";
 
 export interface ActivityInput {
   action: ActivityAction;
@@ -108,6 +111,36 @@ export interface NewEnquiry {
   needs: string[];
   timing: string | null;
   message: string;
+  source: EnquirySource;
+  attachments: NewEnquiryAttachment[];
+  /** Quote requests only: the rough budget. */
+  budget?: string | null;
+}
+
+/** One sign that an enquiry is a sales pitch rather than someone asking for work. */
+export interface OutreachRule {
+  /** Shown to the team, e.g. "Introduces a freelancer or agency". */
+  label: string;
+  pattern: RegExp;
+  weight: number;
+}
+
+/** What the screen made of an enquiry: a pitch or not, and the signs it found. */
+export interface EnquiryScreen {
+  outreach: boolean;
+  signs: string[];
+}
+
+/** What intake did with an enquiry, so the caller knows whether to answer it. */
+export interface ReceivedEnquiry {
+  id: string;
+  outreach: boolean;
+}
+
+/** An attachment as the form sends it: where its upload ticket put it, and its name. */
+export interface NewEnquiryAttachment {
+  path: string;
+  filename: string;
 }
 
 /** A job application as the Careers form sends it, after validation. */
@@ -144,6 +177,7 @@ export interface EnquiryDetail {
   enquiry: Enquiry;
   notes: RecordNote[];
   activity: ActivityEntry[];
+  attachments: EnquiryAttachment[];
 }
 
 export interface MediaQuery extends PageQuery {
@@ -191,6 +225,11 @@ export interface SignedUpload {
   path: string;
 }
 
+export interface StoredObjectInfo {
+  mimeType: string;
+  size: number;
+}
+
 /** One WebP size made from an upload, ready to store. */
 export interface EncodedVariant {
   width: number;
@@ -233,6 +272,15 @@ export interface EmailMessage {
   subject: string;
   text: string;
   html: string;
+  /** Where the recipient's answer goes, e.g. the teammate who wrote. */
+  replyTo?: string;
+}
+
+/** What Resend said: its id for the email, or why it wasn't sent. */
+export interface EmailSendResult {
+  ok: boolean;
+  id: string | null;
+  error: string | null;
 }
 
 /** A sent invite: the link to pass on, and whether it was emailed. */
@@ -303,6 +351,7 @@ export interface LeadDetail {
   lead: Lead;
   notes: RecordNote[];
   activity: ActivityEntry[];
+  emails: EmailLog[];
 }
 
 /** Sales numbers for the dashboard. Values are pounds. */
@@ -326,11 +375,98 @@ export interface ClientFilters {
 
 export interface ClientQuery extends PageQuery, ClientFilters {}
 
+/** Everything on a client's page. */
+export interface ClientDetail {
+  client: Client;
+  contacts: ClientContact[];
+  notes: RecordNote[];
+  leads: Lead[];
+  proposals: Proposal[];
+  invoices: Invoice[];
+  activity: ActivityEntry[];
+}
+
+/** One choice in the "who is it for" pickers. */
+export interface CustomerOption {
+  /** "lead:<id>" or "client:<id>". */
+  value: string;
+  label: string;
+}
+
+/** The proposal form's customer picker, in two groups. */
+export interface ProposalCustomers {
+  leads: CustomerOption[];
+  clients: CustomerOption[];
+}
+
+export interface ProposalFilters {
+  search?: string;
+  status?: ProposalState;
+  clientId?: string;
+}
+
+export interface ProposalQuery extends PageQuery, ProposalFilters {}
+
+export interface ProposalDetail {
+  proposal: Proposal;
+  activity: ActivityEntry[];
+}
+
+/** Proposals at a glance, for the list's header. Values are pounds. */
+export interface ProposalStats {
+  counts: Record<ProposalState, number>;
+  /** Sent or viewed and still in date. */
+  openValue: number;
+  acceptedValue: number;
+}
+
+export interface InvoiceFilters {
+  search?: string;
+  status?: InvoiceState;
+  clientId?: string;
+}
+
+export interface InvoiceQuery extends PageQuery, InvoiceFilters {}
+
+export interface InvoiceDetail {
+  invoice: Invoice;
+  payments: Payment[];
+  activity: ActivityEntry[];
+}
+
+/** Money at a glance, for the dashboard and the invoices header. Values are pounds. */
+export interface RevenueStats {
+  /** Payments received this calendar month. */
+  paidThisMonth: number;
+  /** Still owed on sent invoices. */
+  outstanding: number;
+  overdueCount: number;
+  overdueValue: number;
+  draftCount: number;
+}
+
+/** What happened when a proposal or invoice was sent: emailed, or the link to pass on by hand. */
+export interface SendResult {
+  link: string;
+  emailed: boolean;
+  to: string | null;
+}
+
+/** Who a proposal or invoice is from, as printed on it. */
+export interface BillingSender {
+  name: string;
+  email: string;
+  phone: string | null;
+  address: string | null;
+}
+
 /** What is waiting in each section, for the sidebar's badges. */
 export interface NavCounts {
   enquiries: number;
   applications: number;
   leads: number;
+  /** Overdue invoices. */
+  invoices: number;
 }
 
 /** One record found by the top bar's search. */
@@ -356,4 +492,19 @@ export interface SearchSource {
 export interface CsvColumn<T> {
   label: string;
   value: (row: T) => string | number | null | undefined;
+}
+
+/** A new proposal started from an enquiry: the enquiry, and the form's starting values. */
+export interface ProposalDraft {
+  enquiry: Enquiry;
+  attachments: EnquiryAttachment[];
+  defaults: ProposalFormDefaults;
+}
+
+/** A record whose emails are listed, or that a reply is written from. */
+export type EmailOwnerKind = "enquiry" | "lead" | "client" | "proposal" | "invoice";
+
+export interface EmailOwner {
+  kind: EmailOwnerKind;
+  id: string;
 }

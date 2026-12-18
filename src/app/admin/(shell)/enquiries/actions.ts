@@ -8,6 +8,7 @@ import { assigneeSchema, noteSchema } from "@/lib/validations/crm";
 import { enquiryStatusSchema } from "@/lib/validations/inbox";
 import { addEnquiryNote, assignEnquiry, deleteEnquiry, deleteEnquiryNote, setEnquiryStatus } from "@/services/enquiries";
 import { convertEnquiryToLead } from "@/services/leads";
+import { prepareEnquiryProposal } from "@/services/quote-requests";
 import type { ActionResult, ActionState } from "@/types/actions";
 
 // Enquiries are private: no public paths to revalidate.
@@ -51,6 +52,16 @@ export async function convertEnquiryAction(id: string): Promise<ActionResult> {
     const actor = await requireAdmin();
     const leadId = await convertEnquiryToLead(actor, parseId(id));
     redirect(`/admin/leads?open=${leadId}`);
+  });
+}
+
+/** Starts a proposal from the enquiry (making it a lead first if needed) and opens the prefilled draft. */
+export async function proposeFromEnquiryAction(id: string): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await requireAdmin();
+    const enquiryId = parseId(id);
+    await prepareEnquiryProposal(actor, enquiryId);
+    redirect(`/admin/proposals/new?enquiry=${enquiryId}`);
   });
 }
 

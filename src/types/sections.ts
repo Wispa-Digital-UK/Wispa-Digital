@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
+import type { enquiryFormFields } from "@/config/sections/enquiry-form";
 import type { ChildrenProps, ClassNameProps } from "@/types/common";
+import type { ActionResult } from "@/types/actions";
+import type { FieldValues } from "@/types/pages";
 import type { ArrowDir } from "@/types/site";
 
 /** The animated scene a deliverable card shows (the editor's "Scene" select). */
@@ -14,15 +17,34 @@ export interface SignalMarkProps extends ClassNameProps {
   draw?: boolean;
 }
 
-export type PricingMode = "build" | "monthly";
+/** The enquiry form's labels and side panel: the contact page's form, shared with the quote request. */
+export type EnquiryFormContent = FieldValues<typeof enquiryFormFields>;
 
-export interface PricingModeOption {
-  key: PricingMode;
-  label: string;
+export interface EnquiryFormProps {
+  content: EnquiryFormContent;
+  titleId: string;
+  /** Sends the filled-in form (attachments already uploaded) and says how it went. */
+  send: (input: Record<string, unknown>) => Promise<ActionResult>;
+  /** Shown under the heading, e.g. the starting point picked above the form. */
+  intro?: ReactNode;
+  /** Ask for a rough budget too. */
+  budget?: { label: string; options: { label: string }[] };
+  onSent?: () => void;
 }
 
-export interface PricingOdometerProps {
+export interface ChoicePillsProps {
+  label: string;
+  options: { label: string }[];
   value: string;
+  onChange: (value: string) => void;
+}
+
+export interface AttachmentPickerProps {
+  label: string;
+  hint: string;
+  files: File[];
+  onChange: (files: File[]) => void;
+  onProblem: (message: string) => void;
 }
 
 export interface ShopifyLegendItemProps {

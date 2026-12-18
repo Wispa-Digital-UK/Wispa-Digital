@@ -7,7 +7,9 @@ import type {
   technologySchema,
   testimonialSchema,
 } from "@/lib/validations/content";
-import type { leadSchema } from "@/lib/validations/crm";
+import type { invoiceSchema, paymentSchema, proposalSchema } from "@/lib/validations/billing";
+import type { clientContactSchema, clientSchema, leadSchema } from "@/lib/validations/crm";
+import type { replySchema } from "@/lib/validations/email";
 import type { redirectSchema, seoEntrySchema, seoSchemaFormSchema } from "@/lib/validations/seo";
 import type { finalizeMediaSchema, inviteAdminSchema, requestUploadSchema, seoSettingsSchema, siteSettingsSchema } from "@/lib/validations/system";
 import type { z } from "zod";
@@ -43,3 +45,15 @@ export type RedirectInput = z.infer<typeof redirectSchema>;
 export type SeoSchemaInput = z.infer<typeof seoSchemaFormSchema>;
 
 export type SeoEntryInput = z.infer<typeof seoEntrySchema>;
+
+export type ClientInput = z.infer<typeof clientSchema>;
+
+export type ClientContactInput = z.infer<typeof clientContactSchema>;
+
+export type ProposalInput = z.infer<typeof proposalSchema>;
+
+export type InvoiceInput = z.infer<typeof invoiceSchema>;
+
+export type PaymentInput = z.infer<typeof paymentSchema>;
+
+export type ReplyInput = z.infer<typeof replySchema>;

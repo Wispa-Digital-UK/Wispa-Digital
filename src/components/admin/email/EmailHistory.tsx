@@ -1,0 +1,40 @@
+import { AlertCircle } from "lucide-react";
+import { Badge } from "@/components/ui/Badge";
+import { emailKindLabels, emailKindTones } from "@/config/emails";
+import { formatDateTime } from "@/lib/utils";
+import type { EmailHistoryProps } from "@/types/admin";
+
+/** Emails sent about a record, newest first. Each opens to the text that was sent. */
+export function EmailHistory({ emails, empty = "No emails sent from the admin yet." }: EmailHistoryProps) {
+  if (!emails.length) return <p className="text-sm text-ink-500">{empty}</p>;
+  return (
+    <ul className="grid gap-2">
+      {emails.map((email) => (
+        <li key={email.id}>
+          <details className="group rounded-xl ring-1 ring-line ring-inset open:bg-ink-950/[0.02]">
+            <summary className="flex cursor-pointer list-none items-start gap-3 px-3.5 py-3 [&::-webkit-details-marker]:hidden">
+              <Badge tone={email.status === "failed" ? "danger" : emailKindTones[email.kind]} className="mt-0.5 shrink-0">
+                {email.status === "failed" ? "Failed" : emailKindLabels[email.kind]}
+              </Badge>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium text-ink-900">{email.subject}</span>
+                <span className="block truncate text-xs text-ink-500">
+                  To {email.to} · {formatDateTime(email.createdAt)}
+                  {email.sentByName ? ` · ${email.sentByName}` : ""}
+                </span>
+              </span>
+            </summary>
+            <div className="border-t border-line px-3.5 py-3">
+              {email.error ? (
+                <p className="mb-2 flex items-start gap-1.5 text-xs text-danger-600">
+                  <AlertCircle className="mt-px size-3.5 shrink-0" aria-hidden="true" /> {email.error}
+                </p>
+              ) : null}
+              <p className="max-h-72 overflow-y-auto text-[13px] leading-6 whitespace-pre-wrap text-ink-700">{email.body}</p>
+            </div>
+          </details>
+        </li>
+      ))}
+    </ul>
+  );
+}

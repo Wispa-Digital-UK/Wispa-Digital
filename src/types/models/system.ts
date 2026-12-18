@@ -149,7 +149,13 @@ export type ActivityAction =
   | "invite"
   | "suspend"
   | "activate"
-  | "permissions";
+  | "permissions"
+  | "send"
+  | "remind"
+  | "duplicate"
+  | "payment"
+  | "cancel"
+  | "respond";
 
 export interface ActivityRow {
   id: string;
@@ -182,6 +188,8 @@ export type NotificationType =
   | "lead_assigned"
   | "enquiry_assigned"
   | "follow_up"
+  | "proposal"
+  | "invoice"
   | "system";
 
 export interface NotificationRow {

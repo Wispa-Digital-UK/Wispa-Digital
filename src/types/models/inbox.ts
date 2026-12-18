@@ -3,6 +3,11 @@ export const ENQUIRY_STATUSES = ["new", "in_progress", "replied", "closed", "spa
 /** Where an enquiry is: new, being worked on, answered, done, or junk. */
 export type EnquiryStatus = (typeof ENQUIRY_STATUSES)[number];
 
+export const ENQUIRY_SOURCES = ["contact_form", "quote"] as const;
+
+/** Which public form sent an enquiry: the contact page, or the home page's quote request. */
+export type EnquirySource = (typeof ENQUIRY_SOURCES)[number];
+
 export const APPLICATION_STATUSES = ["new", "shortlisted", "interviewing", "selected", "rejected"] as const;
 
 /** Where an applicant is in hiring; each status is a column on the board. */
@@ -17,6 +22,9 @@ export interface EnquiryRow {
   company: string | null;
   website: string | null;
   timing: string | null;
+  starting_point: string | null;
+  engagement: string | null;
+  budget: string | null;
   message: string;
   phone: string | null;
   source: string;
@@ -25,6 +33,7 @@ export interface EnquiryRow {
   status_changed_at: Date | null;
   assigned_to: string | null;
   lead_id: string | null;
+  screen_note: string | null;
   created_at: Date;
   status_changed_by_name?: string | null;
   assigned_to_name?: string | null;
@@ -38,6 +47,10 @@ export interface Enquiry {
   company: string | null;
   website: string | null;
   timing: string | null;
+  /** Quote requests: the card picked above the form, and the tab it was on. */
+  startingPoint: string | null;
+  engagement: string | null;
+  budget: string | null;
   message: string;
   phone: string | null;
   source: string;
@@ -47,6 +60,8 @@ export interface Enquiry {
   assignedTo: string | null;
   assignedToName: string | null;
   leadId: string | null;
+  /** Why the screen filed it as a sales pitch; null for everything it let through. */
+  screenNote: string | null;
   createdAt: Date;
 }
 
@@ -85,6 +100,27 @@ export interface Application {
   statusChangedAt: Date | null;
   statusChangedByName: string | null;
   noteCount: number;
+  createdAt: Date;
+}
+
+/** A file a visitor attached to an enquiry, kept in the private bucket. */
+export interface EnquiryAttachmentRow {
+  id: string;
+  enquiry_id: string;
+  path: string;
+  filename: string;
+  mime_type: string;
+  size_bytes: number;
+  created_at: Date;
+}
+
+export interface EnquiryAttachment {
+  id: string;
+  enquiryId: string;
+  path: string;
+  filename: string;
+  mimeType: string;
+  sizeBytes: number;
   createdAt: Date;
 }
 

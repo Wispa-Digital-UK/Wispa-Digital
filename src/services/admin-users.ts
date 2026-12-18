@@ -123,7 +123,7 @@ async function issueInvite(client: Queryable, userId: string, createdBy: string)
 
 async function deliverInvite(actor: AdminActor, user: { id: string; name: string; email: string; role: AdminRole }, token: string): Promise<InviteResult> {
   const link = inviteLink(token);
-  const emailed = canSendEmail() && (await sendEmail(inviteEmail(user.email, user.name, actor.name, roleLabels[user.role], link)));
+  const emailed = canSendEmail() && (await sendEmail(inviteEmail(user.email, user.name, actor.name, roleLabels[user.role], link))).ok;
   return { userId: user.id, email: user.email, link, emailed };
 }
 

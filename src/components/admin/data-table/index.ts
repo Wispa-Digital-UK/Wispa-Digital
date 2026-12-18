@@ -5,6 +5,7 @@ export { DeleteAction } from "./DeleteAction";
 export { DeleteConfirmationDialog } from "./DeleteConfirmationDialog";
 export { DragHandle } from "./DragHandle";
 export { EditAction } from "./EditAction";
+export { LinkAction } from "./LinkAction";
 export { RecordCell } from "./RecordCell";
 export { RunAction } from "./RunAction";
 export { SortIndicator } from "./SortIndicator";

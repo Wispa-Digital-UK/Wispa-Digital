@@ -1,7 +1,20 @@
 import { z } from "zod";
-import { CV_MAX_BYTES, CV_MIME_TYPES } from "@/config/options";
+import { ATTACHMENT_MAX_BYTES, ATTACHMENT_MIME_TYPES, CV_MAX_BYTES, CV_MIME_TYPES, MAX_ATTACHMENTS } from "@/config/options";
 import { APPLICATION_STATUSES, ENQUIRY_STATUSES } from "@/types/models/inbox";
 import { idSchema, optionalText, requiredText } from "@/lib/validations/common";
+
+/** The enquiry form asking where to upload one of its attachments. */
+export const attachmentUploadSchema = z.object({
+  filename: z.string().trim().min(1).max(200),
+  mimeType: z.enum(ATTACHMENT_MIME_TYPES, "Attach PDFs, Office files, images, text or a zip."),
+  sizeBytes: z.number().int().positive().max(ATTACHMENT_MAX_BYTES, "Each file must be 10 MB or smaller."),
+});
+
+/** An uploaded attachment: enquiries/<uuid>/<file name>, as its upload ticket issued it. */
+const attachmentSchema = z.object({
+  path: z.string().regex(/^enquiries\/[0-9a-f-]{36}\/[\w.-]{1,120}$/, "Attach your files again."),
+  filename: z.string().trim().min(1).max(200),
+});
 
 /** The public contact form. `confirm_email` is a honeypot: people never see it, bots fill it in. */
 export const enquirySchema = z.object({
@@ -12,7 +25,13 @@ export const enquirySchema = z.object({
   needs: z.array(z.string().trim().min(1).max(80)).max(12).default([]),
   timing: optionalText(80),
   message: z.string().trim().max(5000, "Message is too long (max 5000)").default(""),
+  attachments: z.array(attachmentSchema).max(MAX_ATTACHMENTS, `Attach up to ${MAX_ATTACHMENTS} files.`).default([]),
   confirm_email: z.string().max(0).optional(),
+});
+
+/** The home page's quote request: the enquiry form plus a rough budget. */
+export const quoteRequestSchema = enquirySchema.extend({
+  budget: optionalText(60),
 });
 
 export const applicationStatusSchema = z.enum(APPLICATION_STATUSES);

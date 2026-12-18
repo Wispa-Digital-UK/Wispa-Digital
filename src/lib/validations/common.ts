@@ -164,6 +164,24 @@ export const optionalDate = () =>
     .refine((v) => !v || /^\d{4}-\d{2}-\d{2}$/.test(v), "Invalid date")
     .transform((v) => (v ? v : null));
 
+/** "12500", "12,500" or "£12,500.50" as a number of pounds, rounded to the penny. Empty → null. */
+export const optionalPounds = (max = 9_999_999_999) =>
+  z.preprocess(
+    (value) => (typeof value === "string" ? value.replace(/[£,\s]/g, "") : value),
+    z
+      .union([z.string(), z.number()])
+      .optional()
+      .transform((value, ctx) => {
+        if (value === undefined || value === "") return null;
+        const amount = Number(value);
+        if (!Number.isFinite(amount) || amount < 0 || amount > max) {
+          ctx.addIssue({ code: "custom", message: "Enter an amount in pounds, e.g. 12500" });
+          return z.NEVER;
+        }
+        return Math.round(amount * 100) / 100;
+      }),
+  );
+
 export const seoFields = {
   seoTitle: optionalText(70),
   seoDescription: optionalText(170),

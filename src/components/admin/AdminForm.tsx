@@ -1,11 +1,11 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useRef } from "react";
+import { startTransition, useActionState, useEffect, useEffectEvent, useRef } from "react";
 import { AdminFormStatus } from "@/components/admin/AdminFormStatus";
 import { AdminFormContext } from "@/components/admin/admin-form-context";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
-import type { ActionState } from "@/types/actions";
+import type { ActionResult, ActionState } from "@/types/actions";
 import type { AdminFormProps } from "@/types/admin";
 
 /**
@@ -20,11 +20,14 @@ export function AdminForm<T>({
   resetOnSuccess = false,
   layout = "bar",
   className,
+  onSuccess,
 }: AdminFormProps<T>) {
   const [state, dispatch, pending] = useActionState<ActionState<T>, FormData>(action, null);
   const formRef = useRef<HTMLFormElement>(null);
+  const succeeded = useEffectEvent((result: ActionResult<T>) => onSuccess?.(result));
 
   useEffect(() => {
+    if (state?.ok) succeeded(state);
     if (state?.ok && resetOnSuccess) formRef.current?.reset();
     if (state && !state.ok && state.fieldErrors) {
       // Move focus to the first invalid control so keyboard users land on it.

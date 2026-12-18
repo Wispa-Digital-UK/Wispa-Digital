@@ -4,7 +4,7 @@ Marketing site + admin CMS for Wispa Digital. Updated after each build phase.
 
 **Status (7 Dec 2026):** the admin panel, database, auth and route protection are built (brief phases 3 and 4, done first at the owner's request). The new public site (phases 1–2) and the final pass (phase 5) are still to do. Until then, the old one-page site is served from `src/app/(website)/`.
 
-**Agency OS (16 Dec 2026):** the admin is growing into an agency operating system in phases. Phase 1 (core foundation) is built: the full sidebar with routing stubs, RBAC with five roles and an editable permission matrix, invites, notifications, the activity log with filters and CSV export, the CRM dashboard, and the Leads pipeline with enquiry → lead → client conversion. Phases 2+ (client records, proposals, invoices, projects, tasks, messages, growth tools) wait for the go-ahead.
+**Agency OS (16 Dec 2026):** the admin is growing into an agency operating system in phases. Phase 1 (core foundation) is built: the full sidebar with routing stubs, RBAC with five roles and an editable permission matrix, invites, notifications, the activity log with filters and CSV export, the CRM dashboard, and the Leads pipeline with enquiry → lead → client conversion. Phase 2 (money) is built too: client records with contacts and notes, proposals with a public accept/decline link, invoices with payments and reminders, revenue on the dashboard, and Analytics. Phases 3+ (projects, tasks, messages, growth tools) wait for the go-ahead.
 
 ---
 
@@ -180,7 +180,7 @@ The `team`, `testimonials` and `techStack` sections (allowed on every page, adde
 
 ## 5. Database
 
-Migrations: `supabase/migrations/*.sql`, applied in name order by `npm run db:migrate` (starting with `20261207000000_init.sql`; `20261212…_media_video_variants` adds video and image variants to `media`; `20261213…_seo_hub` adds `seo_redirects`, `seo_schemas`, `seo_not_found` and the new SEO settings columns; `20261216…_agency_os_core` renames the roles (owner → admin, admin → manager), adds admin status and invites, `role_permissions`, `notifications`, `clients`, `leads`, `lead_notes`, `enquiry_notes` and the new enquiry columns). All ids are uuid except `activity_log.id`, which is a bigint identity.
+Migrations: `supabase/migrations/*.sql`, applied in name order by `npm run db:migrate` (starting with `20261207000000_init.sql`; `20261212…_media_video_variants` adds video and image variants to `media`; `20261213…_seo_hub` adds `seo_redirects`, `seo_schemas`, `seo_not_found` and the new SEO settings columns; `20261216…_agency_os_core` renames the roles (owner → admin, admin → manager), adds admin status and invites, `role_permissions`, `notifications`, `clients`, `leads`, `lead_notes`, `enquiry_notes` and the new enquiry columns; `20261216010000_agency_os_money` adds `client_contacts`, `client_notes`, `proposals`, `invoices` and `payments`, client website and address, and drops `clients.health`, which is now worked out from invoices; `20261217…_quote_requests` adds `engagement` and `budget` to `contact_enquiries` for the home page's quote request; `20261217010000_enquiry_attachments` adds `contact_enquiries.starting_point`, the `enquiry_attachments` table and widens the private bucket to 10 MB and Office/image/text/zip types). All ids are uuid except `activity_log.id`, which is a bigint identity.
 
 | Table | Purpose / key columns |
 |---|---|
@@ -199,11 +199,17 @@ Migrations: `supabase/migrations/*.sql`, applied in name order by `npm run db:mi
 | `technologies` | `name`, `category`, `logo`, `description`, `sort_order`, `is_published` |
 | `job_openings` | `slug` ∪, `title`, `department`, `location`, `employment_type`, `work_mode`, `salary_range`, `summary`, `body`, `requirements[]`, `responsibilities[]`, `nice_to_have[]`, `benefits[]`, `closes_at`, `is_open`, `sort_order` |
 | `job_applications` | `job_id` → job_openings (set null) + `job_title` snapshot, applicant fields, `cv_path` (private bucket), `status` (new/reviewed), `reviewed_by/at`, `ip_hash` |
-| `contact_enquiries` | `name`, `email`, `phone`, `service_id` → services (set null) + `service_label`, `message`, `source`, `status` (new/in_progress/replied/closed/spam), `status_changed_by/at`, `assigned_to` → users, `lead_id` → leads, `ip_hash` |
+| `contact_enquiries` | `name`, `email`, `phone`, `service_id` → services (set null) + `service_label`, `message`, `source` (contact_form/quote), `starting_point` + `engagement` + `budget` (quote requests), `status` (new/in_progress/replied/closed/spam), `status_changed_by/at`, `assigned_to` → users, `lead_id` → leads, `screen_note` (why it was filed as a sales pitch), `ip_hash` |
 | `enquiry_notes`, `lead_notes` | Team notes on an enquiry or lead: `author_id`, `body` |
-| `clients` | `name`, `company`, `email`, `phone`, `status` (active/inactive), `health` (good/at_risk/critical), `notes` |
+| `enquiry_attachments` | Files sent with an enquiry: `enquiry_id` → contact_enquiries (cascade), `path` (private bucket, `enquiries/<uuid>/<name>`), `filename`, `mime_type`, `size_bytes`. Removed from storage when the enquiry is deleted |
+| `clients` | `name`, `company`, `email`, `phone`, `website`, `address`, `status` (active/inactive), `notes`. Health is computed in `services/clients.ts`: critical with an invoice 30+ days overdue, at risk with any overdue, else good |
+| `client_contacts`, `client_notes` | People at a client (`role`, `email`, `phone`, one `is_primary`) and team notes on it |
+| `proposals` | `number` ∪ (PRO-0001 from a sequence), `title`, `lead_id`/`client_id` (set null), customer snapshot (`customer_name/company/email`), `status` (draft/sent/viewed/accepted/rejected; *expired* is derived from `valid_until`), `items` jsonb (`description`, `quantity`, `unitPrice`), `subtotal`, `discount`, `tax_rate`, `tax`, `total`, `notes`, `terms`, `public_token` ∪, `sent_at`, `viewed_at`, `responded_at`, `response_note` |
+| `invoices` | `number` ∪ (INV-0001), `client_id` (restrict), `proposal_id`, customer snapshot, `status` (draft/sent/paid/cancelled; *overdue* is derived from `due_date`), `issue_date`, `due_date`, items and money columns as proposals, `amount_paid`, `public_token` ∪, `sent_at`, `paid_at`, `last_reminder_at` |
+| `payments` | `invoice_id` (cascade), `amount` > 0, `method`, `paid_on`, `reference`; recording one updates `amount_paid` and marks the invoice paid when the balance reaches zero |
 | `leads` | `name`, `email`, `phone`, `company`, `budget` (pounds), `source`, `stage` (new/contacted/proposal_sent/negotiation/won/lost), `priority`, `assigned_to` → users, `next_follow_up`, `details`, `enquiry_id` ∪ → contact_enquiries, `client_id` → clients, `stage_changed_at` |
 | `media` | `bucket`, `path`, `url`, `filename`, `mime_type`, `size_bytes`, `width`, `height`, `alt`, `uploaded_by` |
+| `email_log` | Every email the admin sends: `kind` (reply/proposal/invoice/reminder/auto_reply), `to_email`, `subject`, `body` (plain text), `status` (sent/failed), `resend_id`, `error`, links `enquiry_id`, `lead_id`, `client_id`, `proposal_id`, `invoice_id` (all set null), `sent_by` → users. A record's Emails card lists the rows linked to it |
 | `activity_log` | `actor_id`, `actor_email`, `action`, `entity_type`, `entity_id`, `summary`, `metadata` |
 | `schema_migrations` | Created by `scripts/migrate.ts` to track applied files |
 
@@ -220,7 +226,7 @@ The migration also creates the Storage buckets `media` (public, 10 MB, images) a
    - `BETTER_AUTH_URL` and `NEXT_PUBLIC_SITE_URL`.
    - `IP_HASH_SALT`.
    - `SEED_OWNER_*` (the first admin account).
-   - Optional: `RESEND_API_KEY` and `EMAIL_FROM` to email invites.
+   - Optional: `RESEND_API_KEY` and `EMAIL_FROM` (an address on a domain verified in Resend) to email invites, replies, proposals, invoices and reminders.
 3. Install and set up the database:
    ```bash
    npm install
@@ -240,9 +246,12 @@ Checks: `npm run lint`, `npm run typecheck`, `npx next build`.
 
 | Route | What it does |
 |---|---|
-| `/admin` | Role-aware: hero with what's waiting, inbox chart, stat cards (open leads and pipeline value, won this month, active clients, follow-ups due, then enquiries, applications, live posts, SEO health as room allows), hiring pipeline, recent applicants and enquiries (rows open in place), the last 10 changes, quick actions |
+| `/admin` | Role-aware: hero with what's waiting, inbox chart, stat cards (open leads and pipeline value, won this month, active clients, follow-ups due, then enquiries, applications, live posts, SEO health as room allows), revenue cards for invoice viewers (revenue this month, outstanding, overdue), hiring pipeline, recent applicants and enquiries (rows open in place), the last 10 changes, quick actions |
 | `/admin/leads` | Sales pipeline: a board with a column per stage (count and value in each header), drag to move, or a paginated list; filters for search, owner, source, priority and date added; four headline numbers; CSV export. `?open=<id>` opens the lead drawer (stage, owner, priority, follow-up, contact, notes, history, Convert to client, delete), built like the applicant drawer. `/admin/leads/new` and `/admin/leads/[id]` hold the full form |
-| `/admin/clients` | Clients list with status filter, search and CSV export. Clients come from converting a lead; full records arrive in Phase 2 |
+| `/admin/clients` | Clients list (status filter, search, paid and owed columns, CSV export), `/new`, `/[id]` and `/[id]/edit`. A client's page shows health, money in and owed, its invoices, proposals and leads, contacts (one primary), notes and history. A client with invoices can't be deleted |
+| `/admin/proposals` | List with status tabs (Draft, Sent, Viewed, Accepted, Declined, Expired), search and CSV export. `/new` (`?lead=` or `?client=` picks the customer) and `/[id]/edit` hold the builder: customer, line items with live totals, discount, VAT, valid until, notes and terms. `/[id]` shows the document, Send (emails the link, or shows it to copy when email isn't set up), Duplicate, Download PDF (print), history, and Create invoice once accepted |
+| `/admin/invoices` | List with status tabs (overdue derived), search, CSV export. `/[id]` shows the document, Send, Send reminder when overdue, payments (part or full, with history), Cancel, delete drafts. Paid, cancelled and part-paid invoices can't be edited |
+| `/admin/analytics` | Tabs Overview, Leads, Revenue, Projects (Phase 3), SEO; ranges 7, 30, 90 days or custom (`?tab=&range=&from=&to=`). Hand-drawn charts: leads over time, conversion funnel, leads by source, money in per day, revenue by month and by service, client acquisition. CSV export of the whole report; PDF by printing |
 | `/admin/notifications` | Everything the bell shows: mark read or unread, clear read ones. The top bar's bell polls the unread count every minute while the tab is visible |
 | `/admin/pages`, `/admin/pages/[key]` | Visual page editor for Home, About, Services, Case studies, Careers and Contact: edit text and images, reorder, hide, add or remove sections, live preview on desktop/tablet/mobile, SEO fields, reset to defaults. |
 | `/admin/services` | CRUD, publish toggle, reorder |
@@ -252,18 +261,20 @@ Checks: `npm run lint`, `npm run typecheck`, `npx next build`.
 | `/admin/careers` | Job openings CRUD: about the role, responsibilities / requirements / nice-to-have / benefits lists (`config/careers.ts`), open toggle, closing date |
 | `/admin/applications` | Applicant tracking: a board with a column per stage (New, Shortlisted, Interviewing, Selected, Rejected), drag to move, per-stage lists, job filter. `?open=<id>` opens the applicant drawer: stage, 1–5 rating, team notes, CV download (10-minute signed URL), delete. The drawer is always mounted and slides on a CSS transform; links set `?open=` with `history.pushState`, so opening and closing never re-render the page on the server. It shows the applicant from the board's data at once and loads the notes and CV link with `loadApplicantAction` |
 | `/admin/seo` | SEO Hub: Overview (health score and fixes, Search Console card), Search listings (bulk title/description/address editor), Structured data (JSON-LD builder), Redirects (with the 404 log), Settings (defaults, canonical address, robots.txt and sitemap control) |
-| `/admin/enquiries`, `/admin/enquiries/[id]` | Inbox with status tabs and counts (spam only under its own tab), owner filter, search and CSV export. An enquiry's page has status, owner, team notes, history, reply by email, and Convert to lead (then a link to that lead) |
+| `/admin/enquiries`, `/admin/enquiries/[id]` | Inbox with status tabs and counts (spam only under its own tab), owner filter, search and CSV export. An enquiry's page has status, owner, team notes, history, reply by email, Convert to lead (then a link to that lead) and Create proposal. Quote requests are badged in the list and open with their brief (starting point, engagement, budget, start). Create proposal makes the enquiry a lead if needed, then opens `/admin/proposals/new?enquiry=<id>` with the customer, title and lines filled in (one line per thing they ticked under "What do you need?") and the brief and attachments beside the form. Every enquiry with files shows an Attachments card |
 | `/admin/media` | Upload images (optimised to WebP sizes on upload) and videos (compressed in the browser, with a poster frame), filter by type, search, edit alt text or video title and poster, copy URL, delete (warns if the file is in use) |
 | `/admin/settings` | Admins only by default: logo, favicon, contact details, social links, announcement bar |
 | `/admin/users` | Users and roles: invite, resend an invite, change roles, suspend or reactivate, reset passwords, remove, and the permission matrix per role (save, discard, reset to defaults) |
 | `/admin/activity` | Audit log with filters (record, action, person, date range, search) and CSV export; with `activity:delete`, remove single entries or clear the log (or one type) |
 | `/admin/library` | The media library again under System; the same screen and data as `/admin/media` |
-| `/admin/analytics`, `proposals`, `invoices`, `projects`, `tasks`, `deliverables`, `faqs`, `hiring-pipeline`, `messages`, `newsletter`, `campaigns`, `integrations` | Placeholders behind their permission: what the module will do, its phase, and where to go meanwhile (`config/roadmap.ts`) |
+| `/admin/projects`, `tasks`, `deliverables`, `faqs`, `hiring-pipeline`, `messages`, `newsletter`, `campaigns`, `integrations` | Placeholders behind their permission: what the module will do, its phase, and where to go meanwhile (`config/roadmap.ts`) |
 | `/admin/account` | Change your own password (signs out other devices) |
 
 ### Public forms
 
 - **Contact** (`/contact`) saves to `contact_enquiries`.
+- **Enquiry form** (`components/pages/enquiry/EnquiryForm`, fields in `config/sections/enquiry-form.ts`) is shared by the contact page and the quote request. Up to 3 attachments (10 MB each) upload straight to the private bucket through one-time URLs (`requestAttachmentUploadAction`), then the enquiry is saved with their paths; the server checks each file exists. Admins download them through `/admin/enquiries/[id]/attachments/[attachmentId]`, which signs a fresh link.
+- **Quote request** (home page `quote` section, which replaced the price cards; a saved `pricing` section is read as `quote` via `renamedSections`): the shared enquiry form plus a budget question. Saves with `source = 'quote'`, "What do you need?" in `service_label`. (`starting_point` and `engagement` are kept for requests sent while the section had starting-point cards.)
 - **Apply** (`/careers/apply`, static) lists open roles and takes a CV: the browser asks `requestCvUploadAction` for a one-time URL, uploads the file straight to the private bucket, then `submitApplicationAction` saves the application. Both forms have a honeypot, a per-minute limit in memory and an hourly limit per hashed IP in the database.
 - **SEO**: the website layout's metadata, `robots.txt` and `sitemap.xml` read the SEO settings and page dates through `"use cache"`, so they stay static until SEO or a page is saved.
 
@@ -282,11 +293,16 @@ Checks: `npm run lint`, `npm run typecheck`, `npx next build`.
 - **Drawers**: `?open=<id>` with `useOpenParam`, `SideDrawer` and `DrawerLinks` (links on the same page only push history, so the page never re-renders on the server).
 - **CSV**: `lib/csv` quotes cells, guards against spreadsheet formulas, and `exportCsv(permission, name, columns, load)` backs each `/export` route.
 - **Toasts**: `useToast()` inside the admin shell; `useRowAction` toasts an action's message or error.
-- **Search**: the top bar searches sections and records (leads, clients, enquiries, applicants, posts, case studies, jobs) in one `union all` query, filtered by permission.
+- **Search**: the top bar searches sections and records (leads, clients, proposals, invoices, enquiries, applicants, posts, case studies, jobs) in one `union all` query, filtered by permission.
+- **Billing**: `lib/billing` holds the money maths (`priceLines`: the discount comes off before VAT), shared by the builder's live totals and the services. Customer details are copied onto each proposal and invoice so a sent document never changes. PDFs are the browser's print (`PrintButton`); the admin chrome is `print:hidden`.
+- **Customer links**: `/proposal/[token]` and `/invoice/[token]` live in the `(documents)` route group with their own root layout (light, `noindex`), outside the proxy. Drafts are never served. Opening a sent proposal in a browser marks it viewed (a client-side beacon, so mail scanners don't count); Accept and Decline are confirmed and rate-limited per hashed IP, update the lead (accept → won), log as the customer and notify the team. There is no scheduled job: overdue shows on the invoices badge, the list and the dashboard, and reminders are sent by hand.
+- **Email**: `lib/email` sends through Resend's REST API and holds the branded templates (one HTML layout: dark header, white card, footer from site settings; invite, reply, proposal, invoice, reminder). Every admin send goes through `sendLoggedEmail` in `services/emails`, which writes an `email_log` row (sent or failed) linked to every record it concerns. `sendReply` (enquiry, lead or client) uses the writer as reply-to, marks a new or in-progress enquiry replied and moves a new lead to contacted. Sending a proposal still moves its lead to proposal sent. Without `RESEND_API_KEY` nothing is emailed: Send marks the document sent and shows its link, and Email falls back to `mailto:`.
+- **Enquiry screening and auto-reply**: `createEnquiry` runs `screenEnquiry` (`lib/enquiry-screen`, rules and weights in `config/enquiry-screen`). Signs of a pitch (a freelancer introducing themselves, links or guest posts for sale, marketplaces, "first page of Google", outsourcing, dollar rates) add up; asking us for something counts against it. At 3 or more the enquiry is saved as spam with the signs in `screen_note`, nobody is notified and nothing is sent; its page explains why and offers "Not a pitch, move to inbox". A real one notifies the team and, after the form has its answer (`after()`), gets an automatic "we've got it" email (`enquiryReceivedEmail`, reply-to the site's contact address). That email repeats only a cleaned first name, so the form can't be used to send someone else text.
+- **Composer and shortcuts**: `EmailComposer` (a button) and `EmailAction` (a table-row icon) open `EmailComposerDialog`. It is on an enquiry's page, the lead drawer, a lead card's hover strip (with New proposal), a client's page and the clients list (with New proposal and New invoice). `ProposalsTable` and `InvoicesTable` take an optional `access` for row shortcuts: Send, Duplicate and Create invoice; Send, Send reminder and Mark as paid (`markInvoicePaid` records the whole balance by bank transfer today; the payment can be removed on the invoice page).
 
 ## 8. Pending
 
-- **Agency OS Phase 2+** (after approval): client records and contacts, proposals, invoices and payments, then projects, tasks, deliverables, messages, newsletter, campaigns, analytics and integrations.
+- **Agency OS Phase 3+** (after approval): projects, tasks, deliverables (then the Projects analytics tab and client documents), messages, newsletter, campaigns and integrations. Automatic overdue reminders would need a scheduled job.
 - **Phase 1:** public design system (`components/ui` additions, `components/layout` header/footer/nav), motion (`motion` package, reduced-motion aware).
 - **Phase 2:**
   - Remove `gsap`, `@gsap/react`, `lenis`, `three` and the old components.

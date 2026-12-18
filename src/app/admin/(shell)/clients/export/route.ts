@@ -15,6 +15,10 @@ const columns: CsvColumn<Client>[] = [
   { label: "Health", value: (client) => clientHealthLabels[client.health] },
   { label: "Leads", value: (client) => client.leadCount },
   { label: "Won value (GBP)", value: (client) => client.wonValue },
+  { label: "Paid (GBP)", value: (client) => client.revenue },
+  { label: "Owed (GBP)", value: (client) => client.outstanding },
+  { label: "Website", value: (client) => client.website },
+  { label: "Address", value: (client) => client.address },
   { label: "Added", value: (client) => formatDateTime(client.createdAt) },
 ];
 

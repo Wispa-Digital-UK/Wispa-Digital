@@ -1,11 +1,13 @@
+import type { ReactNode } from "react";
 import type { ActionResult, FormAction } from "@/types/actions";
 import type { AdminRole } from "@/types/auth";
 import type { BlogPost, Testimonial } from "@/types/models/content";
-import type { Lead } from "@/types/models/crm";
+import type { Invoice, LineItem, Proposal } from "@/types/models/billing";
+import type { Client, Lead } from "@/types/models/crm";
 import type { SiteSettings, TeamOption } from "@/types/models/system";
 import type { FieldSpec, ListField } from "@/types/pages";
 import type { SeoSettings } from "@/types/seo";
-import type { EntityOption, InviteResult } from "@/types/services";
+import type { EntityOption, InviteResult, ProposalCustomers } from "@/types/services";
 
 /** A form posting to one Server Action. */
 export interface ActionFormProps {
@@ -64,4 +66,31 @@ export interface LeadFormProps extends EntityFormProps<Lead> {
 
 export interface InviteAdminFormProps {
   action: FormAction<InviteResult>;
+}
+
+export type ClientFormProps = EntityFormProps<Client>;
+
+export interface ClientContactFormProps {
+  clientId: string;
+}
+
+/** Filled in on a new proposal, e.g. from a lead's "Attach proposal". */
+export interface ProposalFormDefaults {
+  customer?: string;
+  title?: string;
+  items?: LineItem[];
+}
+
+export interface ProposalFormProps extends EntityFormProps<Proposal> {
+  customers: ProposalCustomers;
+  suggestions: string[];
+  defaults: ProposalFormDefaults;
+  /** Shown above the customer picker, e.g. the quote request the proposal answers. */
+  brief?: ReactNode;
+}
+
+export interface InvoiceFormProps extends EntityFormProps<Invoice> {
+  clients: EntityOption[];
+  suggestions: string[];
+  defaultClientId?: string;
 }

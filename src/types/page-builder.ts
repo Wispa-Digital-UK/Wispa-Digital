@@ -26,7 +26,7 @@ export type SectionIcon =
   | "deliverables"
   | "process"
   | "studio"
-  | "pricing"
+  | "quote"
   | "faq"
   | "contact"
   | "principles"
