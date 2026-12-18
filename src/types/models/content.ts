@@ -7,7 +7,8 @@ import type {
   TESTIMONIALS_TABLE,
 } from "@/models/content";
 import type { CaseVisual, EmploymentType, ServiceIcon, TechnologyCategory, WorkMode } from "@/types/config";
-import type { ImageRef, Metric, RichTextDoc } from "@/types/content";
+import type { CaseSection } from "@/types/case-sections";
+import type { ImageRef, Metric, RichTextDoc, VideoRef } from "@/types/content";
 
 /** Tables that support manual ordering and a published flag. */
 export type OrderedTable =
@@ -97,8 +98,21 @@ export interface CaseStudyRow {
   is_published: boolean;
   seo_title: string | null;
   seo_description: string | null;
+  hero_video: VideoRef | null;
+  hero_figure: string | null;
+  hero_caption: string | null;
+  cta_label: string | null;
+  facts: CaseFact[];
+  /** Validated on write, but read through readCaseSections in case a chapter type has changed since. */
+  sections: unknown;
   created_at: Date;
   updated_at: Date;
+}
+
+/** A line in the facts beside the hero film, e.g. "Sector" / "Commercial fit-out, UK". */
+export interface CaseFact {
+  label: string;
+  value: string;
 }
 
 export interface CaseStudy {
@@ -127,6 +141,16 @@ export interface CaseStudy {
   isPublished: boolean;
   seoTitle: string | null;
   seoDescription: string | null;
+  /** The film in the hero, beside the facts; the cover image (or the animated visual) is used without one. */
+  heroVideo: VideoRef | null;
+  /** The figure label above the hero caption, e.g. "Fig. 01 — Homepage". */
+  heroFigure: string | null;
+  heroCaption: string | null;
+  /** The case study's call to action, e.g. "Discuss a website redesign"; "Start a project" when unset. */
+  ctaLabel: string | null;
+  facts: CaseFact[];
+  /** The page's chapters, in order. */
+  sections: CaseSection[];
   updatedAt: Date;
 }
 

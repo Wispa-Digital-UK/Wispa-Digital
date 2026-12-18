@@ -5,6 +5,7 @@ import type { PointerEvent, ReactNode } from "react";
 import type { ActionResult, ActionState, FieldErrors, FormAction } from "@/types/actions";
 import type { AdminActor, AdminRole, EditableRole, Permission } from "@/types/auth";
 import type { ChildrenProps, ClassNameProps, SelectOption } from "@/types/common";
+import type { CaseSection, CaseSectionDraft, CaseSectionType } from "@/types/case-sections";
 import type { AdminIcon, AdminNavGroup, AdminNavItem, MediaKind } from "@/types/config";
 import type { ImageRef, RichTextDoc, VideoRef } from "@/types/content";
 import type { BlogPost, CaseStudy, JobOpening, Service, TeamMember, Technology, Testimonial } from "@/types/models/content";
@@ -485,6 +486,30 @@ export interface ColumnSpec {
   placeholder?: string;
   options?: ReadonlyArray<SelectOption>;
   width?: string;
+}
+
+export interface CaseSectionsFieldProps extends FieldBaseProps {
+  defaultValue: CaseSection[];
+}
+
+export interface CaseSectionCardProps {
+  /** Where its values post, e.g. `sections.2`: errors come back under this path. */
+  path: string;
+  section: CaseSectionDraft;
+  /** Its number on the page, or null when it continues the chapter above. */
+  n: string | null;
+  isFirst: boolean;
+  isLast: boolean;
+  /** Opened on creation, so a new chapter is ready to fill in. */
+  defaultOpen: boolean;
+  onChange: (section: CaseSectionDraft) => void;
+  onMove: (delta: number) => void;
+  onRemove: () => void;
+}
+
+export interface CaseSectionAddMenuProps {
+  disabled: boolean;
+  onAdd: (type: CaseSectionType) => void;
 }
 
 export interface ObjectListFieldProps extends FieldBaseProps {

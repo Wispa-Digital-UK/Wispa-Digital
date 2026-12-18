@@ -2,7 +2,9 @@ import type { caseVisuals, employmentTypes, mediaKinds, serviceIcons, socialPlat
 import type { siteDefaults } from "@/config/site";
 import type { Permission } from "@/types/auth";
 import type { NavCounts } from "@/types/services";
-import type { Metric, RichTextDoc } from "@/types/content";
+import type { CaseSection } from "@/types/case-sections";
+import type { Metric, RichTextDoc, VideoRef } from "@/types/content";
+import type { CaseFact } from "@/types/models/content";
 import type { ClientStatus, LeadPriority, LeadSource, LeadStage } from "@/types/models/crm";
 import type { LineItem, PaymentMethod, ProposalStatus } from "@/types/models/billing";
 
@@ -79,6 +81,19 @@ export interface SeedCaseStudy {
   tags: string[];
   year: number;
   isFeatured: boolean;
+}
+
+/** A case study seeded with the full page template: the case study page's own content as well as the card's. */
+export interface SeedCaseStudyPage extends Omit<SeedCaseStudy, "challenge" | "solution" | "results" | "metrics"> {
+  engagement: string;
+  art: CaseVisual | null;
+  scope: string[];
+  heroVideo: VideoRef | null;
+  heroFigure: string;
+  heroCaption: string;
+  ctaLabel: string;
+  facts: CaseFact[];
+  sections: CaseSection[];
 }
 
 export type SiteSettingsValues = typeof siteDefaults;

@@ -1,7 +1,8 @@
 import type { ComponentProps, ReactNode } from "react";
 import type { CaseKind } from "@/types/canvas";
+import type { CaseSection, CaseSectionHead, CaseSectionOf, CaseSectionType } from "@/types/case-sections";
 import type { ChildrenProps, ClassNameProps } from "@/types/common";
-import type { ImageRef, Metric, RichTextDoc, RichTextHeading } from "@/types/content";
+import type { ImageRef, Metric, RichTextDoc, RichTextHeading, VideoRef } from "@/types/content";
 import type { BlogPost, CaseStudy, JobOpening, Service, TeamMember, Technology, Testimonial } from "@/types/models/content";
 import type { SectionContent, SectionProps, SectionType } from "@/types/page-builder";
 
@@ -197,16 +198,124 @@ export interface CaseChapter {
   doc: RichTextDoc;
 }
 
-/** A case study page's engagement: the facts beside the scope of work. */
-export interface CaseStoryProps {
-  n: string;
+/** The parts of a case study's written story: numbers, challenge / solution / results and gallery. */
+export interface CaseExtrasProps {
   item: CaseStudy;
-  departments: CaseDepartment[];
   chapters: CaseChapter[];
 }
 
-/** The parts of a case study under its scope of work: numbers, written story and gallery. */
-export type CaseExtrasProps = Omit<CaseStoryProps, "n" | "departments">;
+/** The top of a case study page: headline, lead and actions, then the hero film beside its caption and facts. */
+export interface CaseHeroProps {
+  item: CaseStudy;
+  departments: CaseDepartment[];
+  /** The first band below the hero, for "See the work"; none when the page has no bands. */
+  workHref: string | null;
+}
+
+export interface CaseHeroMediaProps {
+  item: CaseStudy;
+}
+
+export interface CaseFactsProps extends ClassNameProps {
+  item: CaseStudy;
+  departments: CaseDepartment[];
+}
+
+export interface CaseDepartmentTagsProps extends ClassNameProps {
+  departments: CaseDepartment[];
+}
+
+/** A small accent label led by a short rule, e.g. "— Fig. 01 — Homepage". */
+export interface CaseRuleLabelProps extends ChildrenProps, ClassNameProps {
+  as?: "p" | "span";
+}
+
+/** One numbered band of a case study page: its head, then its chapters. */
+export interface CaseBandProps extends ChildrenProps {
+  id: string;
+  n: string;
+  head: CaseSectionHead;
+}
+
+/** The head of a panel beside media: rule label, heading, text. */
+export interface CaseAsideHeadProps {
+  label: string;
+  title: string;
+  text: string;
+}
+
+export interface CaseNumberedListProps extends ClassNameProps {
+  items: string[];
+  /** `lg` for the deliverables list. */
+  size?: "md" | "lg";
+  /** Defaults to two columns when there are more than five items. */
+  columns?: 1 | 2;
+  label?: string;
+}
+
+/** A rounded media frame of a set shape: the image, given children (a film), or a placeholder of the same shape. */
+export interface CaseFrameProps extends ClassNameProps, Partial<ChildrenProps> {
+  image?: ImageRef | null;
+  /** A CSS aspect ratio, e.g. "16/9". */
+  ratio: string;
+  sizes: string;
+  preload?: boolean;
+  /** What the placeholder says it is waiting for, e.g. "Image" or "Showreel". */
+  placeholder?: string;
+  /** Open as it scrolls in (CaseMotion). Off for frames inside a larger animated frame. Defaults to on. */
+  reveal?: boolean;
+}
+
+export interface CaseCaptionProps extends ChildrenProps, ClassNameProps {}
+
+export interface CaseSectionBodyProps {
+  section: CaseSection;
+}
+
+/** A chapter component receives its own type's values. */
+export interface CaseSectionComponentProps<T extends CaseSectionType> {
+  settings: CaseSectionOf<T>["settings"];
+}
+
+export type CaseSwatch = CaseSectionOf<"split">["settings"]["swatches"][number];
+
+export type CaseTypeface = CaseSectionOf<"split">["settings"]["typefaces"][number];
+
+export interface CaseSwatchesProps {
+  swatches: CaseSwatch[];
+}
+
+export interface CaseTypefacesProps {
+  typefaces: CaseTypeface[];
+}
+
+export interface CaseCompareSliderProps {
+  before: ImageRef | null;
+  after: ImageRef | null;
+  beforeLabel: string;
+  afterLabel: string;
+}
+
+export interface CaseShowreelProps {
+  video: VideoRef | null;
+}
+
+/** A case study page laid out from data already fetched: the view half of CaseStudyArticle. */
+export interface CaseStudyLayoutProps {
+  item: CaseStudy;
+  departments: CaseDepartment[];
+  /** The case study after this one, or null when it is the only one. */
+  next: CaseStudy | null;
+  /** The Case studies page's contact band. */
+  contact: SectionContent<"contact">;
+}
+
+/** "What we made": the deliverables beside the departments and a call to action. */
+export interface CaseDeliverablesProps {
+  n: string;
+  item: CaseStudy;
+  departments: CaseDepartment[];
+}
 
 export interface CaseNextProps {
   n: string;
@@ -235,6 +344,19 @@ export interface FilterPillsProps {
 
 /** The case-studies hub's featured case study: its film over the client, engagement, title and departments. */
 export type CaseFeatureProps = Pick<SectionContent<"caseIndex">, "client" | "kind" | "caseTitle" | "tags" | "caseHref">;
+
+/** The case-studies hub with the published case studies it links to. */
+export interface CaseIndexViewProps {
+  n: string;
+  content: SectionContent<"caseIndex">;
+  cases: CaseStudy[];
+}
+
+/** The hub's case studies: the one its featured card tells, if published, and the others shown as cards. */
+export interface CaseIndexEntries {
+  featured: CaseStudy | null;
+  others: CaseStudy[];
+}
 
 /** The outlined note under the featured case study, with its button. */
 export type CaseNoteProps = Pick<SectionContent<"caseIndex">, "noteTitle" | "noteText" | "noteLabel" | "noteHref">;

@@ -1,3 +1,4 @@
+import { readCaseSections } from "@/lib/case-sections";
 import type { EmploymentType, ServiceIcon, TechnologyCategory, WorkMode } from "@/types/config";
 import type {
   BlogPost,
@@ -77,6 +78,13 @@ export const toCaseStudy = (row: CaseStudyRow): CaseStudy => ({
   isPublished: row.is_published,
   seoTitle: row.seo_title,
   seoDescription: row.seo_description,
+  // Defaults keep the page rendering if this code runs before the case-study-template migration.
+  heroVideo: row.hero_video ?? null,
+  heroFigure: row.hero_figure ?? null,
+  heroCaption: row.hero_caption ?? null,
+  ctaLabel: row.cta_label ?? null,
+  facts: row.facts ?? [],
+  sections: readCaseSections(row.sections),
   updatedAt: row.updated_at,
 });
 
