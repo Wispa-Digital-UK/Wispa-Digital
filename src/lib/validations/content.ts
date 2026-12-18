@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { caseSectionsSchema } from "@/lib/case-sections";
 import { caseVisuals, employmentTypes, OTHER_AUTHOR, serviceIcons, technologyCategories, values, workModes } from "@/config/options";
 import {
   checkbox,
@@ -16,6 +17,7 @@ import {
   seoFields,
   slugSchema,
   tagsField,
+  videoField,
 } from "@/lib/validations/common";
 
 export const serviceSchema = z.object({
@@ -72,6 +74,17 @@ export const caseStudySchema = z.object({
   projectUrl: optionalUrl(),
   isFeatured: checkbox(),
   isPublished: checkbox(),
+  heroVideo: videoField(),
+  heroFigure: optionalText(60),
+  heroCaption: optionalText(300),
+  ctaLabel: optionalText(40),
+  facts: json(
+    z
+      .array(z.object({ label: requiredText("Label", 30), value: requiredText("Value", 120) }))
+      .max(6, "At most 6 facts")
+      .default([]),
+  ),
+  sections: json(caseSectionsSchema),
   ...seoFields,
 });
 export const blogPostSchema = z.object({
