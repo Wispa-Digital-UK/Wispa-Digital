@@ -20,6 +20,9 @@ export interface CalNewBooking {
 /** How "Add meeting" saved a meeting: booked on Cal.com (it sends the invite and makes the link) or added by hand. */
 export type MeetingAddedBy = "cal" | "hand";
 
+/** The slot picker's answer for one day: still loading, the free times (ISO), or why there are none. */
+export type CalSlotsState = { status: "loading" } | { status: "ready"; slots: string[] } | { status: "failed"; message: string };
+
 /** A booking's verified project reference: which project, and whether the team booked it for the client. */
 export interface CalProjectRef {
   projectId: string;

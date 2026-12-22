@@ -1,6 +1,6 @@
 import "server-only";
 import { siteUrl } from "@/config/site";
-import { bookingLink, CalApiError, calConfig, createCalBooking, listCalBookings, readProjectRef } from "@/lib/calcom";
+import { bookingLink, CalApiError, calConfig, createCalBooking, listCalBookings, listCalSlots, readProjectRef } from "@/lib/calcom";
 import { query, queryOne, transaction } from "@/lib/db";
 import { ConflictError, NotFoundError } from "@/lib/errors";
 import { assertCan } from "@/lib/permissions";
@@ -214,6 +214,19 @@ export async function syncProjectMeetings(actor: AdminActor, projectId: string):
     });
     return changed;
   });
+}
+
+/** The free times on one day for "Schedule meeting", from Cal.com, so the team only picks a time that can be booked. */
+export async function listFreeSlots(actor: AdminActor, day: string, timeZone: string): Promise<string[]> {
+  assertCan(actor, "projects:edit");
+  const config = calConfig();
+  if (!config?.api) throw new ConflictError("Add CALCOM_API_KEY to book on Cal.com from here.");
+  try {
+    return await listCalSlots(config, day, timeZone);
+  } catch (error) {
+    console.error("[calcom] slots failed", error);
+    throw new ConflictError("Cal.com didn’t answer with free times. Try again in a moment.");
+  }
 }
 
 /** Whether "Add meeting" can book on Cal.com: booking is set up and an API key is there. */

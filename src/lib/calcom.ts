@@ -1,7 +1,7 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { env } from "@/lib/env";
-import { calApiBookingSchema, calApiErrorSchema, calBookingListSchema, calCreatedBookingSchema, calWebhookSchema } from "@/lib/validations/calcom";
+import { calApiBookingSchema, calApiErrorSchema, calBookingListSchema, calCreatedBookingSchema, calSlotsSchema, calWebhookSchema } from "@/lib/validations/calcom";
 import type { CalBookingChange, CalConfig, CalEmbed, CalNewBooking, CalPrefill, CalProjectRef, CalTrigger } from "@/types/calcom";
 
 /*
@@ -11,8 +11,9 @@ import type { CalBookingChange, CalConfig, CalEmbed, CalNewBooking, CalPrefill, 
  * booking finds its project. Nothing here runs in the browser, so the API key and secret stay on the server.
  */
 
-/** API version header for the v2 bookings endpoints. */
+/** API version headers: the v2 bookings endpoints, and the slots endpoint (which has its own). */
 const CAL_API_VERSION = "2024-08-13";
+const CAL_SLOTS_VERSION = "2024-09-04";
 
 const TRIGGERS: CalTrigger[] = ["BOOKING_CREATED", "BOOKING_RESCHEDULED", "BOOKING_CANCELLED"];
 
@@ -141,11 +142,11 @@ export function parseCalWebhook(body: unknown): CalBookingChange | null {
   };
 }
 
-async function calApi(config: CalConfig, path: string, init: RequestInit = {}): Promise<unknown> {
+async function calApi(config: CalConfig, path: string, init: RequestInit = {}, version = CAL_API_VERSION): Promise<unknown> {
   if (!config.api) throw new Error("Set CALCOM_API_URL and CALCOM_API_KEY to use the Cal.com API.");
   const response = await fetch(`${config.api.url}${path}`, {
     ...init,
-    headers: { Authorization: `Bearer ${config.api.key}`, "cal-api-version": CAL_API_VERSION, "Content-Type": "application/json" },
+    headers: { Authorization: `Bearer ${config.api.key}`, "cal-api-version": version, "Content-Type": "application/json" },
     signal: AbortSignal.timeout(10_000),
     cache: "no-store",
   });
@@ -192,6 +193,22 @@ function fromApiBooking(item: unknown): CalBookingChange | null {
 export async function listCalBookings(config: CalConfig): Promise<CalBookingChange[]> {
   const body = calBookingListSchema.parse(await calApi(config, "/v2/bookings?take=100"));
   return body.data.flatMap((item) => fromApiBooking(item) ?? []);
+}
+
+/**
+ * The event's free start times on one day (YYYY-MM-DD in `timeZone`), as ISO times, earliest first. Cal.com works them
+ * out from the working hours, the calendar and the event's length and notice, so any of them can be booked.
+ */
+export async function listCalSlots(config: CalConfig, day: string, timeZone: string): Promise<string[]> {
+  const query = new URLSearchParams({ eventTypeSlug: config.eventSlug, username: config.username, start: day, end: day, timeZone });
+  const body = calSlotsSchema.parse(await calApi(config, `/v2/slots?${query}`, {}, CAL_SLOTS_VERSION));
+  const now = Date.now();
+  return Object.values(body.data)
+    .flat()
+    .map((slot) => validDate(slot.start))
+    .filter((start): start is Date => start !== null && start.getTime() > now)
+    .sort((a, b) => a.getTime() - b.getTime())
+    .map((start) => start.toISOString());
 }
 
 /**

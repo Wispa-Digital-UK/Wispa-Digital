@@ -4,12 +4,15 @@ import { useCallback, useRef, useState } from "react";
 import { ToastContext } from "@/components/admin/toast/toast-context";
 import { ToastItem } from "@/components/admin/toast/ToastItem";
 import type { ChildrenProps } from "@/types/common";
-import type { Toast, ToastTone } from "@/types/ui";
+import type { Toast, ToastExtra, ToastTone } from "@/types/ui";
 
 /** At most this many toasts show at once; older ones make way. */
 const MAX_TOASTS = 4;
 
-/** Gives the admin `useToast()` and shows the toasts in the bottom-right corner (bottom-centre on phones). */
+/** How long each kind of toast stays: errors and news (a new message, say) longer than a plain "Saved". */
+const DURATION: Record<ToastTone, number> = { success: 4000, info: 4000, error: 7000, message: 9000 };
+
+/** Gives `useToast()` to the admin and the portal and shows the toasts in the bottom-right corner (bottom-centre on phones). */
 export function ToastProvider({ children }: ChildrenProps) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const nextId = useRef(0);
@@ -17,10 +20,10 @@ export function ToastProvider({ children }: ChildrenProps) {
   const dismiss = useCallback((id: number) => setToasts((current) => current.filter((toast) => toast.id !== id)), []);
 
   const show = useCallback(
-    (message: string, tone: ToastTone = "success") => {
+    (message: string, tone: ToastTone = "success", extra: ToastExtra = {}) => {
       const id = ++nextId.current;
-      setToasts((current) => [...current.slice(1 - MAX_TOASTS), { id, tone, message }]);
-      window.setTimeout(() => dismiss(id), tone === "error" ? 7000 : 4000);
+      setToasts((current) => [...current.slice(1 - MAX_TOASTS), { id, tone, message, ...extra }]);
+      window.setTimeout(() => dismiss(id), DURATION[tone]);
     },
     [dismiss],
   );

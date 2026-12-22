@@ -6,7 +6,7 @@ import { requireAdmin } from "@/lib/session";
 import { parseId } from "@/lib/validations/actions";
 import { clearReadNotifications, countUnreadNotifications, getLivePulse, getNotificationFeed, setNotificationsRead } from "@/services/notifications";
 import type { ActionResult } from "@/types/actions";
-import type { NotificationFeed } from "@/types/services";
+import type { LivePulse, NotificationFeed } from "@/types/services";
 
 // Notifications belong to the signed-in admin; every query is limited to their own.
 
@@ -23,7 +23,7 @@ export async function unreadNotificationsAction(): Promise<number> {
 }
 
 /** What's new for this admin, asked by the shell every few seconds so open pages refresh by themselves. */
-export async function livePulseAction(): Promise<string> {
+export async function livePulseAction(): Promise<LivePulse> {
   const actor = await requireAdmin();
   return getLivePulse(actor, can(actor, "messages:view"));
 }

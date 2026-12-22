@@ -19,7 +19,8 @@ import {
   taskSchema,
   taskStatusSchema,
 } from "@/lib/validations/projects";
-import { syncProjectMeetings } from "@/services/cal-meetings";
+import { calSlotQuerySchema } from "@/lib/validations/calcom";
+import { listFreeSlots, syncProjectMeetings } from "@/services/cal-meetings";
 import { startStaffThread } from "@/services/client-messages";
 import { cancelMeeting, createMeeting, deleteMeeting, updateMeeting } from "@/services/meetings";
 import { createMilestone, deleteMilestone, moveMilestone, setMilestoneDone, updateMilestone } from "@/services/milestones";
@@ -194,6 +195,15 @@ export async function createMeetingAction(projectId: string, _prev: ActionState,
     const added = await createMeeting(actor, parseId(projectId), meetingSchema.parse(formObject(formData)));
     refresh();
     return { ok: true, message: added === "cal" ? "Booked on Cal.com. The client gets the invite with the Google Meet link." : "Meeting added." };
+  });
+}
+
+/** The free times on one day, for the slot picker in "Schedule meeting". */
+export async function calSlotsAction(day: string, timeZone: string): Promise<ActionResult<string[]>> {
+  return runAction(async () => {
+    const actor = await requireAdmin();
+    const query = calSlotQuerySchema.parse({ day, timeZone });
+    return { ok: true, data: await listFreeSlots(actor, query.day, query.timeZone) };
   });
 }
 

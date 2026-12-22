@@ -683,3 +683,19 @@ export interface EmailOwner {
   /** A project's email: the client contact it goes to. */
   contactId?: string;
 }
+
+/** A notification fresh enough to announce: shown as a toast on whatever page is open. */
+export interface LiveNotice {
+  id: string;
+  type: NotificationType;
+  title: string;
+  message: string;
+  link: string | null;
+  createdAt: string;
+}
+
+/** The shell's check for news: a fingerprint that changes when anything arrives, and the newest unread notifications. */
+export interface LivePulse {
+  version: string;
+  unread: LiveNotice[];
+}

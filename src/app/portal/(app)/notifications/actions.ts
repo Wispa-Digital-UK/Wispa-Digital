@@ -7,15 +7,16 @@ import { requireClientSession } from "@/lib/portal-auth";
 import { parseId } from "@/lib/validations/actions";
 import { getLivePulse, openNotification, setNotificationsRead } from "@/services/notifications";
 import type { ActionResult } from "@/types/actions";
+import type { LivePulse } from "@/types/services";
 
 /** A plain portal path: no other site, no `..`, no query. */
 const PORTAL_PATH = /^\/portal(\/[\w-]+)*$/;
 
 /**
- * What's new for this login, asked by the portal every few seconds so open pages refresh by themselves. Every message
- * the team sends a client comes with a notification, so the notifications alone are enough here.
+ * What's new for this login, asked by the portal every few seconds so open pages refresh by themselves and new
+ * notifications pop up. Every message the team sends a client comes with a notification, so those are enough here.
  */
-export async function portalPulseAction(): Promise<string> {
+export async function portalPulseAction(): Promise<LivePulse> {
   const actor = await requireClientSession();
   return getLivePulse(actor, false);
 }
