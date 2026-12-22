@@ -3,13 +3,8 @@
 import { Bell, CheckCheck, RotateCw } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useState, useTransition } from "react";
-import {
-  loadNotificationsAction,
-  markAllNotificationsReadAction,
-  setNotificationReadAction,
-  unreadNotificationsAction,
-} from "@/app/admin/(shell)/notifications/actions";
+import { useId, useState, useTransition } from "react";
+import { loadNotificationsAction, markAllNotificationsReadAction, setNotificationReadAction } from "@/app/admin/(shell)/notifications/actions";
 import { NotificationItem } from "@/components/admin/notifications/NotificationItem";
 import { usePopover } from "@/hooks/usePopover";
 import { useToast } from "@/hooks/useToast";
@@ -17,12 +12,9 @@ import { cn } from "@/lib/utils";
 import type { NotificationBellProps } from "@/types/admin";
 import type { AdminNotification } from "@/types/models/system";
 
-/** How often the badge checks for new notifications while the tab is in view. */
-const POLL_MS = 60_000;
-
 /**
- * The top bar's bell: an unread badge, kept fresh while the tab is visible, and a dropdown of the newest
- * notifications that loads when it opens. Opening one marks it read and follows its link.
+ * The top bar's bell: an unread badge, kept fresh by the shell's live updates (each refresh brings the new count),
+ * and a dropdown of the newest notifications that loads when it opens. Opening one marks it read and follows its link.
  */
 export function NotificationBell({ unread: initialUnread, compact = false }: NotificationBellProps) {
   const router = useRouter();
@@ -51,18 +43,6 @@ export function NotificationBell({ unread: initialUnread, compact = false }: Not
       () => setFailed(true),
     );
   };
-
-  useEffect(() => {
-    const poll = () => {
-      if (document.visibilityState === "visible") unreadNotificationsAction().then(setUnread, () => undefined);
-    };
-    const timer = window.setInterval(poll, POLL_MS);
-    document.addEventListener("visibilitychange", poll);
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", poll);
-    };
-  }, []);
 
   const setRead = (notification: AdminNotification, read: boolean) => {
     setItems((current) => current?.map((item) => (item.id === notification.id ? { ...item, read } : item)) ?? null);

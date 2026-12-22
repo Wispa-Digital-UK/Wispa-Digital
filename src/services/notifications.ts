@@ -3,7 +3,7 @@ import { cache } from "react";
 import { ADMIN_PAGE_SIZE } from "@/config/admin-nav";
 import { query, queryOne } from "@/lib/db";
 import { can, permissionsFor } from "@/lib/permissions";
-import { PORTAL_USERS_TABLE, PROJECTS_TABLE } from "@/models/portal";
+import { MESSAGES_TABLE, PORTAL_USERS_TABLE, PROJECTS_TABLE } from "@/models/portal";
 import { ADMINS_TABLE, NOTIFICATIONS_TABLE, ROLE_PERMISSIONS_TABLE, toNotification } from "@/models/system";
 import type { AdminActor, AdminRole } from "@/types/auth";
 import type { Paginated } from "@/types/content";
@@ -57,6 +57,21 @@ export async function notifyClient(client: Queryable, clientId: string, input: N
     client,
   );
   if (rows.length) await notify(client, { userIds: rows.map((row) => row.user_id) }, input);
+}
+
+/**
+ * A short fingerprint of what's new for someone: how many notifications are unread and when the newest arrived, and
+ * for staff who read messages, when the newest message was written. It changes as soon as something arrives, which
+ * tells an open page to refresh (one small query, so it can be asked often).
+ */
+export async function getLivePulse(actor: NotificationOwner, withMessages: boolean): Promise<string> {
+  const row = await queryOne<{ unread: number; latest: Date | null; message: Date | null }>(
+    `select count(*) filter (where read_at is null)::int as unread, max(created_at) as latest,
+       ${withMessages ? `(select max(created_at) from ${MESSAGES_TABLE})` : "null::timestamptz"} as message
+     from ${NOTIFICATIONS_TABLE} where user_id = $1`,
+    [actor.userId],
+  );
+  return [row?.unread ?? 0, row?.latest?.getTime() ?? 0, row?.message?.getTime() ?? 0].join(".");
 }
 
 /** The bell's dropdown: the newest few and how many are unread. */
