@@ -79,6 +79,12 @@ function values(input: CaseStudyInput): unknown[] {
     input.isPublished,
     input.seoTitle,
     input.seoDescription,
+    jsonb(input.heroVideo),
+    input.heroFigure,
+    input.heroCaption,
+    input.ctaLabel,
+    jsonb(input.facts),
+    jsonb(input.sections),
   ];
 }
 
@@ -90,8 +96,10 @@ export async function createCaseStudy(actor: AdminActor, input: CaseStudyInput):
       const row = await queryOne<CaseStudyRow>(
         `insert into ${CASE_STUDIES_TABLE}
            (slug, title, client_name, summary, engagement, art, scope, cover, challenge, solution, results, metrics,
-            gallery, tags, year, project_url, is_featured, is_published, seo_title, seo_description, sort_order)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21) returning *`,
+            gallery, tags, year, project_url, is_featured, is_published, seo_title, seo_description,
+            hero_video, hero_figure, hero_caption, cta_label, facts, sections, sort_order)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20,
+                 $21, $22, $23, $24, $25, $26, $27) returning *`,
         [...values(input), sortOrder],
         client,
       );
@@ -118,8 +126,9 @@ export async function updateCaseStudy(
         `update ${CASE_STUDIES_TABLE} set
            slug = $1, title = $2, client_name = $3, summary = $4, engagement = $5, art = $6, scope = $7, cover = $8,
            challenge = $9, solution = $10, results = $11, metrics = $12, gallery = $13, tags = $14, year = $15,
-           project_url = $16, is_featured = $17, is_published = $18, seo_title = $19, seo_description = $20
-         where id = $21 returning *`,
+           project_url = $16, is_featured = $17, is_published = $18, seo_title = $19, seo_description = $20,
+           hero_video = $21, hero_figure = $22, hero_caption = $23, cta_label = $24, facts = $25, sections = $26
+         where id = $27 returning *`,
         [...values(input), id],
         client,
       );

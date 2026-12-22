@@ -14,7 +14,7 @@ export const caseIndexSection = defineSection({
     kind: f.text("Case engagement", { max: 60 }),
     caseTitle: f.textarea("Case title", { max: 120, rows: 2, help: ACCENT_HELP }),
     tags: f.list("Case departments", "Department", { label: f.text("Department", { max: 40 }) }, { max: 4 }),
-    caseHref: f.link("Case link"),
+    caseHref: f.link("Case link", { help: "Used until a published case study for this client exists; then the card opens that case study." }),
     noteTitle: f.text("Note heading", { max: 80 }),
     noteText: f.textarea("Note text", { max: 200, rows: 3 }),
     noteLabel: f.text("Note button label", { max: 30 }),

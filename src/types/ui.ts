@@ -76,6 +76,12 @@ export interface AmbientVideoProps extends ClassNameProps {
   preload?: "none" | "metadata" | "auto";
 }
 
+export interface LoopVideoProps extends ClassNameProps {
+  video: VideoRef;
+  /** How much to download before it scrolls into view; "auto" for a film above the fold. */
+  preload?: "none" | "metadata" | "auto";
+}
+
 export interface YouTubeFacadeProps extends ClassNameProps {
   id: string;
   title: string;

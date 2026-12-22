@@ -133,6 +133,20 @@ Without an explicit profile they would go stale every 15 minutes. In dev, valida
 
 Blog reads also refresh every five minutes (`PUBLIC_POSTS_LIFE`), so scheduled posts appear within five minutes of their time. Not the `minutes` profile: a cache revalidating in under five minutes is left out of prerenders and blocks the post page's metadata. Phase 2 pages only need to call these functions.
 
+### Case study page template
+
+Every `/case-studies/[slug]` page is laid out from its own row by `CaseStudyLayout`. The order is: hero (headline,
+summary, CTA, hero film beside its figure caption and facts), the optional written story, the case study's
+**chapters**, "What we made" (the `scope` list), the next case study and the contact band. Chapters are typed blocks
+the admin adds in the case study form (`CaseSectionsField`): numbered points, media + text, gallery, before/after and films.
+Each type is defined once in `src/config/case-sections.ts` with the page-builder field builders, so the same spec drives
+the editor (`ContentFieldEditor`), the validator (`caseSectionsSchema` in `lib/case-sections`) and the component props.
+A chapter with an empty heading continues the one above it (same band, no new number). Bands alternate light/dark on
+their own. Stored chapters are read through `readCaseSections`, so a field added later falls back to blank. Missing
+media renders as a placeholder sheet of the chosen frame shape. Columns: `hero_video`, `hero_figure`, `hero_caption`,
+`cta_label`, `facts`, `sections` (migration `20261217030000_case_study_template.sql`). `npm run db:seed` adds Interior
+Shop Fitters as an unpublished example when its slug is free.
+
 ### Page builder (Shopify-style editor)
 
 Every public page is a list of **sections**. A section type is defined once in `src/config/sections/*.ts`

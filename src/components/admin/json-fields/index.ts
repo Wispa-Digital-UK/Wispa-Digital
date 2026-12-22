@@ -7,3 +7,4 @@ export { ImageField } from "./ImageField";
 export { ObjectListField } from "./ObjectListField";
 export { TagsField } from "./TagsField";
 export { VideoField } from "./VideoField";
+export { CaseSectionsField } from "./CaseSectionsField";

@@ -1,13 +1,23 @@
 import { servicePath } from "@/lib/content-paths";
 import { richTextToPlain } from "@/lib/rich-text";
 import type { CaseStudy, Service } from "@/types/models/content";
-import type { CaseChapter, CaseDepartment } from "@/types/site";
+import type { CaseChapter, CaseDepartment, CaseIndexEntries } from "@/types/site";
 
 /** The still from Interior Shop Fitters' before/after film, shown on its cards. */
 export const ISF_POSTER = "/work/isf/before-poster.jpg";
 
 /** Interior Shop Fitters' homepage scrolling on its drawing grid (1200 × 840). */
 export const ISF_HOMEPAGE_FILM = "/work/isf/homepage.mp4";
+
+/**
+ * Splits the published case studies for the hub: the one the featured card tells (matched on its client name,
+ * so the card follows the case study whatever its slug), and the rest, in their admin order, as cards below it.
+ */
+export function caseIndexEntries(cases: CaseStudy[], client: string): CaseIndexEntries {
+  const name = client.trim().toLowerCase();
+  const featured = (name && cases.find((c) => c.clientName.trim().toLowerCase() === name)) || null;
+  return { featured, others: featured ? cases.filter((c) => c.id !== featured.id) : cases };
+}
 
 /** The case study after this one, wrapping round, so every case study leads somewhere. */
 export function nextCaseStudy(cases: CaseStudy[], slug: string): CaseStudy | null {

@@ -1,6 +1,6 @@
 /**
  * Seeds the admin account, default site settings, starter content and demo sales and billing data.
- * Safe to re-run: content is only inserted into empty tables.
+ * Safe to re-run: content is only inserted into empty tables (template case studies: when their slug is free).
  * Usage: npm run db:seed
  */
 import { randomBytes, randomUUID } from "node:crypto";
@@ -14,9 +14,11 @@ import {
   seedTechnologies,
   seedTestimonials,
 } from "../src/config/seed/content";
+import { seedCaseStudyPages } from "../src/config/seed/case-study-pages";
 import { seedClients, seedInvoices, seedLeads, seedProposals } from "../src/config/seed/crm";
 import { siteDefaults } from "../src/config/site";
 import { priceLines, roundMoney } from "../src/lib/billing";
+import { caseSectionsSchema } from "../src/lib/case-sections";
 import { readingMinutes } from "../src/lib/rich-text";
 import { seedPortalClients } from "../src/config/seed/portal";
 import { upsertAdminUser } from "./lib/admin-user";
@@ -306,6 +308,38 @@ async function main() {
       }
       return seedCaseStudies.length;
     });
+
+    // Template case studies go in whenever their slug is free, unpublished until their media is added.
+    for (const c of seedCaseStudyPages) {
+      const sections = caseSectionsSchema.parse(c.sections); // the same check the admin form runs
+      const result = await client.query(
+        `insert into case_studies
+           (slug, title, client_name, summary, engagement, art, scope, tags, year, is_featured, is_published, sort_order,
+            hero_video, hero_figure, hero_caption, cta_label, facts, sections)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, false,
+                 (select coalesce(max(sort_order) + 1, 0) from case_studies), $11, $12, $13, $14, $15, $16)
+         on conflict (slug) do nothing`,
+        [
+          c.slug,
+          c.title,
+          c.clientName,
+          c.summary,
+          c.engagement,
+          c.art,
+          c.scope,
+          c.tags,
+          c.year,
+          c.isFeatured,
+          JSON.stringify(c.heroVideo),
+          c.heroFigure,
+          c.heroCaption,
+          c.ctaLabel,
+          JSON.stringify(c.facts),
+          JSON.stringify(sections),
+        ],
+      );
+      console.log(result.rowCount ? `  ✓ case study “${c.clientName}” (unpublished)` : `  · case study “${c.clientName}”: slug taken, skipped`);
+    }
 
     await seedTable(client, "team_members", async () => {
       for (const [index, t] of seedTeam.entries()) {

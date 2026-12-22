@@ -3,11 +3,11 @@ import { CaseStudyChapter } from "./CaseStudyChapter";
 import { CaseStudyGallery } from "./CaseStudyGallery";
 import { CaseStudyMetrics } from "./CaseStudyMetrics";
 
-/** Under the scope of work, whichever of the numbers, the written story and the gallery the case study has. */
+/** A case study's written story: whichever of the numbers, the challenge / solution / results and the gallery it has. */
 export function CaseExtras({ item, chapters }: CaseExtrasProps) {
   if (!item.metrics.length && !chapters.length && !item.gallery.length) return null;
   return (
-    <div className="wrap mt-[clamp(64px,8vw,120px)] grid gap-[clamp(40px,5vw,72px)]">
+    <div className="grid gap-[clamp(40px,5vw,72px)]">
       {item.metrics.length ? <CaseStudyMetrics metrics={item.metrics} /> : null}
       {chapters.length ? (
         <div className="border-b border-line-2">

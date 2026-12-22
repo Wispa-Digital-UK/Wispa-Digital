@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { reducedMotion } from "@/lib/device";
+import { useRef } from "react";
+import { useInViewPlayback } from "@/hooks/useInViewPlayback";
 import type { AmbientVideoProps } from "@/types/ui";
 
 /**
@@ -10,17 +10,7 @@ import type { AmbientVideoProps } from "@/types/ui";
  */
 export function AmbientVideo({ src, type, poster, title, preload = "none", className }: AmbientVideoProps) {
   const video = useRef<HTMLVideoElement>(null);
-
-  useEffect(() => {
-    const el = video.current!;
-    if (reducedMotion()) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) el.play().catch(() => undefined);
-      else el.pause();
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
+  useInViewPlayback(video);
 
   return (
     <video ref={video} className={className} poster={poster} aria-label={title} muted loop playsInline preload={preload}>
