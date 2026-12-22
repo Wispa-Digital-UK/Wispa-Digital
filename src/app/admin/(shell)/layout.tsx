@@ -4,7 +4,9 @@ import { AdminMobileBell } from "@/components/admin/AdminMobileBell";
 import { AdminMobileMenu } from "@/components/admin/AdminMobileMenu";
 import { AdminSidebarContent } from "@/components/admin/AdminSidebarContent";
 import { AdminSidebarSkeleton } from "@/components/admin/AdminSidebarSkeleton";
+import { livePulseAction } from "@/app/admin/(shell)/notifications/actions";
 import { AdminTopBar } from "@/components/admin/AdminTopBar";
+import { LiveUpdates } from "@/components/ui/LiveUpdates";
 import { ToastProvider } from "@/components/admin/toast/ToastProvider";
 import { SidebarHeader } from "@/components/admin/shell/SidebarHeader";
 import { ThemeToggle } from "@/components/admin/shell/ThemeToggle";
@@ -65,6 +67,7 @@ export default function AdminShellLayout({ children }: ChildrenProps) {
           </div>
           <main id="admin-main" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 focus:outline-none sm:px-8 sm:py-8 lg:px-10 lg:pt-4 lg:pb-10 print:max-w-none print:p-0">
             {children}
+            <LiveUpdates pulse={livePulseAction} />
           </main>
         </div>
       </div>

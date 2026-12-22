@@ -174,3 +174,8 @@ export interface ToastItemProps {
   toast: Toast;
   onDismiss: (id: number) => void;
 }
+
+/** A shell's live updates: `pulse` answers a short fingerprint of what's new, which changes when something arrives. */
+export interface LiveUpdatesProps {
+  pulse: () => Promise<string>;
+}

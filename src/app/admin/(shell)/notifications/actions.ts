@@ -1,9 +1,10 @@
 "use server";
 
 import { runAction } from "@/lib/actions";
+import { can } from "@/lib/permissions";
 import { requireAdmin } from "@/lib/session";
 import { parseId } from "@/lib/validations/actions";
-import { clearReadNotifications, countUnreadNotifications, getNotificationFeed, setNotificationsRead } from "@/services/notifications";
+import { clearReadNotifications, countUnreadNotifications, getLivePulse, getNotificationFeed, setNotificationsRead } from "@/services/notifications";
 import type { ActionResult } from "@/types/actions";
 import type { NotificationFeed } from "@/types/services";
 
@@ -19,6 +20,12 @@ export async function loadNotificationsAction(): Promise<NotificationFeed> {
 export async function unreadNotificationsAction(): Promise<number> {
   const actor = await requireAdmin();
   return countUnreadNotifications(actor);
+}
+
+/** What's new for this admin, asked by the shell every few seconds so open pages refresh by themselves. */
+export async function livePulseAction(): Promise<string> {
+  const actor = await requireAdmin();
+  return getLivePulse(actor, can(actor, "messages:view"));
 }
 
 /** Marks one notification read or unread. */

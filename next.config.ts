@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  // Each Vercel deployment's own id: a page left open across a deploy notices the new version and reloads, instead of
+  // calling Server Actions the new build no longer has. Unset locally, where there is only ever one version.
+  deploymentId: process.env.VERCEL_DEPLOYMENT_ID,
   images: {
     // Supabase Storage serves every uploaded image from <project>.supabase.co.
     remotePatterns: [{ protocol: "https", hostname: "*.supabase.co" }],

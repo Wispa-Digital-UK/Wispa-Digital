@@ -5,7 +5,9 @@ import "../../theme.css";
 import { ToastProvider } from "@/components/admin/toast/ToastProvider";
 import { PortalNav } from "@/components/portal/PortalNav";
 import { PortalNavGate } from "@/components/portal/PortalNavGate";
+import { portalPulseAction } from "@/app/portal/(app)/notifications/actions";
 import { PortalTopBar } from "@/components/portal/PortalTopBar";
+import { LiveUpdates } from "@/components/ui/LiveUpdates";
 import { Logo } from "@/components/ui/Logo";
 import { CONTACT_EMAIL } from "@/lib/contact";
 import { fontVariables } from "@/lib/fonts";
@@ -76,6 +78,7 @@ export default function PortalShellLayout({ children }: ChildrenProps) {
               </div>
               <main id="portal-main" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 pt-3 pb-10 focus:outline-none sm:px-8 lg:px-10">
                 {children}
+                <LiveUpdates pulse={portalPulseAction} />
               </main>
             </div>
           </div>
