@@ -1,4 +1,4 @@
-import { ArrowRight, FilePlus2, Mail, Phone, Trash2, UserPlus } from "lucide-react";
+import { ArrowRight, FolderPlus, Mail, Phone, Trash2, UserPlus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -26,7 +26,8 @@ import { idSchema } from "@/lib/validations/common";
 import { listTeamOptions } from "@/services/admin-users";
 import { listEmails } from "@/services/emails";
 import { getEnquiryDetail } from "@/services/enquiries";
-import { addEnquiryNoteAction, convertEnquiryAction, deleteEnquiryAction, deleteEnquiryNoteAction, proposeFromEnquiryAction } from "../actions";
+import { startLeadProjectAction } from "../../projects/actions";
+import { addEnquiryNoteAction, convertEnquiryAction, deleteEnquiryAction, deleteEnquiryNoteAction } from "../actions";
 
 export const metadata: Metadata = { title: "Enquiry" };
 
@@ -39,9 +40,9 @@ export default async function EnquiryPage({ params }: PageProps<"/admin/enquirie
   const { enquiry, notes, activity, attachments } = detail;
   const canEdit = can(actor, "enquiries:edit");
   const canConvert = canEdit && can(actor, "leads:create");
-  const canPropose = can(actor, "proposals:create") && (enquiry.leadId !== null || canConvert);
+  // Enquiry, then lead, then client and project: once it is a lead, a project can start straight from here.
+  const canStart = enquiry.leadId !== null && can(actor, "projects:create") && can(actor, "clients:create");
   const quote = enquiry.source === "quote";
-  const proposalHref = `/admin/proposals/new?enquiry=${enquiry.id}`;
   const replySubject = `Re: your ${quote ? "quote request" : "enquiry"} to Wispa Digital`;
   const reply = `mailto:${enquiry.email}?subject=${encodeURIComponent(replySubject)}`;
 
@@ -69,13 +70,13 @@ export default async function EnquiryPage({ params }: PageProps<"/admin/enquirie
               </a>
             )}
             {enquiry.leadId ? (
-              <Link href={`/admin/leads?open=${enquiry.leadId}`} className={buttonClasses(canPropose ? "secondary" : "primary")}>
+              <Link href={`/admin/leads?open=${enquiry.leadId}`} className={buttonClasses(canStart ? "secondary" : "primary")}>
                 Open the lead <ArrowRight aria-hidden="true" />
               </Link>
             ) : canConvert ? (
               <ActionButton
                 action={convertEnquiryAction.bind(null, enquiry.id)}
-                variant={canPropose ? "secondary" : "primary"}
+                variant="primary"
                 size="md"
                 confirm={{
                   title: `Make ${enquiry.name} a lead?`,
@@ -86,25 +87,19 @@ export default async function EnquiryPage({ params }: PageProps<"/admin/enquirie
                 <UserPlus aria-hidden="true" /> Convert to lead
               </ActionButton>
             ) : null}
-            {canPropose ? (
-              enquiry.leadId ? (
-                <Link href={proposalHref} className={buttonClasses("primary")}>
-                  <FilePlus2 aria-hidden="true" /> Create proposal
-                </Link>
-              ) : (
-                <ActionButton
-                  action={proposeFromEnquiryAction.bind(null, enquiry.id)}
-                  variant="primary"
-                  size="md"
-                  confirm={{
-                    title: `Write a proposal for ${enquiry.name}?`,
-                    body: "They’re added to the pipeline as a lead first. Then a draft opens with their request filled in, ready to price.",
-                    confirmLabel: "Create proposal",
-                  }}
-                >
-                  <FilePlus2 aria-hidden="true" /> Create proposal
-                </ActionButton>
-              )
+            {canStart && enquiry.leadId ? (
+              <ActionButton
+                action={startLeadProjectAction.bind(null, enquiry.leadId)}
+                variant="primary"
+                size="md"
+                confirm={{
+                  title: `Start a project for ${enquiry.name}?`,
+                  body: "Their lead becomes a client if it isn’t one yet, and a project opens for them, hidden from the client until you show it.",
+                  confirmLabel: "Start project",
+                }}
+              >
+                <FolderPlus aria-hidden="true" /> Start project
+              </ActionButton>
             ) : null}
           </>
         }

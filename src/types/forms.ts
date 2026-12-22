@@ -4,6 +4,7 @@ import type { AdminRole } from "@/types/auth";
 import type { BlogPost, Testimonial } from "@/types/models/content";
 import type { Invoice, LineItem, Proposal } from "@/types/models/billing";
 import type { Client, Lead } from "@/types/models/crm";
+import type { Project } from "@/types/models/projects";
 import type { SiteSettings, TeamOption } from "@/types/models/system";
 import type { FieldSpec, ListField } from "@/types/pages";
 import type { SeoSettings } from "@/types/seo";
@@ -84,6 +85,8 @@ export interface ClientContactFormProps {
 /** Filled in on a new proposal, e.g. from a lead's "Attach proposal". */
 export interface ProposalFormDefaults {
   customer?: string;
+  /** The project it is for, when started from one. */
+  projectId?: string;
   title?: string;
   items?: LineItem[];
 }
@@ -99,5 +102,13 @@ export interface ProposalFormProps extends EntityFormProps<Proposal> {
 export interface InvoiceFormProps extends EntityFormProps<Invoice> {
   clients: EntityOption[];
   suggestions: string[];
+  defaultClientId?: string;
+  /** The project it is for, when started from one. */
+  defaultProjectId?: string;
+}
+
+export interface ProjectFormProps extends EntityFormProps<Project> {
+  clients: EntityOption[];
+  /** Preselects a client, e.g. from the client's page. */
   defaultClientId?: string;
 }

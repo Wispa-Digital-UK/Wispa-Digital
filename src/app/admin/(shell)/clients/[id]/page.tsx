@@ -1,15 +1,16 @@
-import { FilePlus2, FileText, Globe, Mail, MapPin, Pencil, Phone, Trash2 } from "lucide-react";
+import { FolderInput, FolderPlus, Globe, Mail, MapPin, Pencil, Phone, Trash2 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { ActivityTimeline } from "@/components/admin/activity/ActivityTimeline";
-import { InvoicesTable } from "@/components/admin/billing/InvoicesTable";
-import { ProposalsTable } from "@/components/admin/billing/ProposalsTable";
 import { ClientContacts } from "@/components/admin/crm/ClientContacts";
 import { PortalAccessList } from "@/components/admin/crm/PortalAccessList";
+import { TeamRequestList } from "@/components/admin/crm/TeamRequestList";
 import { EmailComposer } from "@/components/admin/email/EmailComposer";
 import { EmailHistory } from "@/components/admin/email/EmailHistory";
+import { StaffThreadList } from "@/components/admin/messages/StaffThreadList";
+import { ProgressBar } from "@/components/admin/projects/ProgressBar";
 import { NoteForm } from "@/components/admin/notes/NoteForm";
 import { NoteList } from "@/components/admin/notes/NoteList";
 import { ActionButton } from "@/components/admin/row-actions";
@@ -19,7 +20,7 @@ import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { clientHealthLabels, clientHealthTones, clientStatusLabels, leadStages } from "@/config/crm";
-import { formatPounds } from "@/lib/billing";
+import { projectStatusLabels, projectStatusTones } from "@/config/portal";
 import { canSendEmail } from "@/lib/email";
 import { can } from "@/lib/permissions";
 import { requirePermission } from "@/lib/session";
@@ -27,25 +28,42 @@ import { buttonClasses } from "@/lib/ui-classes";
 import { externalHref } from "@/lib/url";
 import { cn, formatDate, formatMoney } from "@/lib/utils";
 import { idSchema } from "@/lib/validations/common";
+import { countUnassignedThreads, listStaffThreads } from "@/services/client-messages";
 import { getClientDetail } from "@/services/clients";
 import { listEmails } from "@/services/emails";
 import { listPortalLogins } from "@/services/portal-access";
+import { listProjects } from "@/services/projects";
+import { listTeamRequests } from "@/services/team-requests";
+import { startClientProjectAction } from "../../projects/actions";
 import { addClientNoteAction, deleteClientAction, deleteClientNoteAction, invitePortalUserAction } from "../actions";
 
 export const metadata: Metadata = { title: "Client" };
+
+/** Projects listed on a client's page; the rest are a click away on the projects list. */
+const PROJECTS_SHOWN = 5;
 
 export default async function ClientPage({ params }: PageProps<"/admin/clients/[id]">) {
   const actor = await requirePermission("clients:view");
   const { id } = await params;
   if (!idSchema.safeParse(id).success) notFound();
-  const [detail, emails, logins] = await Promise.all([getClientDetail(actor, id), listEmails(actor, { kind: "client", id }), listPortalLogins(actor, id)]);
+  const canMessages = can(actor, "messages:view");
+  const canStart = can(actor, "projects:create");
+  const [detail, emails, logins, requests, threads, unassigned, projects] = await Promise.all([
+    getClientDetail(actor, id),
+    listEmails(actor, { kind: "client", id }),
+    listPortalLogins(actor, id),
+    listTeamRequests(actor, id),
+    canMessages ? listStaffThreads(actor, { client: id }, 1, 5) : null,
+    canMessages ? countUnassignedThreads(actor, id) : null,
+    can(actor, "projects:view") ? listProjects(actor, { client: id }, 1, PROJECTS_SHOWN) : null,
+  ]);
   if (!detail) notFound();
-  const { client, contacts, notes, leads, proposals, invoices, activity } = detail;
+  const { client, contacts, notes, leads, activity } = detail;
   const canEdit = can(actor, "clients:edit");
 
   const figures = [
-    { label: "Paid to date", value: formatPounds(client.revenue) },
-    { label: "Owed now", value: formatPounds(client.outstanding) },
+    { label: "Running projects", value: String(client.runningProjects) },
+    { label: "All projects", value: String(client.projectCount) },
     { label: "Won leads", value: formatMoney(client.wonValue || null) },
   ];
 
@@ -68,15 +86,10 @@ export default async function ClientPage({ params }: PageProps<"/admin/clients/[
                 <Pencil aria-hidden="true" /> Edit
               </Link>
             ) : null}
-            {can(actor, "proposals:create") ? (
-              <Link href={`/admin/proposals/new?client=${id}`} className={buttonClasses("secondary")}>
-                <FilePlus2 aria-hidden="true" /> New proposal
-              </Link>
-            ) : null}
-            {can(actor, "invoices:create") ? (
-              <Link href={`/admin/invoices/new?client=${id}`} className={buttonClasses("primary")}>
-                <FileText aria-hidden="true" /> New invoice
-              </Link>
+            {canStart ? (
+              <ActionButton action={startClientProjectAction.bind(null, id)} variant="primary" size="md">
+                <FolderPlus aria-hidden="true" /> Start project
+              </ActionButton>
             ) : null}
           </>
         }
@@ -102,26 +115,49 @@ export default async function ClientPage({ params }: PageProps<"/admin/clients/[
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="grid min-w-0 gap-6">
-          {can(actor, "invoices:view") ? (
+          {projects ? (
             <Card className="overflow-hidden">
-              <InvoicesTable
-                title="Invoices"
-                invoices={invoices}
-                hideCustomer
-                access={{ send: can(actor, "invoices:edit"), markPaid: can(actor, "invoices:edit") }}
-                empty={<EmptyState title="No invoices yet" description="Create one, or turn an accepted proposal into an invoice." />}
+              <CardHeader
+                title="Projects"
+                description={projects.total ? "Open one for its board, files, meetings and inbox." : "Start the first one: it gets its own workspace and inbox."}
+                actions={
+                  projects.total > projects.items.length ? (
+                    <Link href={`/admin/projects?client=${id}`} className={buttonClasses("secondary", "sm")}>
+                      All {projects.total}
+                    </Link>
+                  ) : null
+                }
               />
-            </Card>
-          ) : null}
-          {can(actor, "proposals:view") ? (
-            <Card className="overflow-hidden">
-              <ProposalsTable
-                title="Proposals"
-                proposals={proposals}
-                hideCustomer
-                access={{ send: can(actor, "proposals:edit"), duplicate: can(actor, "proposals:create"), invoice: can(actor, "invoices:create") }}
-                empty={<EmptyState title="No proposals yet" description="Write one to price new work for this client." />}
-              />
+              {projects.items.length ? (
+                <ul className="divide-y divide-line">
+                  {projects.items.map((project) => (
+                    <li key={project.id}>
+                      <Link href={`/admin/projects/${project.id}`} className="flex items-center gap-3 px-5 py-3 transition-colors duration-150 hover:bg-ink-50">
+                        <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink-950">{project.name}</span>
+                        <ProgressBar value={project.progress} label={`${project.name} progress`} className="hidden w-24 sm:block" />
+                        <span className="w-9 text-right text-xs text-ink-600 tabular-nums">{project.progress}%</span>
+                        <Badge tone={projectStatusTones[project.status]} dot>
+                          {projectStatusLabels[project.status]}
+                        </Badge>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <CardBody>
+                  <EmptyState
+                    title="No projects yet"
+                    description="Won the work? Start a project and invite the client to their portal."
+                    action={
+                      canStart ? (
+                        <ActionButton action={startClientProjectAction.bind(null, id)} size="md">
+                          <FolderPlus aria-hidden="true" /> Start project
+                        </ActionButton>
+                      ) : undefined
+                    }
+                  />
+                </CardBody>
+              )}
             </Card>
           ) : null}
           {can(actor, "leads:view") && leads.length ? (
@@ -144,10 +180,26 @@ export default async function ClientPage({ params }: PageProps<"/admin/clients/[
               </CardBody>
             </Card>
           ) : null}
+          {threads ? (
+            <Card className="overflow-hidden">
+              <CardHeader
+                title="Portal messages"
+                description="The latest conversations from their portal. Each project’s own Inbox holds the rest."
+                actions={
+                  unassigned?.all ? (
+                    <Link href={`/admin/messages?show=unassigned&client=${id}`} className={buttonClasses("secondary", "sm")}>
+                      <FolderInput aria-hidden="true" /> {unassigned.all} without a project
+                    </Link>
+                  ) : null
+                }
+              />
+              <StaffThreadList threads={threads.items} hideClient empty="No conversations yet." />
+            </Card>
+          ) : null}
           <Card>
-            <CardHeader title="Emails" description={emails.length ? "Replies, proposals and invoices sent from the admin" : undefined} />
+            <CardHeader title="Emails" description={emails.length ? "Replies and project updates sent from the admin" : undefined} />
             <CardBody>
-              <EmailHistory emails={emails} empty={canSendEmail() ? "Nothing sent yet. Email, proposals and invoices sent from here are logged." : "Email isn’t set up yet, so nothing is sent from the admin."} />
+              <EmailHistory emails={emails} empty={canSendEmail() ? "Nothing sent yet. Emails sent from here are logged." : "Email isn’t set up yet, so nothing is sent from the admin."} />
             </CardBody>
           </Card>
           <Card>
@@ -217,6 +269,13 @@ export default async function ClientPage({ params }: PageProps<"/admin/clients/[
             </CardBody>
           </Card>
 
+          <Card id="team-requests">
+            <CardHeader title="Team member requests" description="People they asked to add to their portal. Approving sends a set-password link." />
+            <CardBody>
+              <TeamRequestList requests={requests} canEdit={canEdit} empty="They haven’t asked to add anyone." />
+            </CardBody>
+          </Card>
+
           <Card>
             <CardHeader title="History" />
             <CardBody>
@@ -234,7 +293,7 @@ export default async function ClientPage({ params }: PageProps<"/admin/clients/[
                   redirectTo="/admin/clients"
                   confirm={{
                     title: `Delete ${client.name}?`,
-                    body: "Their contacts and notes go too. Clients with invoices can’t be deleted: mark them inactive instead.",
+                    body: "Their contacts and notes go too. Clients with old invoices on file can’t be deleted: mark them inactive instead.",
                     confirmLabel: "Delete",
                   }}
                 >

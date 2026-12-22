@@ -1,19 +1,24 @@
 import "server-only";
+import { ADMIN_PAGE_SIZE } from "@/config/admin-nav";
 import { leadStages } from "@/config/crm";
 import { query, queryOne, transaction } from "@/lib/db";
-import { canSendEmail, enquiryAlertEmail, enquiryReceivedEmail, replyEmail, sendEmail } from "@/lib/email";
+import { canSendEmail, deliverableReadyEmail, enquiryAlertEmail, enquiryReceivedEmail, plainTextHtml, replyEmail, sendEmail, teamAlertEmail } from "@/lib/email";
 import { env } from "@/lib/env";
 import { ConflictError, NotFoundError } from "@/lib/errors";
 import { assertCan } from "@/lib/permissions";
 import { EMAIL_LOG_TABLE, toEmailLog } from "@/models/email";
 import { CONTACT_ENQUIRIES_TABLE } from "@/models/inbox";
-import { CLIENTS_TABLE, LEADS_TABLE } from "@/models/crm";
+import { CLIENT_CONTACTS_TABLE, CLIENTS_TABLE, LEADS_TABLE } from "@/models/crm";
+import { PROJECT_CONTACTS_TABLE } from "@/models/projects";
+import { PROJECTS_TABLE } from "@/models/portal";
 import { USERS_TABLE } from "@/models/system";
 import { logActivity } from "@/services/activity-log";
 import { getBillingSender } from "@/services/site-settings";
 import type { AdminActor, Permission } from "@/types/auth";
-import type { EmailKind, EmailLinks, EmailLog, EmailLogRow } from "@/types/models/email";
-import type { EmailMessage, EmailOwner, EmailOwnerKind, NewEnquiry, ReceivedEnquiry } from "@/types/services";
+import type { Paginated } from "@/types/content";
+import type { CountRow } from "@/types/db";
+import type { EmailKind, EmailLinks, EmailLog, EmailLogFilters, EmailLogRow, EmailStats } from "@/types/models/email";
+import type { DeliverableNotice, EmailMessage, EmailOwner, EmailOwnerKind, NewEnquiry, ProjectRecipientRow, ReceivedEnquiry, TeamAlert } from "@/types/services";
 import type { ReplyInput } from "@/types/validations";
 
 /** Who may see each record's emails, and the column that links an email to it. */
@@ -23,6 +28,7 @@ const owners: Record<EmailOwnerKind, { column: keyof EmailLinks; view: Permissio
   client: { column: "clientId", view: "clients:view", edit: "clients:edit" },
   proposal: { column: "proposalId", view: "proposals:view", edit: "proposals:edit" },
   invoice: { column: "invoiceId", view: "invoices:view", edit: "invoices:edit" },
+  project: { column: "projectId", view: "projects:view", edit: "projects:edit" },
 };
 
 const columns: Record<keyof EmailLinks, string> = {
@@ -31,6 +37,7 @@ const columns: Record<keyof EmailLinks, string> = {
   clientId: "client_id",
   proposalId: "proposal_id",
   invoiceId: "invoice_id",
+  projectId: "project_id",
 };
 
 /**
@@ -41,8 +48,9 @@ export async function sendLoggedEmail(actor: AdminActor | null, kind: EmailKind,
   const result = await sendEmail(message);
   await query(
     `insert into ${EMAIL_LOG_TABLE}
-       (kind, to_email, subject, body, status, resend_id, error, enquiry_id, lead_id, client_id, proposal_id, invoice_id, sent_by)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+       (kind, to_email, subject, body, status, resend_id, error, enquiry_id, lead_id, client_id, proposal_id, invoice_id, project_id, sent_by,
+        html, reply_to, last_attempt_at)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, now())`,
     [
       kind,
       message.to,
@@ -56,7 +64,10 @@ export async function sendLoggedEmail(actor: AdminActor | null, kind: EmailKind,
       links.clientId ?? null,
       links.proposalId ?? null,
       links.invoiceId ?? null,
+      links.projectId ?? null,
       actor?.userId ?? null,
+      message.html,
+      message.replyTo ?? null,
     ],
   ).catch((error) => console.error("[email] could not log the email", error));
   return result.ok;
@@ -82,14 +93,118 @@ export async function sendEnquiryEmails(received: ReceivedEnquiry, enquiry: NewE
   }
 }
 
+/**
+ * Emails the team inbox (ADMIN_NOTIFY_EMAIL, or the site's contact email) about something a client did, logged
+ * against the records it concerns. Call it after the change is committed; it does nothing without email set up
+ * and never throws.
+ */
+export async function sendTeamAlert(kind: EmailKind, alert: TeamAlert, links: EmailLinks): Promise<void> {
+  if (!canSendEmail()) return;
+  try {
+    const sender = await getBillingSender();
+    const team = env().ADMIN_NOTIFY_EMAIL || sender.email;
+    if (team) await sendLoggedEmail(null, kind, teamAlertEmail(team, alert, sender), links);
+  } catch (error) {
+    console.error("[email] team alert failed", error);
+  }
+}
+
+/** Who client emails about a project go to: its main contact, or the client's own email. */
+export async function projectRecipient(projectId: string): Promise<ProjectRecipientRow | null> {
+  return queryOne<ProjectRecipientRow>(
+    `select coalesce(main.name, c.name) as name, coalesce(main.email, c.email) as email, p.client_id, p.name as project_name
+     from ${PROJECTS_TABLE} p
+     join ${CLIENTS_TABLE} c on c.id = p.client_id
+     left join lateral (
+       select cc.name, cc.email from ${PROJECT_CONTACTS_TABLE} pc join ${CLIENT_CONTACTS_TABLE} cc on cc.id = pc.contact_id
+       where pc.project_id = p.id and pc.is_main and cc.email is not null
+     ) main on true
+     where p.id = $1`,
+    [projectId],
+  );
+}
+
+/** Tells a project's main contact (or the client's own email) that a deliverable waits for their review. Never throws. */
+export async function sendDeliverableEmail(actor: AdminActor, projectId: string, title: string): Promise<boolean> {
+  if (!canSendEmail()) return false;
+  try {
+    const recipient = await projectRecipient(projectId);
+    if (!recipient?.email) return false;
+    const sender = await getBillingSender();
+    const notice: DeliverableNotice = { title, projectName: recipient.project_name, needsReview: true };
+    return await sendLoggedEmail(actor, "deliverable", deliverableReadyEmail(recipient.email, recipient.name, notice, sender), { projectId, clientId: recipient.client_id });
+  } catch (error) {
+    console.error("[email] deliverable email failed", error);
+    return false;
+  }
+}
+
+const selectEmail = `select e.id, e.kind, e.to_email, e.subject, e.body, e.status, e.resend_id, e.error, e.attempts, e.last_attempt_at, e.created_at,
+    u.name as sent_by_name
+  from ${EMAIL_LOG_TABLE} e left join ${USERS_TABLE} u on u.id = e.sent_by`;
+
+/** Every email the site sent or tried to, newest first, for the Integrations page. */
+export async function listEmailLog(actor: AdminActor, filters: EmailLogFilters, page: number, pageSize = ADMIN_PAGE_SIZE): Promise<Paginated<EmailLog>> {
+  assertCan(actor, "integrations:view");
+  const params: unknown[] = [];
+  const where: string[] = [];
+  if (filters.status) where.push(`e.status = $${params.push(filters.status)}`);
+  if (filters.kind) where.push(`e.kind = $${params.push(filters.kind)}`);
+  const clause = where.length ? `where ${where.join(" and ")}` : "";
+  const [rows, count] = await Promise.all([
+    query<EmailLogRow>(`${selectEmail} ${clause} order by e.created_at desc limit ${pageSize} offset ${(page - 1) * pageSize}`, params),
+    queryOne<CountRow>(`select count(*)::int as total from ${EMAIL_LOG_TABLE} e ${clause}`, params),
+  ]);
+  return { items: rows.map(toEmailLog), total: count?.total ?? 0, page, pageSize };
+}
+
+/** Sent and failed in the last 30 days. */
+export async function getEmailStats(actor: AdminActor): Promise<EmailStats> {
+  assertCan(actor, "integrations:view");
+  const row = await queryOne<EmailStats>(
+    `select count(*) filter (where status = 'sent')::int as sent, count(*) filter (where status = 'failed')::int as failed
+     from ${EMAIL_LOG_TABLE} where created_at > now() - interval '30 days'`,
+  );
+  return row ?? { sent: 0, failed: 0 };
+}
+
+/**
+ * Sends a failed email again, exactly as it was, and updates its row: sent (with Resend's id) or still failed with
+ * the new reason. Emails logged before the HTML was kept go with their text in a plain frame.
+ */
+export async function retryEmail(actor: AdminActor, id: string): Promise<boolean> {
+  assertCan(actor, "integrations:edit");
+  if (!canSendEmail()) throw new ConflictError("Email isn’t set up: add RESEND_API_KEY and EMAIL_FROM first.");
+  const row = await queryOne<{ to_email: string; subject: string; body: string; html: string | null; reply_to: string | null; status: string }>(
+    `select to_email, subject, body, html, reply_to, status from ${EMAIL_LOG_TABLE} where id = $1`,
+    [id],
+  );
+  if (!row) throw new NotFoundError();
+  if (row.status !== "failed") throw new ConflictError("Only a failed email can be sent again.");
+  const result = await sendEmail({ to: row.to_email, subject: row.subject, text: row.body, html: row.html ?? plainTextHtml(row.body), replyTo: row.reply_to ?? undefined });
+  await transaction(async (client) => {
+    await query(
+      `update ${EMAIL_LOG_TABLE} set status = $2, resend_id = $3, error = $4, attempts = attempts + 1, last_attempt_at = now(), sent_by = coalesce(sent_by, $5)
+       where id = $1`,
+      [id, result.ok ? "sent" : "failed", result.id, result.error, actor.userId],
+      client,
+    );
+    await logActivity(client, actor, {
+      action: "send",
+      entityType: "email",
+      entityId: id,
+      summary: `${result.ok ? "Sent again" : "Tried again, still failing"}: “${row.subject}” to ${row.to_email}`,
+    });
+  });
+  return result.ok;
+}
+
 /** A record's emails, newest first. */
 export async function listEmails(actor: AdminActor, owner: EmailOwner, limit = 20): Promise<EmailLog[]> {
   const { column, view } = owners[owner.kind];
   assertCan(actor, view);
   const rows = await query<EmailLogRow>(
-    `select e.id, e.kind, e.to_email, e.subject, e.body, e.status, e.resend_id, e.error, e.created_at, u.name as sent_by_name
-     from ${EMAIL_LOG_TABLE} e left join ${USERS_TABLE} u on u.id = e.sent_by
-     where e.${columns[column]} = $1 order by e.created_at desc limit ${limit}`,
+    `${selectEmail} where e.${columns[column]} = $1 order by e.created_at desc limit ${limit}`,
     [owner.id],
   );
   return rows.map(toEmailLog);
@@ -117,6 +232,22 @@ async function recipient(owner: EmailOwner): Promise<{ name: string; email: stri
     const row = await queryOne<{ name: string; email: string | null }>(`select name, email from ${CLIENTS_TABLE} where id = $1`, [owner.id]);
     if (!row) throw new NotFoundError();
     return { name: row.name, email: row.email, links: { clientId: owner.id } };
+  }
+  if (owner.kind === "project") {
+    // The chosen contact (or the project's main contact), else the client's own email.
+    const row = await queryOne<{ name: string; email: string | null; client_id: string; contact_id: string | null }>(
+      `select coalesce(cc.name, c.name) as name, coalesce(cc.email, c.email) as email, p.client_id, cc.id as contact_id
+       from ${PROJECTS_TABLE} p
+       join ${CLIENTS_TABLE} c on c.id = p.client_id
+       left join ${CLIENT_CONTACTS_TABLE} cc on cc.client_id = p.client_id and cc.email is not null and (
+         case when $2::uuid is null
+           then cc.id = (select pc.contact_id from ${PROJECT_CONTACTS_TABLE} pc where pc.project_id = p.id and pc.is_main)
+           else cc.id = $2::uuid end)
+       where p.id = $1`,
+      [owner.id, owner.contactId ?? null],
+    );
+    if (!row || (owner.contactId && row.contact_id !== owner.contactId)) throw new NotFoundError();
+    return { name: row.name, email: row.email, links: { projectId: owner.id, clientId: row.client_id } };
   }
   throw new ConflictError("Proposals and invoices are emailed with Send.");
 }
@@ -164,6 +295,7 @@ export async function sendReply(actor: AdminActor, owner: EmailOwner, input: Rep
       }
     }
     if (owner.kind === "client") await logActivity(client, actor, { action: "send", entityType: "client", entityId: owner.id, summary });
+    if (owner.kind === "project") await logActivity(client, actor, { action: "send", entityType: "project", entityId: owner.id, projectId: owner.id, summary });
   });
   return to.email;
 }

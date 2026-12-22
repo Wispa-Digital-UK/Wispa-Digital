@@ -1,6 +1,9 @@
-export const EMAIL_KINDS = ["reply", "proposal", "invoice", "reminder", "auto_reply", "enquiry_alert"] as const;
+export const EMAIL_KINDS = ["reply", "proposal", "invoice", "reminder", "auto_reply", "enquiry_alert", "digest", "meeting", "deliverable", "team_alert", "message", "team_request", "meeting_reminder"] as const;
 
-/** What an email was: a written reply, a proposal, invoice or payment reminder, or the automatic answer to an enquiry. */
+/**
+ * What an email was: a written reply, a proposal, invoice or payment reminder, the automatic answer to an enquiry, a
+ * progress digest, a deliverable ready for the client, or an alert to the team (new enquiry, meeting booked, a client's answer).
+ */
 export type EmailKind = (typeof EMAIL_KINDS)[number];
 
 export type EmailStatus = "sent" | "failed";
@@ -12,6 +15,7 @@ export interface EmailLinks {
   clientId?: string | null;
   proposalId?: string | null;
   invoiceId?: string | null;
+  projectId?: string | null;
 }
 
 export interface EmailLogRow {
@@ -23,6 +27,8 @@ export interface EmailLogRow {
   status: EmailStatus;
   resend_id: string | null;
   error: string | null;
+  attempts: number;
+  last_attempt_at: Date | null;
   created_at: Date;
   sent_by_name: string | null;
 }
@@ -36,6 +42,20 @@ export interface EmailLog {
   status: EmailStatus;
   resendId: string | null;
   error: string | null;
+  attempts: number;
+  lastAttemptAt: Date | null;
   createdAt: Date;
   sentByName: string | null;
+}
+
+/** The Integrations page's email log filters, from the URL. */
+export interface EmailLogFilters {
+  status?: EmailStatus;
+  kind?: EmailKind;
+}
+
+/** Emails in the last 30 days, for the Resend card. */
+export interface EmailStats {
+  sent: number;
+  failed: number;
 }

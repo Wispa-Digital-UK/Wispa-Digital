@@ -115,6 +115,7 @@ export const toActivityEntry = (row: ActivityRow): ActivityEntry => ({
   id: String(row.id),
   actorId: row.actor_id,
   actorEmail: row.actor_email,
+  actorType: row.actor_type ?? "staff",
   action: row.action,
   entityType: row.entity_type,
   entityId: row.entity_id,

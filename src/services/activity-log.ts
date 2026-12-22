@@ -19,8 +19,8 @@ const EXPORT_LIMIT = 10_000;
  */
 export async function logActivity(client: Queryable, actor: ActivityActor, entry: ActivityInput): Promise<void> {
   await query(
-    `insert into ${ACTIVITY_LOG_TABLE} (actor_id, actor_email, actor_type, action, entity_type, entity_id, summary, metadata)
-     values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+    `insert into ${ACTIVITY_LOG_TABLE} (actor_id, actor_email, actor_type, action, entity_type, entity_id, project_id, summary, metadata)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
     [
       actor.userId,
       actor.email,
@@ -28,6 +28,7 @@ export async function logActivity(client: Queryable, actor: ActivityActor, entry
       entry.action,
       entry.entityType,
       entry.entityId ?? null,
+      entry.projectId ?? null,
       entry.summary,
       JSON.stringify(entry.metadata ?? {}),
     ],
@@ -89,6 +90,17 @@ export async function listRecordActivity(entityType: string, entityId: string, l
     [entityType, entityId, limit],
   );
   return rows.map(toActivityEntry);
+}
+
+/** What happened on a project (its own changes and everything logged against it), newest first. Callers check projects:view. */
+export async function listProjectActivity(projectId: string, page: number, pageSize: number): Promise<Paginated<ActivityEntry>> {
+  // $1 is compared with a uuid column and a text one, so it is cast both ways: Postgres can't infer one type for it.
+  const where = `where project_id = $1::uuid or (entity_type = 'project' and entity_id = $1::text)`;
+  const [rows, count] = await Promise.all([
+    query<ActivityRow>(`select * from ${ACTIVITY_LOG_TABLE} ${where} order by created_at desc limit ${pageSize} offset ${(page - 1) * pageSize}`, [projectId]),
+    queryOne<CountRow>(`select count(*)::int as total from ${ACTIVITY_LOG_TABLE} ${where}`, [projectId]),
+  ]);
+  return { items: rows.map(toActivityEntry), total: count?.total ?? 0, page, pageSize };
 }
 
 /** The values the log's filters offer: kinds of record, actions and people that appear in it. */

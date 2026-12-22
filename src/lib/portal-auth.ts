@@ -1,9 +1,12 @@
 import "server-only";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
+import { activePortalPermissions } from "@/config/projects";
 import { getAdminSession, getAuthSession } from "@/lib/session";
 import { getPortalAccess } from "@/services/portal";
+import { portalCan } from "@/lib/portal-permissions";
 import type { PortalActor } from "@/types/auth";
+import type { PortalPermission } from "@/types/models/projects";
 
 /**
  * Data Access Layer for the client portal: a session plus an active portal_users row, and no admins row
@@ -17,9 +20,10 @@ export const getPortalSession = cache(async (): Promise<PortalActor | null> => {
   return {
     userId: session.user.id,
     email: session.user.email,
-    name: session.user.name,
+    name: access.name,
     clientId: access.clientId,
     clientName: access.clientName,
+    permissions: access.permissions.filter((permission) => activePortalPermissions.includes(permission)),
   };
 });
 
@@ -33,4 +37,12 @@ export async function requireClientSession(): Promise<PortalActor> {
   if (actor) return actor;
   if (await getAdminSession()) redirect("/admin");
   redirect("/portal/login?session=expired");
+}
+
+
+/** For a page of one part of the portal (finance, messages): a login without that permission finds nothing there. */
+export async function requirePortalPermission(permission: PortalPermission): Promise<PortalActor> {
+  const actor = await requireClientSession();
+  if (!portalCan(actor, permission)) notFound();
+  return actor;
 }

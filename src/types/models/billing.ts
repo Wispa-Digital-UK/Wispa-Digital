@@ -43,6 +43,7 @@ interface BillingRowBase {
   id: string;
   number: string;
   client_id: string | null;
+  project_id: string | null;
   customer_name: string;
   customer_company: string | null;
   customer_email: string | null;
@@ -74,6 +75,19 @@ export interface ProposalRow extends BillingRowBase {
   invoice_id?: string | null;
 }
 
+/** What answering a proposal reads from it, with the row locked. */
+export interface AnswerableProposalRow {
+  id: string;
+  number: string;
+  status: ProposalStatus;
+  expired: boolean;
+  lead_id: string | null;
+  project_id: string | null;
+  total: string;
+  customer_name: string;
+  customer_email: string | null;
+}
+
 /** Who a proposal or invoice is for, as written on it. */
 export interface BillingCustomer {
   name: string;
@@ -85,6 +99,8 @@ interface BillingRecord {
   id: string;
   number: string;
   clientId: string | null;
+  /** The project it is for, when it was made from one. */
+  projectId: string | null;
   customer: BillingCustomer;
   items: LineItem[];
   totals: BillingTotals;

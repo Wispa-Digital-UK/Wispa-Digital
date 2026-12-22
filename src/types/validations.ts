@@ -10,7 +10,27 @@ import type {
 import type { invoiceSchema, paymentSchema, proposalSchema } from "@/lib/validations/billing";
 import type { clientContactSchema, clientSchema, leadSchema } from "@/lib/validations/crm";
 import type { replySchema } from "@/lib/validations/email";
-import type { portalInviteSchema } from "@/lib/validations/portal";
+import type {
+  portalInviteSchema,
+  portalMessageSchema,
+  portalProfileSchema,
+  portalThreadSchema,
+  staffMessageSchema,
+  staffThreadFiltersSchema,
+  teamRequestSchema,
+} from "@/lib/validations/portal";
+import type {
+  deliverableSchema,
+  documentSchema,
+  meetingSchema,
+  milestoneSchema,
+  projectContactSchema,
+  projectFiltersSchema,
+  projectSchema,
+  staffThreadSchema,
+  taskFiltersSchema,
+  taskSchema,
+} from "@/lib/validations/projects";
 import type { redirectSchema, seoEntrySchema, seoSchemaFormSchema } from "@/lib/validations/seo";
 import type { finalizeMediaSchema, inviteAdminSchema, requestUploadSchema, seoSettingsSchema, siteSettingsSchema } from "@/lib/validations/system";
 import type { z } from "zod";
@@ -35,6 +55,12 @@ export type SeoSettingsInput = z.infer<typeof seoSettingsSchema>;
 
 export type InviteAdminInput = z.infer<typeof inviteAdminSchema>;
 export type PortalInviteInput = z.infer<typeof portalInviteSchema>;
+export type PortalMessageInput = z.infer<typeof portalMessageSchema>;
+export type PortalThreadInput = z.infer<typeof portalThreadSchema>;
+export type PortalProfileInput = z.infer<typeof portalProfileSchema>;
+export type TeamRequestInput = z.infer<typeof teamRequestSchema>;
+export type StaffMessageInput = z.infer<typeof staffMessageSchema>;
+export type StaffThreadFilters = z.infer<typeof staffThreadFiltersSchema>;
 
 export type LeadInput = z.infer<typeof leadSchema>;
 
@@ -59,3 +85,14 @@ export type InvoiceInput = z.infer<typeof invoiceSchema>;
 export type PaymentInput = z.infer<typeof paymentSchema>;
 
 export type ReplyInput = z.infer<typeof replySchema>;
+
+export type ProjectInput = z.infer<typeof projectSchema>;
+export type ProjectFilters = z.infer<typeof projectFiltersSchema>;
+export type TaskInput = z.infer<typeof taskSchema>;
+export type TaskFilters = z.infer<typeof taskFiltersSchema>;
+export type MilestoneInput = z.infer<typeof milestoneSchema>;
+export type MeetingInput = z.infer<typeof meetingSchema>;
+export type DeliverableInput = z.infer<typeof deliverableSchema>;
+export type DocumentInput = z.infer<typeof documentSchema>;
+export type ProjectContactInput = z.infer<typeof projectContactSchema>;
+export type StaffThreadInput = z.infer<typeof staffThreadSchema>;

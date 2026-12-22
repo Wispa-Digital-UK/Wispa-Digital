@@ -16,7 +16,7 @@ export function ClientContactForm({ clientId }: ClientContactFormProps) {
         <TextField name="phone" label="Phone" type="tel" maxLength={40} autoComplete="off" />
       </div>
       <div className="mt-4">
-        <SwitchField name="isPrimary" label="Main contact" description="Proposals and invoices go to them when the client has no billing email." />
+        <SwitchField name="isPrimary" label="Main contact" description="The person to reach first at this client." />
       </div>
     </AdminForm>
   );

@@ -7,15 +7,16 @@ import { cn } from "@/lib/utils";
 import type { PortalNavProps } from "@/types/portal";
 
 /** The portal's tabs: a column in the sidebar, or a scrolling row under the top bar on small screens. */
-export function PortalNav({ layout }: PortalNavProps) {
+export function PortalNav({ layout, permissions }: PortalNavProps) {
   const pathname = usePathname();
+  const items = portalNav.filter((item) => !item.permission || !permissions || permissions.includes(item.permission));
   const isActive = (href: string) => (href === "/portal" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`));
 
   if (layout === "tabs") {
     return (
       <nav aria-label="Portal" className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:-mx-8 sm:px-8">
         <ul className="flex gap-1.5 pb-1">
-          {portalNav.map(({ href, label, icon: Icon }) => {
+          {items.map(({ href, label, icon: Icon }) => {
             const active = isActive(href);
             return (
               <li key={href}>
@@ -41,7 +42,7 @@ export function PortalNav({ layout }: PortalNavProps) {
   return (
     <nav aria-label="Portal" className="flex-1 overflow-y-auto px-3 py-4">
       <ul className="space-y-1">
-        {portalNav.map(({ href, label, icon: Icon }) => {
+        {items.map(({ href, label, icon: Icon }) => {
           const active = isActive(href);
           return (
             <li key={href} className="relative">

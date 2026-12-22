@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { Check } from "@/components/icons";
 import { ATTACHMENT_ACCEPT, MAX_ATTACHMENTS } from "@/config/options";
-import { attachmentProblem } from "@/lib/enquiry-upload";
+import { attachmentProblem } from "@/lib/attachment-check";
 import { formatBytes } from "@/lib/utils";
 import type { AttachmentPickerProps } from "@/types/sections";
 import { caption } from "../contactFormClasses";

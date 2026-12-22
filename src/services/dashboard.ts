@@ -3,7 +3,7 @@ import { cache } from "react";
 import { query, queryOne } from "@/lib/db";
 import { can } from "@/lib/permissions";
 import type { AdminActor } from "@/types/auth";
-import type { DashboardCounts, DashboardTrends, NavCounts } from "@/types/services";
+import type { DashboardCounts, DashboardTrends, NavCounts, PriorityCounts } from "@/types/services";
 
 export async function getDashboardCounts(_actor: AdminActor): Promise<DashboardCounts> {
   const row = await queryOne<DashboardCounts>(`
@@ -60,8 +60,37 @@ export const getNavCounts = cache(async (actor: AdminActor): Promise<NavCounts> 
        case when $1 then (select count(*)::int from contact_enquiries where status = 'new') else 0 end as enquiries,
        case when $2 then (select count(*)::int from job_applications where status = 'new') else 0 end as applications,
        case when $3 then (select count(*)::int from leads where stage = 'new') else 0 end as leads,
-       case when $4 then (select count(*)::int from invoices where status = 'sent' and due_date < current_date) else 0 end as invoices`,
-    [can(actor, "enquiries:view"), can(actor, "careers:view"), can(actor, "leads:view"), can(actor, "invoices:view")],
+       case when $4 then (select count(distinct t.project_id)::int from message_threads t where exists (
+         select 1 from messages m where m.thread_id = t.id and m.author_type = 'client'
+           and m.created_at > coalesce((select r.read_at from message_reads r where r.thread_id = t.id and r.user_id = $5), '-infinity'))) else 0 end as messages`,
+    [can(actor, "enquiries:view"), can(actor, "careers:view"), can(actor, "leads:view"), can(actor, "messages:view"), actor.userId],
   );
-  return row ?? { enquiries: 0, applications: 0, leads: 0, invoices: 0 };
+  return row ?? { enquiries: 0, applications: 0, leads: 0, messages: 0 };
 });
+
+/** How far ahead a project's due date counts as coming up. */
+export const DEADLINE_DAYS = 7;
+
+/**
+ * What waits on the team beyond the inbox counts the dashboard already reads, counted in projects: ones where the
+ * client wrote last in a conversation (internal notes aside), ones with deliverables the client sent back or hasn't
+ * answered, and ones due within a week or overdue. One query; a count the actor's role can't see stays zero.
+ */
+export async function getPriorityCounts(actor: AdminActor): Promise<PriorityCounts> {
+  const row = await queryOne<PriorityCounts>(
+    `select
+       case when $1 then (select count(distinct t.project_id)::int from message_threads t where (
+         select m.author_type from messages m where m.thread_id = t.id and not m.internal order by m.created_at desc limit 1) = 'client') else 0 end as "awaitingReply",
+       case when $2 then (select count(*)::int from deliverables where status = 'changes_requested') else 0 end as "changesRequested",
+       case when $2 then (select count(*)::int from deliverables where status = 'awaiting_approval') else 0 end as "awaitingApproval",
+       case when $3 then (select count(*)::int from projects where status in ('planning', 'active') and due_date < current_date) else 0 end as "projectsOverdue",
+       case when $3 then (select count(*)::int from projects
+         where status in ('planning', 'active') and due_date >= current_date and due_date < current_date + $4::int) else 0 end as "projectsDue",
+       case when $1 then (select count(*)::int from message_threads t where t.project_id is null and (
+         select m.author_type from messages m where m.thread_id = t.id and not m.internal order by m.created_at desc limit 1) = 'client') else 0 end as "unassignedReplies",
+       case when $5 then (select count(*)::int from team_member_requests where status = 'pending') else 0 end as "teamRequests",
+       case when $5 then (select client_id from team_member_requests where status = 'pending' order by created_at limit 1) end as "teamRequestClient"`,
+    [can(actor, "messages:view"), can(actor, "deliverables:view"), can(actor, "projects:view"), DEADLINE_DAYS, can(actor, "clients:edit")],
+  );
+  return row ?? { awaitingReply: 0, changesRequested: 0, awaitingApproval: 0, projectsOverdue: 0, projectsDue: 0, unassignedReplies: 0, teamRequests: 0, teamRequestClient: null };
+}

@@ -1,6 +1,7 @@
 import type { createAuth } from "@/lib/auth";
 import type { ActionResult, ActionState } from "@/types/actions";
 import type { PortalUserStatus } from "@/types/models/portal";
+import type { PortalPermission } from "@/types/models/projects";
 
 export const ADMIN_ROLES = ["admin", "manager", "hr", "editor", "seo"] as const;
 
@@ -90,9 +91,12 @@ export type PortalLoginPanelProps = Pick<PageProps<"/portal/login">, "searchPara
 export interface PortalAccess {
   clientId: string;
   clientName: string;
+  /** Read fresh, so a name changed on Profile shows at once (the session cookie keeps the old one a while). */
+  name: string;
   status: PortalUserStatus;
   /** Also has an admins row. Such a user is treated as staff and kept out of the portal. */
   staff: boolean;
+  permissions: PortalPermission[];
 }
 
 /** A signed-in client on /portal. `clientId` comes from their portal_users row, never from the request. */
@@ -102,6 +106,8 @@ export interface PortalActor {
   name: string;
   clientId: string;
   clientName: string;
+  /** What this login may do besides seeing its projects, deliverables and documents. */
+  permissions: PortalPermission[];
 }
 
 export interface AcceptInviteFormProps {

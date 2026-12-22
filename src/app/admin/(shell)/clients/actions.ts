@@ -6,7 +6,8 @@ import { formObject, runAction } from "@/lib/actions";
 import { requireAdmin } from "@/lib/session";
 import { parseId } from "@/lib/validations/actions";
 import { clientContactSchema, clientSchema, noteSchema } from "@/lib/validations/crm";
-import { portalInviteSchema, portalUserStatusSchema } from "@/lib/validations/portal";
+import { portalInviteSchema, portalUserStatusSchema, teamRequestRejectSchema } from "@/lib/validations/portal";
+import { portalPermissionsSchema } from "@/lib/validations/projects";
 import {
   addClientContact,
   addClientNote,
@@ -18,6 +19,7 @@ import {
   updateClient,
 } from "@/services/clients";
 import { invitePortalUser, removePortalUser, resendPortalInvite, setPortalUserStatus } from "@/services/portal-access";
+import { approveTeamRequest, rejectTeamRequest } from "@/services/team-requests";
 import type { ActionResult, ActionState } from "@/types/actions";
 import type { InviteResult } from "@/types/services";
 
@@ -127,5 +129,27 @@ export async function removePortalUserAction(clientId: string, userId: string): 
     const actor = await requireAdmin();
     await removePortalUser(actor, parseId(clientId), parseId(userId));
     return { ok: true, message: "Portal access removed." };
+  });
+}
+
+// --- Team member requests --------------------------------------------------------
+
+export async function approveTeamRequestAction(id: string, _prev: ActionState<InviteResult>, formData: FormData): Promise<ActionResult<InviteResult>> {
+  return runAction(async () => {
+    const actor = await requireAdmin();
+    const permissions = portalPermissionsSchema.parse(formData.getAll("permissions"));
+    const invite = await approveTeamRequest(actor, parseId(id), permissions);
+    refresh();
+    return { ok: true, message: `Approved. ${inviteMessage(invite)}`, data: invite };
+  });
+}
+
+export async function rejectTeamRequestAction(id: string, _prev: ActionState, formData: FormData): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await requireAdmin();
+    const { reason } = teamRequestRejectSchema.parse(formObject(formData));
+    await rejectTeamRequest(actor, parseId(id), reason);
+    refresh();
+    return { ok: true, message: "Request declined. The client can see your reason." };
   });
 }

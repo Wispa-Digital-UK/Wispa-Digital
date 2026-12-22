@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export const ANALYTICS_TABS = ["overview", "leads", "revenue", "projects", "seo"] as const;
+export const ANALYTICS_TABS = ["overview", "leads", "seo"] as const;
 
 export const ANALYTICS_RANGES = ["7d", "30d", "90d", "custom"] as const;
 
@@ -54,19 +54,6 @@ export interface LeadAnalytics {
   bySource: BreakdownItem[];
 }
 
-export interface RevenueAnalytics {
-  days: string[];
-  /** Payments received per day. */
-  collected: number[];
-  collectedTotal: number;
-  invoicedTotal: number;
-  invoiceCount: number;
-  /** Payments per month, the 12 months up to the range's end. */
-  byMonth: MonthValue[];
-  /** Invoiced line items in the range grouped by what they were for, before discount and VAT. */
-  byService: BreakdownItem[];
-}
-
 export interface ClientAnalytics {
   newClients: number;
   /** New clients per month, the 12 months up to the range's end. */
@@ -76,7 +63,6 @@ export interface ClientAnalytics {
 export interface AnalyticsReport {
   range: AnalyticsRange;
   leads: LeadAnalytics;
-  revenue: RevenueAnalytics;
   clients: ClientAnalytics;
 }
 

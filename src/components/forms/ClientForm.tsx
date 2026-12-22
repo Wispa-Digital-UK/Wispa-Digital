@@ -18,11 +18,11 @@ export function ClientForm({ action, initial }: ClientFormProps) {
               <div className="grid gap-5 sm:grid-cols-2">
                 <TextField name="name" label="Name" required defaultValue={initial?.name} maxLength={160} autoComplete="off" hint="The person or business you bill." />
                 <TextField name="company" label="Company" defaultValue={initial?.company} maxLength={160} autoComplete="off" />
-                <TextField name="email" label="Billing email" type="email" defaultValue={initial?.email} maxLength={200} autoComplete="off" hint="Proposals and invoices go here." />
+                <TextField name="email" label="Email" type="email" defaultValue={initial?.email} maxLength={200} autoComplete="off" hint="Project emails go here when a project has no main contact." />
                 <TextField name="phone" label="Phone" type="tel" defaultValue={initial?.phone} maxLength={40} autoComplete="off" />
                 <TextField name="website" label="Website" type="url" defaultValue={initial?.website} maxLength={500} placeholder="https://" />
               </div>
-              <TextareaField name="address" label="Address" rows={3} maxLength={500} defaultValue={initial?.address} hint="Printed on invoices if you add it." />
+              <TextareaField name="address" label="Address" rows={3} maxLength={500} defaultValue={initial?.address} />
             </FormSection>
             <FormSection title="Notes">
               <TextareaField name="notes" label="About this client" rows={5} maxLength={5000} defaultValue={initial?.notes} placeholder="What they do, how they like to work…" />
@@ -30,7 +30,7 @@ export function ClientForm({ action, initial }: ClientFormProps) {
           </>
         }
         aside={
-          <FormSection title="Status" description="Health is worked out from their invoices: at risk once one is overdue.">
+          <FormSection title="Status" description="Health follows their running projects: at risk once one is at risk, critical once one is past its due date.">
             <SelectField name="status" label="Status" options={labelOptions(clientStatusLabels)} defaultValue={initial?.status ?? "active"} required />
           </FormSection>
         }

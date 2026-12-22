@@ -3,12 +3,13 @@ import { cache } from "react";
 import { ADMIN_PAGE_SIZE } from "@/config/admin-nav";
 import { query, queryOne } from "@/lib/db";
 import { can, permissionsFor } from "@/lib/permissions";
+import { PORTAL_USERS_TABLE, PROJECTS_TABLE } from "@/models/portal";
 import { ADMINS_TABLE, NOTIFICATIONS_TABLE, ROLE_PERMISSIONS_TABLE, toNotification } from "@/models/system";
 import type { AdminActor, AdminRole } from "@/types/auth";
 import type { Paginated } from "@/types/content";
 import type { CountRow, Queryable } from "@/types/db";
 import type { AdminNotification, NotificationRow } from "@/types/models/system";
-import type { NotificationFeed, NotificationInput, NotificationQuery, NotificationRecipients } from "@/types/services";
+import type { NotificationFeed, NotificationInput, NotificationOwner, NotificationQuery, NotificationRecipients } from "@/types/services";
 
 /** Notifications older than this are cleared out whenever new ones are sent. */
 const KEEP_DAYS = 90;
@@ -44,8 +45,22 @@ export async function notify(client: Queryable, recipients: NotificationRecipien
   await query(`delete from ${NOTIFICATIONS_TABLE} where created_at < now() - make_interval(days => $1)`, [KEEP_DAYS], client);
 }
 
+/**
+ * Tells a client's active portal logins about something on their account. Links are portal paths. With a project,
+ * nobody is told while that project is hidden from the client. Pass the transaction client, like `notify`.
+ */
+export async function notifyClient(client: Queryable, clientId: string, input: NotificationInput, projectId: string | null = null): Promise<void> {
+  const rows = await query<{ user_id: string }>(
+    `select pu.user_id from ${PORTAL_USERS_TABLE} pu where pu.client_id = $1 and pu.status = 'active'
+       and ($2::uuid is null or exists (select 1 from ${PROJECTS_TABLE} p where p.id = $2 and p.client_id = $1 and p.client_visible))`,
+    [clientId, projectId],
+    client,
+  );
+  if (rows.length) await notify(client, { userIds: rows.map((row) => row.user_id) }, input);
+}
+
 /** The bell's dropdown: the newest few and how many are unread. */
-export async function getNotificationFeed(actor: AdminActor, limit = 8): Promise<NotificationFeed> {
+export async function getNotificationFeed(actor: NotificationOwner, limit = 8): Promise<NotificationFeed> {
   const [rows, unread] = await Promise.all([
     query<NotificationRow>(`select * from ${NOTIFICATIONS_TABLE} where user_id = $1 order by created_at desc limit $2`, [actor.userId, limit]),
     countUnreadNotifications(actor),
@@ -54,7 +69,7 @@ export async function getNotificationFeed(actor: AdminActor, limit = 8): Promise
 }
 
 /** The bell's badge. Shared per request by the desktop and mobile bells. */
-export const countUnreadNotifications = cache(async (actor: AdminActor): Promise<number> => {
+export const countUnreadNotifications = cache(async (actor: NotificationOwner): Promise<number> => {
   const row = await queryOne<CountRow>(
     `select count(*)::int as total from ${NOTIFICATIONS_TABLE} where user_id = $1 and read_at is null`,
     [actor.userId],
@@ -62,7 +77,7 @@ export const countUnreadNotifications = cache(async (actor: AdminActor): Promise
   return row?.total ?? 0;
 });
 
-export async function listNotifications(actor: AdminActor, options: NotificationQuery): Promise<Paginated<AdminNotification>> {
+export async function listNotifications(actor: NotificationOwner, options: NotificationQuery): Promise<Paginated<AdminNotification>> {
   const where = `where user_id = $1 ${options.unread ? "and read_at is null" : ""}`;
   const offset = (options.page - 1) * ADMIN_PAGE_SIZE;
   const [rows, count] = await Promise.all([
@@ -76,12 +91,21 @@ export async function listNotifications(actor: AdminActor, options: Notification
 }
 
 /** Marks one notification (or, with no id, all of them) as read or unread. Only ever the actor's own. */
-export async function setNotificationsRead(actor: AdminActor, id: string | null, read: boolean): Promise<void> {
+export async function setNotificationsRead(actor: NotificationOwner, id: string | null, read: boolean): Promise<void> {
   await query(
     `update ${NOTIFICATIONS_TABLE} set read_at = ${read ? "coalesce(read_at, now())" : "null"}
      where user_id = $1 and ($2::uuid is null or id = $2)`,
     [actor.userId, id],
   );
+}
+
+/** Marks one of the person's notifications read and returns where it points, or null when it isn't theirs. */
+export async function openNotification(actor: NotificationOwner, id: string): Promise<string | null> {
+  const row = await queryOne<{ link: string | null }>(
+    `update ${NOTIFICATIONS_TABLE} set read_at = coalesce(read_at, now()) where user_id = $1 and id = $2 returning link`,
+    [actor.userId, id],
+  );
+  return row ? (row.link ?? "") : null;
 }
 
 /** Deletes the actor's notifications that have been read. */

@@ -12,8 +12,7 @@ import type { MediaLibraryScreenProps } from "@/types/admin";
 import type { MediaKind } from "@/types/config";
 
 /**
- * The media library page. Content > Media and System > Media library both render this one screen at their
- * own address, so the sidebar highlights the link that was used and there is one library to maintain.
+ * The media library page, Content > Media. The old System > Media library address (/admin/library) redirects here.
  */
 export async function MediaLibraryScreen({ basePath, searchParams }: MediaLibraryScreenProps) {
   const actor = await requirePermission("media:view");

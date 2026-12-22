@@ -1,4 +1,4 @@
-import { CalendarClock, FolderKanban, Gauge, Wallet } from "lucide-react";
+import { CalendarClock, FileCheck2, FolderKanban, Gauge } from "lucide-react";
 import type { Metadata } from "next";
 import { StatCard } from "@/components/admin/dashboard/StatCard";
 import { PortalActivityList } from "@/components/portal/PortalActivityList";
@@ -6,8 +6,8 @@ import { PortalAlerts } from "@/components/portal/PortalAlerts";
 import { ProgressBar } from "@/components/portal/ProgressBar";
 import { ProjectProgressList } from "@/components/portal/ProjectProgressList";
 import { Card, CardHeader } from "@/components/ui/card";
-import { formatPounds } from "@/lib/billing";
 import { requireClientSession } from "@/lib/portal-auth";
+import { portalCan } from "@/lib/portal-permissions";
 import { formatDate } from "@/lib/utils";
 import { getPortalOverview } from "@/services/portal";
 
@@ -27,7 +27,7 @@ export default async function PortalOverviewPage() {
 
       <PortalAlerts alerts={overview.alerts} />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className={portalCan(actor, "approvals") ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-4" : "grid gap-4 sm:grid-cols-3"}>
         <StatCard label="Active projects" value={overview.activeProjects} href="/portal/projects" icon={FolderKanban} tone="teal" />
         <StatCard
           label="Average progress"
@@ -40,15 +40,6 @@ export default async function PortalOverviewPage() {
           footer={<ProgressBar value={overview.avgProgress} label="Average progress" />}
         />
         <StatCard
-          label="Outstanding"
-          value={overview.outstanding}
-          display={formatPounds(overview.outstanding)}
-          href="/portal/invoices"
-          icon={Wallet}
-          tone="sun"
-          note={overview.outstanding ? "Left to pay on sent invoices" : "Nothing to pay"}
-        />
-        <StatCard
           label="Next deadline"
           value={0}
           display={overview.nextDeadline ? formatDate(overview.nextDeadline.date) : "None"}
@@ -57,6 +48,17 @@ export default async function PortalOverviewPage() {
           tone="rose"
           note={overview.nextDeadline?.label ?? "Nothing due"}
         />
+        {portalCan(actor, "approvals") ? (
+          <StatCard
+            label="Waiting on you"
+            value={overview.awaitingApproval}
+            href="/portal/deliverables"
+            icon={FileCheck2}
+            tone="sun"
+            note={overview.awaitingApproval ? "Deliverables to review" : "Nothing to review"}
+            attention={overview.awaitingApproval > 0}
+          />
+        ) : null}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">

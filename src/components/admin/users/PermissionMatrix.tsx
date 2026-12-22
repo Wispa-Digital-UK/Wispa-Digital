@@ -7,17 +7,17 @@ import { resetRolePermissionsAction, updateRolePermissionsAction } from "@/app/a
 import { DeleteConfirmationDialog } from "@/components/admin/data-table/DeleteConfirmationDialog";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
-import { defaultGrants, permissionActionLabels, permissionModules, roleLabels, roleSummaries } from "@/config/permissions";
+import { activeModules, defaultGrants, permissionActionLabels, permissionModules, roleLabels, roleSummaries } from "@/config/permissions";
 import { useToast } from "@/hooks/useToast";
 import { cn } from "@/lib/utils";
 import type { PermissionMatrixProps } from "@/types/admin";
-import { PERMISSION_ACTIONS, PERMISSION_MODULES, type EditableRole, type Permission } from "@/types/auth";
+import { PERMISSION_ACTIONS, type EditableRole, type Permission } from "@/types/auth";
 
 const roles = Object.keys(defaultGrants) as EditableRole[];
 
-const groups = [...new Set(PERMISSION_MODULES.map((module) => permissionModules[module].group))].map((group) => ({
+const groups = [...new Set(activeModules.map((module) => permissionModules[module].group))].map((group) => ({
   group,
-  modules: PERMISSION_MODULES.filter((module) => permissionModules[module].group === group),
+  modules: activeModules.filter((module) => permissionModules[module].group === group),
 }));
 
 const sameGrants = (a: ReadonlySet<string>, b: readonly string[]) => a.size === b.length && b.every((permission) => a.has(permission));

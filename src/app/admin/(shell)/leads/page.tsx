@@ -106,7 +106,7 @@ export default async function LeadsPage({ searchParams }: PageProps<"/admin/lead
         canEdit={can(actor, "leads:edit")}
         canDelete={can(actor, "leads:delete")}
         canConvert={can(actor, "clients:create") && can(actor, "leads:edit")}
-        canPropose={can(actor, "proposals:create")}
+        canStart={can(actor, "projects:create")}
         canEmail={canEmail}
         canDeleteAnyNote={actor.role === "admin"}
       >
@@ -132,7 +132,7 @@ export default async function LeadsPage({ searchParams }: PageProps<"/admin/lead
               meta={meta}
               stageHref={stageHref}
               canEdit={can(actor, "leads:edit")}
-              quick={{ email: canEmail, propose: can(actor, "proposals:create") }}
+              quick={{ email: canEmail }}
             />
           ) : list ? (
             <section aria-label="Leads" className="overflow-hidden rounded-3xl bg-card shadow-soft ring-1 ring-line">

@@ -10,10 +10,11 @@ import { isoDateIn } from "@/lib/billing";
 import { toSelectOptions } from "@/lib/form-fields";
 import type { InvoiceFormProps } from "@/types/forms";
 
-export function InvoiceForm({ action, initial, clients, suggestions, defaultClientId }: InvoiceFormProps) {
+export function InvoiceForm({ action, initial, clients, suggestions, defaultClientId, defaultProjectId }: InvoiceFormProps) {
   return (
     <AdminForm action={action} submitLabel={initial ? "Save changes" : "Save draft"}>
       <input type="hidden" name="proposalId" value={initial?.proposalId ?? ""} />
+      <input type="hidden" name="projectId" value={initial ? (initial.projectId ?? "") : (defaultProjectId ?? "")} />
       <EditorLayout
         main={
           <>

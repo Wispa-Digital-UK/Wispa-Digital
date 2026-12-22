@@ -1,13 +1,12 @@
 import { EmptyState } from "@/components/ui/EmptyState";
 import { portalEventLabels } from "@/config/portal";
-import { formatPounds } from "@/lib/billing";
 import { formatDate } from "@/lib/utils";
 import type { PortalActivityListProps } from "@/types/portal";
 
 /** What happened lately on the client's account, newest first, in their terms. */
 export function PortalActivityList({ events }: PortalActivityListProps) {
   if (events.length === 0) {
-    return <EmptyState title="Nothing yet" description="Invoices, payments, proposals and work ready for review will show here." />;
+    return <EmptyState title="Nothing yet" description="Work ready for review, your approvals and milestones reached will show here." />;
   }
   return (
     <ol className="space-y-4 px-5 py-4">
@@ -18,10 +17,7 @@ export function PortalActivityList({ events }: PortalActivityListProps) {
             <p className="text-[13px] text-ink-500">
               {portalEventLabels[event.kind]} · <time dateTime={event.at}>{formatDate(event.at)}</time>
             </p>
-            <p className="truncate text-[14px] font-medium text-ink-950">
-              {event.label}
-              {event.amount !== null ? <span className="text-ink-500"> · {formatPounds(event.amount)}</span> : null}
-            </p>
+            <p className="truncate text-[14px] font-medium text-ink-950">{event.label}</p>
           </div>
         </li>
       ))}

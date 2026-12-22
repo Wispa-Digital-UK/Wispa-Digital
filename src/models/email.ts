@@ -11,6 +11,8 @@ export const toEmailLog = (row: EmailLogRow): EmailLog => ({
   status: row.status,
   resendId: row.resend_id,
   error: row.error,
+  attempts: row.attempts,
+  lastAttemptAt: row.last_attempt_at,
   createdAt: row.created_at,
   sentByName: row.sent_by_name,
 });

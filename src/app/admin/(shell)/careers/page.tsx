@@ -5,6 +5,7 @@ import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { DataTable, DeleteAction, EditAction, RecordCell, TableActions, ViewAction } from "@/components/admin/data-table";
 import { JobDetails } from "@/components/admin/details";
 import { FlagToggle } from "@/components/admin/row-actions";
+import { SectionTabs } from "@/components/admin/shell/SectionTabs";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { Card } from "@/components/ui/card";
@@ -24,6 +25,7 @@ export default async function JobsAdminPage() {
 
   return (
     <>
+      <SectionTabs section="hiring" current="/admin/careers" />
       <AdminPageHeader
         title="Job openings"
         stats={[
@@ -31,16 +33,11 @@ export default async function JobsAdminPage() {
           { label: "open", value: countWhere(jobs, (job) => job.isOpen), tone: "success" },
           { label: "closed", value: countWhere(jobs, (job) => !job.isOpen) },
         ]}
-        description="Roles listed on the Careers page. Applications arrive in the Applications inbox."
+        description="Roles listed on the Careers page. Applications arrive under the Applicants tab."
         actions={
-          <>
-            <LinkButton href="/admin/applications" variant="secondary">
-              Applications
-            </LinkButton>
-            <LinkButton href="/admin/careers/new">
-              <Plus aria-hidden="true" /> New opening
-            </LinkButton>
-          </>
+          <LinkButton href="/admin/careers/new">
+            <Plus aria-hidden="true" /> New opening
+          </LinkButton>
         }
       />
       <Card className="overflow-hidden">

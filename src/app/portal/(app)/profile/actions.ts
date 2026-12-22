@@ -1,0 +1,34 @@
+"use server";
+
+import { headers } from "next/headers";
+import { refresh } from "next/cache";
+import { formObject, runAction } from "@/lib/actions";
+import { getAuth } from "@/lib/auth";
+import { requireClientSession } from "@/lib/portal-auth";
+import { takeToken } from "@/lib/rate-limit";
+import { portalProfileSchema } from "@/lib/validations/portal";
+import { changePasswordSchema } from "@/lib/validations/system";
+import { changePortalPassword, updatePortalProfile } from "@/services/portal-account";
+import type { ActionResult, ActionState } from "@/types/actions";
+
+/** Name, phone and job title only: whatever else the form sends is dropped by the schema. */
+export async function updatePortalProfileAction(_prev: ActionState, formData: FormData): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await requireClientSession();
+    await updatePortalProfile(actor, portalProfileSchema.parse(formObject(formData)));
+    refresh();
+    return { ok: true, message: "Profile saved." };
+  });
+}
+
+export async function changePortalPasswordAction(_prev: ActionState, formData: FormData): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await requireClientSession();
+    // Someone left signed in on a shared device mustn't be able to guess the current password at speed.
+    if (!takeToken(`password-change:${actor.userId}`, 5, 15 * 60_000)) return { ok: false, message: "Too many tries. Wait a few minutes and try again." };
+    const input = changePasswordSchema.parse(formObject(formData));
+    const session = await getAuth().api.getSession({ headers: await headers() });
+    await changePortalPassword(actor, input.currentPassword, input.newPassword, session?.session.token ?? null);
+    return { ok: true, message: "Password changed. Other devices are signed out within a few minutes." };
+  });
+}

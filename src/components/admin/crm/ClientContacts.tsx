@@ -4,7 +4,7 @@ import { ActionButton } from "@/components/admin/row-actions";
 import { Badge } from "@/components/ui/Badge";
 import type { ClientContactsProps } from "@/types/admin";
 
-/** The people at a client. The main contact gets proposals and invoices when the client has no billing email. */
+/** The people at a client; the main contact is the one to reach first. */
 export function ClientContacts({ contacts, canEdit }: ClientContactsProps) {
   if (!contacts.length) return <p className="text-sm text-ink-500">No contacts yet.</p>;
   return (

@@ -1,8 +1,8 @@
-import { Download, FilePlus2, FileText, Mail, Plus, Search } from "lucide-react";
+import { Download, FolderPlus, Mail, Plus, Search } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { DataTable, LinkAction, RecordCell, TableActions } from "@/components/admin/data-table";
+import { DataTable, LinkAction, RecordCell, RunAction, TableActions } from "@/components/admin/data-table";
 import { EmailAction } from "@/components/admin/email/EmailAction";
 import { FilterTabs } from "@/components/admin/FilterTabs";
 import { StatusBadge } from "@/components/admin/StatusBadge";
@@ -18,10 +18,11 @@ import { requirePermission } from "@/lib/session";
 import { initials } from "@/lib/text";
 import { buttonClasses } from "@/lib/ui-classes";
 import { listHref, singleParams } from "@/lib/url";
-import { formatDate, formatMoney, parsePage } from "@/lib/utils";
+import { formatDate, parsePage } from "@/lib/utils";
 import { clientFiltersSchema } from "@/lib/validations/crm";
 import { listClients } from "@/services/clients";
 import { CLIENT_STATUSES, type ClientStatus } from "@/types/models/crm";
+import { startClientProjectAction } from "../projects/actions";
 
 export const metadata: Metadata = { title: "Clients" };
 
@@ -32,8 +33,7 @@ export default async function ClientsPage({ searchParams }: PageProps<"/admin/cl
   const page = parsePage(params.page);
   const result = await listClients(actor, { ...filters, page });
   const canEmail = can(actor, "clients:edit") && canSendEmail();
-  const canPropose = can(actor, "proposals:create");
-  const canInvoice = can(actor, "invoices:create");
+  const canStart = can(actor, "projects:create");
 
   const href = (status?: ClientStatus, p?: number) => listHref("/admin/clients", { ...filters, status, page: p });
   const exportQuery = new URLSearchParams(Object.entries(filters).filter((entry): entry is [string, string] => Boolean(entry[1])));
@@ -42,7 +42,7 @@ export default async function ClientsPage({ searchParams }: PageProps<"/admin/cl
     <>
       <AdminPageHeader
         title="Clients"
-        description="Everyone you do work for. Win a lead and choose Convert to client, or add one here. Health turns at risk once an invoice is overdue."
+        description="Everyone you do work for. Win a lead and choose Convert to client, or add one here. Start a project from any client; their health follows their running projects."
         actions={
           <>
             {can(actor, "clients:export") && result.total > 0 ? (
@@ -124,22 +124,20 @@ export default async function ClientsPage({ searchParams }: PageProps<"/admin/cl
               cell: (client) => <Badge tone={clientHealthTones[client.health]}>{clientHealthLabels[client.health]}</Badge>,
             },
             {
-              key: "revenue",
-              header: "Paid",
+              key: "projects",
+              header: "Projects",
               align: "right",
               hideBelow: "md",
               cellClassName: "tabular-nums text-ink-900",
-              sortValue: (client) => client.revenue,
-              cell: (client) => formatMoney(client.revenue || null),
-            },
-            {
-              key: "owed",
-              header: "Owed",
-              align: "right",
-              hideBelow: "md",
-              cellClassName: "tabular-nums text-ink-900",
-              sortValue: (client) => client.outstanding,
-              cell: (client) => formatMoney(client.outstanding || null),
+              sortValue: (client) => client.projectCount,
+              cell: (client) =>
+                client.projectCount ? (
+                  <Link href={`/admin/projects?client=${client.id}`} className="hover:text-accent-700 hover:underline">
+                    {client.runningProjects ? `${client.runningProjects} running · ${client.projectCount}` : client.projectCount}
+                  </Link>
+                ) : (
+                  <span className="text-ink-400">—</span>
+                ),
             },
             {
               key: "leads",
@@ -168,15 +166,10 @@ export default async function ClientsPage({ searchParams }: PageProps<"/admin/cl
                   <Mail aria-hidden="true" />
                 </LinkAction>
               ) : null}
-              {canPropose ? (
-                <LinkAction href={`/admin/proposals/new?client=${client.id}`} label={`New proposal for ${client.name}`} tooltip="New proposal">
-                  <FilePlus2 aria-hidden="true" />
-                </LinkAction>
-              ) : null}
-              {canInvoice ? (
-                <LinkAction href={`/admin/invoices/new?client=${client.id}`} label={`New invoice for ${client.name}`} tooltip="New invoice">
-                  <FileText aria-hidden="true" />
-                </LinkAction>
+              {canStart ? (
+                <RunAction action={startClientProjectAction.bind(null, client.id)} label={`Start a project for ${client.name}`} tooltip="Start project">
+                  <FolderPlus aria-hidden="true" />
+                </RunAction>
               ) : null}
             </TableActions>
           )}

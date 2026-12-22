@@ -13,6 +13,11 @@ const icons: Record<NotificationType, AdminIcon> = {
   follow_up: "leads",
   proposal: "proposals",
   invoice: "invoices",
+  deliverable: "deliverables",
+  message: "messages",
+  task: "tasks",
+  meeting: "meetings",
+  team_request: "users",
   system: "notifications",
 };
 

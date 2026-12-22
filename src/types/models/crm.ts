@@ -79,15 +79,15 @@ export interface ClientRow {
   website: string | null;
   address: string | null;
   status: ClientStatus;
-  /** Worked out in SQL from the client's overdue invoices. */
+  /** Worked out in SQL from the client's running projects. */
   health: ClientHealth;
   notes: string | null;
   created_at: Date;
   updated_at: Date;
   lead_count?: number;
   won_value?: string | null;
-  revenue?: string | null;
-  outstanding?: string | null;
+  project_count?: number;
+  running_projects?: number;
 }
 
 export interface Client {
@@ -99,16 +99,15 @@ export interface Client {
   website: string | null;
   address: string | null;
   status: ClientStatus;
-  /** Good, at risk (an invoice is overdue) or critical (one is over 30 days overdue). */
+  /** Good, at risk (a running project is at risk) or critical (one is past its due date). */
   health: ClientHealth;
   notes: string | null;
   leadCount: number;
   /** What the client's won leads were worth. */
   wonValue: number;
-  /** Payments received. */
-  revenue: number;
-  /** Still owed on sent invoices. */
-  outstanding: number;
+  projectCount: number;
+  /** Projects in planning or in progress. */
+  runningProjects: number;
   createdAt: Date;
 }
 

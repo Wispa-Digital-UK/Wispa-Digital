@@ -10,7 +10,7 @@ const looks: Record<PortalAlert["tone"], { box: string; icon: typeof Clock }> = 
   accent: { box: "border-accent-600/25 bg-accent-50 text-accent-700", icon: Sparkles },
 };
 
-/** What needs the client now: overdue invoices, work to approve, proposals to answer, a deadline this week. */
+/** What needs the client now: work to approve, a deadline this week. */
 export function PortalAlerts({ alerts }: PortalAlertsProps) {
   if (alerts.length === 0) return null;
   return (

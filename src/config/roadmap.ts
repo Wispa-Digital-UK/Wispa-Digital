@@ -2,39 +2,6 @@ import type { ModulePlan } from "@/types/admin";
 
 /** Modules whose pages are in the sidebar now and are built in a later phase. */
 export const moduleRoadmap = {
-  projects: {
-    title: "Active projects",
-    description: "Every client project with its team, budget, deadline and progress.",
-    phase: "Phase 3",
-    icon: "projects",
-    features: [
-      "Planning, In progress, Review, Delivered and On hold",
-      "Progress worked out from tasks and milestones",
-      "A project page with its tasks, deliverables, files, activity and budget used",
-    ],
-  },
-  tasks: {
-    title: "Tasks",
-    description: "A board and a list of everything the team is working on.",
-    phase: "Phase 3",
-    icon: "tasks",
-    features: [
-      "Backlog, To do, In progress, Review and Done, with drag and drop",
-      "Assignee, priority, due date, labels, checklist and attachments",
-      "Filters by project, person, priority and due date; overdue tasks stand out",
-    ],
-  },
-  deliverables: {
-    title: "Deliverables",
-    description: "What each project hands over, with versions and client sign-off.",
-    phase: "Phase 3",
-    icon: "deliverables",
-    features: [
-      "Pending, In progress, Submitted and Approved",
-      "File uploads with a version history",
-      "Choose what the client can see",
-    ],
-  },
   faqs: {
     title: "FAQs",
     description: "Questions and answers for pages and services, in the order you choose.",
@@ -50,13 +17,6 @@ export const moduleRoadmap = {
     features: ["Move several applicants at once", "Email templates for each stage", "Stage history per applicant"],
     meanwhile: { label: "Open the applicant board", href: "/admin/applications" },
   },
-  messages: {
-    title: "Client messages",
-    description: "One conversation per client, with internal notes beside it.",
-    phase: "Phase 4",
-    icon: "messages",
-    features: ["Unread counts and the latest message per client", "Replies with attachments and private notes", "Mark read or unread, and archive"],
-  },
   newsletter: {
     title: "Newsletter",
     description: "Subscribers and the emails you send them.",
@@ -70,16 +30,5 @@ export const moduleRoadmap = {
     phase: "Phase 5",
     icon: "campaigns",
     features: ["Channel, dates, budget and status", "Leads linked by source or UTM tags", "Return on spend at a glance"],
-  },
-  integrations: {
-    title: "Integrations",
-    description: "Connect email, payments, analytics, storage and Slack.",
-    phase: "Phase 5",
-    icon: "integrations",
-    features: [
-      "Resend or SendGrid, Stripe or PayPal, GA4, Search Console, S3 or Cloudinary, Slack or a webhook",
-      "Connection status with keys shown masked",
-      "Test a connection before you rely on it",
-    ],
   },
 } satisfies Record<string, ModulePlan>;

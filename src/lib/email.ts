@@ -5,7 +5,19 @@ import { env } from "@/lib/env";
 import { escapeHtml } from "@/lib/text";
 import { formatDate, formatDateTime } from "@/lib/utils";
 import type { Invoice, LineItem, Proposal } from "@/types/models/billing";
-import type { BillingSender, EmailMessage, EmailSendResult, NewEnquiry, ReceivedEnquiry } from "@/types/services";
+import type {
+  BillingSender,
+  DeliverableNotice,
+  EmailMessage,
+  EmailSendResult,
+  MeetingNotice,
+  MessageNotice,
+  NewEnquiry,
+  ProgressDigest,
+  ReceivedEnquiry,
+  TeamAlert,
+  TeamRequestNotice,
+} from "@/types/services";
 
 /** True when Resend is set up, so the admin can say whether an email went or a link needs sharing. */
 export function canSendEmail(): boolean {
@@ -112,6 +124,12 @@ ${body}
 
 const signOff = (name: string) => paragraph(`Thanks,\n${name}`);
 
+/** An email's text in a plain white frame, for sending again an email logged before its HTML was kept. */
+export function plainTextHtml(text: string): string {
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:24px 16px;background:#ffffff;"><div style="max-width:600px;margin:0 auto;">${text.split(/\n{2,}/).map(paragraph).join("")}</div></body></html>`;
+}
+
 // --- Emails ----------------------------------------------------------------------
 
 /** The invite email: who asked, the role, and the link to set a password. */
@@ -150,6 +168,49 @@ export function portalInviteEmail(to: string, name: string, clientName: string, 
     text: [...lines, `Set your password: ${link}`, ...after, `Thanks,\n${sender.name}`].join("\n\n"),
     html: layout(sender, lines[1], heading, lines.map(paragraph).join("") + button("Set your password", link) + after.map(paragraph).join("") + signOff(sender.name)),
   };
+}
+
+/**
+ * The progress digest a project's main contact gets on request: where the project stands, what was finished lately,
+ * what comes next and anything waiting for them. Only client-safe facts go in: no budget, tasks or internal notes.
+ */
+export function progressDigestEmail(to: string, name: string, digest: ProgressDigest, signature: string, sender: BillingSender): EmailMessage {
+  const first = name.trim().split(/\s+/)[0] || name;
+  const portal = new URL(`/portal/projects/${digest.projectId}`, siteUrl).toString();
+  const subject = `${digest.projectName}: progress update`;
+  const summary: [string, string][] = [
+    ["Status", digest.statusLabel],
+    ["Progress", `${digest.progress}%`],
+    ...(digest.dueDate ? [["Due", formatDate(digest.dueDate)] as [string, string]] : []),
+    ...(digest.next ? [["Next milestone", digest.next.dueDate ? `${digest.next.title} (${formatDate(digest.next.dueDate)})` : digest.next.title] as [string, string]] : []),
+  ];
+  const sections: [string, string[]][] = [
+    ["Finished lately", digest.done],
+    ["Waiting for you", digest.awaitingYou.map((title) => `${title}: ready for your review`)],
+    ["Coming up", digest.meetings.map((meeting) => `${meeting.title}, ${formatDateTime(meeting.startsAt)}`)],
+  ];
+  const filled = sections.filter(([, lines]) => lines.length);
+  const intro = `Here’s where ${digest.projectName} is up to.`;
+  const text = [
+    `Hi ${first},`,
+    intro,
+    summary.map(([label, value]) => `${label}: ${value}`).join("\n"),
+    ...filled.map(([heading, lines]) => `${heading}:\n${lines.map((line) => `- ${line}`).join("\n")}`),
+    `See everything in your portal: ${portal}`,
+    `Thanks,\n${signature}\n${sender.name}`,
+  ].join("\n\n");
+  const html = layout(
+    sender,
+    intro,
+    subject,
+    paragraph(`Hi ${first},`) +
+      paragraph(intro) +
+      facts(summary) +
+      filled.map(([heading, lines]) => paragraph(`${heading}:\n${lines.map((line) => `• ${line}`).join("\n")}`)).join("") +
+      button("Open your portal", portal) +
+      signOff(`${signature}, ${sender.name}`),
+  );
+  return { to, subject, replyTo: sender.email || undefined, text, html };
 }
 
 /** A written reply from someone on the team. Answers go to the company inbox, not the writer's own. */
@@ -231,6 +292,120 @@ export function enquiryAlertEmail(to: string, enquiry: NewEnquiry, received: Rec
       `New ${what} from ${enquiry.name}`,
       facts(shown) + enquiry.message.split(/\n{2,}/).map(paragraph).join("") + button("View in dashboard", link) +
         `<p style="margin:0 0 16px;${font}font-size:13px;line-height:1.6;${muted}">Reply to this email to answer ${escapeHtml(enquiry.name)} directly.</p>`,
+    ),
+  };
+}
+
+/**
+ * A short alert to the team inbox: a meeting booked, a proposal opened or answered, a deliverable approved.
+ * Facts first, then anything the client wrote, then a link to the record in the dashboard.
+ */
+export function teamAlertEmail(to: string, alert: TeamAlert, sender: BillingSender): EmailMessage {
+  const note = alert.message?.trim();
+  return {
+    to,
+    subject: alert.subject,
+    replyTo: alert.replyTo || undefined,
+    text: [alert.facts.map(([label, value]) => `${label}: ${value}`).join("\n"), ...(note ? [note] : []), `${alert.linkLabel}: ${alert.link}`].join("\n\n"),
+    html: layout(
+      sender,
+      alert.preheader,
+      alert.heading,
+      facts(alert.facts) + (note ? note.split(/\n{2,}/).map(paragraph).join("") : "") + button(alert.linkLabel, alert.link),
+    ),
+  };
+}
+
+/** Tells the client a deliverable is ready in their portal, and whether we're waiting on their review. */
+export function deliverableReadyEmail(to: string, name: string, notice: DeliverableNotice, sender: BillingSender): EmailMessage {
+  const first = name.trim().split(/\s+/)[0] || name;
+  const link = new URL("/portal/deliverables", siteUrl).toString();
+  const lines = [
+    `Hi ${first},`,
+    `${notice.title} for ${notice.projectName} is ready in your client portal.`,
+    notice.needsReview ? "Have a look when you can, then approve it or tell us what to change. Both take a click." : "You can download it whenever you like.",
+  ];
+  return {
+    to,
+    subject: `${notice.needsReview ? "Ready for your review" : "New file"}: ${notice.title}`,
+    replyTo: sender.email || undefined,
+    text: [...lines, `Open it in your portal: ${link}`, `Thanks,\n${sender.name}`].join("\n\n"),
+    html: layout(sender, lines[1], notice.needsReview ? "Ready for your review" : "A new file for you", lines.map(paragraph).join("") + button("Open in your portal", link) + signOff(sender.name)),
+  };
+}
+
+/** Tells a client the team wrote in one of their conversations, with the start of the message. Answers belong in the portal. */
+export function messageEmail(to: string, name: string, notice: MessageNotice, sender: BillingSender): EmailMessage {
+  const first = name.trim().split(/\s+/)[0] || name;
+  const link = new URL(`/portal/messages/${notice.threadId}`, siteUrl).toString();
+  const intro = `${notice.authorName} replied in “${notice.subject}”${notice.projectName ? ` on ${notice.projectName}` : ""}.`;
+  return {
+    to,
+    subject: `New message: ${notice.subject}`,
+    text: [`Hi ${first},`, intro, notice.excerpt, `Read and reply in your portal: ${link}`, `Thanks,\n${sender.name}`].join("\n\n"),
+    html: layout(
+      sender,
+      intro,
+      "You have a new message",
+      paragraph(`Hi ${first},`) +
+        paragraph(intro) +
+        `<div style="margin:0 0 20px;padding:16px 18px;background:#f3f7f8;border-left:3px solid #5ce3df;border-radius:10px;">${paragraph(notice.excerpt)}</div>` +
+        paragraph("Please reply in your portal rather than to this email, so the whole team sees it.") +
+        button("Read and reply", link) +
+        signOff(sender.name),
+    ),
+  };
+}
+
+/** Tells the client who asked to add someone what the team decided, and why when it was a no. */
+export function teamRequestEmail(to: string, name: string, notice: TeamRequestNotice, sender: BillingSender): EmailMessage {
+  const first = name.trim().split(/\s+/)[0] || name;
+  const link = new URL("/portal/team", siteUrl).toString();
+  const lines = notice.approved
+    ? [`Hi ${first},`, `${notice.personName} now has access to your client portal.`, `We’ve emailed ${notice.personEmail} a link to set their password. It works for 7 days.`]
+    : [`Hi ${first},`, `We haven’t added ${notice.personName} to your client portal this time.`, ...(notice.reason ? [`Our reason: ${notice.reason}`] : []), "Reply to this email if you’d like to talk it through."];
+  return {
+    to,
+    subject: notice.approved ? `${notice.personName} has been added to your portal` : `Your request to add ${notice.personName}`,
+    replyTo: sender.email || undefined,
+    text: [...lines, `Your team in the portal: ${link}`, `Thanks,\n${sender.name}`].join("\n\n"),
+    html: layout(sender, lines[1]!, notice.approved ? "New member added" : "About your request", lines.map(paragraph).join("") + button("See your team", link) + signOff(sender.name)),
+  };
+}
+
+/** Meeting times in the emails, always in UK time whatever the server's own zone. */
+const ukDateTime = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
+const ukTime = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
+
+const meetingHeadings: Record<MeetingNotice["change"], { subject: string; heading: string; intro: string }> = {
+  booked: { subject: "Meeting booked", heading: "A meeting is booked", intro: "We’ve booked a meeting with you." },
+  moved: { subject: "Meeting moved", heading: "Your meeting has moved", intro: "We’ve moved this meeting to a new time." },
+  cancelled: { subject: "Meeting cancelled", heading: "A meeting is cancelled", intro: "We’ve had to cancel this meeting. We’ll be in touch to find another time." },
+  reminder: { subject: "Reminder", heading: "Your meeting is coming up", intro: "A quick reminder of your meeting with us." },
+};
+
+/** A meeting the team added by hand: booked, cancelled, or coming up soon. Times are in UK time. */
+export function meetingEmail(to: string, name: string, notice: MeetingNotice, sender: BillingSender): EmailMessage {
+  const first = name.trim().split(/\s+/)[0] || name;
+  const words = meetingHeadings[notice.change];
+  const when = `${ukDateTime.format(new Date(notice.startsAt))} to ${ukTime.format(new Date(notice.endsAt))} (UK time)`;
+  const join = notice.change !== "cancelled" ? notice.meetingUrl : null;
+  const portal = new URL("/portal/meetings", siteUrl).toString();
+  const rows: [string, string][] = [
+    ["Meeting", notice.title],
+    ["Project", notice.projectName],
+    ["When", when],
+  ];
+  return {
+    to,
+    subject: `${words.subject}: ${notice.title}, ${ukDateTime.format(new Date(notice.startsAt))}`,
+    replyTo: sender.email || undefined,
+    text: [`Hi ${first},`, words.intro, rows.map(([label, value]) => `${label}: ${value}`).join("\n"), ...(join ? [`Join: ${join}`] : []), `Your meetings: ${portal}`, `Thanks,\n${sender.name}`].join("\n\n"),
+    html: layout(
+      sender,
+      `${notice.title}, ${when}`,
+      words.heading,
+      paragraph(`Hi ${first},`) + paragraph(words.intro) + facts(rows) + button(join ? "Join the meeting" : "Your meetings", join ?? portal) + signOff(sender.name),
     ),
   };
 }

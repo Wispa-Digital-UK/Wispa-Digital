@@ -6,22 +6,28 @@ import { LiveClock } from "@/components/admin/shell/LiveClock";
 import { QuickAddMenu } from "@/components/admin/shell/QuickAddMenu";
 import { ThemeToggle } from "@/components/admin/shell/ThemeToggle";
 import { quickAddItems } from "@/config/quick-add";
-import { adminNavFor } from "@/lib/admin-nav";
+import { adminNavFor, sectionTabsFor } from "@/lib/admin-nav";
 import { can } from "@/lib/permissions";
 import { requireAdmin } from "@/lib/session";
 import { countUnreadNotifications } from "@/services/notifications";
 import type { QuickSearchItem } from "@/types/admin";
 
 /**
- * Desktop top bar: search (sections and records), quick add, the time, a link to the site, notifications,
+ * Desktop top bar: search (sections, their tabs and records), quick add, the time, a link to the site, notifications,
  * the theme switch and the account menu. Reads the session, so render inside <Suspense>.
  */
 export async function AdminTopBar() {
   const actor = await requireAdmin();
   const unread = await countUnreadNotifications(actor);
   const create = quickAddItems.filter((item) => can(actor, item.permission));
+  const nav = adminNavFor(actor);
+  // A tabbed section is one sidebar link; search also finds its other tabs by name.
+  const tabs = nav.flatMap((group) =>
+    group.items.flatMap((item) => (item.section ? sectionTabsFor(actor, item.section).filter((tab) => tab.href !== item.href) : []).map((tab) => ({ ...tab, group: item.label }))),
+  );
   const items: QuickSearchItem[] = [
-    ...adminNavFor(actor).flatMap((group) => group.items.map(({ label, href, icon }) => ({ label, href, icon, group: group.label }))),
+    ...nav.flatMap((group) => group.items.map(({ label, href, icon }) => ({ label, href, icon, group: group.label }))),
+    ...tabs.map(({ label, href, icon, group }) => ({ label, href, icon, group })),
     ...create.filter((item) => !item.soon).map(({ label, href }) => ({ label, href, icon: "create" as const, group: "Create" })),
   ];
 

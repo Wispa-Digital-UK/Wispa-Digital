@@ -41,9 +41,13 @@ const customerSchema = z
     return kind === "lead" ? { leadId: id, clientId: null } : { leadId: null, clientId: id };
   });
 
+/** The project a proposal or invoice is for: "" → null. The service checks it belongs to the client. */
+const projectField = z.preprocess((value) => (value === "" || value === undefined ? null : value), idSchema.nullable());
+
 export const proposalSchema = z.object({
   title: requiredText("Title", 160),
   customer: customerSchema,
+  projectId: projectField,
   validUntil: requiredDate("Valid until"),
   terms: optionalText(4000),
   ...pricing,
@@ -53,6 +57,7 @@ export const invoiceSchema = z
   .object({
     clientId: z.uuid("Choose a client"),
     proposalId: z.preprocess((value) => (value === "" || value === undefined ? null : value), idSchema.nullable()),
+    projectId: projectField,
     issueDate: requiredDate("Issue date"),
     dueDate: requiredDate("Due date"),
     ...pricing,

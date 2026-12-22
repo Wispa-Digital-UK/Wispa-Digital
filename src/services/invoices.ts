@@ -7,18 +7,23 @@ import { query, queryOne, transaction } from "@/lib/db";
 import { canSendEmail, invoiceEmail, reminderEmail } from "@/lib/email";
 import { ConflictError, NotFoundError } from "@/lib/errors";
 import { assertCan } from "@/lib/permissions";
+import { assertPortalCan } from "@/lib/portal-permissions";
+import { formatDate } from "@/lib/utils";
 import { INVOICE_STATE_SQL, INVOICES_TABLE, PAYMENTS_TABLE, PROPOSALS_TABLE, toInvoice, toPayment } from "@/models/billing";
 import { CLIENT_CONTACTS_TABLE, CLIENTS_TABLE, LEADS_TABLE } from "@/models/crm";
+import { toClientInvoice, toClientInvoiceSummary } from "@/models/portal";
 import { USERS_TABLE } from "@/models/system";
 import { listRecordActivity, logActivity } from "@/services/activity-log";
 import { convertLeadToClient } from "@/services/leads";
-import { notify } from "@/services/notifications";
+import { notify, notifyClient } from "@/services/notifications";
+import { projectOfClient } from "@/services/project-links";
 import { sendLoggedEmail } from "@/services/emails";
 import { getBillingSender } from "@/services/site-settings";
-import type { AdminActor } from "@/types/auth";
+import type { AdminActor, PortalActor } from "@/types/auth";
 import type { Paginated } from "@/types/content";
 import type { CountRow, Queryable } from "@/types/db";
 import type { Invoice, InvoiceRow, InvoiceStatus, PaymentRow } from "@/types/models/billing";
+import type { ClientInvoice, ClientInvoiceSummary } from "@/types/models/portal";
 import type { InvoiceDetail, InvoiceFilters, InvoiceQuery, RevenueStats, SendResult } from "@/types/services";
 import type { InvoiceInput, PaymentInput } from "@/types/validations";
 
@@ -46,6 +51,7 @@ function filterSql(filters: InvoiceFilters, params: unknown[]): string {
   }
   if (filters.status) where.push(`${INVOICE_STATE_SQL} = ${add(filters.status)}`);
   if (filters.clientId) where.push(`i.client_id = ${add(filters.clientId)}`);
+  if (filters.projectId) where.push(`i.project_id = ${add(filters.projectId)}`);
   return where.length ? `where ${where.join(" and ")}` : "";
 }
 
@@ -130,12 +136,13 @@ export async function createInvoice(actor: AdminActor, input: InvoiceInput): Pro
   assertCan(actor, "invoices:create");
   return transaction(async (client) => {
     const customer = await customerOf(client, input.clientId);
+    const projectId = await projectOfClient(client, input.projectId, input.clientId);
     const totals = priceLines(input.items, input.discount, input.taxRate);
     const row = await queryOne<{ id: string; number: string }>(
       `insert into ${INVOICES_TABLE}
          (client_id, proposal_id, customer_name, customer_company, customer_email, issue_date, due_date, items,
-          subtotal, discount, tax_rate, tax, total, notes, public_token, created_by)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) returning id, number`,
+          subtotal, discount, tax_rate, tax, total, notes, public_token, created_by, project_id)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17) returning id, number`,
       [
         input.clientId,
         input.proposalId,
@@ -153,19 +160,28 @@ export async function createInvoice(actor: AdminActor, input: InvoiceInput): Pro
         input.notes,
         newPublicToken(),
         actor.userId,
+        projectId,
       ],
       client,
     );
     if (!row) throw new Error("Insert returned no row");
-    await logActivity(client, actor, { action: "create", entityType: ENTITY, entityId: row.id, summary: `Drafted invoice ${row.number} for ${customer.name}` });
+    await logActivity(client, actor, { action: "create", entityType: ENTITY, entityId: row.id, projectId, summary: `Drafted invoice ${row.number} for ${customer.name}` });
     await logActivity(client, actor, { action: "update", entityType: "client", entityId: input.clientId, summary: `Drafted invoice ${row.number}` });
     return row.id;
   });
 }
 
 async function lockInvoice(client: Queryable, id: string) {
-  const row = await queryOne<{ number: string; status: InvoiceStatus; total: string; amount_paid: string; client_id: string; customer_name: string }>(
-    `select number, status, total, amount_paid, client_id, customer_name from ${INVOICES_TABLE} where id = $1 for update`,
+  const row = await queryOne<{
+    number: string;
+    status: InvoiceStatus;
+    total: string;
+    amount_paid: string;
+    client_id: string;
+    customer_name: string;
+    project_id: string | null;
+  }>(
+    `select number, status, total, amount_paid, client_id, customer_name, project_id from ${INVOICES_TABLE} where id = $1 for update`,
     [id],
     client,
   );
@@ -182,10 +198,11 @@ export async function updateInvoice(actor: AdminActor, id: string, input: Invoic
       throw new ConflictError("Invoices with payments, or that are paid or cancelled, can’t be changed. Cancel it and issue a new one.");
     }
     const customer = await customerOf(client, input.clientId);
+    const projectId = await projectOfClient(client, input.projectId, input.clientId);
     const totals = priceLines(input.items, input.discount, input.taxRate);
     await query(
       `update ${INVOICES_TABLE} set client_id = $2, customer_name = $3, customer_company = $4, customer_email = $5, issue_date = $6,
-         due_date = $7, items = $8, subtotal = $9, discount = $10, tax_rate = $11, tax = $12, total = $13, notes = $14
+         due_date = $7, items = $8, subtotal = $9, discount = $10, tax_rate = $11, tax = $12, total = $13, notes = $14, project_id = $15
        where id = $1`,
       [
         id,
@@ -202,10 +219,11 @@ export async function updateInvoice(actor: AdminActor, id: string, input: Invoic
         totals.tax,
         totals.total,
         input.notes,
+        projectId,
       ],
       client,
     );
-    await logActivity(client, actor, { action: "update", entityType: ENTITY, entityId: id, summary: `Edited invoice ${before.number}` });
+    await logActivity(client, actor, { action: "update", entityType: ENTITY, entityId: id, projectId, summary: `Edited invoice ${before.number}` });
   });
 }
 
@@ -245,8 +263,9 @@ export async function createInvoiceFromProposal(actor: AdminActor, proposalId: s
     discount: string;
     tax_rate: string;
     lead_client_id: string | null;
+    project_id: string | null;
   }>(
-    `select p.status, p.number, p.lead_id, p.client_id, p.items, p.discount, p.tax_rate, l.client_id as lead_client_id
+    `select p.status, p.number, p.lead_id, p.client_id, p.items, p.discount, p.tax_rate, l.client_id as lead_client_id, p.project_id
      from ${PROPOSALS_TABLE} p left join ${LEADS_TABLE} l on l.id = p.lead_id where p.id = $1`,
     [proposalId],
   );
@@ -261,6 +280,7 @@ export async function createInvoiceFromProposal(actor: AdminActor, proposalId: s
   return createInvoice(actor, {
     clientId,
     proposalId,
+    projectId: proposal.project_id,
     issueDate: isoDateIn(0),
     dueDate: isoDateIn(INVOICE_DUE_DAYS),
     items: proposal.items,
@@ -281,13 +301,19 @@ export async function sendInvoice(actor: AdminActor, id: string): Promise<SendRe
   const to = invoice.customer.email;
   const emailed =
     to && canSendEmail()
-      ? await sendLoggedEmail(actor, "invoice", invoiceEmail(to, invoice, sender, link), { invoiceId: id, clientId: invoice.clientId })
+      ? await sendLoggedEmail(actor, "invoice", invoiceEmail(to, invoice, sender, link), { invoiceId: id, clientId: invoice.clientId, projectId: invoice.projectId })
       : false;
 
   await transaction(async (client) => {
     await query(`update ${INVOICES_TABLE} set status = case when status = 'draft' then 'sent' else status end, sent_at = now() where id = $1`, [id], client);
     const how = emailed ? `emailed it to ${to}` : "marked it as sent";
-    await logActivity(client, actor, { action: "send", entityType: ENTITY, entityId: id, summary: `Sent invoice ${invoice.number}: ${how}` });
+    await logActivity(client, actor, { action: "send", entityType: ENTITY, entityId: id, projectId: invoice.projectId, summary: `Sent invoice ${invoice.number}: ${how}` });
+    await notifyClient(client, invoice.clientId, {
+      type: "invoice",
+      title: `Invoice ${invoice.number}`,
+      message: `${formatPounds(invoice.balance)} due by ${formatDate(invoice.dueDate)}`,
+      link: `/portal/invoices/${id}`,
+    });
   });
   return { link, emailed, to };
 }
@@ -302,11 +328,21 @@ export async function sendInvoiceReminder(actor: AdminActor, id: string): Promis
   const link = invoiceLink(invoice.publicToken);
   const to = invoice.customer.email;
   if (!to || !canSendEmail()) return { link, emailed: false, to };
-  const emailed = await sendLoggedEmail(actor, "reminder", reminderEmail(to, invoice, sender, link), { invoiceId: id, clientId: invoice.clientId });
+  const emailed = await sendLoggedEmail(actor, "reminder", reminderEmail(to, invoice, sender, link), {
+    invoiceId: id,
+    clientId: invoice.clientId,
+    projectId: invoice.projectId,
+  });
   if (emailed) {
     await transaction(async (client) => {
       await query(`update ${INVOICES_TABLE} set last_reminder_at = now() where id = $1`, [id], client);
-      await logActivity(client, actor, { action: "remind", entityType: ENTITY, entityId: id, summary: `Sent a reminder for invoice ${invoice.number} to ${to}` });
+      await logActivity(client, actor, {
+        action: "remind",
+        entityType: ENTITY,
+        entityId: id,
+        projectId: invoice.projectId,
+        summary: `Sent a reminder for invoice ${invoice.number} to ${to}`,
+      });
     });
   }
   return { link, emailed, to };
@@ -340,7 +376,14 @@ export async function recordPayment(actor: AdminActor, invoiceId: string, input:
       action: "payment",
       entityType: ENTITY,
       entityId: invoiceId,
+      projectId: invoice.project_id,
       summary: `Recorded ${formatPounds(input.amount)} by ${how} on invoice ${invoice.number}${paidInFull ? ": paid in full" : ""}`,
+    });
+    await notifyClient(client, invoice.client_id, {
+      type: "invoice",
+      title: paidInFull ? `Invoice ${invoice.number} is paid. Thank you!` : `We received ${formatPounds(input.amount)} for invoice ${invoice.number}`,
+      message: paidInFull ? "Nothing more to pay on it." : `${formatPounds(roundMoney(balance - input.amount))} left to pay.`,
+      link: `/portal/invoices/${invoiceId}`,
     });
     if (paidInFull) {
       await notify(
@@ -392,4 +435,30 @@ export async function deletePayment(actor: AdminActor, paymentId: string): Promi
 export async function getPublicInvoice(token: string): Promise<Invoice | null> {
   const row = await queryOne<InvoiceRow>(`${selectInvoice} where i.public_token = $1 and i.status <> 'draft'`, [token]);
   return row ? toInvoice(row) : null;
+}
+
+// --- The client's side: the portal ---------------------------------------------
+
+/** The client's invoices once sent, newest first, keeping only what is printed on them or owed. */
+export async function listClientInvoices(actor: PortalActor): Promise<ClientInvoiceSummary[]> {
+  assertPortalCan(actor, "finance");
+  const rows = await query<InvoiceRow>(`${selectInvoice} where i.client_id = $1 and i.status <> 'draft' order by i.issue_date desc, i.created_at desc`, [
+    actor.clientId,
+  ]);
+  return rows.map((row) => toClientInvoiceSummary(toInvoice(row)));
+}
+
+/** One of the client's sent invoices with its payments, or null when it isn't theirs. */
+export async function getClientInvoice(actor: PortalActor, id: string): Promise<ClientInvoice | null> {
+  assertPortalCan(actor, "finance");
+  const [row, payments] = await Promise.all([
+    queryOne<InvoiceRow>(`${selectInvoice} where i.id = $1 and i.client_id = $2 and i.status <> 'draft'`, [id, actor.clientId]),
+    query<PaymentRow>(
+      `select p.id, p.invoice_id, p.amount, p.method, p.paid_on::text as paid_on, p.reference, p.created_at from ${PAYMENTS_TABLE} p
+       join ${INVOICES_TABLE} i on i.id = p.invoice_id
+       where p.invoice_id = $1 and i.client_id = $2 and i.status <> 'draft' order by p.paid_on desc, p.created_at desc`,
+      [id, actor.clientId],
+    ),
+  ]);
+  return row ? toClientInvoice(toInvoice(row), payments.map(toPayment)) : null;
 }

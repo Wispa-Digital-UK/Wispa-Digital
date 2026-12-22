@@ -19,6 +19,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Retired screens kept for reference (see src/_legacy/README.md).
+    "src/_legacy/**",
   ]),
 ]);
 

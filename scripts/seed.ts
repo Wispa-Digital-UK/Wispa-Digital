@@ -3,7 +3,8 @@
  * Safe to re-run: content is only inserted into empty tables (template case studies: when their slug is free).
  * Usage: npm run db:seed
  */
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
+import { createClient as createStorageClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Client } from "pg";
 import {
   seedCaseStudies,
@@ -22,6 +23,7 @@ import { readingMinutes } from "../src/lib/rich-text";
 import { seedPortalClients } from "../src/config/seed/portal";
 import { upsertAdminUser } from "./lib/admin-user";
 import { upsertPortalUser } from "./lib/portal-user";
+import type { SeedPortalClient } from "../src/types/config";
 import { connect, requireEnv } from "./lib/db";
 
 async function isEmpty(client: Client, table: string): Promise<boolean> {
@@ -50,9 +52,11 @@ async function seedPortalDemo(client: Client, ownerEmail: string) {
   }
   console.log("Client portal demo:");
   for (const demo of seedPortalClients) {
-    const found = await client.query("select 1 from clients where email = $1", [demo.email]);
+    const found = await client.query<{ id: string }>("select id from clients where email = $1", [demo.email]);
     if (found.rowCount) {
-      console.log(`  · ${demo.company}: already there, skipped`);
+      const extras = await seedPortalExtras(client, found.rows[0].id, demo, ownerEmail);
+      const workspace = await seedProjectWorkspace(client, found.rows[0].id, demo, ownerEmail);
+      console.log(`  · ${demo.company}: already there, skipped (messages, documents and milestones: ${extras}; tasks, meetings and contacts: ${workspace})`);
       continue;
     }
     const { rows } = await client.query<{ id: string }>(
@@ -71,8 +75,8 @@ async function seedPortalDemo(client: Client, ownerEmail: string) {
       );
       for (const deliverable of project.deliverables) {
         await client.query(
-          `insert into deliverables (project_id, title, description, status, due_date, submitted_at, approved_at)
-           values ($1, $2, $3, $4, current_date + $5::int, now() - ($6::int || ' days')::interval, now() - ($7::int || ' days')::interval)`,
+          `insert into deliverables (project_id, title, description, status, due_date, submitted_at, approved_at, client_visible)
+           values ($1, $2, $3, $4, current_date + $5::int, now() - ($6::int || ' days')::interval, now() - ($7::int || ' days')::interval, true)`,
           [inserted.rows[0].id, deliverable.title, deliverable.description, deliverable.status, deliverable.dueInDays, deliverable.submittedDaysAgo, deliverable.approvedDaysAgo],
         );
       }
@@ -101,8 +105,156 @@ async function seedPortalDemo(client: Client, ownerEmail: string) {
     }
 
     const login = await upsertPortalUser(client, { email: demo.login.email, name: demo.login.name, password, clientId, resetPassword: false });
+    const extras = await seedPortalExtras(client, clientId, demo, ownerEmail);
+    const workspace = await seedProjectWorkspace(client, clientId, demo, ownerEmail);
     console.log(`  ✓ ${demo.company}: ${demo.projects.length} project(s), ${demo.invoices.length} invoice(s), portal login ${login}: ${demo.login.email}`);
+    console.log(`    messages, documents and milestones: ${extras}; tasks, meetings and contacts: ${workspace}`);
   }
+}
+
+/** The private bucket, when Supabase Storage is configured; demo files need it. */
+function privateStorage(): { supabase: SupabaseClient; bucket: string } | null {
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) return null;
+  const supabase = createStorageClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  return { supabase, bucket: process.env.SUPABASE_PRIVATE_BUCKET || "private" };
+}
+
+async function uploadDemoFile(target: NonNullable<ReturnType<typeof privateStorage>>, path: string, text: string): Promise<number> {
+  const body = Buffer.from(text, "utf8");
+  const { error } = await target.supabase.storage.from(target.bucket).upload(path, body, { contentType: "text/plain", upsert: false });
+  if (error) throw new Error(`Could not upload ${path}: ${error.message}`);
+  return body.length;
+}
+
+/**
+ * Client portal phase B demo data for one demo client: milestones, the team, a message thread (with an internal
+ * note the client must never see), shared documents (one hidden) and a deliverable file. Runs once per client
+ * (skipped once it has a thread), so it also fills in demo clients seeded before phase B. Files need Storage.
+ */
+async function seedPortalExtras(client: Client, clientId: string, demo: SeedPortalClient, ownerEmail: string): Promise<string> {
+  const existing = await client.query("select 1 from message_threads where client_id = $1 limit 1", [clientId]);
+  if (existing.rowCount) return "already there";
+  const users = await client.query<{ id: string; email: string }>("select id, email from users where email = any($1)", [[ownerEmail, demo.login.email]]);
+  const ownerId = users.rows.find((user) => user.email === ownerEmail)?.id ?? null;
+  const loginId = users.rows.find((user) => user.email === demo.login.email)?.id ?? null;
+  const { rows: projects } = await client.query<{ id: string; name: string }>("select id, name from projects where client_id = $1", [clientId]);
+  const projectId = (name: string | null) => (name ? (projects.find((project) => project.name === name)?.id ?? null) : null);
+  const files = privateStorage();
+
+  for (const project of demo.projects) {
+    const id = projectId(project.name);
+    if (!id) continue;
+    for (const [position, milestone] of project.milestones.entries()) {
+      await client.query(
+        `insert into project_milestones (project_id, title, due_date, completed_at, position)
+         values ($1, $2, current_date + $3::int, now() - ($4::int || ' days')::interval, $5)`,
+        [id, milestone.title, milestone.dueInDays, milestone.doneDaysAgo, position],
+      );
+    }
+    if (ownerId) {
+      await client.query("insert into project_members (project_id, user_id, role) values ($1, $2, $3) on conflict do nothing", [id, ownerId, project.teamRole]);
+    }
+    for (const deliverable of project.deliverables) {
+      if (!deliverable.file || !files) continue;
+      const path = `portal/${clientId}/deliverables/${randomUUID()}/${deliverable.file.name}`;
+      const size = await uploadDemoFile(files, path, deliverable.file.text);
+      await client.query("update deliverables set file_path = $1, file_name = $2, file_size = $3 where project_id = $4 and title = $5", [
+        path,
+        deliverable.file.name,
+        size,
+        id,
+        deliverable.title,
+      ]);
+    }
+  }
+
+  for (const thread of demo.threads) {
+    const newest = Math.min(...thread.messages.map((message) => message.daysAgo));
+    const { rows } = await client.query<{ id: string }>(
+      `insert into message_threads (client_id, project_id, subject, created_by, last_message_at, created_at)
+       values ($1, $2, $3, $4, now() - ($5::int || ' days')::interval, now() - ($6::int || ' days')::interval) returning id`,
+      [clientId, projectId(thread.project), thread.subject, loginId, newest, Math.max(...thread.messages.map((message) => message.daysAgo))],
+    );
+    for (const message of thread.messages) {
+      const fromClient = message.from === "client";
+      await client.query(
+        `insert into messages (thread_id, author_id, author_type, body, internal, created_at) values ($1, $2, $3, $4, $5, now() - ($6::int || ' days')::interval)`,
+        [rows[0].id, fromClient ? loginId : ownerId, fromClient ? "client" : "staff", message.body, message.from === "internal", message.daysAgo],
+      );
+    }
+  }
+
+  if (files) {
+    for (const document of demo.documents) {
+      const path = `portal/${clientId}/documents/${randomUUID()}/${document.file.name}`;
+      const size = await uploadDemoFile(files, path, document.file.text);
+      await client.query(
+        `insert into client_documents (client_id, title, category, path, filename, mime_type, size_bytes, client_visible, uploaded_by)
+         values ($1, $2, $3, $4, $5, 'text/plain', $6, $7, $8)`,
+        [clientId, document.title, document.category, path, document.file.name, size, document.clientVisible, ownerId],
+      );
+    }
+  }
+  return files ? "added" : "added, without files (set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY for documents and the deliverable file)";
+}
+
+/**
+ * Project workspace demo data for one demo client: the portal login as a contact (main on every shared project),
+ * tasks on each board, meetings, and the client's invoices filed under their projects. Runs once per client
+ * (skipped once one of its projects has a task), so it also fills in demo clients seeded before the workspace.
+ */
+async function seedProjectWorkspace(client: Client, clientId: string, demo: SeedPortalClient, ownerEmail: string): Promise<string> {
+  const existing = await client.query("select 1 from tasks t join projects p on p.id = t.project_id where p.client_id = $1 limit 1", [clientId]);
+  if (existing.rowCount) return "already there";
+  const owner = await client.query<{ id: string }>("select id from users where email = $1", [ownerEmail]);
+  const ownerId = owner.rows[0]?.id ?? null;
+  const { rows: projects } = await client.query<{ id: string; name: string; client_visible: boolean }>("select id, name, client_visible from projects where client_id = $1", [clientId]);
+
+  const found = await client.query<{ id: string }>("select id from client_contacts where client_id = $1 and lower(email) = lower($2) limit 1", [clientId, demo.login.email]);
+  const contactId =
+    found.rows[0]?.id ??
+    (
+      await client.query<{ id: string }>(
+        "insert into client_contacts (client_id, name, role, email, is_primary) values ($1, $2, 'Main contact', $3, true) returning id",
+        [clientId, demo.login.name, demo.login.email],
+      )
+    ).rows[0].id;
+
+  for (const project of demo.projects) {
+    const row = projects.find((candidate) => candidate.name === project.name);
+    if (!row) continue;
+    if (row.client_visible) {
+      await client.query("insert into project_contacts (project_id, contact_id, is_main) values ($1, $2, true) on conflict do nothing", [row.id, contactId]);
+    }
+    for (const [index, task] of project.tasks.entries()) {
+      await client.query(
+        `insert into tasks (project_id, title, status, priority, assignee_id, due_date, labels, checklist, position, completed_at, created_by)
+         values ($1, $2, $3, $4, $5, current_date + $6::int, $7, $8, $9, case when $3 = 'done' then now() end, $5)`,
+        [row.id, task.title, task.status, task.priority, ownerId, task.dueInDays, task.labels, JSON.stringify(task.checklist), index + 1],
+      );
+    }
+    for (const meeting of project.meetings) {
+      await client.query(
+        `insert into meetings (project_id, client_id, title, starts_at, ends_at, status, notes, created_by)
+         values ($1, $2, $3, date_trunc('day', now()) + make_interval(days => $4, hours => 10), date_trunc('day', now()) + make_interval(days => $4, hours => 10, mins => $5),
+                 $6, $7, $8)`,
+        [row.id, clientId, meeting.title, meeting.inDays, meeting.minutes, meeting.status, meeting.notes, ownerId],
+      );
+    }
+  }
+
+  for (const invoice of demo.invoices) {
+    const project = projects.find((candidate) => candidate.name === invoice.project);
+    if (!project) continue;
+    await client.query("update invoices set project_id = $1 where client_id = $2 and project_id is null and items -> 0 ->> 'description' = $3", [
+      project.id,
+      clientId,
+      invoice.description,
+    ]);
+  }
+  return "added";
 }
 
 async function main() {
