@@ -9,7 +9,7 @@ import type { AdminActor, AdminRole } from "@/types/auth";
 import type { Paginated } from "@/types/content";
 import type { CountRow, Queryable } from "@/types/db";
 import type { AdminNotification, NotificationRow } from "@/types/models/system";
-import type { NotificationFeed, NotificationInput, NotificationOwner, NotificationQuery, NotificationRecipients } from "@/types/services";
+import type { LiveNotice, LivePulse, NotificationFeed, NotificationInput, NotificationOwner, NotificationQuery, NotificationRecipients } from "@/types/services";
 
 /** Notifications older than this are cleared out whenever new ones are sent. */
 const KEEP_DAYS = 90;
@@ -60,18 +60,23 @@ export async function notifyClient(client: Queryable, clientId: string, input: N
 }
 
 /**
- * A short fingerprint of what's new for someone: how many notifications are unread and when the newest arrived, and
- * for staff who read messages, when the newest message was written. It changes as soon as something arrives, which
- * tells an open page to refresh (one small query, so it can be asked often).
+ * What's new for someone, in one small query so it can be asked often: a fingerprint (how many notifications are
+ * unread, when the newest arrived and, for staff who read messages, when the newest message was written) that tells
+ * an open page to refresh, and the newest few unread notifications, which the page announces as toasts.
  */
-export async function getLivePulse(actor: NotificationOwner, withMessages: boolean): Promise<string> {
-  const row = await queryOne<{ unread: number; latest: Date | null; message: Date | null }>(
+export async function getLivePulse(actor: NotificationOwner, withMessages: boolean): Promise<LivePulse> {
+  const row = await queryOne<{ unread: number; latest: Date | null; message: Date | null; fresh: LiveNotice[] | null }>(
     `select count(*) filter (where read_at is null)::int as unread, max(created_at) as latest,
-       ${withMessages ? `(select max(created_at) from ${MESSAGES_TABLE})` : "null::timestamptz"} as message
+       ${withMessages ? `(select max(created_at) from ${MESSAGES_TABLE})` : "null::timestamptz"} as message,
+       (select json_agg(json_build_object('id', n.id, 'type', n.type, 'title', n.title, 'message', n.message, 'link', n.link, 'createdAt', n.created_at) order by n.created_at desc)
+        from (select * from ${NOTIFICATIONS_TABLE} where user_id = $1 and read_at is null order by created_at desc limit 3) n) as fresh
      from ${NOTIFICATIONS_TABLE} where user_id = $1`,
     [actor.userId],
   );
-  return [row?.unread ?? 0, row?.latest?.getTime() ?? 0, row?.message?.getTime() ?? 0].join(".");
+  return {
+    version: [row?.unread ?? 0, row?.latest?.getTime() ?? 0, row?.message?.getTime() ?? 0].join("."),
+    unread: row?.fresh ?? [],
+  };
 }
 
 /** The bell's dropdown: the newest few and how many are unread. */

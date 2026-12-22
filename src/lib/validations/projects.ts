@@ -84,6 +84,8 @@ export const meetingSchema = z
     meetingUrl: optionalUrl(),
     notes: optionalText(2000),
     status: z.enum(MEETING_STATUSES).catch("scheduled"),
+    // "cal": book a free slot on Cal.com (it makes the link and invites the client); anything else is added by hand.
+    via: z.enum(["cal", "hand"]).catch("hand"),
   })
   .transform(({ minutes, startsAt, ...rest }) => {
     const starts = startsAt as Date;

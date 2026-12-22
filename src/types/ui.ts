@@ -2,6 +2,7 @@ import type Link from "next/link";
 import type { ComponentProps, ReactNode, Ref } from "react";
 import type { ChildrenProps, ClassNameProps } from "@/types/common";
 import type { ImageRef, VideoRef } from "@/types/content";
+import type { LivePulse } from "@/types/services";
 
 export type BadgeTone = "neutral" | "accent" | "success" | "warning" | "danger";
 
@@ -159,16 +160,23 @@ export type TRProps = ComponentProps<"tr">;
 
 export type TDProps = ComponentProps<"td">;
 
-export type ToastTone = "success" | "error" | "info";
+/** "message" is something new from someone (a message, a booking…), shown with its title and a link to open it. */
+export type ToastTone = "success" | "error" | "info" | "message";
 
-export interface Toast {
+/** A toast's optional heading and where clicking it goes. */
+export interface ToastExtra {
+  title?: string;
+  href?: string;
+}
+
+export interface Toast extends ToastExtra {
   id: number;
   tone: ToastTone;
   message: string;
 }
 
-/** Shows a short message in the corner; errors stay a little longer. */
-export type ShowToast = (message: string, tone?: ToastTone) => void;
+/** Shows a short message in the corner; errors and news stay a little longer. */
+export type ShowToast = (message: string, tone?: ToastTone, extra?: ToastExtra) => void;
 
 export interface ToastItemProps {
   toast: Toast;
@@ -177,5 +185,5 @@ export interface ToastItemProps {
 
 /** A shell's live updates: `pulse` answers a short fingerprint of what's new, which changes when something arrives. */
 export interface LiveUpdatesProps {
-  pulse: () => Promise<string>;
+  pulse: () => Promise<LivePulse>;
 }

@@ -1892,6 +1892,10 @@ export interface MeetingBookingCardProps {
   canEdit: boolean;
 }
 
+export interface MeetingTimeChoiceProps {
+  lengthOptions: SelectOption[];
+}
+
 export interface MeetingFieldsProps {
   meeting?: Meeting;
   /** A new meeting with no join link is booked on Cal.com (its API is set up), so say so on the form. */

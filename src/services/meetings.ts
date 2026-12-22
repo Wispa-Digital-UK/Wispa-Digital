@@ -40,12 +40,12 @@ export async function listProjectMeetings(actor: AdminActor, projectId: string):
 }
 
 /**
- * Adds a meeting. One still to come with no join link is booked on Cal.com when its API is set up, so the client gets
- * a real invite with a Google Meet link; one with a link, or one already past, is added by hand as before.
+ * Adds a meeting: booked on Cal.com in one of its free slots (it makes the Google Meet link and sends the client the
+ * invite), or added by hand for a call set up elsewhere, with whatever link the team pastes.
  */
 export async function createMeeting(actor: AdminActor, projectId: string, input: MeetingInput): Promise<MeetingAddedBy> {
   assertCan(actor, "projects:edit");
-  if (!input.meetingUrl && input.status === "scheduled" && input.startsAt.getTime() > Date.now() && calConfig()?.api) {
+  if (input.via === "cal") {
     await bookMeetingOnCal(actor, projectId, input);
     return "cal";
   }
