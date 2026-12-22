@@ -4,7 +4,7 @@ import Cal from "@calcom/embed-react";
 import type { CalBookerProps } from "@/types/portal";
 
 /**
- * Cal.com's booker, inline. Its script comes from our own Cal.com, so the booker always matches the instance; the
+ * Cal.com's booker, inline. Its script comes from the same Cal.com as the booking page (app.cal.com on Cloud); the
  * config carries the client's name and email and the signed project reference the webhook files the booking under.
  */
 export function CalBooker({ embed, label }: CalBookerProps) {
@@ -13,7 +13,7 @@ export function CalBooker({ embed, label }: CalBookerProps) {
       <Cal
         namespace="portal-booking"
         calOrigin={embed.origin}
-        embedJsUrl={`${embed.origin}/embed/embed.js`}
+        embedJsUrl={embed.scriptUrl}
         calLink={embed.calLink}
         config={{ ...embed.config, layout: "month_view" }}
         className="size-full"

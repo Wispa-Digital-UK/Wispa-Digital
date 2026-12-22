@@ -19,7 +19,7 @@ export const schema = z.object({
   RESEND_API_KEY: z.string().min(1).optional(),
   EMAIL_FROM: z.string().min(3).optional(),
   ADMIN_NOTIFY_EMAIL: z.email().optional(),
-  // Cal.com (self-hosted). Booking needs the address, the user, the event type and the webhook secret;
+  // Cal.com (Cloud or self-hosted). Booking needs the address, the user, the event type and the webhook secret;
   // the API's address and key only add "Sync from Cal.com" and cancelling from the admin.
   CALCOM_BASE_URL: z.url().optional(),
   CALCOM_USERNAME: z.string().min(1).optional(),

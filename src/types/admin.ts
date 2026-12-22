@@ -1894,6 +1894,8 @@ export interface MeetingBookingCardProps {
 
 export interface MeetingFieldsProps {
   meeting?: Meeting;
+  /** A new meeting with no join link is booked on Cal.com (its API is set up), so say so on the form. */
+  calBooks?: boolean;
 }
 
 export interface ProjectFileFieldProps {

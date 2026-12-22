@@ -9,9 +9,11 @@ import { PROJECTS_TABLE } from "@/models/portal";
 import { MEETINGS_TABLE, toMeeting } from "@/models/projects";
 import { USERS_TABLE } from "@/models/system";
 import { logActivity } from "@/services/activity-log";
+import { bookMeetingOnCal } from "@/services/cal-meetings";
 import { emailClientAboutMeeting } from "@/services/client-emails";
 import { notifyClient } from "@/services/notifications";
 import type { AdminActor } from "@/types/auth";
+import type { MeetingAddedBy } from "@/types/calcom";
 import type { Meeting, MeetingRow, MeetingStatus } from "@/types/models/projects";
 import type { MeetingInput } from "@/types/validations";
 
@@ -37,8 +39,16 @@ export async function listProjectMeetings(actor: AdminActor, projectId: string):
   return rows.map(toMeeting);
 }
 
-export async function createMeeting(actor: AdminActor, projectId: string, input: MeetingInput): Promise<void> {
+/**
+ * Adds a meeting. One still to come with no join link is booked on Cal.com when its API is set up, so the client gets
+ * a real invite with a Google Meet link; one with a link, or one already past, is added by hand as before.
+ */
+export async function createMeeting(actor: AdminActor, projectId: string, input: MeetingInput): Promise<MeetingAddedBy> {
   assertCan(actor, "projects:edit");
+  if (!input.meetingUrl && input.status === "scheduled" && input.startsAt.getTime() > Date.now() && calConfig()?.api) {
+    await bookMeetingOnCal(actor, projectId, input);
+    return "cal";
+  }
   const id = await transaction(async (client) => {
     const row = await queryOne<{ id: string; client_id: string; name: string }>(
       `insert into ${MEETINGS_TABLE} (project_id, client_id, title, starts_at, ends_at, meeting_url, notes, status, created_by)
@@ -57,6 +67,7 @@ export async function createMeeting(actor: AdminActor, projectId: string, input:
     return row.id;
   });
   if (input.status === "scheduled") await emailClientAboutMeeting(actor, id, "booked");
+  return "hand";
 }
 
 /** Cancels a Cal.com booking there first, so the slot frees up and the attendee hears; refuses when no API key is set. */

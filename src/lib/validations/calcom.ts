@@ -46,3 +46,9 @@ export const calApiBookingSchema = z
   .loose();
 
 export const calBookingListSchema = z.object({ data: z.array(z.unknown()) }).loose();
+
+/** The API's answer to a new booking: `{ status, data: booking }`. */
+export const calCreatedBookingSchema = z.object({ data: calApiBookingSchema }).loose();
+
+/** The API's error body: `{ status: "error", error: { message } }`; the message says why (busy, too soon, …). */
+export const calApiErrorSchema = z.object({ error: z.object({ message: z.string() }).loose() }).loose();

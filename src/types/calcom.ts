@@ -1,12 +1,24 @@
-/** Cal.com (self-hosted) settings, read from the environment. Server only: the API key never reaches a page. */
+/** Cal.com (Cloud or self-hosted) settings, read from the environment. Server only: the API key never reaches a page. */
 export interface CalConfig {
   baseUrl: string;
+  /** Cal.com Cloud (cal.com) rather than a self-hosted instance: its booker script and API live on their own hosts. */
+  cloud: boolean;
   username: string;
   eventSlug: string;
   webhookSecret: string;
   /** Both set, or neither: the API v2 service's address and a key. */
   api: { url: string; key: string } | null;
 }
+
+/** A meeting the team books on Cal.com from the admin: who it is with and when (the event type sets the length). */
+export interface CalNewBooking {
+  projectId: string;
+  startsAt: Date;
+  attendee: { name: string; email: string };
+}
+
+/** How "Add meeting" saved a meeting: booked on Cal.com (it sends the invite and makes the link) or added by hand. */
+export type MeetingAddedBy = "cal" | "hand";
 
 /** A booking's verified project reference: which project, and whether the team booked it for the client. */
 export interface CalProjectRef {
@@ -63,6 +75,8 @@ export interface ProjectBooking {
 /** What Cal.com's embedded booker needs: the instance, the event and the booking's prefill and project reference. */
 export interface CalEmbed {
   origin: string;
+  /** Where the booker's script loads from: app.cal.com for Cal.com Cloud, the instance itself when self-hosted. */
+  scriptUrl: string;
   calLink: string;
   config: Record<string, string>;
 }

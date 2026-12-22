@@ -1,11 +1,11 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { env } from "@/lib/env";
-import { calApiBookingSchema, calBookingListSchema, calWebhookSchema } from "@/lib/validations/calcom";
-import type { CalBookingChange, CalConfig, CalEmbed, CalPrefill, CalProjectRef, CalTrigger } from "@/types/calcom";
+import { calApiBookingSchema, calApiErrorSchema, calBookingListSchema, calCreatedBookingSchema, calWebhookSchema } from "@/lib/validations/calcom";
+import type { CalBookingChange, CalConfig, CalEmbed, CalNewBooking, CalPrefill, CalProjectRef, CalTrigger } from "@/types/calcom";
 
 /*
- * Cal.com, self-hosted, is the scheduling layer: it reads the team's Google Calendar for free slots, sends its own
+ * Cal.com (Cloud or self-hosted) is the scheduling layer: it reads the team's Google Calendar for free slots, sends its own
  * confirmations and reminders, and tells this site about bookings by webhook. Clients book on its booking page
  * (embedded in the portal); each link carries a signed project reference in the booking's metadata, which is how a
  * booking finds its project. Nothing here runs in the browser, so the API key and secret stay on the server.
@@ -16,16 +16,39 @@ const CAL_API_VERSION = "2024-08-13";
 
 const TRIGGERS: CalTrigger[] = ["BOOKING_CREATED", "BOOKING_RESCHEDULED", "BOOKING_CANCELLED"];
 
+/** Cal.com Cloud: booking pages on cal.com, the booker's script on app.cal.com and the API v2 on api.cal.com. */
+const CLOUD = { origin: "https://cal.com", script: "https://app.cal.com/embed/embed.js", api: "https://api.cal.com" };
+
+/** The time zone bookings made from the admin are in, the same as the times in our emails. */
+const CAL_TIME_ZONE = "Europe/London";
+
+/** Cal.com refused a request; `detail` is its own reason, short enough to show the team. */
+export class CalApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly detail: string,
+  ) {
+    super(`Cal.com answered ${status}: ${detail}`);
+  }
+}
+
+const isCloud = (baseUrl: string) => /^https:\/\/(app\.)?cal\.com$/i.test(baseUrl);
+
 /** Cal.com's settings, or null until booking is set up (address, user and webhook secret). */
 export function calConfig(): CalConfig | null {
   const { CALCOM_BASE_URL, CALCOM_USERNAME, CALCOM_EVENT_SLUG, CALCOM_WEBHOOK_SECRET, CALCOM_API_URL, CALCOM_API_KEY } = env();
   if (!CALCOM_BASE_URL || !CALCOM_USERNAME || !CALCOM_WEBHOOK_SECRET) return null;
+  const baseUrl = CALCOM_BASE_URL.replace(/\/$/, "");
+  const cloud = isCloud(baseUrl);
+  // On Cloud the API's address is known, so the key alone turns it on; self-hosted needs both.
+  const apiUrl = CALCOM_API_URL ?? (cloud ? CLOUD.api : undefined);
   return {
-    baseUrl: CALCOM_BASE_URL.replace(/\/$/, ""),
+    baseUrl: cloud ? CLOUD.origin : baseUrl,
+    cloud,
     username: CALCOM_USERNAME,
     eventSlug: CALCOM_EVENT_SLUG,
     webhookSecret: CALCOM_WEBHOOK_SECRET,
-    api: CALCOM_API_URL && CALCOM_API_KEY ? { url: CALCOM_API_URL.replace(/\/$/, ""), key: CALCOM_API_KEY } : null,
+    api: apiUrl && CALCOM_API_KEY ? { url: apiUrl.replace(/\/$/, ""), key: CALCOM_API_KEY } : null,
   };
 }
 
@@ -67,6 +90,7 @@ export function bookingLink(config: CalConfig, projectId: string, prefill: CalPr
 export function bookingEmbed(config: CalConfig, projectId: string, prefill: CalPrefill = {}): CalEmbed {
   return {
     origin: config.baseUrl,
+    scriptUrl: config.cloud ? CLOUD.script : `${config.baseUrl}/embed/embed.js`,
     calLink: `${config.username}/${config.eventSlug}`,
     config: {
       ...(prefill.name ? { name: prefill.name } : {}),
@@ -126,36 +150,70 @@ async function calApi(config: CalConfig, path: string, init: RequestInit = {}): 
     cache: "no-store",
   });
   const text = await response.text();
-  if (!response.ok) throw new Error(`Cal.com answered ${response.status}: ${text.slice(0, 200)}`);
+  if (!response.ok) throw new CalApiError(response.status, errorDetail(text));
   return text ? JSON.parse(text) : null;
+}
+
+function errorDetail(text: string): string {
+  let body: unknown = null;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    // Not JSON: the raw text, trimmed, is the reason.
+  }
+  const parsed = calApiErrorSchema.safeParse(body);
+  return (parsed.success ? parsed.data.error.message : text).trim().slice(0, 200) || "no reason given";
+}
+
+/** One booking from the API as a booking change; cancelled ones come back as cancellations. */
+function fromApiBooking(item: unknown): CalBookingChange | null {
+  const parsed = calApiBookingSchema.safeParse(item);
+  if (!parsed.success) return null;
+  const booking = parsed.data;
+  const startsAt = validDate(booking.start);
+  const endsAt = validDate(booking.end);
+  if (!startsAt || !endsAt) return null;
+  const first = booking.attendees?.[0];
+  return {
+    trigger: booking.status?.toLowerCase() === "cancelled" ? "BOOKING_CANCELLED" : "BOOKING_CREATED",
+    uid: booking.uid,
+    previousUid: null,
+    title: booking.title?.trim() || "Meeting",
+    startsAt,
+    endsAt,
+    meetingUrl: httpUrl(booking.meetingUrl) ?? httpUrl(booking.metadata.videoCallUrl) ?? httpUrl(booking.location),
+    attendee: first ? { name: first.name ?? null, email: first.email } : null,
+    ref: typeof booking.metadata.ref === "string" ? booking.metadata.ref : null,
+    byTeam: false,
+  };
 }
 
 /** The latest bookings (up to 100) as booking changes; cancelled ones come back as cancellations. */
 export async function listCalBookings(config: CalConfig): Promise<CalBookingChange[]> {
   const body = calBookingListSchema.parse(await calApi(config, "/v2/bookings?take=100"));
-  const changes: CalBookingChange[] = [];
-  for (const item of body.data) {
-    const parsed = calApiBookingSchema.safeParse(item);
-    if (!parsed.success) continue;
-    const booking = parsed.data;
-    const startsAt = validDate(booking.start);
-    const endsAt = validDate(booking.end);
-    if (!startsAt || !endsAt) continue;
-    const first = booking.attendees?.[0];
-    changes.push({
-      trigger: booking.status?.toLowerCase() === "cancelled" ? "BOOKING_CANCELLED" : "BOOKING_CREATED",
-      uid: booking.uid,
-      previousUid: null,
-      title: booking.title?.trim() || "Meeting",
-      startsAt,
-      endsAt,
-      meetingUrl: httpUrl(booking.meetingUrl) ?? httpUrl(booking.metadata.videoCallUrl) ?? httpUrl(booking.location),
-      attendee: first ? { name: first.name ?? null, email: first.email } : null,
-      ref: typeof booking.metadata.ref === "string" ? booking.metadata.ref : null,
-      byTeam: false,
-    });
-  }
-  return changes;
+  return body.data.flatMap((item) => fromApiBooking(item) ?? []);
+}
+
+/**
+ * Books the project's event on Cal.com for the client, as the team. Cal.com checks the calendar is free, makes the
+ * video link (Google Meet when that's the event's location), adds it to the calendar and emails the attendee the
+ * invite. The length is the event type's. Throws CalApiError when Cal.com refuses, e.g. the time isn't free.
+ */
+export async function createCalBooking(config: CalConfig, booking: CalNewBooking): Promise<CalBookingChange> {
+  const ref = projectRef(config, booking.projectId, true);
+  const body = await calApi(config, "/v2/bookings", {
+    method: "POST",
+    body: JSON.stringify({
+      start: booking.startsAt.toISOString(),
+      eventTypeSlug: config.eventSlug,
+      username: config.username,
+      attendee: { name: booking.attendee.name, email: booking.attendee.email, timeZone: CAL_TIME_ZONE, language: "en" },
+      metadata: { ref },
+    }),
+  });
+  const created = fromApiBooking(calCreatedBookingSchema.parse(body).data);
+  if (!created) throw new CalApiError(502, "the booking came back without a time");
+  return { ...created, ref: created.ref ?? ref };
 }
 
 /** Cancels a booking in Cal.com, which emails the attendee and frees the slot in the calendar. */

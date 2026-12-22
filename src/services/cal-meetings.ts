@@ -1,6 +1,6 @@
 import "server-only";
 import { siteUrl } from "@/config/site";
-import { bookingLink, calConfig, listCalBookings, readProjectRef } from "@/lib/calcom";
+import { bookingLink, CalApiError, calConfig, createCalBooking, listCalBookings, readProjectRef } from "@/lib/calcom";
 import { query, queryOne, transaction } from "@/lib/db";
 import { ConflictError, NotFoundError } from "@/lib/errors";
 import { assertCan } from "@/lib/permissions";
@@ -14,6 +14,7 @@ import { notify, notifyClient } from "@/services/notifications";
 import type { AdminActor } from "@/types/auth";
 import type { CalBookingChange, CalConfig, CalProjectRef, CalRecordResult, ProjectBooking } from "@/types/calcom";
 import type { Queryable } from "@/types/db";
+import type { MeetingInput } from "@/types/validations";
 
 /*
  * Bookings from Cal.com land in the meetings table. The webhook is the main path; a sync from the project workspace
@@ -215,12 +216,12 @@ export async function syncProjectMeetings(actor: AdminActor, projectId: string):
   });
 }
 
-/** The project's booking links, or null until Cal.com is set up. The team's link is filled in with the main contact. */
-export async function getProjectBooking(actor: AdminActor, projectId: string): Promise<ProjectBooking | null> {
-  assertCan(actor, "projects:view");
-  const config = calConfig();
-  if (!config) return null;
-  const contact = await queryOne<{ name: string; email: string | null }>(
+/** Whether "Add meeting" can book on Cal.com: booking is set up and an API key is there. */
+export const canBookOnCal = () => Boolean(calConfig()?.api);
+
+/** Who the team books for: the project's main contact with an email, or else the client. Null for no such project. */
+function bookingContact(projectId: string) {
+  return queryOne<{ name: string; email: string | null }>(
     `select coalesce(main.name, c.name) as name, coalesce(main.email, c.email) as email
      from ${PROJECTS_TABLE} p
      join ${CLIENTS_TABLE} c on c.id = p.client_id
@@ -231,6 +232,39 @@ export async function getProjectBooking(actor: AdminActor, projectId: string): P
      where p.id = $1`,
     [projectId],
   );
+}
+
+/**
+ * "Add meeting" with no join link: books it on Cal.com for the client, which makes the Google Meet link, puts it in
+ * the calendar and emails the invite (so nothing is emailed from here). The webhook for the same booking may land
+ * before or after this saves it; either way it is saved once, with the team's title and notes.
+ */
+export async function bookMeetingOnCal(actor: AdminActor, projectId: string, input: MeetingInput): Promise<void> {
+  assertCan(actor, "projects:edit");
+  const config = calConfig();
+  if (!config?.api) throw new ConflictError("Add CALCOM_API_KEY to book on Cal.com from here, or paste a join link.");
+  const contact = await bookingContact(projectId);
+  if (!contact) throw new NotFoundError("That project no longer exists.");
+  if (!contact.email) throw new ConflictError("The client has no email for the invite. Add one to the main contact, or paste a join link to add it by hand.");
+  let booked: CalBookingChange;
+  try {
+    booked = await createCalBooking(config, { projectId, startsAt: input.startsAt, attendee: { name: contact.name, email: contact.email } });
+  } catch (error) {
+    console.error("[calcom] booking failed", error);
+    if (error instanceof CalApiError && error.status < 500) throw new ConflictError(`Cal.com couldn’t book that time: ${error.detail}`);
+    throw new ConflictError("Cal.com didn’t answer. Try again, or use “Book for the client” on the Cal.com card.");
+  }
+  const result = await recordCalChange(config, { ...booked, title: input.title });
+  if (!result) throw new ConflictError("Booked on Cal.com, but it couldn’t be saved here. Use “Sync from Cal.com”.");
+  await query(`update ${MEETINGS_TABLE} set title = $2, notes = $3, created_by = $4, updated_at = now() where id = $1`, [result.meetingId, input.title, input.notes, actor.userId]);
+}
+
+/** The project's booking links, or null until Cal.com is set up. The team's link is filled in with the main contact. */
+export async function getProjectBooking(actor: AdminActor, projectId: string): Promise<ProjectBooking | null> {
+  assertCan(actor, "projects:view");
+  const config = calConfig();
+  if (!config) return null;
+  const contact = await bookingContact(projectId);
   if (!contact) throw new NotFoundError();
   return {
     clientLink: bookingLink(config, projectId),

@@ -182,9 +182,9 @@ export async function deleteMilestoneAction(id: string): Promise<ActionResult> {
 export async function createMeetingAction(projectId: string, _prev: ActionState, formData: FormData): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await requireAdmin();
-    await createMeeting(actor, parseId(projectId), meetingSchema.parse(formObject(formData)));
+    const added = await createMeeting(actor, parseId(projectId), meetingSchema.parse(formObject(formData)));
     refresh();
-    return { ok: true, message: "Meeting added." };
+    return { ok: true, message: added === "cal" ? "Booked on Cal.com. The client gets the invite with the Google Meet link." : "Meeting added." };
   });
 }
 
