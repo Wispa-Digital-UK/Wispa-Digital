@@ -51,7 +51,7 @@ import { idSchema } from "@/lib/validations/common";
 import { projectTabSchema, taskFiltersSchema } from "@/lib/validations/projects";
 import { listProjectActivity } from "@/services/activity-log";
 import { listTeamOptions } from "@/services/admin-users";
-import { getProjectBooking } from "@/services/cal-meetings";
+import { canBookOnCal, getProjectBooking } from "@/services/cal-meetings";
 import { getStaffThread, listStaffThreads } from "@/services/client-messages";
 import { listEmails } from "@/services/emails";
 import { listProjectMeetings } from "@/services/meetings";
@@ -107,6 +107,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
     files: can(actor, "deliverables:view"),
     email: can(actor, "projects:edit") && canSendEmail(),
   };
+  const calBooks = access.edit && canBookOnCal();
   const tab: ProjectTab = projectTabSchema.parse(query.tab);
   const tabHref = (to: ProjectTab, extra?: Record<string, string | undefined>) => projectTabHref(id, to, extra);
 
@@ -252,7 +253,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
             actions={
               access.edit ? (
                 <FormDialog action={createMeetingAction.bind(null, id)} title="Schedule a meeting" submitLabel="Add meeting" trigger={<><CalendarPlus aria-hidden="true" /> Schedule meeting</>}>
-                  <MeetingFields />
+                  <MeetingFields calBooks={calBooks} />
                 </FormDialog>
               ) : null
             }
@@ -434,7 +435,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
             ) : null}
             {access.edit ? (
               <FormDialog action={createMeetingAction.bind(null, id)} title="Schedule a meeting" submitLabel="Add meeting" trigger={<><CalendarPlus aria-hidden="true" /> Meeting</>}>
-                <MeetingFields />
+                <MeetingFields calBooks={calBooks} />
               </FormDialog>
             ) : null}
             {can(actor, "tasks:create") ? (
