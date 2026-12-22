@@ -1,4 +1,4 @@
-import { CalendarPlus, FilePlus2, ListPlus, MessageSquarePlus, Pencil, Plus, Rocket, Trash2, UserPlus } from "lucide-react";
+import { CalendarPlus, Eye, FilePlus2, ListPlus, MessageSquarePlus, Pencil, Plus, Rocket, Trash2, UserPlus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -72,6 +72,7 @@ import {
   createMilestoneAction,
   deleteProjectAction,
   quickAddTaskAction,
+  setProjectVisibilityAction,
   startProjectThreadAction,
 } from "../actions";
 import { markStaffThreadReadAction, replyToThreadAction } from "../../messages/actions";
@@ -412,7 +413,16 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
                 <Badge tone={projectHealthTones[project.health]}>{projectHealthLabels[project.health]}</Badge>
               </span>
             ) : null}
-            {project.clientVisible ? null : <Badge>Hidden from the client</Badge>}
+            {project.clientVisible ? null : (
+              <>
+                <Badge>Hidden from the client</Badge>
+                {access.edit ? (
+                  <ActionButton action={setProjectVisibilityAction.bind(null, id, true)} variant="ghost" size="sm">
+                    <Eye aria-hidden="true" /> Show to client
+                  </ActionButton>
+                ) : null}
+              </>
+            )}
           </span>
         }
         actions={
@@ -473,7 +483,11 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
       {query.started === "1" ? (
         <p className="mb-6 flex flex-wrap items-center gap-2 rounded-xl bg-accent-50/70 px-4 py-3 text-[13px] text-ink-700 ring-1 ring-accent-200 ring-inset">
           <Rocket className="size-4 shrink-0 text-accent-600" aria-hidden="true" />
-          <span className="flex-1">Project started. It’s hidden from the client until you show it in the portal.</span>
+          <span className="flex-1">
+            {project.clientVisible
+              ? "Project started and shown in the client’s portal: meetings, messages and shared files reach them from now on."
+              : "Project started. It’s hidden from the client until you show it."}
+          </span>
           {access.edit ? (
             <Link href={`/admin/projects/${id}/edit`} className="font-medium text-accent-700 hover:underline">
               Name it and add the details

@@ -10,6 +10,7 @@ import { assertCan } from "@/lib/permissions";
 import { CLIENTS_TABLE } from "@/models/crm";
 import { PORTAL_INVITES_TABLE, PORTAL_USERS_TABLE, toPortalLogin } from "@/models/portal";
 import { USERS_TABLE } from "@/models/system";
+import { releaseOrphanAccount } from "@/services/accounts";
 import { logActivity } from "@/services/activity-log";
 import { setCredentialPassword } from "@/services/admin-users";
 import { getBillingSender } from "@/services/site-settings";
@@ -96,6 +97,7 @@ export async function listPortalLogins(actor: AdminActor, clientId: string): Pro
 export async function createInvitedLogin(client: Queryable, actor: AdminActor, clientId: string, person: InvitedPerson): Promise<CreatedLogin> {
   const owner = await queryOne<{ client_name: string }>(`select coalesce(company, name) as client_name from ${CLIENTS_TABLE} where id = $1`, [clientId], client);
   if (!owner) throw new NotFoundError();
+  await releaseOrphanAccount(client, person.email);
   const existing = await queryOne<{ id: string }>(`select id from ${USERS_TABLE} where lower(email) = lower($1)`, [person.email], client);
   if (existing) throw new ConflictError("This email already has an account (a client login or a team member). Use another address.", "email");
 
