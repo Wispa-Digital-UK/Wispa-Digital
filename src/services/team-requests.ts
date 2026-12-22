@@ -7,6 +7,7 @@ import { assertCan } from "@/lib/permissions";
 import { CLIENT_CONTACTS_TABLE, CLIENTS_TABLE } from "@/models/crm";
 import { PORTAL_USERS_TABLE, toClientActivityActor } from "@/models/portal";
 import { USERS_TABLE } from "@/models/system";
+import { accountInUse } from "@/services/accounts";
 import { TEAM_REQUESTS_TABLE, toClientTeamRequest, toPortalTeammate, toTeamRequest } from "@/models/team-requests";
 import { logActivity } from "@/services/activity-log";
 import { emailRequesterAboutDecision, emailTeamAboutRequest } from "@/services/client-emails";
@@ -172,7 +173,7 @@ export async function requestTeamMember(actor: PortalActor, input: TeamRequestIn
       throw new ConflictError(`Your portal can have up to ${limit} people. Ask your Wispa contact if you need more.`);
     }
     const taken = await queryOne<{ taken: boolean }>(
-      `select exists (select 1 from ${USERS_TABLE} where lower(email) = $1)
+      `select exists (select 1 from ${USERS_TABLE} u where lower(u.email) = $1 and ${accountInUse("u")})
           or exists (select 1 from ${TEAM_REQUESTS_TABLE} where lower(email) = $1 and status = 'pending') as taken`,
       [input.email],
       client,

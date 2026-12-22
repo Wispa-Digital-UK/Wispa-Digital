@@ -10,6 +10,7 @@ import { ConflictError, isCheckViolation, NotFoundError } from "@/lib/errors";
 import { assertCan, permissionsFor } from "@/lib/permissions";
 import { cacheTags } from "@/lib/revalidate";
 import { ADMIN_INVITES_TABLE, ADMINS_TABLE, ROLE_PERMISSIONS_TABLE, USERS_TABLE, toAdminUser } from "@/models/system";
+import { releaseOrphanAccount } from "@/services/accounts";
 import { logActivity } from "@/services/activity-log";
 import type { AdminAccess, AdminActor, AdminRole, AdminStatus, EditableRole, Permission } from "@/types/auth";
 import type { CountRow, Queryable } from "@/types/db";
@@ -128,7 +129,8 @@ async function deliverInvite(actor: AdminActor, user: { id: string; name: string
 export async function inviteAdmin(actor: AdminActor, input: InviteAdminInput): Promise<InviteResult> {
   assertCan(actor, "users:create");
   const { id, token } = await transaction(async (client) => {
-    const existing = await queryOne<{ id: string }>(`select id from ${USERS_TABLE} where email = $1`, [input.email], client);
+    await releaseOrphanAccount(client, input.email);
+    const existing = await queryOne<{ id: string }>(`select id from ${USERS_TABLE} where lower(email) = lower($1)`, [input.email], client);
     if (existing) throw new ConflictError("Someone with this email already has an account.", "email");
 
     const user = await queryOne<{ id: string }>(

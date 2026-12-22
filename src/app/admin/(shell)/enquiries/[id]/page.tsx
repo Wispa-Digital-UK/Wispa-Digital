@@ -94,7 +94,7 @@ export default async function EnquiryPage({ params }: PageProps<"/admin/enquirie
                 size="md"
                 confirm={{
                   title: `Start a project for ${enquiry.name}?`,
-                  body: "Their lead becomes a client if it isn’t one yet, and a project opens for them, hidden from the client until you show it.",
+                  body: "Their lead becomes a client if it isn’t one yet, and a project opens for them, shown in their portal.",
                   confirmLabel: "Start project",
                 }}
               >

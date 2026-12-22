@@ -210,8 +210,8 @@ export async function createProject(actor: AdminActor, input: ProjectInput): Pro
 
 /**
  * Starts a project in one click, from a client or from a lead (which becomes a client first). It opens in
- * planning, hidden from the client, named after them ("Acme project", then "Acme project 2"…), so the team can
- * rename it and add milestones before the client sees it. Returns the new project's id.
+ * planning, named after them ("Acme project", then "Acme project 2"…), and shown in the client's portal like a
+ * project made from the form, so meetings, messages and files reach the client from the start. Returns its id.
  */
 export async function startProject(actor: AdminActor, from: ProjectStart): Promise<string> {
   assertCan(actor, "projects:create");
@@ -235,8 +235,23 @@ export async function startProject(actor: AdminActor, from: ProjectStart): Promi
       dueDate: null,
       budget: null,
       internalNotes: null,
-      clientVisible: false,
+      clientVisible: true,
     });
+  });
+}
+
+/** Shows a project in the client's portal, or hides it: hidden, its meetings, messages and files stay with the team. */
+export async function setProjectVisibility(actor: AdminActor, id: string, visible: boolean): Promise<void> {
+  assertCan(actor, "projects:edit");
+  await transaction(async (client) => {
+    const row = await queryOne<{ name: string }>(
+      `update ${PROJECTS_TABLE} set client_visible = $2 where id = $1 and client_visible <> $2 returning name`,
+      [id, visible],
+      client,
+    );
+    if (!row) return;
+    const summary = visible ? `Showed ${row.name} in the client’s portal` : `Hid ${row.name} from the client`;
+    await logActivity(client, actor, { action: "update", entityType: ENTITY, entityId: id, projectId: id, summary });
   });
 }
 

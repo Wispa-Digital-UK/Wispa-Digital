@@ -37,7 +37,7 @@ import {
   updateDeliverable,
 } from "@/services/project-files";
 import { getProjectLink } from "@/services/project-links";
-import { createProject, deleteProject, startProject, updateProject } from "@/services/projects";
+import { createProject, deleteProject, setProjectVisibility, startProject, updateProject } from "@/services/projects";
 import { createTask, deleteTask, moveTask, quickAddTask, updateTask } from "@/services/tasks";
 import type { ActionResult, ActionState } from "@/types/actions";
 import type { SignedUpload } from "@/types/services";
@@ -68,6 +68,15 @@ export async function deleteProjectAction(id: string): Promise<ActionResult> {
     const actor = await requireAdmin();
     await deleteProject(actor, parseId(id));
     return { ok: true, message: "Project deleted." };
+  });
+}
+
+export async function setProjectVisibilityAction(id: string, visible: boolean): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await requireAdmin();
+    await setProjectVisibility(actor, parseId(id), visible);
+    refresh();
+    return { ok: true, message: visible ? "Shown in the client’s portal." : "Hidden from the client." };
   });
 }
 

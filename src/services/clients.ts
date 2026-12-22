@@ -9,6 +9,7 @@ import { toRecordNote } from "@/models/inbox";
 import { PROJECTS_TABLE } from "@/models/portal";
 import { PROJECT_HEALTH_SQL } from "@/models/projects";
 import { USERS_TABLE } from "@/models/system";
+import { deleteClientAccounts } from "@/services/accounts";
 import { listRecordActivity, logActivity } from "@/services/activity-log";
 import { listClientLeads } from "@/services/leads";
 import type { AdminActor } from "@/types/auth";
@@ -153,6 +154,8 @@ export async function deleteClient(actor: AdminActor, id: string): Promise<void>
     if (invoices?.total) {
       throw new ConflictError("This client has old invoices on file, which are kept for your accounts. Mark the client inactive instead.");
     }
+    // Their portal logins go with them, accounts included, so those emails can be invited again.
+    await deleteClientAccounts(client, id);
     const row = await queryOne<{ name: string; company: string | null }>(
       `delete from ${CLIENTS_TABLE} where id = $1 returning name, company`,
       [id],
