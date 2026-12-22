@@ -3,8 +3,6 @@ import type { AnalyticsTab } from "@/types/analytics";
 export const analyticsTabLabels: Record<AnalyticsTab, string> = {
   overview: "Overview",
   leads: "Leads",
-  revenue: "Revenue",
-  projects: "Projects",
   seo: "SEO",
 };
 

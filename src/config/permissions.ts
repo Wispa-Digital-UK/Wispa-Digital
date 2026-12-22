@@ -19,7 +19,7 @@ export const permissionModules: Record<PermissionModule, PermissionModuleConfig>
   media: { label: "Media library", group: "Content", actions: CRUD },
   careers: { label: "Applicants and job openings", group: "Hiring", actions: ALL },
   enquiries: { label: "Enquiries", group: "Inbox", actions: CRUD_EXPORT },
-  messages: { label: "Client messages", group: "Inbox", actions: CRUD },
+  messages: { label: "Project inbox (client messages)", group: "Projects", actions: CRUD },
   seo: { label: "SEO", group: "Growth", actions: CRUD },
   newsletter: { label: "Newsletter", group: "Growth", actions: ALL },
   campaigns: { label: "Campaigns", group: "Growth", actions: CRUD_EXPORT },
@@ -38,12 +38,21 @@ export const permissionActionLabels: Record<PermissionAction, string> = {
   export: "Export",
 };
 
+/**
+ * Modules taken out of the admin and the portal. Their tables and code stay, but no role (admin included) is granted
+ * them, so every screen, button and service guarded by them is closed. Take a module off this list to bring it back.
+ */
+export const retiredModules: readonly PermissionModule[] = ["proposals", "invoices"];
+
+/** The modules in use, in matrix order. */
+export const activeModules = (Object.keys(permissionModules) as PermissionModule[]).filter((module) => !retiredModules.includes(module));
+
 /** Every action a module has, e.g. all of "leads". */
 export const grantsFor = (...modules: PermissionModule[]): Permission[] =>
   modules.flatMap((module) => permissionModules[module].actions.map((action) => `${module}:${action}` as const));
 
-/** Every permission there is: what the admin role always has. */
-export const allPermissions: Permission[] = grantsFor(...(Object.keys(permissionModules) as PermissionModule[]));
+/** Every permission in use: what the admin role always has. */
+export const allPermissions: Permission[] = grantsFor(...activeModules);
 
 /** What each editable role can do until an admin changes it on the Users page. */
 export const defaultGrants: Record<EditableRole, Permission[]> = {
@@ -52,8 +61,6 @@ export const defaultGrants: Record<EditableRole, Permission[]> = {
       "analytics",
       "leads",
       "clients",
-      "proposals",
-      "invoices",
       "projects",
       "tasks",
       "deliverables",

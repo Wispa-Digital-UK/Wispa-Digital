@@ -7,6 +7,7 @@ import type { ApplicationStatus, Enquiry, EnquiryAttachment, EnquirySource, Enqu
 import type { EmailLog } from "@/types/models/email";
 import type { ActivityAction, ActivityEntry, AdminNotification, NotificationType } from "@/types/models/system";
 import type { ProposalFormDefaults } from "@/types/forms";
+import type { PortalPermission } from "@/types/models/projects";
 
 /** Who an activity entry is by: staff (the default) or a client. */
 export interface ActivityActor {
@@ -19,6 +20,8 @@ export interface ActivityInput {
   action: ActivityAction;
   entityType: string;
   entityId?: string | null;
+  /** The project it happened on, so the project's Audit tab lists it. */
+  projectId?: string | null;
   summary: string;
   metadata?: Record<string, unknown>;
 }
@@ -33,6 +36,22 @@ export interface DashboardCounts {
   publishedServices: number;
   openJobs: number;
   mediaFiles: number;
+}
+
+/** The dashboard's "Today's priorities" counts that it doesn't already read for its cards. */
+export interface PriorityCounts {
+  /** Projects with a conversation whose newest message is from the client. */
+  awaitingReply: number;
+  changesRequested: number;
+  awaitingApproval: number;
+  projectsOverdue: number;
+  /** Open projects due in the next week. */
+  projectsDue: number;
+  /** Older conversations without a project where the client wrote last. */
+  unassignedReplies: number;
+  /** Team member requests waiting for a decision, and the client of the oldest one. */
+  teamRequests: number;
+  teamRequestClient: string | null;
 }
 
 /** Daily counts for the dashboard's charts, oldest day first. */
@@ -276,6 +295,29 @@ export interface PublicJob {
   url: string;
 }
 
+/** What a project's progress digest says: client-safe facts only. */
+export interface ProgressDigest {
+  projectId: string;
+  projectName: string;
+  statusLabel: string;
+  progress: number;
+  /** yyyy-mm-dd. */
+  dueDate: string | null;
+  /** Milestones finished in the last two weeks. */
+  done: string[];
+  next: { title: string; dueDate: string | null } | null;
+  /** Deliverables shared with the client and waiting for their review. */
+  awaitingYou: string[];
+  meetings: { title: string; startsAt: Date }[];
+}
+
+/** A digest ready to send: who it would go to (null when the project has nobody with an email) and the email itself. */
+export interface DigestPreview {
+  to: { name: string; email: string } | null;
+  subject: string;
+  text: string;
+}
+
 export interface EmailMessage {
   to: string;
   subject: string;
@@ -283,6 +325,95 @@ export interface EmailMessage {
   html: string;
   /** Where the recipient's answer goes, e.g. the teammate who wrote. */
   replyTo?: string;
+}
+
+/** An email to the team inbox: what happened, the key facts, an optional note from the client and where to look. */
+export interface TeamAlert {
+  subject: string;
+  heading: string;
+  preheader: string;
+  facts: [string, string][];
+  message?: string | null;
+  link: string;
+  linkLabel: string;
+  /** Answers go to this address, e.g. the client who booked. */
+  replyTo?: string | null;
+}
+
+/** A message from the team in a project conversation, as the client's email tells it. */
+export interface MessageNotice {
+  subject: string;
+  projectName: string | null;
+  authorName: string;
+  /** The message itself, shortened. */
+  excerpt: string;
+  threadId: string;
+}
+
+/** What the team decided about someone the client asked to add to their portal. */
+export interface TeamRequestNotice {
+  personName: string;
+  personEmail: string;
+  approved: boolean;
+  reason: string | null;
+}
+
+/** A conversation whose turn to email one side was just claimed. */
+export interface ThreadEmailRow {
+  subject: string;
+  client_id: string;
+  project_id: string | null;
+  project_name: string | null;
+  /** True when this message is the one to email about. */
+  due: boolean;
+}
+
+/** A decided team member request and who asked for it. */
+export interface TeamRequestEmailRow {
+  client_id: string;
+  name: string;
+  email: string;
+  status: string;
+  reason: string | null;
+  asker_name: string;
+  asker_email: string;
+}
+
+/** A hand-added meeting on a shown project, for its email. */
+export interface MeetingEmailRow {
+  title: string;
+  starts_at: Date;
+  ends_at: Date;
+  meeting_url: string | null;
+  project_id: string;
+  project_name: string;
+  attendee_name: string | null;
+  attendee_email: string | null;
+}
+
+/** A meeting the team added, moved, called off or is about to have, for the client's email. */
+export interface MeetingNotice {
+  change: "booked" | "moved" | "cancelled" | "reminder";
+  title: string;
+  projectName: string;
+  startsAt: Date | string;
+  endsAt: Date | string;
+  meetingUrl: string | null;
+}
+
+/** Who client emails about a project go to: the main contact, or the client's own email. */
+export interface ProjectRecipientRow {
+  name: string;
+  email: string | null;
+  client_id: string;
+  project_name: string;
+}
+
+/** A deliverable the client can now download and review. */
+export interface DeliverableNotice {
+  title: string;
+  projectName: string;
+  needsReview: boolean;
 }
 
 /** What Resend said: its id for the email, or why it wasn't sent. */
@@ -311,8 +442,13 @@ export interface NotificationInput {
   type: NotificationType;
   title: string;
   message?: string;
-  /** An admin path, e.g. /admin/enquiries/<id>. */
+  /** An admin path, e.g. /admin/enquiries/<id>, or a portal path for a client's notification. */
   link?: string;
+}
+
+/** Whose notifications to read: staff or a client login. Only the user id matters, and only theirs are touched. */
+export interface NotificationOwner {
+  userId: string;
 }
 
 /** Who gets a notification: everyone whose role has a permission, or named people. Never `except`. */
@@ -385,13 +521,28 @@ export interface ClientFilters {
 export interface ClientQuery extends PageQuery, ClientFilters {}
 
 /** Everything on a client's page. */
+/** Someone being given a portal login. Without permissions they get the default set. */
+export interface InvitedPerson {
+  name: string;
+  email: string;
+  jobTitle?: string | null;
+  permissions?: PortalPermission[];
+}
+
+/** A login made inside a transaction, and its link, to deliver once the transaction commits. */
+export interface CreatedLogin {
+  login: { userId: string; name: string; email: string; clientName: string };
+  token: string;
+}
+
+/** Where a one-click project starts from: a client, or a lead that becomes one. */
+export type ProjectStart = { clientId: string } | { leadId: string };
+
 export interface ClientDetail {
   client: Client;
   contacts: ClientContact[];
   notes: RecordNote[];
   leads: Lead[];
-  proposals: Proposal[];
-  invoices: Invoice[];
   activity: ActivityEntry[];
 }
 
@@ -412,6 +563,7 @@ export interface ProposalFilters {
   search?: string;
   status?: ProposalState;
   clientId?: string;
+  projectId?: string;
 }
 
 export interface ProposalQuery extends PageQuery, ProposalFilters {}
@@ -429,10 +581,22 @@ export interface ProposalStats {
   acceptedValue: number;
 }
 
+/** The folders a project's files go in. */
+export type ProjectFileKind = "deliverables" | "documents";
+
+/** A project named on a billing page: "New invoice for <project>". */
+export interface ProjectLink {
+  id: string;
+  name: string;
+  clientId: string;
+  clientName: string;
+}
+
 export interface InvoiceFilters {
   search?: string;
   status?: InvoiceState;
   clientId?: string;
+  projectId?: string;
 }
 
 export interface InvoiceQuery extends PageQuery, InvoiceFilters {}
@@ -474,8 +638,8 @@ export interface NavCounts {
   enquiries: number;
   applications: number;
   leads: number;
-  /** Overdue invoices. */
-  invoices: number;
+  /** Projects with client messages the staff member hasn't read. */
+  messages: number;
 }
 
 /** One record found by the top bar's search. */
@@ -511,9 +675,11 @@ export interface ProposalDraft {
 }
 
 /** A record whose emails are listed, or that a reply is written from. */
-export type EmailOwnerKind = "enquiry" | "lead" | "client" | "proposal" | "invoice";
+export type EmailOwnerKind = "enquiry" | "lead" | "client" | "proposal" | "invoice" | "project";
 
 export interface EmailOwner {
   kind: EmailOwnerKind;
   id: string;
+  /** A project's email: the client contact it goes to. */
+  contactId?: string;
 }

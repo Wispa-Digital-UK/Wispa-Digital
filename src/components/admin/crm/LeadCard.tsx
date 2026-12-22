@@ -1,4 +1,4 @@
-import { BellRing, Building2, CalendarDays, FileSignature, Mail, MessageSquareText } from "lucide-react";
+import { BellRing, Building2, CalendarDays, Mail, MessageSquareText } from "lucide-react";
 import Link from "next/link";
 import { leadPriorityLabels, leadStages } from "@/config/crm";
 import { initials } from "@/lib/text";
@@ -19,12 +19,11 @@ const priorityTag = {
 
 /**
  * One lead on the board: who, which company, what it is worth, and its follow-up at a glance. Clicking opens
- * the drawer; on hover (or keyboard focus) shortcuts appear to email the lead or start a proposal.
+ * the drawer; on hover (or keyboard focus) a shortcut appears to email the lead.
  */
 export function LeadCard({ lead, href, meta, dragging, quick, onEmail }: LeadCardProps) {
   const stage = leadStages[lead.stage];
   const canEmail = Boolean(quick?.email && lead.email && onEmail);
-  const canPropose = Boolean(quick?.propose && lead.stage !== "lost");
   return (
     <div className="group/card relative">
       <Link
@@ -95,7 +94,7 @@ export function LeadCard({ lead, href, meta, dragging, quick, onEmail }: LeadCar
           ) : null}
         </div>
       </Link>
-      {canEmail || canPropose ? (
+      {canEmail ? (
         <div
           className="absolute right-2.5 bottom-2.5 flex gap-0.5 rounded-lg bg-card p-0.5 opacity-0 shadow-[0_2px_8px_rgb(0_0_0/0.12)] ring-1 ring-ink-950/10 transition-[opacity,translate] duration-200 group-hover/card:-translate-y-0.5 group-hover/card:opacity-100 focus-within:opacity-100"
           role="group"
@@ -105,17 +104,6 @@ export function LeadCard({ lead, href, meta, dragging, quick, onEmail }: LeadCar
             <button type="button" className={quickButton} aria-label={`Email ${lead.name}`} title="Email" onClick={() => onEmail?.(lead)}>
               <Mail aria-hidden="true" />
             </button>
-          ) : null}
-          {canPropose ? (
-            <Link
-              href={lead.clientId ? `/admin/proposals/new?client=${lead.clientId}` : `/admin/proposals/new?lead=${lead.id}`}
-              className={quickButton}
-              aria-label={`New proposal for ${lead.name}`}
-              title="New proposal"
-              draggable={false}
-            >
-              <FileSignature aria-hidden="true" />
-            </Link>
           ) : null}
         </div>
       ) : null}

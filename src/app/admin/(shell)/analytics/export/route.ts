@@ -12,7 +12,7 @@ const columns: CsvColumn<ReportRow>[] = [
 ];
 
 /** The whole report as one long table: headline numbers, then each chart's data. */
-function reportRows({ range, leads, revenue, clients }: AnalyticsReport): ReportRow[] {
+function reportRows({ range, leads, clients }: AnalyticsReport): ReportRow[] {
   return [
     { section: "Range", label: "From", value: range.from },
     { section: "Range", label: "To", value: range.to },
@@ -21,18 +21,12 @@ function reportRows({ range, leads, revenue, clients }: AnalyticsReport): Report
     { section: "Leads", label: "Lost", value: leads.lostCount },
     { section: "Leads", label: "Win rate (%)", value: leads.winRate ?? "" },
     { section: "Leads", label: "Won budgets (GBP)", value: leads.wonValue },
-    { section: "Revenue", label: "Received (GBP)", value: revenue.collectedTotal },
-    { section: "Revenue", label: "Invoiced (GBP)", value: revenue.invoicedTotal },
-    { section: "Revenue", label: "Invoices issued", value: revenue.invoiceCount },
     { section: "Clients", label: "New clients", value: clients.newClients },
     ...leads.funnel.map((step) => ({ section: "Funnel", label: step.label, value: step.count })),
     ...leads.bySource.map((item) => ({ section: "Leads by source", label: item.label, value: item.value })),
-    ...revenue.byService.map((item) => ({ section: "Revenue by service (GBP)", label: item.label, value: item.value })),
-    ...revenue.byMonth.map((month) => ({ section: "Revenue by month (GBP)", label: longMonth(month.month), value: month.value })),
     ...clients.byMonth.map((month) => ({ section: "New clients by month", label: longMonth(month.month), value: month.value })),
     ...leads.days.map((day, i) => ({ section: "Leads added per day", label: day, value: leads.created[i] })),
     ...leads.days.map((day, i) => ({ section: "Leads won per day", label: day, value: leads.won[i] })),
-    ...revenue.days.map((day, i) => ({ section: "Received per day (GBP)", label: day, value: revenue.collected[i] })),
   ];
 }
 

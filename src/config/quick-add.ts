@@ -4,9 +4,7 @@ import type { QuickAddItem } from "@/types/admin";
 export const quickAddItems: QuickAddItem[] = [
   { label: "Add lead", href: "/admin/leads/new", icon: "leads", permission: "leads:create" },
   { label: "Add client", href: "/admin/clients/new", icon: "clients", permission: "clients:create" },
-  { label: "New proposal", href: "/admin/proposals/new", icon: "proposals", permission: "proposals:create" },
-  { label: "Create invoice", href: "/admin/invoices/new", icon: "invoices", permission: "invoices:create" },
-  { label: "Create task", href: "/admin/tasks", icon: "tasks", permission: "tasks:create", soon: "Phase 3" },
+  { label: "Start project", href: "/admin/projects/new", icon: "projects", permission: "projects:create" },
   { label: "Write post", href: "/admin/blog/new", icon: "blog", permission: "content:create" },
   { label: "Post job", href: "/admin/careers/new", icon: "careers", permission: "careers:create" },
 ];

@@ -1,5 +1,6 @@
 import "server-only";
 import { hashPassword } from "better-auth/crypto";
+import { activePortalPermissions, portalPermissionLabels } from "@/config/projects";
 import { query, queryOne, transaction } from "@/lib/db";
 import { canSendEmail, portalInviteEmail, sendEmail } from "@/lib/email";
 import { env } from "@/lib/env";
@@ -15,7 +16,8 @@ import { getBillingSender } from "@/services/site-settings";
 import type { AdminActor } from "@/types/auth";
 import type { Queryable } from "@/types/db";
 import type { PortalLogin, PortalLoginRow, PortalUserStatus } from "@/types/models/portal";
-import type { InviteDetails, InviteResult } from "@/types/services";
+import type { PortalPermission } from "@/types/models/projects";
+import type { CreatedLogin, InviteDetails, InvitedPerson, InviteResult } from "@/types/services";
 import type { PortalInviteInput } from "@/types/validations";
 
 /*
@@ -60,7 +62,7 @@ async function issueInvite(client: Queryable, userId: string, createdBy: string)
  * Emails the link when email is set up; either way the link comes back so staff can copy it. `reset` words it as
  * a new password for someone who already signs in.
  */
-async function deliverInvite(
+export async function deliverInvite(
   actor: AdminActor,
   login: { userId: string; name: string; email: string; clientName: string },
   token: string,
@@ -87,22 +89,37 @@ export async function listPortalLogins(actor: AdminActor, clientId: string): Pro
   return rows.map(toPortalLogin);
 }
 
+/**
+ * Inside a transaction: an invited login for one of the client's people, with its one-time link. Without
+ * `permissions` the login gets the column's default. Hand the result to deliverInvite once the transaction commits.
+ */
+export async function createInvitedLogin(client: Queryable, actor: AdminActor, clientId: string, person: InvitedPerson): Promise<CreatedLogin> {
+  const owner = await queryOne<{ client_name: string }>(`select coalesce(company, name) as client_name from ${CLIENTS_TABLE} where id = $1`, [clientId], client);
+  if (!owner) throw new NotFoundError();
+  const existing = await queryOne<{ id: string }>(`select id from ${USERS_TABLE} where lower(email) = lower($1)`, [person.email], client);
+  if (existing) throw new ConflictError("This email already has an account (a client login or a team member). Use another address.", "email");
+
+  const user = await queryOne<{ id: string }>(`insert into ${USERS_TABLE} (name, email, email_verified) values ($1, $2, false) returning id`, [person.name, person.email], client);
+  if (!user) throw new Error("Insert returned no row");
+  const values = [user.id, clientId, actor.userId, person.jobTitle ?? null];
+  if (person.permissions) {
+    await query(
+      `insert into ${PORTAL_USERS_TABLE} (user_id, client_id, status, created_by, job_title, permissions) values ($1, $2, 'invited', $3, $4, $5)`,
+      [...values, person.permissions],
+      client,
+    );
+  } else {
+    await query(`insert into ${PORTAL_USERS_TABLE} (user_id, client_id, status, created_by, job_title) values ($1, $2, 'invited', $3, $4)`, values, client);
+  }
+  const token = await issueInvite(client, user.id, actor.userId);
+  await logActivity(client, actor, { action: "invite", entityType: ENTITY, entityId: clientId, summary: `Invited ${person.email} to the client portal` });
+  return { login: { userId: user.id, name: person.name, email: person.email, clientName: owner.client_name }, token };
+}
+
 /** Creates an invited login for one of the client's people and sends them the link to set a password. */
 export async function invitePortalUser(actor: AdminActor, clientId: string, input: PortalInviteInput): Promise<InviteResult> {
   assertCan(actor, "clients:edit");
-  const { login, token } = await transaction(async (client) => {
-    const owner = await queryOne<{ client_name: string }>(`select coalesce(company, name) as client_name from ${CLIENTS_TABLE} where id = $1`, [clientId], client);
-    if (!owner) throw new NotFoundError();
-    const existing = await queryOne<{ id: string }>(`select id from ${USERS_TABLE} where email = $1`, [input.email], client);
-    if (existing) throw new ConflictError("This email already has an account (a client login or a team member). Use another address.", "email");
-
-    const user = await queryOne<{ id: string }>(`insert into ${USERS_TABLE} (name, email, email_verified) values ($1, $2, false) returning id`, [input.name, input.email], client);
-    if (!user) throw new Error("Insert returned no row");
-    await query(`insert into ${PORTAL_USERS_TABLE} (user_id, client_id, status, created_by) values ($1, $2, 'invited', $3)`, [user.id, clientId, actor.userId], client);
-    const issued = await issueInvite(client, user.id, actor.userId);
-    await logActivity(client, actor, { action: "invite", entityType: ENTITY, entityId: clientId, summary: `Invited ${input.email} to the client portal` });
-    return { login: { userId: user.id, name: input.name, email: input.email, clientName: owner.client_name }, token: issued };
-  });
+  const { login, token } = await transaction((client) => createInvitedLogin(client, actor, clientId, input));
   return deliverInvite(actor, login, token);
 }
 
@@ -143,6 +160,18 @@ export async function setPortalUserStatus(actor: AdminActor, clientId: string, u
       entityId: clientId,
       summary: `${status === "suspended" ? "Suspended" : "Restored"} portal access for ${row.email}`,
     });
+  });
+}
+
+/** What a login may do in the portal: approvals, messages and milestones. Applies from their next page. */
+export async function setPortalUserPermissions(actor: AdminActor, clientId: string, userId: string, permissions: PortalPermission[]): Promise<void> {
+  assertCan(actor, "clients:edit");
+  await transaction(async (client) => {
+    const row = await lockLogin(client, clientId, userId);
+    await query(`update ${PORTAL_USERS_TABLE} set permissions = $2 where user_id = $1`, [userId, permissions], client);
+    const given = permissions.filter((permission) => activePortalPermissions.includes(permission));
+    const list = given.length ? given.map((permission) => portalPermissionLabels[permission].label.toLowerCase()).join(", ") : "nothing but their projects";
+    await logActivity(client, actor, { action: "permissions", entityType: ENTITY, entityId: clientId, summary: `Portal access for ${row.email}: ${list}` });
   });
 }
 

@@ -156,12 +156,16 @@ export type ActivityAction =
   | "payment"
   | "cancel"
   | "respond"
+  | "request"
+  | "approve"
+  | "reject"
   | "login";
 
 export interface ActivityRow {
   id: string;
   actor_id: string | null;
   actor_email: string;
+  actor_type: "staff" | "client";
   action: ActivityAction;
   entity_type: string;
   entity_id: string | null;
@@ -174,6 +178,8 @@ export interface ActivityEntry {
   id: string;
   actorId: string | null;
   actorEmail: string;
+  /** Someone on the team, or someone at the client (portal or proposal link). */
+  actorType: "staff" | "client";
   action: ActivityAction;
   entityType: string;
   entityId: string | null;
@@ -191,6 +197,11 @@ export type NotificationType =
   | "follow_up"
   | "proposal"
   | "invoice"
+  | "deliverable"
+  | "message"
+  | "task"
+  | "meeting"
+  | "team_request"
   | "system";
 
 export interface NotificationRow {

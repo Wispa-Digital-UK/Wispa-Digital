@@ -5,7 +5,8 @@ import type { NavCounts } from "@/types/services";
 import type { Metric, RichTextDoc } from "@/types/content";
 import type { ClientStatus, LeadPriority, LeadSource, LeadStage } from "@/types/models/crm";
 import type { LineItem, PaymentMethod, ProposalStatus } from "@/types/models/billing";
-import type { DeliverableStatus, ProjectStatus } from "@/types/models/portal";
+import type { DeliverableStatus, DocumentCategory, ProjectStatus } from "@/types/models/portal";
+import type { ChecklistItem, MeetingStatus, TaskPriority, TaskStatus } from "@/types/models/projects";
 
 export type AdminIcon =
   | "dashboard"
@@ -17,6 +18,7 @@ export type AdminIcon =
   | "projects"
   | "tasks"
   | "deliverables"
+  | "meetings"
   | "faqs"
   | "pipeline"
   | "messages"
@@ -47,11 +49,26 @@ export interface AdminNavItem {
   permission?: Permission;
   /** Which of the sidebar's counts shows as a badge beside it. */
   badge?: keyof NavCounts;
+  /** One link for a section's tabbed pages; its href and permission come from the tabs. */
+  section?: AdminSection;
+  /** Other pages it lights up on: its section's tabs. Filled in by adminNavFor. */
+  also?: string[];
 }
 
 export interface AdminNavGroup {
   label: string;
   items: AdminNavItem[];
+}
+
+/** Admin sections that are one sidebar link with a tab per page. */
+export type AdminSection = "hiring" | "marketing";
+
+/** One tab across the top of a section's pages. */
+export interface SectionTab {
+  label: string;
+  href: string;
+  icon: AdminIcon;
+  permission?: Permission;
 }
 
 export type TechnologyCategory = (typeof technologyCategories)[number]["value"];
@@ -175,6 +192,43 @@ export interface SeedDeliverable {
   dueInDays: number | null;
   submittedDaysAgo: number | null;
   approvedDaysAgo: number | null;
+  /** A small text file handed over with it, uploaded to private storage by the seed. */
+  file?: SeedFile;
+}
+
+/** A demo file: its name and text, stored as text/plain. */
+export interface SeedFile {
+  name: string;
+  text: string;
+}
+
+/** A step on a demo project. `doneDaysAgo` is null while it's still to do. */
+export interface SeedMilestone {
+  title: string;
+  dueInDays: number | null;
+  doneDaysAgo: number | null;
+}
+
+/** A message in a demo thread. `internal` notes are the team's only and must never show in the portal. */
+export interface SeedMessage {
+  from: "client" | "staff" | "internal";
+  body: string;
+  daysAgo: number;
+}
+
+export interface SeedThread {
+  subject: string;
+  /** The name of one of the client's demo projects. */
+  project: string | null;
+  messages: SeedMessage[];
+}
+
+/** A demo shared document. Hidden ones (`clientVisible: false`) prove the portal leaves them out. */
+export interface SeedDocument {
+  title: string;
+  category: DocumentCategory;
+  file: SeedFile;
+  clientVisible: boolean;
 }
 
 /** A demo portal project. `budget` and `internalNotes` are team-only, there to prove the portal never shows them. */
@@ -189,10 +243,37 @@ export interface SeedProject {
   internalNotes: string;
   clientVisible: boolean;
   deliverables: SeedDeliverable[];
+  milestones: SeedMilestone[];
+  /** The seed's owner joins the project's team with this role. */
+  teamRole: string;
+  /** Assigned to the seed's owner. */
+  tasks: SeedTask[];
+  meetings: SeedMeeting[];
+}
+
+/** A demo task on a project's board; a negative `dueInDays` makes it overdue unless it's done. */
+export interface SeedTask {
+  title: string;
+  status: TaskStatus;
+  priority: TaskPriority;
+  dueInDays: number | null;
+  labels: string[];
+  checklist: ChecklistItem[];
+}
+
+/** A demo meeting at 10:00, `inDays` from today (negative for one that's past). */
+export interface SeedMeeting {
+  title: string;
+  inDays: number;
+  minutes: number;
+  status: MeetingStatus;
+  notes: string | null;
 }
 
 /** A demo portal invoice: one line, 20% VAT. `paid` is the share already paid (0, part or 1). */
 export interface SeedPortalInvoice {
+  /** The project it's filed under, by name. */
+  project: string | null;
   description: string;
   amount: number;
   issuedDaysAgo: number;
@@ -208,4 +289,6 @@ export interface SeedPortalClient {
   login: { name: string; email: string };
   projects: SeedProject[];
   invoices: SeedPortalInvoice[];
+  threads: SeedThread[];
+  documents: SeedDocument[];
 }

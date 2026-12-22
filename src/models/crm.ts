@@ -45,8 +45,8 @@ export const toClient = (row: ClientRow): Client => ({
   notes: row.notes,
   leadCount: row.lead_count ?? 0,
   wonValue: row.won_value ? Number(row.won_value) : 0,
-  revenue: row.revenue ? Number(row.revenue) : 0,
-  outstanding: row.outstanding ? Number(row.outstanding) : 0,
+  projectCount: row.project_count ?? 0,
+  runningProjects: row.running_projects ?? 0,
   createdAt: row.created_at,
 });
 

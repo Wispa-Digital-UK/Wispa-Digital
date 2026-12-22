@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { formObject, runAction } from "@/lib/actions";
 import { getAuth } from "@/lib/auth";
+import { takeToken } from "@/lib/rate-limit";
 import { requireAdmin } from "@/lib/session";
 import { changePasswordSchema } from "@/lib/validations/system";
 import { changeOwnPassword } from "@/services/admin-users";
@@ -21,10 +22,11 @@ export async function signOutAction(): Promise<void> {
 export async function changePasswordAction(_prev: ActionState, formData: FormData): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await requireAdmin();
+    if (!takeToken(`password-change:${actor.userId}`, 5, 15 * 60_000)) return { ok: false, message: "Too many tries. Wait a few minutes and try again." };
     const input = changePasswordSchema.parse(formObject(formData));
     const session = await getAuth().api.getSession({ headers: await headers() });
     await changeOwnPassword(actor, input.currentPassword, input.newPassword, session?.session.token ?? null);
-    return { ok: true, message: "Password changed. Other devices have been signed out." };
+    return { ok: true, message: "Password changed. Other devices are signed out within a few minutes." };
   });
 }
 

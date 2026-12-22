@@ -45,6 +45,8 @@ export function AdminForm<T>({
         className={className}
         onSubmit={(event) => {
           event.preventDefault();
+          // A field still working (e.g. a file uploading) marks itself aria-busy: wait for it rather than save without it.
+          if (event.currentTarget.querySelector("[aria-busy='true']")) return;
           const formData = new FormData(event.currentTarget);
           startTransition(() => dispatch(formData));
         }}

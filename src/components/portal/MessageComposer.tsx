@@ -1,0 +1,91 @@
+"use client";
+
+import { Loader2, Send } from "lucide-react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { AdminFormStatus } from "@/components/admin/AdminFormStatus";
+import { AdminFormContext } from "@/components/admin/admin-form-context";
+import { SelectField, TextareaField, TextField } from "@/components/admin/fields";
+import { Button } from "@/components/ui/Button";
+import { useToast } from "@/hooks/useToast";
+import { attachmentProblem } from "@/lib/attachment-check";
+import { uploadPortalAttachment } from "@/lib/portal-upload";
+import type { ActionState } from "@/types/actions";
+import type { MessageComposerProps } from "@/types/portal";
+import { FilePicker } from "./FilePicker";
+
+/**
+ * Writes a message, with files. Files go straight to private storage first (one-time URLs), then the message
+ * is sent with where they landed; the server checks each one arrived in this client's folder.
+ */
+export function MessageComposer({ action, projects, submitLabel, resetOnSuccess = false }: MessageComposerProps) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const toast = useToast();
+  const [files, setFiles] = useState<File[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [state, dispatch, pending] = useActionState<ActionState, FormData>(async (previous, formData) => {
+    const result = await action(previous, formData);
+    if (result.ok) {
+      if (result.message) toast(result.message);
+      if (resetOnSuccess) {
+        formRef.current?.reset();
+        setFiles([]);
+      }
+    }
+    return result;
+  }, null);
+
+  useEffect(() => {
+    // Move focus to the first invalid control so keyboard users land on it.
+    if (state && !state.ok && state.fieldErrors) formRef.current?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus();
+  }, [state]);
+
+  const errors = state && !state.ok ? (state.fieldErrors ?? {}) : {};
+  const busy = pending || uploading;
+
+  return (
+    <AdminFormContext value={{ errors, pending: busy }}>
+      <form
+        ref={formRef}
+        noValidate
+        className="space-y-4"
+        onSubmit={async (event) => {
+          event.preventDefault();
+          const formData = new FormData(event.currentTarget);
+          const refused = files.map(attachmentProblem).find(Boolean);
+          if (refused) {
+            setProblem(refused);
+            return;
+          }
+          setProblem(null);
+          setUploading(true);
+          try {
+            formData.set("attachments", JSON.stringify(await Promise.all(files.map(uploadPortalAttachment))));
+          } catch (error) {
+            setProblem(error instanceof Error ? error.message : "A file didn't upload. Please try again.");
+            return;
+          } finally {
+            setUploading(false);
+          }
+          startTransition(() => dispatch(formData));
+        }}
+      >
+        {projects ? (
+          <div className="grid gap-4 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+            <TextField name="subject" label="Subject" required maxLength={160} placeholder="What's it about?" />
+            <SelectField name="projectId" label="Project" emptyLabel="Choose a project" options={projects} required defaultValue={projects.length === 1 ? projects[0].value : undefined} />
+          </div>
+        ) : null}
+        <TextareaField name="body" label={projects ? "Message" : "Reply"} required rows={projects ? 6 : 4} maxLength={5000} placeholder="Write your message…" />
+        <FilePicker files={files} onChange={setFiles} disabled={busy} error={problem ?? errors.attachments?.[0]} />
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          <AdminFormStatus state={state?.ok ? null : state} />
+          <Button type="submit" disabled={busy}>
+            {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Send aria-hidden="true" />}
+            {uploading ? "Uploading…" : pending ? "Sending…" : submitLabel}
+          </Button>
+        </div>
+      </form>
+    </AdminFormContext>
+  );
+}

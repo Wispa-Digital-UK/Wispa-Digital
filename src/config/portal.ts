@@ -1,29 +1,20 @@
-import { FileText, FolderKanban, LayoutDashboard, MessageSquare, PackageCheck, Receipt, ScrollText, UserRound } from "lucide-react";
-import type { DeliverableStatus, PortalEventKind, PortalUserStatus, ProjectStatus } from "@/types/models/portal";
-import type { PortalNavItem, PortalSection } from "@/types/portal";
+import { CalendarClock, FileText, FolderKanban, LayoutDashboard, MessageSquare, PackageCheck, UserRound, UsersRound } from "lucide-react";
+import type { DeliverableStatus, DocumentCategory, PortalEventKind, PortalUserStatus, ProjectStatus } from "@/types/models/portal";
+import type { TeamRelationship, TeamRequestStatus } from "@/types/models/team-requests";
+import type { PortalNavItem } from "@/types/portal";
 import type { BadgeTone } from "@/types/ui";
 
-/** The portal's tabs. Only Overview and Projects are built; the rest open a "coming soon" page for now. */
+/** The portal's tabs; a tab with a permission shows only to logins that have it. Notifications open from the bell. */
 export const portalNav: PortalNavItem[] = [
   { href: "/portal", label: "Overview", icon: LayoutDashboard },
   { href: "/portal/projects", label: "Projects", icon: FolderKanban },
   { href: "/portal/deliverables", label: "Deliverables", icon: PackageCheck },
-  { href: "/portal/invoices", label: "Invoices", icon: Receipt },
-  { href: "/portal/proposals", label: "Proposals", icon: ScrollText },
-  { href: "/portal/messages", label: "Messages", icon: MessageSquare },
-  { href: "/portal/documents", label: "Documents", icon: FileText },
+  { href: "/portal/meetings", label: "Meetings", icon: CalendarClock, permission: "meetings" },
+  { href: "/portal/messages", label: "Messages", icon: MessageSquare, permission: "messages" },
+  { href: "/portal/documents", label: "Documents", icon: FileText, permission: "documents" },
+  { href: "/portal/team", label: "Team", icon: UsersRound },
   { href: "/portal/profile", label: "Profile", icon: UserRound },
 ];
-
-/** The tabs still to come, by their path segment, with what each will hold. */
-export const portalSections: Record<string, PortalSection> = {
-  deliverables: { title: "Deliverables", description: "Review and approve the work we hand over, and ask for changes." },
-  invoices: { title: "Invoices", description: "Every invoice we send you, what's paid and what's still to pay." },
-  proposals: { title: "Proposals", description: "Read our proposals and accept or decline them." },
-  messages: { title: "Messages", description: "Talk to your project team in one thread." },
-  documents: { title: "Documents", description: "Contracts, briefs and files shared with you." },
-  profile: { title: "Profile", description: "Your name, email and password." },
-};
 
 export const projectStatusLabels: Record<ProjectStatus, string> = {
   planning: "Planning",
@@ -55,21 +46,60 @@ export const deliverableStatusTones: Record<DeliverableStatus, BadgeTone> = {
   approved: "success",
 };
 
+export const documentCategoryLabels: Record<DocumentCategory, string> = {
+  contract: "Contracts",
+  brief: "Briefs",
+  design: "Designs",
+  report: "Reports",
+  other: "Other files",
+};
+
+/** Documents are listed in this order of category. */
+export const documentCategoryOrder: DocumentCategory[] = ["contract", "brief", "design", "report", "other"];
+
+export const teamRelationshipLabels: Record<TeamRelationship, string> = {
+  team_member: "Team member",
+  partner: "Partner",
+  stakeholder: "Stakeholder",
+};
+
+export const teamRequestStatusLabels: Record<TeamRequestStatus, string> = {
+  pending: "Waiting for approval",
+  approved: "Approved",
+  rejected: "Not approved",
+};
+
+export const teamRequestStatusTones: Record<TeamRequestStatus, BadgeTone> = {
+  pending: "warning",
+  approved: "success",
+  rejected: "neutral",
+};
+
+/** Team member requests a portal login can send an hour. */
+export const PORTAL_TEAM_REQUEST_LIMIT = 5;
+
+/** Most messages a client can send a minute, and uploads they can start in ten minutes. */
+export const PORTAL_MESSAGE_LIMIT = 10;
+export const PORTAL_UPLOAD_LIMIT = 15;
+
 /** How the Overview's recent activity words each event, in the client's terms. */
 export const portalEventLabels: Record<PortalEventKind, string> = {
-  invoice_sent: "Invoice sent",
-  payment: "Payment received",
-  proposal_sent: "Proposal sent",
-  proposal_accepted: "You accepted a proposal",
-  proposal_declined: "You declined a proposal",
   deliverable_ready: "Ready for your review",
   deliverable_approved: "You approved",
+  milestone_done: "Milestone reached",
 };
 
 /** A portal login's state, on the client page in the admin. */
 export const portalUserStatusLabels: Record<PortalUserStatus, string> = {
   active: "Active",
   invited: "Invited",
+  suspended: "Suspended",
+};
+
+/** The same states, as the client's own Team page words them. */
+export const teammateStatusLabels: Record<PortalUserStatus, string> = {
+  active: "Active",
+  invited: "Pending invite",
   suspended: "Suspended",
 };
 

@@ -4,8 +4,9 @@ import type { LucideIcon } from "lucide-react";
 import type { PointerEvent, ReactNode } from "react";
 import type { ActionResult, ActionState, FieldErrors, FormAction } from "@/types/actions";
 import type { AdminActor, AdminRole, EditableRole, Permission } from "@/types/auth";
+import type { ProjectBooking } from "@/types/calcom";
 import type { ChildrenProps, ClassNameProps, SelectOption } from "@/types/common";
-import type { AdminIcon, AdminNavGroup, AdminNavItem, MediaKind } from "@/types/config";
+import type { AdminIcon, AdminNavGroup, AdminNavItem, AdminSection, MediaKind } from "@/types/config";
 import type { ImageRef, RichTextDoc, VideoRef } from "@/types/content";
 import type { BlogPost, CaseStudy, JobOpening, Service, TeamMember, Technology, Testimonial } from "@/types/models/content";
 import type { Application, ApplicationStatus, Enquiry, EnquiryAttachment, EnquiryStatus, RecordNote } from "@/types/models/inbox";
@@ -15,8 +16,36 @@ import type { EmailLog } from "@/types/models/email";
 import type { ActivityEntry, AdminNotification, MediaItem, TeamOption } from "@/types/models/system";
 import type { PageKey, PageSectionSummary } from "@/types/page-builder";
 import type { JsonLdSite, SearchConsoleSummary, SeoCheck, SeoEntry, SeoSettings } from "@/types/seo";
-import type { PortalLogin } from "@/types/models/portal";
-import type { ApplicationCounts, EntityOption, InviteResult, LeadBoard, LeadDetail, LeadFilters, LeadStats, NavCounts } from "@/types/services";
+import type { PortalLogin, StaffMessage, StaffThread } from "@/types/models/portal";
+import type { TeamRequest } from "@/types/models/team-requests";
+import type {
+  ChecklistItem,
+  Meeting,
+  Milestone,
+  PortalPermission,
+  Project,
+  ProjectContact,
+  ProjectSummary,
+  ProjectTab,
+  StaffDeliverable,
+  StaffDocument,
+  Task,
+  TaskBoard,
+  TaskStatus,
+} from "@/types/models/projects";
+import type {
+  ApplicationCounts,
+  DigestPreview,
+  EntityOption,
+  InviteResult,
+  LeadBoard,
+  LeadDetail,
+  LeadFilters,
+  LeadStats,
+  NavCounts,
+  PriorityCounts,
+  ProjectFileKind,
+} from "@/types/services";
 import type { BadgeTone, ButtonSize, ButtonVariant } from "@/types/ui";
 
 export interface AdminFormContextValue {
@@ -42,9 +71,10 @@ export interface AdminFormStatusProps<T> {
   state: ActionState<T>;
 }
 
+/** What Next passes an error.tsx: the error and `retry`, which fetches the segment again and re-renders it. */
 export interface AdminErrorProps {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }
 
 export interface AdminPageHeaderProps {
@@ -114,6 +144,32 @@ export interface QuickActionLinkProps {
 }
 
 /** A dashboard shortcut, shown only to roles with its permission. */
+/** How soon a priority needs someone: late, waiting on the team, or new. */
+export type PriorityUrgency = "late" | "waiting" | "new";
+
+/** One line of the dashboard's "Today's priorities". */
+export interface PriorityItem {
+  label: string;
+  detail: string;
+  href: string;
+  /** The button's verb, e.g. "Reply". */
+  action: string;
+  icon: LucideIcon;
+  urgency: PriorityUrgency;
+}
+
+/** What "Today's priorities" is built from; null where the actor's role can't see it. */
+export interface PriorityInput {
+  priorities: PriorityCounts;
+  sales: LeadStats | null;
+  newEnquiries: number | null;
+  newApplications: number | null;
+}
+
+export interface TodayPrioritiesProps {
+  items: PriorityItem[];
+}
+
 export interface DashboardQuickAction extends Omit<QuickActionLinkProps, "featured"> {
   permission: Permission;
 }
@@ -194,9 +250,13 @@ export interface NavSectionProps {
   pathname: string;
   open: boolean;
   onToggle: () => void;
+  /** Hrefs pinned to the top of the sidebar. */
+  pinned: string[];
+  onPin: (href: string) => void;
   onNavigate?: () => void;
   onTip: (link: HTMLElement, label: string) => void;
   onTipEnd: () => void;
+  className?: string;
 }
 
 export interface NavItemProps {
@@ -204,9 +264,24 @@ export interface NavItemProps {
   active: boolean;
   /** The item's badge count; nothing shows at zero. */
   count?: number;
+  pinned: boolean;
+  onPin: () => void;
   onNavigate?: () => void;
   onTip: (link: HTMLElement, label: string) => void;
   onTipEnd: () => void;
+}
+
+export interface NavFilterProps {
+  value: string;
+  onChange: (value: string) => void;
+  /** Enter: open the first match. */
+  onSubmit: () => void;
+}
+
+export interface SectionTabsProps {
+  section: AdminSection;
+  /** The tab of the page being shown. */
+  current: string;
 }
 
 export interface SidebarFooterProps {
@@ -1386,7 +1461,7 @@ export interface ModulePlaceholderProps {
 
 export interface MediaLibraryScreenProps {
   /** The page's own address, for its search, filters and paging. */
-  basePath: "/admin/media" | "/admin/library";
+  basePath: "/admin/media";
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
@@ -1405,7 +1480,8 @@ export interface LeadAccess {
   canEdit: boolean;
   canDelete: boolean;
   canConvert: boolean;
-  canPropose: boolean;
+  /** Start a project straight from the lead (projects:create). */
+  canStart: boolean;
   /** Email is set up and they may edit leads, so the composer can send. */
   canEmail: boolean;
   canDeleteAnyNote: boolean;
@@ -1426,10 +1502,9 @@ export interface LeadBoardProps {
   quick: LeadQuickAccess;
 }
 
-/** The shortcuts a lead card offers on hover: email the lead, start a proposal. */
+/** The shortcuts a lead card offers on hover. */
 export interface LeadQuickAccess {
   email: boolean;
-  propose: boolean;
 }
 
 export type LeadBoardState = Omit<LeadBoard, "total">;
@@ -1567,6 +1642,25 @@ export interface PortalAccessListProps {
   canEdit: boolean;
 }
 
+export interface TeamRequestListProps {
+  requests: TeamRequest[];
+  /** Approve and turn down (clients:edit). */
+  canEdit: boolean;
+  /** What shows when there are none. */
+  empty?: string;
+}
+
+export interface ApproveTeamRequestDialogProps {
+  request: TeamRequest;
+  action: FormAction<InviteResult>;
+}
+
+export interface ThreadDrawerProps extends ChildrenProps {
+  title: string;
+  /** Where closing goes: the Inbox without the open conversation. */
+  closeHref: string;
+}
+
 export interface PermissionMatrixProps {
   matrix: Record<EditableRole, Permission[]>;
   canEdit: boolean;
@@ -1584,7 +1678,7 @@ export interface EnquiryControlsProps {
 
 /** Who an email from the composer goes to, and the record it is logged against. */
 export interface EmailRecipient {
-  owner: { kind: "enquiry" | "lead" | "client"; id: string };
+  owner: { kind: "enquiry" | "lead" | "client" | "project"; id: string; contactId?: string };
   to: string;
   name: string;
   /** The subject it starts with. */
@@ -1615,4 +1709,261 @@ export interface ScreenNoticeProps {
 export interface EmailHistoryProps {
   emails: EmailLog[];
   empty?: string;
+}
+
+export interface StaffThreadListProps {
+  threads: StaffThread[];
+  /** Leave out the client's name, e.g. on the client's own page. */
+  hideClient?: boolean;
+  /** Leave out the project's name, e.g. in the project's own Inbox. */
+  hideProject?: boolean;
+  /** What shows when there are none. */
+  empty?: string;
+}
+
+export interface StaffMessageThreadProps {
+  threadId: string;
+  messages: StaffMessage[];
+}
+
+export interface StaffReplyFormProps {
+  action: FormAction;
+}
+
+// --- Project workspace --------------------------------------------------------
+
+/** A button that opens a dialog holding one form; the dialog closes and toasts once it saves. */
+export interface FormDialogProps extends ChildrenProps {
+  action: FormAction;
+  title: string;
+  description?: string;
+  submitLabel: string;
+  /** What the opening button shows. */
+  trigger: ReactNode;
+  triggerVariant?: ButtonVariant;
+  triggerSize?: ButtonSize;
+  /** The opening button's accessible name, when it shows only an icon. */
+  triggerLabel?: string;
+  size?: "sm" | "md" | "lg" | "xl";
+}
+
+export interface ProjectTabLink {
+  tab: ProjectTab;
+  count?: number;
+  /** Draws the count in red, e.g. overdue tasks. */
+  alert?: boolean;
+}
+
+export interface ProjectTabsProps {
+  projectId: string;
+  current: ProjectTab;
+  tabs: ProjectTabLink[];
+}
+
+export interface ProgressBarProps extends ClassNameProps {
+  value: number;
+  label: string;
+}
+
+/** The team and milestones a task can be given to. */
+export interface TaskFieldOptions {
+  team: SelectOption[];
+  milestones: SelectOption[];
+}
+
+export interface TaskMove {
+  id: string;
+  to: TaskStatus;
+}
+
+export interface TaskBoardProps {
+  projectId: string;
+  board: TaskBoard;
+  canEdit: boolean;
+  canCreate: boolean;
+  canDelete: boolean;
+  options: TaskFieldOptions;
+  /** A task to open at once, from a notification's link. */
+  openTaskId?: string;
+}
+
+export interface TaskColumnProps {
+  status: TaskStatus;
+  items: Task[];
+  over: boolean;
+  draggingId: string | null;
+  draggable: boolean;
+  quickAdd: FormAction | null;
+  onOpen: (task: Task) => void;
+  onDragOver: () => boolean;
+  onDragLeave: () => void;
+  onDrop: () => void;
+  onDragStart: (id: string) => void;
+  onDragEnd: () => void;
+}
+
+export interface TaskCardProps {
+  task: Task;
+  dragging: boolean;
+  onOpen: () => void;
+}
+
+export interface TaskDialogProps {
+  open: boolean;
+  onClose: () => void;
+  /** Null to add a task. */
+  task: Task | null;
+  action: FormAction;
+  options: TaskFieldOptions;
+  /** May save changes (tasks:edit); without it the task opens read-only. */
+  canEdit: boolean;
+  canDelete: boolean;
+}
+
+export interface TaskFieldsProps {
+  task: Task | null;
+  options: TaskFieldOptions;
+}
+
+export interface ChecklistEditorProps {
+  name: string;
+  defaultValue: ChecklistItem[];
+}
+
+export interface TaskQuickAddProps {
+  action: FormAction;
+  status: TaskStatus;
+}
+
+export interface TaskListProps {
+  tasks: Task[];
+  title: string;
+  /** Shows the project and client, on the cross-project list. */
+  showProject?: boolean;
+  empty: ReactNode;
+  filters?: ReactNode;
+  footer?: ReactNode;
+  serverPage?: { total: number; offset: number };
+}
+
+export interface MilestoneListProps {
+  milestones: Milestone[];
+  canEdit: boolean;
+}
+
+export interface MilestoneFieldsProps {
+  milestone?: Milestone;
+}
+
+export interface MeetingListProps {
+  meetings: Meeting[];
+  canEdit: boolean;
+}
+
+export interface MeetingBookingCardProps {
+  projectId: string;
+  /** Null until Cal.com is set up. */
+  booking: ProjectBooking | null;
+  canEdit: boolean;
+}
+
+export interface MeetingFieldsProps {
+  meeting?: Meeting;
+}
+
+export interface ProjectFileFieldProps {
+  projectId: string;
+  kind: ProjectFileKind;
+  label: string;
+  hint?: string;
+  /** The file it holds now, shown until another is picked. */
+  current?: string | null;
+}
+
+export interface DeliverableAccess {
+  edit: boolean;
+  publish: boolean;
+  delete: boolean;
+}
+
+export interface DeliverableTableProps {
+  deliverables: StaffDeliverable[];
+  title: string;
+  access: DeliverableAccess;
+  /** Shows the project and client, on the cross-project list. */
+  showProject?: boolean;
+  empty: ReactNode;
+  filters?: ReactNode;
+  footer?: ReactNode;
+  serverPage?: { total: number; offset: number };
+}
+
+export interface IntegrationCardProps {
+  title: string;
+  description: string;
+  connected: boolean;
+  /** Label and value pairs: addresses and whether a key is set, never the key itself. */
+  rows: [string, ReactNode][];
+  children?: ReactNode;
+}
+
+export interface EmailLogTableProps {
+  emails: EmailLog[];
+  /** May send a failed email again (integrations:edit). */
+  canRetry: boolean;
+  empty: ReactNode;
+  filters?: ReactNode;
+  footer?: ReactNode;
+  serverPage?: { total: number; offset: number };
+}
+
+export interface DeliverableFieldsProps {
+  projectId: string;
+  deliverable?: StaffDeliverable;
+  canPublish: boolean;
+}
+
+export interface DocumentTableProps {
+  documents: StaffDocument[];
+  canEdit: boolean;
+}
+
+export interface DocumentFieldsProps {
+  projectId: string;
+}
+
+export interface ProjectContactsListProps {
+  projectId: string;
+  contacts: ProjectContact[];
+  canEdit: boolean;
+  /** May give logins and change what they can do (clients:edit). */
+  canManageLogins: boolean;
+}
+
+export interface PortalPermissionTogglesProps {
+  projectId: string;
+  userId: string;
+  name: string;
+  permissions: PortalPermission[];
+  disabled: boolean;
+}
+
+export interface DigestCardProps {
+  projectId: string;
+  preview: DigestPreview;
+  canSend: boolean;
+}
+
+export interface ProjectOverviewProps {
+  project: Project;
+  summary: ProjectSummary;
+  milestones: Milestone[];
+  meetings: Meeting[];
+  activity: ActivityEntry[];
+}
+
+export interface ProjectAlert {
+  label: string;
+  href: string;
+  tone: BadgeTone;
 }

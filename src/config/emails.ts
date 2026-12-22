@@ -8,6 +8,13 @@ export const emailKindLabels: Record<EmailKind, string> = {
   reminder: "Reminder",
   auto_reply: "Auto-reply",
   enquiry_alert: "Team alert",
+  digest: "Progress digest",
+  meeting: "Meeting booked",
+  deliverable: "Deliverable",
+  team_alert: "Team alert",
+  message: "New message",
+  team_request: "Team request",
+  meeting_reminder: "Meeting reminder",
 };
 
 export const emailKindTones: Record<EmailKind, BadgeTone> = {
@@ -17,4 +24,17 @@ export const emailKindTones: Record<EmailKind, BadgeTone> = {
   reminder: "warning",
   auto_reply: "neutral",
   enquiry_alert: "neutral",
+  digest: "accent",
+  meeting: "accent",
+  deliverable: "success",
+  team_alert: "neutral",
+  message: "accent",
+  team_request: "neutral",
+  meeting_reminder: "warning",
 };
+
+/** A conversation emails each side at most once in this many minutes, however many messages follow. */
+export const MESSAGE_EMAIL_GAP_MINUTES = 30;
+
+/** How long before a meeting the team added by hand its reminder goes out. */
+export const MEETING_REMINDER_HOURS = 24;

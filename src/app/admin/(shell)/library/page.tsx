@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
-import { MediaLibraryScreen } from "@/components/admin/MediaLibraryScreen";
+import { permanentRedirect } from "next/navigation";
+import { listHref } from "@/lib/url";
+import { firstParam } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Media library" };
-
-/** System > Media library: the same library as Content > Media. */
-export default function LibraryPage({ searchParams }: PageProps<"/admin/library">) {
-  return <MediaLibraryScreen basePath="/admin/library" searchParams={searchParams} />;
+/** The old System > Media library address. There is one library now, under Content > Media; old links and bookmarks land there. */
+export default async function LibraryPage({ searchParams }: PageProps<"/admin/library">) {
+  const params = await searchParams;
+  permanentRedirect(listHref("/admin/media", { q: firstParam(params.q), type: firstParam(params.type), page: firstParam(params.page) }));
 }

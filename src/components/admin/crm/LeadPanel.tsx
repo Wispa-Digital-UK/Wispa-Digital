@@ -1,6 +1,7 @@
-import { FileSignature, Mail, Pencil, Phone, Trash2, UserRoundCheck } from "lucide-react";
+import { FolderPlus, Mail, Pencil, Phone, Trash2, UserRoundCheck } from "lucide-react";
 import Link from "next/link";
 import { addLeadNoteAction, convertLeadAction, deleteLeadAction, deleteLeadNoteAction } from "@/app/admin/(shell)/leads/actions";
+import { startLeadProjectAction } from "@/app/admin/(shell)/projects/actions";
 import { ActivityTimeline } from "@/components/admin/activity/ActivityTimeline";
 import { LeadControls } from "@/components/admin/crm/LeadControls";
 import { LeadStagePicker } from "@/components/admin/crm/LeadStagePicker";
@@ -24,7 +25,7 @@ const ghostAction = cn(action, "bg-ink-950/[0.04] text-ink-800 ring-1 ring-ink-9
  * Everything about one lead, for the drawer: contact, stage, owner, follow-up, notes and history.
  * `detail` is null while the notes and history load; the rest shows straight away.
  */
-export function LeadPanel({ lead, team, detail, failed, onRetry, actorId, canEdit, canDelete, canConvert, canPropose, canEmail, canDeleteAnyNote, closeHref }: LeadPanelProps) {
+export function LeadPanel({ lead, team, detail, failed, onRetry, actorId, canEdit, canDelete, canConvert, canStart, canEmail, canDeleteAnyNote, closeHref }: LeadPanelProps) {
   const loading = detail === null && !failed;
   const stage = leadStages[lead.stage];
   const loadError = (
@@ -95,10 +96,23 @@ export function LeadPanel({ lead, team, detail, failed, onRetry, actorId, canEdi
               <Pencil aria-hidden="true" /> Edit
             </Link>
           ) : null}
-          {canPropose && lead.stage !== "lost" ? (
-            <Link href={lead.clientId ? `/admin/proposals/new?client=${lead.clientId}` : `/admin/proposals/new?lead=${lead.id}`} className={ghostAction}>
-              <FileSignature aria-hidden="true" /> New proposal
-            </Link>
+          {canStart && lead.stage !== "lost" && (lead.clientId || canConvert) ? (
+            <ActionButton
+              action={startLeadProjectAction.bind(null, lead.id)}
+              variant={lead.clientId ? "primary" : "secondary"}
+              size="sm"
+              confirm={
+                lead.clientId
+                  ? undefined
+                  : {
+                      title: `Start a project for ${lead.name}?`,
+                      body: "They become a client first and the lead is marked as won. The project starts hidden from them.",
+                      confirmLabel: "Start project",
+                    }
+              }
+            >
+              <FolderPlus aria-hidden="true" /> Start project
+            </ActionButton>
           ) : null}
         </div>
       </div>

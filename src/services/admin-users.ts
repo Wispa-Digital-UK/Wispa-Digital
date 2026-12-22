@@ -352,26 +352,34 @@ export async function changeOwnPassword(
   newPassword: string,
   currentSessionToken: string | null,
 ): Promise<void> {
+  await replaceOwnPassword(actor.userId, currentPassword, newPassword, currentSessionToken, (client) =>
+    logActivity(client, actor, { action: "password", entityType: ENTITY, entityId: actor.userId, summary: "Changed own password" }),
+  );
+}
+
+/**
+ * Checks someone's current password, sets the new one and signs out their other sessions (keeping the one
+ * they are using). `log` records it in the same transaction. Shared by the admin and the client portal.
+ */
+export async function replaceOwnPassword(
+  userId: string,
+  currentPassword: string,
+  newPassword: string,
+  currentSessionToken: string | null,
+  log: (client: Queryable) => Promise<void>,
+): Promise<void> {
   const account = await queryOne<{ password: string | null }>(
     `select password from accounts where user_id = $1 and provider_id = 'credential'`,
-    [actor.userId],
+    [userId],
   );
   if (!account?.password || !(await verifyPassword({ hash: account.password, password: currentPassword }))) {
     throw new ConflictError("Your current password is incorrect.", "currentPassword");
   }
   const passwordHash = await hashPassword(newPassword);
   await transaction(async (client) => {
-    await setCredentialPassword(client, actor.userId, passwordHash);
-    await client.query(`delete from sessions where user_id = $1 and token is distinct from $2`, [
-      actor.userId,
-      currentSessionToken,
-    ]);
-    await logActivity(client, actor, {
-      action: "password",
-      entityType: ENTITY,
-      entityId: actor.userId,
-      summary: "Changed own password",
-    });
+    await setCredentialPassword(client, userId, passwordHash);
+    await client.query(`delete from sessions where user_id = $1 and token is distinct from $2`, [userId, currentSessionToken]);
+    await log(client);
   });
 }
 

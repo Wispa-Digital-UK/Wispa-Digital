@@ -1,6 +1,26 @@
-import type { AdminNavGroup } from "@/types/config";
+import type { AdminNavGroup, AdminSection, SectionTab } from "@/types/config";
 
-/** The admin's sections. Items show only for roles with their permission; badges show what is waiting. */
+/**
+ * Pages that share one sidebar link and switch between each other with tabs. A tab shows only for roles with its
+ * permission; the first tab a role can open is where its sidebar link goes.
+ */
+export const adminSectionTabs: Record<AdminSection, SectionTab[]> = {
+  hiring: [
+    { label: "Applicants", href: "/admin/applications", icon: "applications", permission: "careers:view" },
+    { label: "Job openings", href: "/admin/careers", icon: "careers", permission: "careers:view" },
+    { label: "Pipeline", href: "/admin/hiring-pipeline", icon: "pipeline", permission: "careers:view" },
+  ],
+  marketing: [
+    { label: "Newsletter", href: "/admin/newsletter", icon: "newsletter", permission: "newsletter:view" },
+    { label: "Campaigns", href: "/admin/campaigns", icon: "campaigns", permission: "campaigns:view" },
+  ],
+};
+
+/**
+ * The admin's sections. Items show only for roles with their permission, groups left empty are dropped, and badges
+ * count only what is waiting on someone. A `section` item is one link for a group of tabbed pages: it shows when the
+ * role can open any of them, goes to the first it can, and lights up on all of them (see adminNavFor).
+ */
 export const adminNav: AdminNavGroup[] = [
   {
     label: "Overview",
@@ -14,17 +34,13 @@ export const adminNav: AdminNavGroup[] = [
     items: [
       { label: "Leads pipeline", href: "/admin/leads", icon: "leads", permission: "leads:view", badge: "leads" },
       { label: "Clients", href: "/admin/clients", icon: "clients", permission: "clients:view" },
-      { label: "Proposals", href: "/admin/proposals", icon: "proposals", permission: "proposals:view" },
-      { label: "Invoices and payments", href: "/admin/invoices", icon: "invoices", permission: "invoices:view", badge: "invoices" },
     ],
   },
   {
     label: "Projects",
-    items: [
-      { label: "Active projects", href: "/admin/projects", icon: "projects", permission: "projects:view" },
-      { label: "Tasks", href: "/admin/tasks", icon: "tasks", permission: "tasks:view" },
-      { label: "Deliverables", href: "/admin/deliverables", icon: "deliverables", permission: "deliverables:view" },
-    ],
+    // Tasks, files, meetings and each project's inbox live inside the project's workspace; the badge counts projects
+    // with client messages this person hasn't read.
+    items: [{ label: "All projects", href: "/admin/projects", icon: "projects", permission: "projects:view", badge: "messages" }],
   },
   {
     label: "Content",
@@ -41,37 +57,31 @@ export const adminNav: AdminNavGroup[] = [
     ],
   },
   {
-    label: "Hiring",
+    label: "People",
     items: [
-      { label: "Applicants", href: "/admin/applications", icon: "applications", permission: "careers:view", badge: "applications" },
-      { label: "Job openings", href: "/admin/careers", icon: "careers", permission: "careers:view" },
-      { label: "Pipeline", href: "/admin/hiring-pipeline", icon: "pipeline", permission: "careers:view" },
+      { label: "Hiring", href: "/admin/applications", icon: "applications", badge: "applications", section: "hiring" },
+      { label: "Users and roles", href: "/admin/users", icon: "users", permission: "users:view" },
     ],
   },
   {
     label: "Inbox",
     items: [
       { label: "Enquiries", href: "/admin/enquiries", icon: "enquiries", permission: "enquiries:view", badge: "enquiries" },
-      { label: "Client messages", href: "/admin/messages", icon: "messages", permission: "messages:view" },
     ],
   },
   {
     label: "Growth",
     items: [
       { label: "SEO", href: "/admin/seo", icon: "seo", permission: "seo:view" },
-      { label: "Newsletter", href: "/admin/newsletter", icon: "newsletter", permission: "newsletter:view" },
-      { label: "Campaigns", href: "/admin/campaigns", icon: "campaigns", permission: "campaigns:view" },
+      { label: "Marketing", href: "/admin/newsletter", icon: "campaigns", section: "marketing" },
     ],
   },
   {
     label: "System",
     items: [
-      { label: "Users and roles", href: "/admin/users", icon: "users", permission: "users:view" },
-      { label: "Activity log", href: "/admin/activity", icon: "activity", permission: "activity:view" },
-      { label: "Integrations", href: "/admin/integrations", icon: "integrations", permission: "integrations:view" },
       { label: "Site settings", href: "/admin/settings", icon: "settings", permission: "settings:view" },
-      // The same library as Content > Media, under its own address so only one link glows at a time.
-      { label: "Media library", href: "/admin/library", icon: "media", permission: "media:view" },
+      { label: "Integrations", href: "/admin/integrations", icon: "integrations", permission: "integrations:view" },
+      { label: "Activity log", href: "/admin/activity", icon: "activity", permission: "activity:view" },
     ],
   },
 ];
@@ -81,8 +91,11 @@ export const ADMIN_PAGE_SIZE = 20;
 /** localStorage key that remembers a collapsed sidebar. */
 export const SIDEBAR_STORAGE_KEY = "wispa-admin-sidebar";
 
-/** localStorage key that remembers which nav sections are folded shut (a JSON list of their labels). */
-export const NAV_SECTIONS_STORAGE_KEY = "wispa-admin-nav-sections";
+/** localStorage key for the links pinned to the top of the sidebar (a JSON list of their hrefs). */
+export const PINNED_NAV_STORAGE_KEY = "wispa-admin-pinned";
+
+/** Links that can be pinned at most. */
+export const PINNED_NAV_LIMIT = 6;
 
 /** localStorage key for the admin colour theme ("light" or "dark"). Without one, the admin is dark. */
 export const THEME_STORAGE_KEY = "wispa-admin-theme";

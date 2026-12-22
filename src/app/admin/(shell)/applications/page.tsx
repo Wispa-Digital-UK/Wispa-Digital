@@ -1,4 +1,3 @@
-import { BriefcaseBusiness } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
@@ -7,11 +6,11 @@ import { ApplicantWorkspace } from "@/components/admin/ats/ApplicantWorkspace";
 import { AtsBoard } from "@/components/admin/ats/AtsBoard";
 import { AtsTabs } from "@/components/admin/ats/AtsTabs";
 import { JobFilter } from "@/components/admin/ats/JobFilter";
+import { SectionTabs } from "@/components/admin/shell/SectionTabs";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Pagination } from "@/components/ui/Pagination";
 import { atsStages } from "@/config/ats";
 import { requirePermission } from "@/lib/session";
-import { buttonClasses } from "@/lib/ui-classes";
 import { listHref } from "@/lib/url";
 import { firstParam, formatShortDate, parsePage } from "@/lib/utils";
 import { applicationStatusSchema } from "@/lib/validations/inbox";
@@ -58,6 +57,7 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/adm
 
   return (
     <>
+      <SectionTabs section="hiring" current="/admin/applications" />
       <AdminPageHeader
         title="Applicants"
         titleClassName="bg-linear-to-b from-ink-950 to-ink-500 bg-clip-text text-transparent"
@@ -73,14 +73,7 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/adm
             "Everyone who applied through the Careers page. Drag a card to move them to the next stage."
           )
         }
-        actions={
-          <>
-            {jobs.length ? <JobFilter jobs={jobs} jobId={jobId} hrefs={jobHrefs} /> : null}
-            <Link href="/admin/careers" className={buttonClasses("secondary")}>
-              <BriefcaseBusiness aria-hidden="true" /> Job openings
-            </Link>
-          </>
-        }
+        actions={jobs.length ? <JobFilter jobs={jobs} jobId={jobId} hrefs={jobHrefs} /> : undefined}
       />
 
       <ApplicantWorkspace applications={shown} actorId={actor.userId} canDeleteAnyNote={actor.role === "admin"}>

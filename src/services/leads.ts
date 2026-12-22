@@ -313,27 +313,40 @@ export async function convertLeadToClient(actor: AdminActor, id: string): Promis
   assertCan(actor, "clients:create");
   assertCan(actor, "leads:edit");
   return transaction(async (client) => {
-    const lead = await queryOne<LeadRow>(`select * from ${LEADS_TABLE} where id = $1 for update`, [id], client);
+    const lead = await queryOne<{ client_id: string | null }>(`select client_id from ${LEADS_TABLE} where id = $1 for update`, [id], client);
     if (!lead) throw new NotFoundError();
     if (lead.client_id) throw new ConflictError("This lead is already a client.");
-
-    const created = await queryOne<{ id: string }>(
-      `insert into ${CLIENTS_TABLE} (name, company, email, phone, notes, created_by) values ($1, $2, $3, $4, $5, $6) returning id`,
-      [lead.name, lead.company, lead.email, lead.phone, lead.details, actor.userId],
-      client,
-    );
-    if (!created) throw new Error("Insert returned no row");
-    await query(
-      `update ${LEADS_TABLE} set client_id = $2, stage = 'won', stage_changed_at = case when stage = 'won' then stage_changed_at else now() end
-       where id = $1`,
-      [id, created.id],
-      client,
-    );
-    const label = lead.company ? `${lead.name} (${lead.company})` : lead.name;
-    await logActivity(client, actor, { action: "convert", entityType: ENTITY, entityId: id, summary: `Converted ${label} to a client` });
-    await logActivity(client, actor, { action: "create", entityType: "client", entityId: created.id, summary: `Added client ${label} from a lead` });
-    return created.id;
+    return convertLeadInTransaction(client, actor, id);
   });
+}
+
+/**
+ * The lead's client inside a running transaction: the one it already became, or a new one made from it (and the
+ * lead marked won). Checks the permissions converting needs only when it has to convert.
+ */
+export async function convertLeadInTransaction(client: Queryable, actor: AdminActor, id: string): Promise<string> {
+  const lead = await queryOne<LeadRow>(`select * from ${LEADS_TABLE} where id = $1 for update`, [id], client);
+  if (!lead) throw new NotFoundError();
+  if (lead.client_id) return lead.client_id;
+  assertCan(actor, "clients:create");
+  assertCan(actor, "leads:edit");
+
+  const created = await queryOne<{ id: string }>(
+    `insert into ${CLIENTS_TABLE} (name, company, email, phone, notes, created_by) values ($1, $2, $3, $4, $5, $6) returning id`,
+    [lead.name, lead.company, lead.email, lead.phone, lead.details, actor.userId],
+    client,
+  );
+  if (!created) throw new Error("Insert returned no row");
+  await query(
+    `update ${LEADS_TABLE} set client_id = $2, stage = 'won', stage_changed_at = case when stage = 'won' then stage_changed_at else now() end
+     where id = $1`,
+    [id, created.id],
+    client,
+  );
+  const label = lead.company ? `${lead.name} (${lead.company})` : lead.name;
+  await logActivity(client, actor, { action: "convert", entityType: ENTITY, entityId: id, summary: `Converted ${label} to a client` });
+  await logActivity(client, actor, { action: "create", entityType: "client", entityId: created.id, summary: `Added client ${label} from a lead` });
+  return created.id;
 }
 
 /** Makes a lead from a contact enquiry, links the two and moves the enquiry to in progress. Returns the lead's id. */

@@ -1,5 +1,7 @@
 import { z } from "zod";
-import { idSchema, requiredText } from "@/lib/validations/common";
+import { MAX_ATTACHMENTS } from "@/config/options";
+import { checkbox, idSchema, json, optionalText, requiredText } from "@/lib/validations/common";
+import { TEAM_RELATIONSHIPS } from "@/types/models/team-requests";
 
 const email = z.email("Enter a valid email address").max(200).transform((v) => v.toLowerCase());
 
@@ -9,5 +11,59 @@ export const portalForgotPasswordSchema = z.object({ email });
 /** Staff giving one of a client's people portal access. */
 export const portalInviteSchema = z.object({ name: requiredText("Name", 80), email });
 
+/** A client asking for someone to be added to their portal. The permissions they tick come separately. */
+export const teamRequestSchema = z.object({
+  name: requiredText("Name", 80),
+  email,
+  jobTitle: optionalText(80),
+  relationship: z.enum(TEAM_RELATIONSHIPS, "Choose how they work with you"),
+});
+
+/** Turning a team member request down: the client is told why. */
+export const teamRequestRejectSchema = z.object({ reason: requiredText("Reason", 500) });
+
 /** Suspending a portal login or letting it sign in again. */
 export const portalUserStatusSchema = z.object({ userId: idSchema, status: z.enum(["active", "suspended"]) });
+
+/** A client answering a deliverable: approve it, or ask for changes and say what. */
+export const deliverableResponseSchema = z
+  .object({ decision: z.enum(["approve", "changes"]), note: optionalText(1000) })
+  .refine((value) => value.decision === "approve" || value.note, { message: "Tell us what you'd like changed", path: ["note"] });
+
+/** A file a client uploaded for a message: portal/<client id>/messages/<uuid>/<file name>, as its upload ticket issued it. */
+const portalAttachmentSchema = z.object({
+  path: z.string().regex(/^portal\/[0-9a-f-]{36}\/messages\/[0-9a-f-]{36}\/[\w.-]{1,120}$/, "Attach your files again."),
+  filename: z.string().trim().min(1).max(200),
+});
+
+/** A message in a thread. Attachments come as JSON from a hidden input once they have uploaded. */
+export const portalMessageSchema = z.object({
+  body: requiredText("Message", 5000),
+  attachments: json(z.array(portalAttachmentSchema).max(MAX_ATTACHMENTS, `Attach up to ${MAX_ATTACHMENTS} files.`)).default([]),
+});
+
+/** Starting a conversation: a subject, the project it is about (every conversation lives in one), and the first message. */
+export const portalThreadSchema = portalMessageSchema.extend({
+  subject: requiredText("Subject", 160),
+  projectId: z.uuid("Pick the project this is about."),
+});
+
+/** What a client may change about themselves. Their email, company and access are the team's to change. */
+export const portalProfileSchema = z.object({
+  name: requiredText("Name", 80),
+  phone: optionalText(40),
+  jobTitle: optionalText(80),
+});
+
+/** Staff writing in a client conversation: a reply the client sees, or an internal note they never do. */
+export const staffMessageSchema = z.object({
+  body: requiredText("Message", 5000),
+  internal: checkbox(),
+});
+
+/** Filters for lists of conversations in the admin; "unassigned" is the older ones that have no project. */
+export const staffThreadFiltersSchema = z.object({
+  show: z.enum(["unread", "unassigned"]).optional().catch(undefined),
+  client: idSchema.optional().catch(undefined),
+  project: idSchema.optional().catch(undefined),
+});

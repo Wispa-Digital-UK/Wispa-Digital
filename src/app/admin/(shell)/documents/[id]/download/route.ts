@@ -1,0 +1,18 @@
+import { can } from "@/lib/permissions";
+import { getAdminSession } from "@/lib/session";
+import { idSchema } from "@/lib/validations/common";
+import { getStaffDocumentUrl } from "@/services/project-files";
+
+/** Downloads a project document: a fresh signed link each time, so links on the page never expire. */
+export async function GET(_request: Request, { params }: RouteContext<"/admin/documents/[id]/download">) {
+  const actor = await getAdminSession();
+  if (!actor) return new Response("Sign in to download this file.", { status: 401 });
+  if (!can(actor, "projects:view")) return new Response("You don’t have access to this file.", { status: 403 });
+  const { id } = await params;
+  if (!idSchema.safeParse(id).success) return new Response("Not found", { status: 404 });
+  const url = await getStaffDocumentUrl(actor, id).catch((error: unknown) => {
+    console.error("[documents] download failed", error);
+    return null;
+  });
+  return url ? Response.redirect(url, 302) : new Response("Not found", { status: 404 });
+}

@@ -11,6 +11,7 @@ const sizes = { sm: "max-w-md", md: "max-w-lg", lg: "max-w-3xl", xl: "max-w-5xl"
 /** Native <dialog>: focus trapping, Esc and inert background come for free. */
 export function Modal({ open, onClose, title, description, size = "md", footer, icon, eyebrow, children }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
+  const pressedBackdrop = useRef(false);
   const titleId = useId();
   const descriptionId = useId();
 
@@ -27,8 +28,14 @@ export function Modal({ open, onClose, title, description, size = "md", footer, 
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
       onClose={onClose}
+      // Close on the backdrop only when the press starts there too: ending a text selection outside the box
+      // shouldn't throw away what was typed.
+      onPointerDown={(event) => {
+        pressedBackdrop.current = event.target === ref.current;
+      }}
       onClick={(event) => {
-        if (event.target === ref.current) onClose();
+        if (event.target === ref.current && pressedBackdrop.current) onClose();
+        pressedBackdrop.current = false;
       }}
       className={cn(
         "m-auto w-[calc(100%-2rem)] overflow-hidden rounded-panel border border-line bg-card p-0 text-ink-900 shadow-lift backdrop:bg-night/40 backdrop:backdrop-blur-sm",

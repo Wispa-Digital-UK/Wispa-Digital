@@ -1,0 +1,97 @@
+"use client";
+
+import { CheckCircle2, Loader2, Paperclip, UploadCloud } from "lucide-react";
+import { useId, useState } from "react";
+import { PROJECT_FILE_MAX_BYTES } from "@/config/projects";
+import { useFieldError } from "@/hooks/useFieldError";
+import { uploadProjectFile } from "@/lib/project-upload";
+import { cn, formatBytes } from "@/lib/utils";
+import type { ProjectFileFieldProps } from "@/types/admin";
+
+/**
+ * Picks one file and uploads it at once, straight to the client's private folder. The form then sends only where it
+ * landed (as JSON in a hidden `file` input); the server checks the folder and the size before saving.
+ */
+export function ProjectFileField({ projectId, kind, label, hint, current }: ProjectFileFieldProps) {
+  const id = useId();
+  const serverError = useFieldError("file");
+  const [file, setFile] = useState<{ path: string; filename: string; size: number } | null>(null);
+  const [uploading, setUploading] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const error = problem ?? serverError;
+
+  const pick = async (picked: File | undefined) => {
+    if (!picked) return;
+    if (picked.size > PROJECT_FILE_MAX_BYTES) {
+      setProblem(`${picked.name} is ${formatBytes(picked.size)}. Files can be up to ${formatBytes(PROJECT_FILE_MAX_BYTES)}.`);
+      return;
+    }
+    setProblem(null);
+    setUploading(picked.name);
+    try {
+      const uploaded = await uploadProjectFile(projectId, kind, picked);
+      setFile({ ...uploaded, size: picked.size });
+    } catch (failure) {
+      setFile(null);
+      setProblem(failure instanceof Error ? failure.message : "The file didn't upload. Please try again.");
+    } finally {
+      setUploading(null);
+    }
+  };
+
+  return (
+    <div className="grid gap-1.5" aria-busy={uploading ? true : undefined}>
+      <span id={`${id}-label`} className="text-[13px] font-medium text-ink-800">
+        {label}
+      </span>
+      <input type="hidden" name="file" value={file ? JSON.stringify({ path: file.path, filename: file.filename }) : ""} />
+      <label
+        className={cn(
+          "flex cursor-pointer items-center gap-3 rounded-xl border border-dashed px-4 py-3.5 transition-colors duration-150 hover:bg-ink-50 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent-500",
+          error ? "border-danger-500/50" : "border-ink-300",
+          uploading && "pointer-events-none opacity-70",
+        )}
+        onDragOver={(event) => event.preventDefault()}
+        onDrop={(event) => {
+          event.preventDefault();
+          void pick(event.dataTransfer.files[0]);
+        }}
+      >
+        <input
+          type="file"
+          className="sr-only"
+          aria-labelledby={`${id}-label`}
+          aria-describedby={`${id}-hint`}
+          aria-invalid={error ? true : undefined}
+          disabled={Boolean(uploading)}
+          onChange={(event) => {
+            void pick(event.target.files?.[0]);
+            event.target.value = "";
+          }}
+        />
+        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-500/10 text-accent-600" aria-hidden="true">
+          {uploading ? <Loader2 className="size-4 animate-spin" /> : file ? <CheckCircle2 className="size-4" /> : <UploadCloud className="size-4" />}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium text-ink-900">
+            {uploading ? `Uploading ${uploading}…` : file ? file.filename : current ? "Choose a new file to replace it" : "Drop a file here, or choose one"}
+          </span>
+          <span id={`${id}-hint`} className="block truncate text-xs text-ink-500">
+            {file ? `${formatBytes(file.size)} · uploaded` : (hint ?? `Up to ${formatBytes(PROJECT_FILE_MAX_BYTES)}`)}
+          </span>
+        </span>
+      </label>
+      {current && !file ? (
+        <p className="flex items-center gap-1.5 text-xs text-ink-500">
+          <Paperclip className="size-3" aria-hidden="true" /> Now: {current}
+        </p>
+      ) : null}
+      {uploading ? <p className="text-xs text-ink-500">Saving waits until the upload finishes.</p> : null}
+      {error ? (
+        <p className="text-[13px] text-danger-600" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}

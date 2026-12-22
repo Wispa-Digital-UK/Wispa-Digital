@@ -9,7 +9,7 @@ export default function PortalLoginPage({ searchParams }: PageProps<"/portal/log
   return (
     <>
       <h1 className="font-brand text-[26px] leading-tight font-bold tracking-[-0.02em]">Sign in to your portal</h1>
-      <p className="mt-2 mb-7 text-[15px] leading-relaxed text-[#34424c]">Follow your projects, see invoices and pick up what needs you.</p>
+      <p className="mt-2 mb-7 text-[15px] leading-relaxed text-[#34424c]">Follow your projects, review work and talk to the team.</p>
       <Suspense fallback={<div className="h-80" />}>
         <PortalLoginPanel searchParams={searchParams} />
       </Suspense>

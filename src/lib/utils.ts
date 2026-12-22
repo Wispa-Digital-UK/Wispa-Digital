@@ -94,7 +94,8 @@ export function truncate(value: string, length: number): string {
 export function parsePage(value: string | string[] | undefined): number {
   const raw = Array.isArray(value) ? value[0] : value;
   const page = Number.parseInt(raw ?? "1", 10);
-  return Number.isFinite(page) && page > 0 ? page : 1;
+  // Capped, so a made-up ?page=1e21 is just an empty page, not a database error.
+  return Number.isFinite(page) && page > 0 ? Math.min(page, 10_000) : 1;
 }
 
 export function firstParam(value: string | string[] | undefined): string | undefined {

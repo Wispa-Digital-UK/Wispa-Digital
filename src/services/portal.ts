@@ -1,24 +1,48 @@
 import "server-only";
+import { siteUrl } from "@/config/site";
 import { query, queryOne, transaction } from "@/lib/db";
-import { formatPounds } from "@/lib/billing";
+import { ConflictError, NotFoundError } from "@/lib/errors";
+import { assertPortalCan, portalCan } from "@/lib/portal-permissions";
+import { privateBucket, signedDownloadUrl } from "@/lib/storage";
 import { formatDate } from "@/lib/utils";
-import { INVOICES_TABLE, PAYMENTS_TABLE, PROPOSALS_TABLE } from "@/models/billing";
-import { CLIENTS_TABLE, LEADS_TABLE } from "@/models/crm";
-import { DELIVERABLES_TABLE, PORTAL_USERS_TABLE, PROJECTS_TABLE, toClientDeliverable, toClientProject, toPortalEvent } from "@/models/portal";
+import { CLIENTS_TABLE } from "@/models/crm";
+import {
+  DELIVERABLES_TABLE,
+  MESSAGE_THREADS_TABLE,
+  MILESTONES_TABLE,
+  PORTAL_USERS_TABLE,
+  PROJECT_MEMBERS_TABLE,
+  PROJECTS_TABLE,
+  shownToClient,
+  toClientActivityActor,
+  toClientDeliverable,
+  toClientMilestone,
+  toClientProject,
+  toClientTeamMember,
+  toPortalEvent,
+  UNREAD_MESSAGES_SQL,
+} from "@/models/portal";
 import { ADMINS_TABLE, USERS_TABLE } from "@/models/system";
 import { logActivity } from "@/services/activity-log";
+import { sendTeamAlert } from "@/services/emails";
 import { notify } from "@/services/notifications";
 import type { PortalAccess, PortalActor } from "@/types/auth";
+import type { PortalPermission } from "@/types/models/projects";
 import type {
+  ClientDeliverable,
   ClientProject,
   ClientProjectDetail,
+  DeliverableDecision,
+  DeliverableStatus,
   PortalAlert,
   PortalDeadlineRow,
   PortalDeliverableRow,
   PortalEventRow,
+  PortalMilestoneRow,
   PortalOverview,
   PortalProjectRow,
   PortalStatsRow,
+  PortalTeamRow,
   PortalUserStatus,
 } from "@/types/models/portal";
 
@@ -34,21 +58,27 @@ const UPCOMING_DAYS = 7;
 /** Projects the client may see. `$1` is the client id. */
 const visibleProjects = `p.client_id = $1 and p.client_visible`;
 
-/** Proposals for the client, addressed to them or to a lead that became them. Drafts never show. */
-const visibleProposals = `pr.status <> 'draft' and (pr.client_id = $1 or pr.lead_id in (select id from ${LEADS_TABLE} where client_id = $1))`;
+/** Deliverables the client may see, with their project's name. `$1` is the client id. */
+const selectDeliverables = `
+  select d.id, d.project_id, p.name as project_name, d.title, d.description, d.status, d.due_date::text as due_date,
+    d.file_name, d.file_size::text as file_size, d.client_note, d.submitted_at, d.responded_at
+  from ${DELIVERABLES_TABLE} d join ${PROJECTS_TABLE} p on p.id = d.project_id
+  where ${visibleProjects} and d.client_visible`;
 
 const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 
 /** The portal side of the session check. Not cached, so a suspended login is shut out on its next request. */
 export async function getPortalAccess(userId: string): Promise<PortalAccess | null> {
-  const row = await queryOne<{ client_id: string; client_name: string; status: PortalUserStatus; staff: boolean }>(
-    `select pu.client_id, coalesce(c.company, c.name) as client_name, pu.status,
+  const row = await queryOne<{ client_id: string; client_name: string; name: string; status: PortalUserStatus; staff: boolean; permissions: PortalPermission[] }>(
+    `select pu.client_id, coalesce(c.company, c.name) as client_name, u.name, pu.status, pu.permissions,
        exists (select 1 from ${ADMINS_TABLE} a where a.user_id = pu.user_id) as staff
-     from ${PORTAL_USERS_TABLE} pu join ${CLIENTS_TABLE} c on c.id = pu.client_id
+     from ${PORTAL_USERS_TABLE} pu join ${CLIENTS_TABLE} c on c.id = pu.client_id join ${USERS_TABLE} u on u.id = pu.user_id
      where pu.user_id = $1`,
     [userId],
   );
-  return row ? { clientId: row.client_id, clientName: row.client_name, status: row.status, staff: row.staff } : null;
+  return row
+    ? { clientId: row.client_id, clientName: row.client_name, name: row.name, status: row.status, staff: row.staff, permissions: row.permissions }
+    : null;
 }
 
 /** Used by the portal login so only active client logins can start a session there. */
@@ -120,16 +150,13 @@ export async function getPortalOverview(actor: PortalActor): Promise<PortalOverv
     queryOne<PortalStatsRow>(
       `select
          (select count(*)::int from ${PROJECTS_TABLE} p where ${visibleProjects} and p.status = 'active') as active_projects,
+         (select coalesce(sum(per_thread.unread), 0)::int from (
+           select (${UNREAD_MESSAGES_SQL}) as unread from ${MESSAGE_THREADS_TABLE} t where t.client_id = $1 and ${shownToClient("t")}) per_thread)
+           as unread_messages,
          (select coalesce(round(avg(p.progress)), 0)::int from ${PROJECTS_TABLE} p where ${visibleProjects} and p.status = 'active') as avg_progress,
-         (select coalesce(sum(i.total - i.amount_paid), 0) from ${INVOICES_TABLE} i where i.client_id = $1 and i.status = 'sent') as outstanding,
          (select count(*)::int from ${DELIVERABLES_TABLE} d join ${PROJECTS_TABLE} p on p.id = d.project_id
-           where ${visibleProjects} and d.client_visible and d.status = 'awaiting_approval') as awaiting_approval,
-         (select count(*)::int from ${INVOICES_TABLE} i where i.client_id = $1 and i.status = 'sent' and i.due_date < current_date) as overdue_invoices,
-         (select coalesce(sum(i.total - i.amount_paid), 0) from ${INVOICES_TABLE} i
-           where i.client_id = $1 and i.status = 'sent' and i.due_date < current_date) as overdue_amount,
-         (select count(*)::int from ${PROPOSALS_TABLE} pr
-           where ${visibleProposals} and pr.status in ('sent', 'viewed') and pr.valid_until >= current_date) as open_proposals`,
-      params,
+           where ${visibleProjects} and d.client_visible and d.status = 'awaiting_approval') as awaiting_approval`,
+      [actor.clientId, actor.userId],
     ),
     queryOne<PortalDeadlineRow>(
       `select label, due_date::text as due_date from (
@@ -148,52 +175,35 @@ export async function getPortalOverview(actor: PortalActor): Promise<PortalOverv
       params,
     ),
     query<PortalEventRow>(
-      `select kind, label, amount, at from (
-         select 'invoice_sent' as kind, i.number as label, i.total::text as amount, i.sent_at as at
-         from ${INVOICES_TABLE} i where i.client_id = $1 and i.status in ('sent', 'paid') and i.sent_at is not null
-         union all
-         select 'payment', i.number, pay.amount::text, pay.created_at
-         from ${PAYMENTS_TABLE} pay join ${INVOICES_TABLE} i on i.id = pay.invoice_id where i.client_id = $1 and i.status in ('sent', 'paid')
-         union all
-         select 'proposal_sent', pr.number || ' · ' || pr.title, null, pr.sent_at
-         from ${PROPOSALS_TABLE} pr where ${visibleProposals} and pr.sent_at is not null
-         union all
-         select case pr.status when 'accepted' then 'proposal_accepted' else 'proposal_declined' end, pr.number || ' · ' || pr.title, null, pr.responded_at
-         from ${PROPOSALS_TABLE} pr where ${visibleProposals} and pr.status in ('accepted', 'rejected') and pr.responded_at is not null
-         union all
-         select 'deliverable_ready', d.title, null, d.submitted_at
+      `select kind, label, at from (
+         select 'deliverable_ready' as kind, d.title as label, d.submitted_at as at
          from ${DELIVERABLES_TABLE} d join ${PROJECTS_TABLE} p on p.id = d.project_id
          where ${visibleProjects} and d.client_visible and d.submitted_at is not null
          union all
-         select 'deliverable_approved', d.title, null, d.approved_at
+         select 'deliverable_approved', d.title, d.approved_at
          from ${DELIVERABLES_TABLE} d join ${PROJECTS_TABLE} p on p.id = d.project_id
          where ${visibleProjects} and d.client_visible and d.approved_at is not null
+         union all
+         select 'milestone_done', m.title || ' · ' || p.name, m.completed_at
+         from ${MILESTONES_TABLE} m join ${PROJECTS_TABLE} p on p.id = m.project_id
+         where ${visibleProjects} and m.client_visible and m.completed_at is not null and $2
        ) events order by at desc limit 8`,
-      params,
+      [actor.clientId, portalCan(actor, "milestones")],
     ),
   ]);
 
-  const counts = {
-    awaiting: stats?.awaiting_approval ?? 0,
-    overdue: stats?.overdue_invoices ?? 0,
-    proposals: stats?.open_proposals ?? 0,
-  };
+  // A login only hears about the parts of the portal it can open.
+  const awaiting = portalCan(actor, "approvals") ? (stats?.awaiting_approval ?? 0) : 0;
+  const messages = portalCan(actor, "messages") ? (stats?.unread_messages ?? 0) : 0;
   const nextDeadline = deadline ? { label: deadline.label, date: deadline.due_date } : null;
   const soon = nextDeadline && new Date(nextDeadline.date).getTime() - Date.now() <= UPCOMING_DAYS * 86_400_000;
 
   const alerts: PortalAlert[] = [];
-  if (counts.overdue) {
-    alerts.push({
-      tone: "danger",
-      message: `${plural(counts.overdue, "invoice is", "invoices are")} past the due date: ${formatPounds(Number(stats?.overdue_amount ?? 0))} to pay.`,
-      href: "/portal/invoices",
-    });
+  if (awaiting) {
+    alerts.push({ tone: "accent", message: `${plural(awaiting, "deliverable is", "deliverables are")} ready for your approval.`, href: "/portal/deliverables" });
   }
-  if (counts.awaiting) {
-    alerts.push({ tone: "accent", message: `${plural(counts.awaiting, "deliverable is", "deliverables are")} ready for your approval.`, href: "/portal/deliverables" });
-  }
-  if (counts.proposals) {
-    alerts.push({ tone: "accent", message: `${plural(counts.proposals, "proposal is", "proposals are")} waiting for your answer.`, href: "/portal/proposals" });
+  if (messages) {
+    alerts.push({ tone: "accent", message: `${plural(messages, "new message")} from the team.`, href: "/portal/messages" });
   }
   if (nextDeadline && soon) {
     alerts.push({ tone: "warning", message: `${nextDeadline.label} is due on ${formatDate(nextDeadline.date)}.`, href: "/portal/projects" });
@@ -202,7 +212,8 @@ export async function getPortalOverview(actor: PortalActor): Promise<PortalOverv
   return {
     activeProjects: stats?.active_projects ?? 0,
     avgProgress: stats?.avg_progress ?? 0,
-    outstanding: Number(stats?.outstanding ?? 0),
+    awaitingApproval: awaiting,
+    unreadMessages: messages,
     nextDeadline,
     projects: projects.map(toClientProject),
     activity: events.map(toPortalEvent),
@@ -221,21 +232,119 @@ export async function listPortalProjects(actor: PortalActor): Promise<ClientProj
   return rows.map(toClientProject);
 }
 
-/** One project and its deliverables, or null when it isn't the client's (the page answers 404 either way). */
+/** One project with its deliverables, milestones and team, or null when it isn't the client's (the page answers 404 either way). */
 export async function getPortalProject(actor: PortalActor, id: string): Promise<ClientProjectDetail | null> {
-  const [project, deliverables] = await Promise.all([
+  const params = [actor.clientId, id];
+  const showMilestones = portalCan(actor, "milestones");
+  const [project, deliverables, milestones, team] = await Promise.all([
     queryOne<PortalProjectRow>(
       `select p.id, p.name, p.summary, p.status, p.progress, p.start_date::text as start_date, p.due_date::text as due_date from ${PROJECTS_TABLE} p
        where ${visibleProjects} and p.id = $2`,
-      [actor.clientId, id],
+      params,
     ),
-    query<PortalDeliverableRow>(
-      `select d.id, d.title, d.description, d.status, d.due_date::text as due_date from ${DELIVERABLES_TABLE} d
-       join ${PROJECTS_TABLE} p on p.id = d.project_id
-       where ${visibleProjects} and d.project_id = $2 and d.client_visible
-       order by d.due_date nulls last, d.created_at`,
-      [actor.clientId, id],
+    query<PortalDeliverableRow>(`${selectDeliverables} and d.project_id = $2 order by d.due_date nulls last, d.created_at`, params),
+    showMilestones ? query<PortalMilestoneRow>(
+      `select m.id, m.title, m.due_date::text as due_date, m.completed_at from ${MILESTONES_TABLE} m
+       join ${PROJECTS_TABLE} p on p.id = m.project_id
+       where ${visibleProjects} and m.project_id = $2 and m.client_visible
+       order by m.position, m.due_date nulls last, m.created_at`,
+      params,
+    ) : [],
+    query<PortalTeamRow>(
+      `select u.name, pm.role from ${PROJECT_MEMBERS_TABLE} pm
+       join ${PROJECTS_TABLE} p on p.id = pm.project_id
+       join ${USERS_TABLE} u on u.id = pm.user_id
+       where ${visibleProjects} and pm.project_id = $2
+       order by pm.created_at, u.name`,
+      params,
     ),
   ]);
-  return project ? { ...toClientProject(project), deliverables: deliverables.map(toClientDeliverable) } : null;
+  if (!project) return null;
+  return {
+    ...toClientProject(project),
+    deliverables: deliverables.map(toClientDeliverable),
+    milestones: milestones.map(toClientMilestone),
+    team: team.map(toClientTeamMember),
+  };
+}
+
+/** Every deliverable the client may see, what needs their review first. Work on cancelled projects is left out. */
+export async function listPortalDeliverables(actor: PortalActor): Promise<ClientDeliverable[]> {
+  const rows = await query<PortalDeliverableRow>(
+    `${selectDeliverables} and p.status <> 'cancelled'
+     order by (d.status = 'awaiting_approval') desc, (d.status = 'approved'), d.due_date nulls last, d.created_at desc`,
+    [actor.clientId],
+  );
+  return rows.map(toClientDeliverable);
+}
+
+/**
+ * The client approves a deliverable or asks for changes. Only one that is waiting for their review can be
+ * answered. Logged as the client, and the team is told.
+ */
+export async function respondToDeliverable(actor: PortalActor, id: string, decision: DeliverableDecision, note: string | null): Promise<void> {
+  assertPortalCan(actor, "approvals");
+  const answered = await transaction(async (client) => {
+    const row = await queryOne<{ title: string; status: DeliverableStatus; project_id: string; project_name: string }>(
+      `select d.title, d.status, d.project_id, p.name as project_name from ${DELIVERABLES_TABLE} d join ${PROJECTS_TABLE} p on p.id = d.project_id
+       where ${visibleProjects} and d.client_visible and d.id = $2 for update of d`,
+      [actor.clientId, id],
+      client,
+    );
+    if (!row) throw new NotFoundError();
+    if (row.status !== "awaiting_approval") {
+      throw new ConflictError(row.status === "approved" ? "You've already approved this." : "This isn't waiting for your review any more.");
+    }
+    const approved = decision === "approve";
+    await query(
+      approved
+        ? `update ${DELIVERABLES_TABLE} set status = 'approved', approved_at = now(), responded_at = now(), client_note = null where id = $1`
+        : `update ${DELIVERABLES_TABLE} set status = 'changes_requested', responded_at = now(), client_note = $2 where id = $1`,
+      approved ? [id] : [id, note],
+      client,
+    );
+    const what = approved ? `approved ${row.title}` : `asked for changes to ${row.title}`;
+    await logActivity(client, toClientActivityActor(actor), {
+      action: "respond",
+      entityType: "deliverable",
+      entityId: id,
+      projectId: row.project_id,
+      summary: `${actor.name} (${actor.clientName}) ${what} on ${row.project_name}`,
+    });
+    await notify(
+      client,
+      { permission: "deliverables:edit" },
+      { type: "deliverable", title: `${actor.clientName} ${what}`, message: note ?? row.project_name, link: `/admin/projects/${row.project_id}?tab=files` },
+    );
+    return { ...row, approved, what };
+  });
+  await sendTeamAlert(
+    "team_alert",
+    {
+      subject: `${answered.approved ? "✅" : "✏️"} ${actor.clientName} ${answered.what}`,
+      heading: answered.approved ? `${answered.title} approved` : `Changes asked for on ${answered.title}`,
+      preheader: `${actor.name} (${actor.clientName}) on ${answered.project_name}`,
+      facts: [
+        ["Deliverable", answered.title],
+        ["Project", answered.project_name],
+        ["From", `${actor.name} (${actor.clientName})`],
+      ],
+      message: answered.approved ? null : note,
+      link: new URL(`/admin/projects/${answered.project_id}?tab=files`, siteUrl).toString(),
+      linkLabel: "Open the project",
+      replyTo: actor.email,
+    },
+    { projectId: answered.project_id, clientId: actor.clientId },
+  );
+}
+
+/** A short-lived download link for a deliverable's file, or null when it isn't the client's or has no file. */
+export async function getPortalDeliverableFileUrl(actor: PortalActor, id: string): Promise<string | null> {
+  const row = await queryOne<{ file_path: string | null; file_name: string | null }>(
+    `select d.file_path, d.file_name from ${DELIVERABLES_TABLE} d join ${PROJECTS_TABLE} p on p.id = d.project_id
+     where ${visibleProjects} and d.client_visible and d.id = $2`,
+    [actor.clientId, id],
+  );
+  if (!row?.file_path) return null;
+  return signedDownloadUrl(privateBucket(), row.file_path, row.file_name ?? "deliverable", 120);
 }

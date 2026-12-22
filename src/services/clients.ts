@@ -1,17 +1,16 @@
 import "server-only";
-import { CRITICAL_OVERDUE_DAYS } from "@/config/billing";
 import { ADMIN_PAGE_SIZE } from "@/config/admin-nav";
 import { query, queryOne, transaction } from "@/lib/db";
 import { ConflictError, NotFoundError } from "@/lib/errors";
 import { assertCan, can } from "@/lib/permissions";
-import { INVOICES_TABLE, PAYMENTS_TABLE } from "@/models/billing";
+import { INVOICES_TABLE } from "@/models/billing";
 import { CLIENT_CONTACTS_TABLE, CLIENT_NOTES_TABLE, CLIENTS_TABLE, LEADS_TABLE, toClient, toClientContact } from "@/models/crm";
 import { toRecordNote } from "@/models/inbox";
+import { PROJECTS_TABLE } from "@/models/portal";
+import { PROJECT_HEALTH_SQL } from "@/models/projects";
 import { USERS_TABLE } from "@/models/system";
 import { listRecordActivity, logActivity } from "@/services/activity-log";
-import { listInvoices } from "@/services/invoices";
 import { listClientLeads } from "@/services/leads";
-import { listProposals } from "@/services/proposals";
 import type { AdminActor } from "@/types/auth";
 import type { Paginated } from "@/types/content";
 import type { CountRow, Queryable } from "@/types/db";
@@ -25,19 +24,15 @@ const ENTITY = "client";
 /** Most rows a CSV export returns. */
 const EXPORT_LIMIT = 5000;
 
-/** Invoices a client page lists; older ones are on the invoices page. */
-const DETAIL_LIMIT = 50;
-
-const unpaid = (days: number) =>
-  `exists (select 1 from ${INVOICES_TABLE} i where i.client_id = c.id and i.status = 'sent' and i.due_date < current_date - ${days})`;
-
+/** A client is as healthy as their worst running project: critical once one is off track, at risk once one is at risk. */
 const selectClient = `
   select c.*,
     (select count(*)::int from ${LEADS_TABLE} l where l.client_id = c.id) as lead_count,
     (select sum(l.budget) from ${LEADS_TABLE} l where l.client_id = c.id and l.stage = 'won') as won_value,
-    (select sum(p.amount) from ${PAYMENTS_TABLE} p join ${INVOICES_TABLE} i on i.id = p.invoice_id where i.client_id = c.id) as revenue,
-    (select sum(i.total - i.amount_paid) from ${INVOICES_TABLE} i where i.client_id = c.id and i.status = 'sent') as outstanding,
-    case when ${unpaid(CRITICAL_OVERDUE_DAYS)} then 'critical' when ${unpaid(0)} then 'at_risk' else 'good' end as health
+    (select count(*)::int from ${PROJECTS_TABLE} p where p.client_id = c.id) as project_count,
+    (select count(*)::int from ${PROJECTS_TABLE} p where p.client_id = c.id and p.status in ('planning', 'active')) as running_projects,
+    case (select min(case ${PROJECT_HEALTH_SQL} when 'off_track' then 0 when 'at_risk' then 1 end) from ${PROJECTS_TABLE} p where p.client_id = c.id)
+      when 0 then 'critical' when 1 then 'at_risk' else 'good' end as health
   from ${CLIENTS_TABLE} c`;
 
 function filterSql(filters: ClientFilters, params: unknown[]): string {
@@ -93,10 +88,9 @@ export async function getClient(actor: AdminActor, id: string): Promise<Client |
   return row ? toClient(row) : null;
 }
 
-/** A client's page: contacts, notes, leads, proposals, invoices and history. Sections the actor can't see stay empty. */
+/** A client's page: contacts, notes, leads and history. Sections the actor can't see stay empty. */
 export async function getClientDetail(actor: AdminActor, id: string): Promise<ClientDetail | null> {
-  const none = { items: [], total: 0, page: 1, pageSize: DETAIL_LIMIT };
-  const [client, contacts, notes, leads, proposals, invoices, activity] = await Promise.all([
+  const [client, contacts, notes, leads, activity] = await Promise.all([
     getClient(actor, id),
     query<ClientContactRow>(`select * from ${CLIENT_CONTACTS_TABLE} where client_id = $1 order by is_primary desc, created_at`, [id]),
     query<RecordNoteRow>(
@@ -106,8 +100,6 @@ export async function getClientDetail(actor: AdminActor, id: string): Promise<Cl
       [id],
     ),
     can(actor, "leads:view") ? listClientLeads(actor, id) : [],
-    can(actor, "proposals:view") ? listProposals(actor, { clientId: id, page: 1 }, DETAIL_LIMIT) : none,
-    can(actor, "invoices:view") ? listInvoices(actor, { clientId: id, page: 1 }, DETAIL_LIMIT) : none,
     listRecordActivity(ENTITY, id, 30),
   ]);
   if (!client) return null;
@@ -116,8 +108,6 @@ export async function getClientDetail(actor: AdminActor, id: string): Promise<Cl
     contacts: contacts.map(toClientContact),
     notes: notes.map(toRecordNote),
     leads,
-    proposals: proposals.items,
-    invoices: invoices.items,
     activity,
   };
 }
@@ -161,7 +151,7 @@ export async function deleteClient(actor: AdminActor, id: string): Promise<void>
   await transaction(async (client) => {
     const invoices = await queryOne<CountRow>(`select count(*)::int as total from ${INVOICES_TABLE} where client_id = $1`, [id], client);
     if (invoices?.total) {
-      throw new ConflictError("This client has invoices, which are kept for your accounts. Mark the client inactive instead.");
+      throw new ConflictError("This client has old invoices on file, which are kept for your accounts. Mark the client inactive instead.");
     }
     const row = await queryOne<{ name: string; company: string | null }>(
       `delete from ${CLIENTS_TABLE} where id = $1 returning name, company`,

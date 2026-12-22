@@ -19,6 +19,18 @@ export const schema = z.object({
   RESEND_API_KEY: z.string().min(1).optional(),
   EMAIL_FROM: z.string().min(3).optional(),
   ADMIN_NOTIFY_EMAIL: z.email().optional(),
+  // Cal.com (self-hosted). Booking needs the address, the user, the event type and the webhook secret;
+  // the API's address and key only add "Sync from Cal.com" and cancelling from the admin.
+  CALCOM_BASE_URL: z.url().optional(),
+  CALCOM_USERNAME: z.string().min(1).optional(),
+  CALCOM_EVENT_SLUG: z.string().min(1).default("client-meeting"),
+  CALCOM_WEBHOOK_SECRET: z.string().min(16, "CALCOM_WEBHOOK_SECRET must be at least 16 characters").optional(),
+  CALCOM_API_URL: z.url().optional(),
+  CALCOM_API_KEY: z.string().min(1).optional(),
+  // Most portal logins a client can have (counting open team member requests) before the team has to step in.
+  PORTAL_MEMBER_LIMIT: z.coerce.number().int().min(1).max(100).default(5),
+  // Sent as "Authorization: Bearer <secret>" by the scheduler that runs /api/cron/* (Vercel Cron does this by itself).
+  CRON_SECRET: z.string().min(16, "CRON_SECRET must be at least 16 characters").optional(),
 });
 
 let cached: Env | undefined;

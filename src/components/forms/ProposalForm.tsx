@@ -14,6 +14,7 @@ export function ProposalForm({ action, initial, customers, suggestions, defaults
   const customer = initial ? (initial.leadId ? `lead:${initial.leadId}` : initial.clientId ? `client:${initial.clientId}` : undefined) : defaults.customer;
   return (
     <AdminForm action={action} submitLabel={initial ? "Save changes" : "Save draft"}>
+      <input type="hidden" name="projectId" value={initial ? (initial.projectId ?? "") : (defaults.projectId ?? "")} />
       <EditorLayout
         main={
           <>
