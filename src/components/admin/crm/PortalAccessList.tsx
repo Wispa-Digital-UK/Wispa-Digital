@@ -3,6 +3,7 @@ import { removePortalUserAction, resendPortalInviteAction, setPortalUserStatusAc
 import { ActionButton } from "@/components/admin/row-actions";
 import { ResendInviteButton } from "@/components/admin/users/ResendInviteButton";
 import { Badge } from "@/components/ui/Badge";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { portalUserStatusLabels, portalUserStatusTones } from "@/config/portal";
 import type { PortalAccessListProps } from "@/types/admin";
 import { LocalTime } from "@/components/ui/LocalTime";
@@ -17,7 +18,8 @@ export function PortalAccessList({ clientId, logins, canEdit }: PortalAccessList
     <ul className="divide-y divide-line">
       {logins.map((login) => (
         <li key={login.userId} className="grid gap-2 py-3 first:pt-0 last:pb-0">
-          <div className="flex items-start gap-2">
+          <div className="flex items-start gap-3">
+            <UserAvatar name={login.name} photo={login.photo} className="size-9 text-xs" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium text-ink-950">{login.name}</p>
               <p className="truncate text-xs text-ink-500">{login.email}</p>

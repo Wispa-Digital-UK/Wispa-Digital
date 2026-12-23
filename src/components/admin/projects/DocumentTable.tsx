@@ -2,13 +2,17 @@ import { Download } from "lucide-react";
 import { deleteDocumentAction, setDocumentVisibleAction } from "@/app/admin/(shell)/projects/actions";
 import { ActionTooltip, DataTable, DeleteAction, RecordCell, TableActions } from "@/components/admin/data-table";
 import { FlagToggle } from "@/components/admin/row-actions";
+import { Badge } from "@/components/ui/Badge";
 import { documentCategoryLabels } from "@/config/portal";
 import { tableActionClasses } from "@/lib/ui-classes";
 import { formatBytes } from "@/lib/utils";
 import type { DocumentTableProps } from "@/types/admin";
 import { LocalTime } from "@/components/ui/LocalTime";
 
-/** Files shared on a project: contracts, briefs, designs and reports, each shown in the portal or kept to the team. */
+/**
+ * Files on a project: contracts, briefs, designs and reports the team uploaded, each shown in the portal or kept to the
+ * team, and files the client shared from their portal, which they always see.
+ */
 export function DocumentTable({ documents, canEdit }: DocumentTableProps) {
   return (
     <DataTable
@@ -51,7 +55,9 @@ export function DocumentTable({ documents, canEdit }: DocumentTableProps) {
           header: "In portal",
           sortValue: (document) => Number(document.clientVisible),
           cell: (document) =>
-            canEdit ? (
+            document.fromClient ? (
+              <Badge tone="accent">From client</Badge>
+            ) : canEdit ? (
               <FlagToggle checked={document.clientVisible} action={setDocumentVisibleAction.bind(null, document.id)} label={`Show ${document.title} in the portal`} />
             ) : (
               <span className="text-ink-600">{document.clientVisible ? "Shown" : "Hidden"}</span>

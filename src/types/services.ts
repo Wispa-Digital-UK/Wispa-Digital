@@ -253,6 +253,12 @@ export interface SignedUpload {
   path: string;
 }
 
+/** A file once it has uploaded: where its ticket put it, and the name it had. */
+export interface UploadedFile {
+  path: string;
+  filename: string;
+}
+
 /** What one kind of upload accepts. The private bucket enforces the same types. */
 export interface UploadRules {
   types: readonly string[];

@@ -14,6 +14,7 @@ import type {
   portalInviteSchema,
   portalMessageSchema,
   portalProfileSchema,
+  portalShareSchema,
   portalThreadSchema,
   staffMessageSchema,
   staffThreadFiltersSchema,
@@ -58,6 +59,7 @@ export type PortalInviteInput = z.infer<typeof portalInviteSchema>;
 export type PortalMessageInput = z.infer<typeof portalMessageSchema>;
 export type PortalThreadInput = z.infer<typeof portalThreadSchema>;
 export type PortalProfileInput = z.infer<typeof portalProfileSchema>;
+export type PortalShareInput = z.infer<typeof portalShareSchema>;
 export type TeamRequestInput = z.infer<typeof teamRequestSchema>;
 export type StaffMessageInput = z.infer<typeof staffMessageSchema>;
 export type StaffThreadFilters = z.infer<typeof staffThreadFiltersSchema>;

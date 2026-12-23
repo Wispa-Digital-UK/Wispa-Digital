@@ -20,7 +20,7 @@ export async function PortalTopBar() {
       </div>
       <div className="ml-auto flex items-center gap-2">
         <PortalBell unread={unread} />
-        <PortalProfileMenu name={actor.name} email={actor.email} clientName={actor.clientName} />
+        <PortalProfileMenu name={actor.name} email={actor.email} clientName={actor.clientName} photo={actor.photo} />
       </div>
     </div>
   );

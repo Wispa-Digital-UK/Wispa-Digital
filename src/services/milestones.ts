@@ -5,6 +5,7 @@ import { NotFoundError } from "@/lib/errors";
 import { assertCan } from "@/lib/permissions";
 import { MILESTONES_TABLE, PROJECTS_TABLE } from "@/models/portal";
 import { TASKS_TABLE, toMilestone } from "@/models/projects";
+import { truncate } from "@/lib/utils";
 import { logActivity } from "@/services/activity-log";
 import { notifyClient } from "@/services/notifications";
 import type { AdminActor } from "@/types/auth";
@@ -57,7 +58,7 @@ async function syncProject(client: Queryable, actor: AdminActor, projectId: stri
 export async function listMilestones(actor: AdminActor, projectId: string): Promise<Milestone[]> {
   assertCan(actor, "projects:view");
   const rows = await query<MilestoneRow>(
-    `select m.id, m.title, m.due_date::text as due_date, m.completed_at, m.position, m.client_visible,
+    `select m.id, m.title, m.description, m.due_date::text as due_date, m.completed_at, m.position, m.client_visible,
        (select count(*)::int from ${TASKS_TABLE} t where t.milestone_id = m.id) as tasks,
        (select count(*)::int from ${TASKS_TABLE} t where t.milestone_id = m.id and t.status = 'done') as tasks_done,
        (m.completed_at is null and m.due_date < current_date) as overdue
@@ -69,8 +70,8 @@ export async function listMilestones(actor: AdminActor, projectId: string): Prom
 
 /** Locks a milestone and reads its project, so the log can file the change under it. */
 async function lockMilestone(client: Queryable, id: string) {
-  const row = await queryOne<{ project_id: string; title: string; completed: boolean; client_visible: boolean; client_id: string }>(
-    `select m.project_id, m.title, m.completed_at is not null as completed, m.client_visible, p.client_id
+  const row = await queryOne<{ project_id: string; title: string; description: string | null; completed: boolean; client_visible: boolean; client_id: string }>(
+    `select m.project_id, m.title, m.description, m.completed_at is not null as completed, m.client_visible, p.client_id
      from ${MILESTONES_TABLE} m join ${PROJECTS_TABLE} p on p.id = m.project_id where m.id = $1 for update of m`,
     [id],
     client,
@@ -83,10 +84,10 @@ export async function createMilestone(actor: AdminActor, projectId: string, inpu
   assertCan(actor, "projects:edit");
   await transaction(async (client) => {
     const row = await queryOne<{ id: string }>(
-      `insert into ${MILESTONES_TABLE} (project_id, title, due_date, client_visible, position)
-       select p.id, $2, $3, $4, coalesce((select max(position) + 1 from ${MILESTONES_TABLE} where project_id = p.id), 0)
+      `insert into ${MILESTONES_TABLE} (project_id, title, description, due_date, client_visible, position)
+       select p.id, $2, $5, $3, $4, coalesce((select max(position) + 1 from ${MILESTONES_TABLE} where project_id = p.id), 0)
        from ${PROJECTS_TABLE} p where p.id = $1 returning id`,
-      [projectId, input.title, input.dueDate, input.clientVisible],
+      [projectId, input.title, input.dueDate, input.clientVisible, input.description],
       client,
     );
     if (!row) throw new NotFoundError("That project no longer exists.");
@@ -99,12 +100,12 @@ export async function updateMilestone(actor: AdminActor, id: string, input: Mile
   assertCan(actor, "projects:edit");
   await transaction(async (client) => {
     const before = await lockMilestone(client, id);
-    await query(`update ${MILESTONES_TABLE} set title = $2, due_date = $3, client_visible = $4 where id = $1`, [id, input.title, input.dueDate, input.clientVisible], client);
+    await query(`update ${MILESTONES_TABLE} set title = $2, due_date = $3, client_visible = $4, description = $5 where id = $1`, [id, input.title, input.dueDate, input.clientVisible, input.description], client);
     await logActivity(client, actor, { action: "update", entityType: ENTITY, entityId: id, projectId: before.project_id, summary: `Edited milestone “${input.title}”` });
   });
 }
 
-/** Marks a milestone done (the client is told when they can see it) or open again, and moves the project with it. */
+/** Marks a milestone done (the client is told what was finished, when they can see it) or open again, and moves the project with it. */
 export async function setMilestoneDone(actor: AdminActor, id: string, done: boolean): Promise<void> {
   assertCan(actor, "projects:edit");
   await transaction(async (client) => {
@@ -120,7 +121,12 @@ export async function setMilestoneDone(actor: AdminActor, id: string, done: bool
     });
     await syncProject(client, actor, before.project_id);
     if (done && before.client_visible) {
-      const notice = { type: "system" as const, title: `Milestone reached: ${before.title}`, message: "See where your project is up to.", link: `/portal/projects/${before.project_id}` };
+      const notice = {
+        type: "system" as const,
+        title: `Milestone reached: ${before.title}`,
+        message: before.description ? truncate(before.description, 240) : "See where your project is up to.",
+        link: `/portal/projects/${before.project_id}`,
+      };
       await notifyClient(client, before.client_id, notice, before.project_id);
     }
   });

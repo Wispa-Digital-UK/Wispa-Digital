@@ -72,6 +72,7 @@ export const taskStatusSchema = z.enum(TASK_STATUSES);
 
 export const milestoneSchema = z.object({
   title: requiredText("Title", 160),
+  description: optionalText(1000),
   dueDate: optionalDate(),
   clientVisible: checkbox(),
 });

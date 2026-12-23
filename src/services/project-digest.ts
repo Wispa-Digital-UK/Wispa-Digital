@@ -9,6 +9,7 @@ import { DELIVERABLES_TABLE, MILESTONES_TABLE, PROJECTS_TABLE } from "@/models/p
 import { MEETINGS_TABLE, PROJECT_CONTACTS_TABLE } from "@/models/projects";
 import { logActivity } from "@/services/activity-log";
 import { sendLoggedEmail } from "@/services/emails";
+import { notifyClient } from "@/services/notifications";
 import { getBillingSender } from "@/services/site-settings";
 import type { AdminActor } from "@/types/auth";
 import type { ProjectStatus } from "@/types/models/portal";
@@ -45,8 +46,8 @@ async function readDigest(projectId: string): Promise<{ digest: ProgressDigest; 
   );
   if (!project) throw new NotFoundError();
   const [done, next, awaiting, meetings] = await Promise.all([
-    query<{ title: string }>(
-      `select title from ${MILESTONES_TABLE} where project_id = $1 and client_visible and completed_at > now() - make_interval(days => $2) order by completed_at`,
+    query<{ title: string; description: string | null }>(
+      `select title, description from ${MILESTONES_TABLE} where project_id = $1 and client_visible and completed_at > now() - make_interval(days => $2) order by completed_at`,
       [projectId, RECENT_DAYS],
     ),
     queryOne<{ title: string; due_date: string | null }>(
@@ -69,7 +70,7 @@ async function readDigest(projectId: string): Promise<{ digest: ProgressDigest; 
       statusLabel: projectStatusLabels[project.status],
       progress: project.progress,
       dueDate: project.due_date,
-      done: done.map((row) => row.title),
+      done: done.map((row) => (row.description ? `${row.title}: ${row.description}` : row.title)),
       next: next ? { title: next.title, dueDate: next.due_date } : null,
       awaitingYou: awaiting.map((row) => row.title),
       meetings: meetings.map((row) => ({ title: row.title, startsAt: row.starts_at })),
@@ -85,7 +86,10 @@ export async function previewProgressDigest(actor: AdminActor, projectId: string
   return { to, subject: message.subject, text: message.text };
 }
 
-/** Emails the digest through Resend and logs it on the project. Returns who it went to. */
+/**
+ * Emails the digest through Resend, logs it on the project and tells the client's portal logins too, so the update is
+ * in their portal as well as their inbox. Returns who the email went to.
+ */
 export async function sendProgressDigest(actor: AdminActor, projectId: string): Promise<string> {
   assertCan(actor, "projects:edit");
   if (!canSendEmail()) throw new ConflictError("Email isn’t set up yet. Add RESEND_API_KEY and EMAIL_FROM to the environment.");
@@ -95,6 +99,13 @@ export async function sendProgressDigest(actor: AdminActor, projectId: string): 
   if (!sent) throw new ConflictError("Resend couldn’t send it. The attempt is on the Emails tab; check the address and try again.");
   await transaction(async (client) => {
     await logActivity(client, actor, { action: "send", entityType: "project", entityId: projectId, projectId, summary: `Sent a progress digest to ${to.email}` });
+    const next = digest.next ? ` · Next: ${digest.next.title}` : "";
+    await notifyClient(
+      client,
+      clientId,
+      { type: "system", title: `Progress update: ${digest.projectName}`, message: `${digest.statusLabel} · ${digest.progress}% done${next}`, link: `/portal/projects/${projectId}` },
+      projectId,
+    );
   });
   return to.email;
 }

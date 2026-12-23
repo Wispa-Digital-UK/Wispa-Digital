@@ -93,6 +93,8 @@ export interface PortalAccess {
   clientName: string;
   /** Read fresh, so a name changed on Profile shows at once (the session cookie keeps the old one a while). */
   name: string;
+  /** users.image: where their profile photo is stored, or null. */
+  image: string | null;
   status: PortalUserStatus;
   /** Also has an admins row. Such a user is treated as staff and kept out of the portal. */
   staff: boolean;
@@ -106,6 +108,8 @@ export interface PortalActor {
   name: string;
   clientId: string;
   clientName: string;
+  /** Their profile photo's address in the portal, or null when they haven't added one. */
+  photo: string | null;
   /** What this login may do besides seeing its projects, deliverables and documents. */
   permissions: PortalPermission[];
 }

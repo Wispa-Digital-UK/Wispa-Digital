@@ -17,6 +17,9 @@ const typesByExtension: Record<string, string> = {
   jpeg: "image/jpeg",
   webp: "image/webp",
   zip: "application/zip",
+  mp4: "video/mp4",
+  mov: "video/quicktime",
+  webm: "video/webm",
 };
 
 /** The type a file is sent as: the browser's when it's one storage takes, else the one its extension says. */

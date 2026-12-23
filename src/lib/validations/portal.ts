@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { MAX_ATTACHMENTS } from "@/config/options";
+import { PROJECT_FILE_MIME_TYPES, PROJECT_FILE_RULES } from "@/config/projects";
 import { checkbox, idSchema, json, optionalText, requiredText } from "@/lib/validations/common";
 import { TEAM_RELATIONSHIPS } from "@/types/models/team-requests";
 
@@ -46,6 +47,26 @@ export const portalMessageSchema = z.object({
 export const portalThreadSchema = portalMessageSchema.extend({
   subject: requiredText("Subject", 160),
   projectId: z.uuid("Pick the project this is about."),
+});
+
+/** A client asking where to upload a file they want to share. Storage checks the type and size again once it lands. */
+export const shareUploadSchema = z.object({
+  filename: z.string().trim().min(1).max(200),
+  mimeType: z.enum(PROJECT_FILE_MIME_TYPES, `Share ${PROJECT_FILE_RULES.kinds}.`),
+  sizeBytes: z.number().int().positive().max(PROJECT_FILE_RULES.maxBytes, "Files can be up to 50 MB."),
+});
+
+/** A file a client shared: portal/<client id>/shared/<uuid>/<file name>, as its upload ticket issued it. */
+const sharedFileSchema = z.object({
+  path: z.string().regex(/^portal\/[0-9a-f-]{36}\/shared\/[0-9a-f-]{36}\/[\w.-]{1,120}$/, "Upload the file again."),
+  filename: z.string().trim().min(1).max(200),
+});
+
+/** Sharing a file with the team: the project it is for, an optional title (the file's name otherwise) and the upload. */
+export const portalShareSchema = z.object({
+  projectId: z.uuid("Pick the project this file is for."),
+  title: optionalText(160),
+  file: json(sharedFileSchema.nullable().optional()).refine((value) => Boolean(value), "Choose a file to share"),
 });
 
 /** What a client may change about themselves. Their email, company and access are the team's to change. */

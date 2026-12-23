@@ -2,6 +2,7 @@ import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { env } from "@/lib/env";
 import { StorageError } from "@/lib/errors";
+import { supabaseKeyKind, supabaseProject } from "@/lib/supabase-key";
 import type { SignedUpload, StoredObjectInfo } from "@/types/services";
 
 let client: SupabaseClient | undefined;
@@ -29,10 +30,15 @@ export function publicUrl(bucket: string, path: string): string {
   return supabase().storage.from(bucket).getPublicUrl(path).data.publicUrl;
 }
 
-/** Logs what storage really said (never shown to anyone) and returns the error the person sees. */
+/**
+ * Logs what storage really said (never shown to anyone) and returns the error the person sees. The log also names the
+ * project and the kind of key this server uses (never the key), because a 404 bucket or a refused key here nearly
+ * always means SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY points at another project or isn't the secret key.
+ */
 function storageFailure(operation: string, bucket: string, path: string, error: unknown): StorageError {
   const detail = error && typeof error === "object" ? { message: (error as Error).message, status: (error as { status?: unknown; statusCode?: unknown }).statusCode ?? (error as { status?: unknown }).status } : error;
-  console.error(`[storage] ${operation} failed`, { bucket, path, detail });
+  const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } = env();
+  console.error(`[storage] ${operation} failed`, { bucket, path, detail, project: supabaseProject(SUPABASE_URL), key: supabaseKeyKind(SUPABASE_SERVICE_ROLE_KEY) });
   return new StorageError();
 }
 
@@ -70,7 +76,7 @@ export async function uploadObject(
   const { error } = await supabase()
     .storage.from(bucket)
     .upload(path, body, { contentType, upsert: false, cacheControl: "31536000" });
-  if (error) throw new Error(`Upload failed: ${error.message}`);
+  if (error) throw storageFailure("uploading", bucket, path, error);
 }
 
 export async function downloadObject(bucket: string, path: string): Promise<Buffer> {

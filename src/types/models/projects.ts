@@ -181,6 +181,7 @@ export type TaskBoard = Record<TaskStatus, Task[]>;
 export interface MilestoneRow {
   id: string;
   title: string;
+  description: string | null;
   due_date: string | null;
   completed_at: Date | null;
   position: number;
@@ -193,6 +194,8 @@ export interface MilestoneRow {
 export interface Milestone {
   id: string;
   title: string;
+  /** What the step covers, in words the client reads. */
+  description: string | null;
   dueDate: string | null;
   completedAt: Date | null;
   position: number;
@@ -291,6 +294,7 @@ export interface StaffDocumentRow {
   filename: string;
   size_bytes: string;
   client_visible: boolean;
+  from_client: boolean;
   uploaded_by_name: string | null;
   created_at: Date;
 }
@@ -302,6 +306,8 @@ export interface StaffDocument {
   filename: string;
   sizeBytes: number;
   clientVisible: boolean;
+  /** Shared by the client from their portal, not uploaded by the team. */
+  fromClient: boolean;
   uploadedByName: string | null;
   createdAt: Date;
 }

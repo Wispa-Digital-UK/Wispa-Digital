@@ -4,8 +4,8 @@ import { ChevronDown, LogOut, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useId } from "react";
 import { portalSignOutAction } from "@/app/portal/actions";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { usePopover } from "@/hooks/usePopover";
-import { initials } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import type { PortalProfileMenuProps } from "@/types/portal";
 
@@ -13,10 +13,9 @@ const itemClass =
   "flex h-10 w-full items-center gap-3 rounded-xl px-3 text-[13px] font-medium text-ink-700 transition-colors duration-150 hover:bg-paper hover:text-ink-950 focus-visible:outline-offset-0";
 
 /** The top bar's avatar button and its menu: who is signed in, for which company, their profile and sign out. */
-export function PortalProfileMenu({ name, email, clientName }: PortalProfileMenuProps) {
+export function PortalProfileMenu({ name, email, clientName, photo }: PortalProfileMenuProps) {
   const { open, setOpen, root, button } = usePopover();
   const menuId = useId();
-  const avatar = initials(name) || "C";
 
   return (
     <div ref={root} className="relative">
@@ -28,9 +27,7 @@ export function PortalProfileMenu({ name, email, clientName }: PortalProfileMenu
         onClick={() => setOpen((value) => !value)}
         className="flex h-11 items-center gap-3 rounded-full border border-line bg-card py-1 pr-3 pl-1 shadow-soft transition-colors duration-150 hover:border-ink-200"
       >
-        <span className="grid size-9 place-items-center rounded-full bg-linear-to-br from-sun-400 to-accent-400 text-xs font-semibold text-on-accent" aria-hidden="true">
-          {avatar}
-        </span>
+        <UserAvatar name={name} photo={photo} className="size-9 text-xs" />
         <span className="text-left leading-tight max-md:sr-only">
           <span className="block text-[13px] font-semibold text-ink-950">{name}</span>
           <span className="block text-[11px] text-ink-500">{clientName}</span>

@@ -42,6 +42,7 @@ export interface PortalProfileMenuProps {
   name: string;
   email: string;
   clientName: string;
+  photo: string | null;
 }
 
 export interface ProgressBarProps {
@@ -193,6 +194,16 @@ export interface ProfileFormProps {
   name: string;
   phone: string | null;
   jobTitle: string | null;
+}
+
+export interface ProfilePhotoFormProps {
+  name: string;
+  photo: string | null;
+}
+
+export interface ShareFileFieldsProps {
+  /** The client's projects to share against; with one, it is picked for them. */
+  projects: { value: string; label: string }[];
 }
 
 export interface PortalActivityListProps {

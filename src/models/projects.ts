@@ -101,6 +101,7 @@ export const toTask = (row: TaskRow): Task => ({
 export const toMilestone = (row: MilestoneRow): Milestone => ({
   id: row.id,
   title: row.title,
+  description: row.description,
   dueDate: row.due_date,
   completedAt: row.completed_at,
   position: row.position,
@@ -154,6 +155,7 @@ export const toStaffDocument = (row: StaffDocumentRow): StaffDocument => ({
   filename: row.filename,
   sizeBytes: Number(row.size_bytes),
   clientVisible: row.client_visible,
+  fromClient: row.from_client,
   uploadedByName: row.uploaded_by_name,
   createdAt: row.created_at,
 });

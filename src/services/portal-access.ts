@@ -7,6 +7,8 @@ import { env } from "@/lib/env";
 import { ConflictError, NotFoundError } from "@/lib/errors";
 import { hashInviteToken, INVITE_DAYS, newInviteToken } from "@/lib/invite-tokens";
 import { assertCan } from "@/lib/permissions";
+import { isStoredPhoto } from "@/lib/profile-photo";
+import { downloadObject, privateBucket, removeObjects } from "@/lib/storage";
 import { CLIENTS_TABLE } from "@/models/crm";
 import { PORTAL_INVITES_TABLE, PORTAL_USERS_TABLE, toPortalLogin } from "@/models/portal";
 import { USERS_TABLE } from "@/models/system";
@@ -79,7 +81,7 @@ export async function deliverInvite(
 export async function listPortalLogins(actor: AdminActor, clientId: string): Promise<PortalLogin[]> {
   assertCan(actor, "clients:view");
   const rows = await query<PortalLoginRow>(
-    `select pu.user_id, u.name, u.email, pu.status, pu.last_login_at, i.expires_at < now() as invite_expired
+    `select pu.user_id, u.name, u.email, u.image, pu.status, pu.last_login_at, i.expires_at < now() as invite_expired
      from ${PORTAL_USERS_TABLE} pu
      join ${USERS_TABLE} u on u.id = pu.user_id
      left join ${PORTAL_INVITES_TABLE} i on i.user_id = pu.user_id
@@ -88,6 +90,17 @@ export async function listPortalLogins(actor: AdminActor, clientId: string): Pro
     [clientId],
   );
   return rows.map(toPortalLogin);
+}
+
+/** A client login's profile photo, for the team. Null when they haven't added one. */
+export async function getClientLoginPhoto(actor: AdminActor, userId: string): Promise<Buffer | null> {
+  assertCan(actor, "clients:view");
+  const row = await queryOne<{ image: string | null }>(
+    `select u.image from ${USERS_TABLE} u join ${PORTAL_USERS_TABLE} pu on pu.user_id = u.id where u.id = $1`,
+    [userId],
+  );
+  const image = row?.image ?? null;
+  return isStoredPhoto(image) ? downloadObject(privateBucket(), image) : null;
 }
 
 /**
@@ -180,11 +193,13 @@ export async function setPortalUserPermissions(actor: AdminActor, clientId: stri
 /** Removes a login altogether: the account, its sessions and any open invite. */
 export async function removePortalUser(actor: AdminActor, clientId: string, userId: string): Promise<void> {
   assertCan(actor, "clients:edit");
-  await transaction(async (client) => {
+  const photo = await transaction(async (client) => {
     const row = await lockLogin(client, clientId, userId);
-    await query(`delete from ${USERS_TABLE} where id = $1`, [userId], client);
+    const removed = await queryOne<{ image: string | null }>(`delete from ${USERS_TABLE} where id = $1 returning image`, [userId], client);
     await logActivity(client, actor, { action: "delete", entityType: ENTITY, entityId: clientId, summary: `Removed portal access for ${row.email}` });
+    return removed?.image ?? null;
   });
+  if (isStoredPhoto(photo)) await removeObjects(privateBucket(), [photo]).catch((error: unknown) => console.error("[portal] could not remove a photo", error));
 }
 
 /** Who a portal link is for (an invite or a new password), for the set-password page; null when unknown or used. */

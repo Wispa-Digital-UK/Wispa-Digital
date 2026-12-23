@@ -25,7 +25,7 @@ export function ToastItem({ toast, onDismiss }: ToastItemProps) {
   return (
     <li
       role={toast.tone === "error" ? "alert" : "status"}
-      className="pointer-events-auto flex w-full animate-rise items-start gap-3 rounded-2xl border border-line bg-card/95 px-4 py-3 text-sm text-ink-900 shadow-lift backdrop-blur-xl"
+      className="pointer-events-auto flex w-full animate-drop items-start gap-3 rounded-2xl border border-line bg-card/95 px-4 py-3 text-sm text-ink-900 shadow-lift backdrop-blur-xl"
     >
       <Icon className={cn("mt-0.5 size-4 shrink-0", tones[toast.tone])} aria-hidden="true" />
       {toast.href ? (

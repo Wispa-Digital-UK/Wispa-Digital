@@ -44,8 +44,11 @@ import type {
   LeadFilters,
   LeadStats,
   NavCounts,
+  NotificationFeed,
   PriorityCounts,
   ProjectFileKind,
+  UploadedFile,
+  UploadRules,
 } from "@/types/services";
 import type { BadgeTone, ButtonSize, ButtonVariant } from "@/types/ui";
 
@@ -1450,6 +1453,23 @@ export interface PageThumbnailProps {
   image: string;
 }
 
+export interface NotificationDropdownProps {
+  /** Unread count when the page rendered; the bell keeps it fresh. */
+  unread: number;
+  /** Smaller, for the mobile header. */
+  compact?: boolean;
+  /** The newest notifications, read when the dropdown opens. */
+  load: () => Promise<NotificationFeed>;
+  setRead: (id: string, read: boolean) => Promise<ActionResult>;
+  markAllRead: () => Promise<ActionResult>;
+  /** Whether a notification's link may be followed; one that may not opens the full list instead. */
+  canFollow?: (link: string) => boolean;
+  /** The full list, linked at the foot of the dropdown. */
+  allHref: string;
+  /** What shows up here, said when there is nothing yet. */
+  emptyHint: string;
+}
+
 export interface NotificationBellProps {
   /** Unread count when the page rendered; the bell keeps it fresh. */
   unread: number;
@@ -1922,6 +1942,18 @@ export interface MeetingFieldsProps {
   meeting?: Meeting;
   /** A new meeting with no join link is booked on Cal.com (its API is set up), so say so on the form. */
   calBooks?: boolean;
+}
+
+export interface FileUploadFieldProps {
+  label: string;
+  hint?: string;
+  /** The file it holds now, shown until another is picked. */
+  current?: string | null;
+  rules: UploadRules;
+  /** What the file picker offers; the rules are checked again before uploading. */
+  accept: string;
+  /** Sends the file to storage and says where it landed. */
+  upload: (file: File) => Promise<UploadedFile>;
 }
 
 export interface ProjectFileFieldProps {

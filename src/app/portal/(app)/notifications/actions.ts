@@ -4,13 +4,11 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { runAction } from "@/lib/actions";
 import { requireClientSession } from "@/lib/portal-auth";
+import { isPortalPath } from "@/lib/portal-links";
 import { parseId } from "@/lib/validations/actions";
-import { getLivePulse, openNotification, setNotificationsRead } from "@/services/notifications";
+import { getLivePulse, getNotificationFeed, openNotification, setNotificationsRead } from "@/services/notifications";
 import type { ActionResult } from "@/types/actions";
-import type { LivePulse } from "@/types/services";
-
-/** A plain portal path: no other site, no `..`, no query. */
-const PORTAL_PATH = /^\/portal(\/[\w-]+)*$/;
+import type { LivePulse, NotificationFeed } from "@/types/services";
 
 /**
  * What's new for this login, asked by the portal every few seconds so open pages refresh by themselves and new
@@ -27,7 +25,22 @@ export async function openPortalNotificationAction(id: string): Promise<ActionRe
     const actor = await requireClientSession();
     const link = await openNotification(actor, parseId(id));
     if (link === null) return { ok: false, message: "That notification no longer exists." };
-    redirect(PORTAL_PATH.test(link) ? link : "/portal/notifications");
+    redirect(isPortalPath(link) ? link : "/portal/notifications");
+  });
+}
+
+/** The bell's dropdown: this login's newest notifications, read when it opens. */
+export async function loadPortalNotificationsAction(): Promise<NotificationFeed> {
+  const actor = await requireClientSession();
+  return getNotificationFeed(actor);
+}
+
+/** One notification marked read or unread from the dropdown. */
+export async function setPortalNotificationReadAction(id: string, read: boolean): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await requireClientSession();
+    await setNotificationsRead(actor, parseId(id), read === true);
+    return { ok: true };
   });
 }
 

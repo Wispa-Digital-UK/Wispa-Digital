@@ -1,23 +1,21 @@
-import { Bell } from "lucide-react";
-import Link from "next/link";
+"use client";
+
+import { loadPortalNotificationsAction, markPortalNotificationsReadAction, setPortalNotificationReadAction } from "@/app/portal/(app)/notifications/actions";
+import { NotificationDropdown } from "@/components/admin/notifications/NotificationDropdown";
+import { isPortalPath } from "@/lib/portal-links";
 import type { PortalBellProps } from "@/types/portal";
 
-/** The top bar's bell: opens Notifications, with how many are unread. */
+/** The portal's bell, the same dropdown as the admin's: this login's own notifications. Only portal links are followed. */
 export function PortalBell({ unread }: PortalBellProps) {
-  const label = unread ? `Notifications, ${unread} unread` : "Notifications";
   return (
-    <Link
-      href="/portal/notifications"
-      aria-label={label}
-      title={label}
-      className="relative grid size-11 place-items-center rounded-full border border-line bg-card text-ink-500 shadow-soft transition-colors duration-150 hover:border-ink-200 hover:text-ink-950"
-    >
-      <Bell className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
-      {unread ? (
-        <span className="absolute -top-0.5 -right-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-accent-400 px-1 text-[10px] font-bold text-on-accent tabular-nums ring-2 ring-paper" aria-hidden="true">
-          {unread > 99 ? "99+" : unread}
-        </span>
-      ) : null}
-    </Link>
+    <NotificationDropdown
+      unread={unread}
+      load={loadPortalNotificationsAction}
+      setRead={setPortalNotificationReadAction}
+      markAllRead={() => markPortalNotificationsReadAction(null)}
+      canFollow={isPortalPath}
+      allHref="/portal/notifications"
+      emptyHint="Updates on your projects, messages and meetings show up here."
+    />
   );
 }
