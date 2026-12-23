@@ -6,8 +6,8 @@ import { DetailText } from "@/components/admin/details/DetailText";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { enquiryStatusLabels } from "@/config/crm";
 import { externalHref } from "@/lib/url";
-import { formatDateTime } from "@/lib/utils";
 import type { EnquiryDetailsProps } from "@/types/admin";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 const headingClasses = "mb-3 flex items-center gap-2.5 text-base font-semibold text-ink-900 [&_svg]:size-5 [&_svg]:text-accent-500";
 
@@ -28,7 +28,7 @@ export function EnquiryDetails({ enquiry }: EnquiryDetailsProps) {
             <StatusBadge status={enquiry.status} label={enquiryStatusLabels[enquiry.status]} />
             {enquiry.statusChangedAt ? (
               <span className="mt-1.5 block text-xs text-ink-500">
-                {formatDateTime(enquiry.statusChangedAt)}
+                <LocalTime value={enquiry.statusChangedAt} />
                 {enquiry.statusChangedByName ? ` by ${enquiry.statusChangedByName}` : ""}
               </span>
             ) : null}
@@ -68,7 +68,7 @@ export function EnquiryDetails({ enquiry }: EnquiryDetailsProps) {
             {enquiry.timing}
           </DetailItem>
           <DetailItem label="Received" icon={<Clock />}>
-            {formatDateTime(enquiry.createdAt)}
+            <LocalTime value={enquiry.createdAt} />
           </DetailItem>
           <DetailItem label="Phone" icon={<Phone />}>
             {enquiry.phone}

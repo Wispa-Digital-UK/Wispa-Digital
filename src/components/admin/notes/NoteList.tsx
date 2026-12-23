@@ -1,7 +1,7 @@
 import { Trash2 } from "lucide-react";
 import { ActionButton } from "@/components/admin/row-actions";
-import { formatDateTime } from "@/lib/utils";
 import type { NoteListProps } from "@/types/admin";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 /** A record's team notes, newest first. People can delete their own; admins can delete any. */
 export function NoteList({ notes, actorId, canDeleteAny, deleteAction }: NoteListProps) {
@@ -13,7 +13,7 @@ export function NoteList({ notes, actorId, canDeleteAny, deleteAction }: NoteLis
           <div className="flex items-center gap-2 text-xs text-ink-500">
             <span className="font-semibold text-ink-800">{note.authorName ?? "Former admin"}</span>
             <span aria-hidden="true">·</span>
-            <time dateTime={new Date(note.createdAt).toISOString()}>{formatDateTime(note.createdAt)}</time>
+            <LocalTime value={note.createdAt} />
             {canDeleteAny || note.authorId === actorId ? (
               <ActionButton
                 action={deleteAction.bind(null, note.id)}

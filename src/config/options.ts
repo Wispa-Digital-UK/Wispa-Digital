@@ -1,4 +1,5 @@
 import type { SelectOption } from "@/types/common";
+import type { UploadRules } from "@/types/services";
 
 /** The blog Author select's "Other" choice: a typed name, saved to Team as a hidden guest author. */
 export const OTHER_AUTHOR = "other";
@@ -127,6 +128,9 @@ export const ATTACHMENT_MIME_TYPES = [
   "application/x-zip-compressed",
 ] as const;
 export const ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
+
+/** Files a client attaches to a portal message, or a visitor to an enquiry. */
+export const ATTACHMENT_RULES: UploadRules = { types: ATTACHMENT_MIME_TYPES, maxBytes: ATTACHMENT_MAX_BYTES, kinds: "PDFs, Office files, images, text or a zip" };
 export const MAX_ATTACHMENTS = 3;
 /** What the file picker offers; the types above are checked again before uploading. */
 export const ATTACHMENT_ACCEPT = ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.png,.jpg,.jpeg,.webp,.zip";

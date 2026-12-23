@@ -5,10 +5,10 @@ import { Badge } from "@/components/ui/Badge";
 import { meetingStatusLabels, meetingStatusTones } from "@/config/projects";
 import { minutesBetween } from "@/lib/projects";
 import { externalHref } from "@/lib/url";
-import { formatDateTime } from "@/lib/utils";
 import type { MeetingListProps } from "@/types/admin";
 import { FormDialog } from "./FormDialog";
 import { MeetingFields } from "./MeetingFields";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 /** A project's meetings: when, how to join, who booked and where each stands, with edit, cancel and delete for the team. */
 export function MeetingList({ meetings, canEdit }: MeetingListProps) {
@@ -30,7 +30,7 @@ export function MeetingList({ meetings, canEdit }: MeetingListProps) {
                 {meeting.clientBooked ? <Badge tone="accent">Booked by client</Badge> : null}
               </p>
               <p className="mt-0.5 text-xs text-ink-500">
-                {formatDateTime(meeting.startsAt)} · {minutesBetween(meeting.startsAt, meeting.endsAt)} min
+                <LocalTime value={meeting.startsAt} withZone /> · {minutesBetween(meeting.startsAt, meeting.endsAt)} min
                 {meeting.createdByName ? ` · added by ${meeting.createdByName}` : ""}
                 {meeting.attendee ? ` · ${meeting.attendee.name ? `${meeting.attendee.name} (${meeting.attendee.email})` : meeting.attendee.email}` : ""}
               </p>

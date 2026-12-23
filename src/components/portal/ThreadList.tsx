@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { cn, timeAgo } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import type { ThreadListProps } from "@/types/portal";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 /** The client's conversations, latest first, with the newest message and an unread count. */
 export function ThreadList({ threads, hideProject = false }: ThreadListProps) {
@@ -18,7 +19,7 @@ export function ThreadList({ threads, hideProject = false }: ThreadListProps) {
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <p className={cn("min-w-0 flex-1 truncate text-[14px]", thread.unread ? "font-semibold text-ink-950" : "font-medium text-ink-900")}>{thread.subject}</p>
                 <time dateTime={thread.lastMessageAt} className="text-xs text-ink-500">
-                  {timeAgo(thread.lastMessageAt)}
+                  <LocalTime value={thread.lastMessageAt} format="relative" />
                 </time>
               </div>
               {thread.preview ? <p className="mt-0.5 truncate text-[13px] text-ink-500">{thread.preview}</p> : null}

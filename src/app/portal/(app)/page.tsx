@@ -8,7 +8,7 @@ import { ProjectProgressList } from "@/components/portal/ProjectProgressList";
 import { Card, CardHeader } from "@/components/ui/card";
 import { requireClientSession } from "@/lib/portal-auth";
 import { portalCan } from "@/lib/portal-permissions";
-import { formatDate } from "@/lib/utils";
+import { formatDate } from "@/lib/dates";
 import { getPortalOverview } from "@/services/portal";
 
 export const metadata: Metadata = { title: "Overview" };

@@ -42,7 +42,7 @@ import { can } from "@/lib/permissions";
 import { seoBand } from "@/lib/seo-score";
 import { requireAdmin } from "@/lib/session";
 import { initials, plural } from "@/lib/text";
-import { formatDateTime, formatMoney } from "@/lib/utils";
+import { formatMoney } from "@/lib/utils";
 import { recentActivity } from "@/services/activity-log";
 import { countApplicationsByStatus, listRecentApplications } from "@/services/careers";
 import { countActiveClients } from "@/services/clients";
@@ -51,6 +51,7 @@ import { listEnquiries } from "@/services/enquiries";
 import { getLeadStats } from "@/services/leads";
 import { getSeoAudit } from "@/services/seo-audit";
 import type { DashboardQuickAction, HeroAction, HeroChip, StatCardProps } from "@/types/admin";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -487,7 +488,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin"
                       <div className="min-w-0 flex-1 pt-0.5">
                         <p className="text-sm text-ink-900">{entry.summary}</p>
                         <p className="mt-0.5 truncate text-xs text-ink-500">
-                          {entry.actorEmail} · <span className="tabular-nums">{formatDateTime(entry.createdAt)}</span>
+                          {entry.actorEmail} · <span className="tabular-nums"><LocalTime value={entry.createdAt} /></span>
                         </p>
                       </div>
                       <StatusBadge status={entry.action} />

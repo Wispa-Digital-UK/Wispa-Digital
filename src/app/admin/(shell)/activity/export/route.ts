@@ -1,13 +1,13 @@
 import { exportCsv } from "@/lib/csv";
 import { humanize } from "@/lib/text";
-import { formatDateTime } from "@/lib/utils";
+import { formatWithZone } from "@/lib/dates";
 import { activityFiltersSchema } from "@/lib/validations/system";
 import { exportActivity } from "@/services/activity-log";
 import type { ActivityEntry } from "@/types/models/system";
 import type { CsvColumn } from "@/types/services";
 
 const columns: CsvColumn<ActivityEntry>[] = [
-  { label: "When", value: (entry) => formatDateTime(entry.createdAt) },
+  { label: "When", value: (entry) => formatWithZone(entry.createdAt) },
   { label: "Who", value: (entry) => entry.actorEmail },
   { label: "Action", value: (entry) => humanize(entry.action) },
   { label: "Record", value: (entry) => humanize(entry.entityType) },

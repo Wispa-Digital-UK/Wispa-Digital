@@ -6,9 +6,9 @@ import { SearchPreview } from "@/components/admin/seo/SearchPreview";
 import { SeoSettingsForm } from "@/components/forms/SeoSettingsForm";
 import { isHiddenPath, seoBaseUrl } from "@/lib/seo";
 import { requirePermission } from "@/lib/session";
-import { formatDate } from "@/lib/utils";
 import { getSeoSettingsForEdit, getSitemapEntries } from "@/services/seo";
 import { updateSeoSettingsAction } from "./actions";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 export const metadata: Metadata = { title: "SEO settings" };
 
@@ -71,7 +71,7 @@ export default async function SeoSettingsPage() {
                       <EyeOff className="size-3.5" aria-hidden="true" /> Hidden
                     </span>
                   ) : (
-                    <span className="text-xs text-ink-500">{entry.lastModified ? formatDate(entry.lastModified) : "Default"}</span>
+                    <span className="text-xs text-ink-500">{entry.lastModified ? <LocalTime value={entry.lastModified} format="date" /> : "Default"}</span>
                   )}
                 </li>
               );

@@ -1,4 +1,4 @@
-import { ArrowRight, FolderPlus, Mail, Phone, Trash2, UserPlus } from "lucide-react";
+import { ArrowRight, Mail, Phone, Trash2, UserPlus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -21,13 +21,13 @@ import { can } from "@/lib/permissions";
 import { requirePermission } from "@/lib/session";
 import { buttonClasses } from "@/lib/ui-classes";
 import { externalHref } from "@/lib/url";
-import { formatDateTime } from "@/lib/utils";
 import { idSchema } from "@/lib/validations/common";
 import { listTeamOptions } from "@/services/admin-users";
 import { listEmails } from "@/services/emails";
 import { getEnquiryDetail } from "@/services/enquiries";
-import { startLeadProjectAction } from "../../projects/actions";
 import { addEnquiryNoteAction, convertEnquiryAction, deleteEnquiryAction, deleteEnquiryNoteAction } from "../actions";
+import { LocalTime } from "@/components/ui/LocalTime";
+import { StartProjectButton } from "@/components/admin/projects/StartProjectButton";
 
 export const metadata: Metadata = { title: "Enquiry" };
 
@@ -53,7 +53,7 @@ export default async function EnquiryPage({ params }: PageProps<"/admin/enquirie
         description={
           <span className="inline-flex flex-wrap items-center gap-2">
             <StatusBadge status={enquiry.status} label={enquiryStatusLabels[enquiry.status]} />
-            {enquiry.reference} · Received {formatDateTime(enquiry.createdAt)}
+            {enquiry.reference} · Received <LocalTime value={enquiry.createdAt} />
           </span>
         }
         back={{ href: "/admin/enquiries", label: "Enquiries" }}
@@ -88,18 +88,7 @@ export default async function EnquiryPage({ params }: PageProps<"/admin/enquirie
               </ActionButton>
             ) : null}
             {canStart && enquiry.leadId ? (
-              <ActionButton
-                action={startLeadProjectAction.bind(null, enquiry.leadId)}
-                variant="primary"
-                size="md"
-                confirm={{
-                  title: `Start a project for ${enquiry.name}?`,
-                  body: "Their lead becomes a client if it isn’t one yet, and a project opens for them, shown in their portal.",
-                  confirmLabel: "Start project",
-                }}
-              >
-                <FolderPlus aria-hidden="true" /> Start project
-              </ActionButton>
+              <StartProjectButton source={{ kind: "lead", id: enquiry.leadId }} name={enquiry.name} />
             ) : null}
           </>
         }
@@ -155,7 +144,7 @@ export default async function EnquiryPage({ params }: PageProps<"/admin/enquirie
               <EnquiryControls key={`${enquiry.status}-${enquiry.assignedTo}`} enquiryId={enquiry.id} status={enquiry.status} assignedTo={enquiry.assignedTo} team={team} disabled={!canEdit} />
               {enquiry.statusChangedAt ? (
                 <p className="text-xs text-ink-500">
-                  Status changed {formatDateTime(enquiry.statusChangedAt)}
+                  Status changed <LocalTime value={enquiry.statusChangedAt} />
                   {enquiry.statusChangedByName ? ` by ${enquiry.statusChangedByName}` : ""}
                 </p>
               ) : null}

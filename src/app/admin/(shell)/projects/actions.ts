@@ -81,18 +81,20 @@ export async function setProjectVisibilityAction(id: string, visible: boolean): 
   });
 }
 
-export async function startClientProjectAction(clientId: string): Promise<ActionResult> {
+/** Starts a project for a client; it shows in their portal unless `visible` is false. */
+export async function startClientProjectAction(clientId: string, visible: unknown = true): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await requireAdmin();
-    const id = await startProject(actor, { clientId: parseId(clientId) });
+    const id = await startProject(actor, { clientId: parseId(clientId) }, visible !== false);
     redirect(`/admin/projects/${id}?started=1`);
   });
 }
 
-export async function startLeadProjectAction(leadId: string): Promise<ActionResult> {
+/** Starts a project for a lead, making it a client first; it shows in their portal unless `visible` is false. */
+export async function startLeadProjectAction(leadId: string, visible: unknown = true): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await requireAdmin();
-    const id = await startProject(actor, { leadId: parseId(leadId) });
+    const id = await startProject(actor, { leadId: parseId(leadId) }, visible !== false);
     redirect(`/admin/projects/${id}?started=1`);
   });
 }

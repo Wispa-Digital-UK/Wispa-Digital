@@ -7,7 +7,7 @@ import { redirectOrNotFound } from "@/lib/moved";
 import { pageSectionContent } from "@/lib/page-builder";
 import { richTextHeadings } from "@/lib/rich-text";
 import { caseFilters } from "@/lib/service-pages";
-import { formatLongDate } from "@/lib/utils";
+import { formatLongDate } from "@/lib/dates";
 import { listPublishedPosts } from "@/services/blog-posts";
 import { getPageDocument } from "@/services/page-builder";
 import { listPublishedServices } from "@/services/service-catalog";

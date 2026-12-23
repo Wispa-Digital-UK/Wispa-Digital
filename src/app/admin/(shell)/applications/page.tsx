@@ -12,7 +12,8 @@ import { Pagination } from "@/components/ui/Pagination";
 import { atsStages } from "@/config/ats";
 import { requirePermission } from "@/lib/session";
 import { listHref } from "@/lib/url";
-import { firstParam, formatShortDate, parsePage } from "@/lib/utils";
+import { formatShortDate } from "@/lib/dates";
+import { firstParam, parsePage } from "@/lib/utils";
 import { applicationStatusSchema } from "@/lib/validations/inbox";
 import { idSchema } from "@/lib/validations/common";
 import {

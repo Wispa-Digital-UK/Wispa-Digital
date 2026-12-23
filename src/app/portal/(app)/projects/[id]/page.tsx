@@ -13,7 +13,7 @@ import { projectStatusLabels, projectStatusTones } from "@/config/portal";
 import { requireClientSession } from "@/lib/portal-auth";
 import { portalCan } from "@/lib/portal-permissions";
 import { buttonClasses } from "@/lib/ui-classes";
-import { formatDate } from "@/lib/utils";
+import { formatDate } from "@/lib/dates";
 import { idSchema } from "@/lib/validations/common";
 import { getPortalProject } from "@/services/portal";
 

@@ -5,9 +5,9 @@ import { FormDialog } from "@/components/admin/projects/FormDialog";
 import { Badge } from "@/components/ui/Badge";
 import { teamRelationshipLabels, teamRequestStatusLabels, teamRequestStatusTones } from "@/config/portal";
 import { portalPermissionLabels } from "@/config/projects";
-import { timeAgo } from "@/lib/utils";
 import type { TeamRequestListProps } from "@/types/admin";
 import { ApproveTeamRequestDialog } from "./ApproveTeamRequestDialog";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 /** People the client asked to add to their portal: waiting ones first, with approve and turn down, then the latest decided. */
 export function TeamRequestList({ requests, canEdit, empty = "No requests from this client." }: TeamRequestListProps) {
@@ -31,9 +31,18 @@ export function TeamRequestList({ requests, canEdit, empty = "No requests from t
             </Badge>
           </div>
           <p className="text-xs text-ink-500">
-            {request.status === "pending"
-              ? `Asked ${timeAgo(request.createdAt)}${request.requestedByName ? ` by ${request.requestedByName}` : ""}`
-              : `${request.status === "approved" ? "Approved" : "Turned down"}${request.decidedByName ? ` by ${request.decidedByName}` : ""}${request.decidedAt ? ` ${timeAgo(request.decidedAt)}` : ""}`}
+            {request.status === "pending" ? (
+              <>
+                Asked <LocalTime value={request.createdAt} format="relative" />
+                {request.requestedByName ? ` by ${request.requestedByName}` : ""}
+              </>
+            ) : (
+              <>
+                {request.status === "approved" ? "Approved" : "Turned down"}
+                {request.decidedByName ? ` by ${request.decidedByName}` : ""}
+                {request.decidedAt ? <> <LocalTime value={request.decidedAt} format="relative" /></> : null}
+              </>
+            )}
           </p>
           {request.permissions.length ? (
             <ul className="flex flex-wrap gap-1.5" aria-label={request.status === "approved" ? "Can use" : "Asked for"}>

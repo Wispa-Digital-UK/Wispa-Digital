@@ -8,7 +8,7 @@ import { canSendEmail, invoiceEmail, reminderEmail } from "@/lib/email";
 import { ConflictError, NotFoundError } from "@/lib/errors";
 import { assertCan } from "@/lib/permissions";
 import { assertPortalCan } from "@/lib/portal-permissions";
-import { formatDate } from "@/lib/utils";
+import { formatDate } from "@/lib/dates";
 import { INVOICE_STATE_SQL, INVOICES_TABLE, PAYMENTS_TABLE, PROPOSALS_TABLE, toInvoice, toPayment } from "@/models/billing";
 import { CLIENT_CONTACTS_TABLE, CLIENTS_TABLE, LEADS_TABLE } from "@/models/crm";
 import { toClientInvoice, toClientInvoiceSummary } from "@/models/portal";

@@ -4,9 +4,11 @@ import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { deliverableStatusLabels, deliverableStatusTones } from "@/config/portal";
 import { buttonClasses } from "@/lib/ui-classes";
-import { cn, formatBytes, formatDate } from "@/lib/utils";
+import { formatDate } from "@/lib/dates";
+import { cn, formatBytes } from "@/lib/utils";
 import type { DeliverableListProps } from "@/types/portal";
 import { DeliverableReview } from "./DeliverableReview";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 /** Deliverables: what each is, where it stands, its file, and Approve or Request changes when it's ready for review. */
 export function DeliverableList({ deliverables, showProject = false, canRespond }: DeliverableListProps) {
@@ -37,7 +39,7 @@ export function DeliverableList({ deliverables, showProject = false, canRespond 
 
           {deliverable.status === "changes_requested" && deliverable.clientNote ? (
             <p className="rounded-xl bg-warning-50 px-3.5 py-2.5 text-[13px] leading-6 text-warning-700">
-              <span className="font-semibold">Your notes{deliverable.respondedAt ? `, ${formatDate(deliverable.respondedAt)}` : ""}:</span> {deliverable.clientNote}
+              <span className="font-semibold">Your notes{deliverable.respondedAt ? <>, <LocalTime value={deliverable.respondedAt} format="date" /></> : ""}:</span> {deliverable.clientNote}
             </p>
           ) : null}
 

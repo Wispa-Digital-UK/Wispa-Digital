@@ -4,9 +4,11 @@ import { ActivityTimeline } from "@/components/admin/activity/ActivityTimeline";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { projectAlerts, projectTabHref } from "@/lib/projects";
-import { cn, formatDate, formatDateTime } from "@/lib/utils";
+import { formatDate } from "@/lib/dates";
+import { cn } from "@/lib/utils";
 import type { ProjectOverviewProps } from "@/types/admin";
 import { ProgressBar } from "./ProgressBar";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 const linkClasses = "inline-flex items-center gap-1 text-[13px] font-medium text-accent-700 hover:underline";
 
@@ -100,7 +102,7 @@ export function ProjectOverview({ project, summary, milestones, meetings, activi
                       )}
                       <span className={cn("min-w-0 flex-1 truncate", milestone.completedAt ? "text-ink-500" : "text-ink-900")}>{milestone.title}</span>
                       <span className={cn("shrink-0 text-xs tabular-nums", milestone.overdue ? "font-medium text-danger-600" : "text-ink-500")}>
-                        {formatDate(milestone.completedAt ?? milestone.dueDate)}
+                        <LocalTime value={milestone.completedAt ?? milestone.dueDate} format="date" />
                       </span>
                     </li>
                   ))}
@@ -131,7 +133,7 @@ export function ProjectOverview({ project, summary, milestones, meetings, activi
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium text-ink-900">{meeting.title}</span>
-                      <span className="block text-xs text-ink-500">{formatDateTime(meeting.startsAt)}</span>
+                      <span className="block text-xs text-ink-500"><LocalTime value={meeting.startsAt} withZone /></span>
                     </span>
                     {meeting.clientBooked ? <Badge tone="accent">Client booked</Badge> : null}
                   </li>

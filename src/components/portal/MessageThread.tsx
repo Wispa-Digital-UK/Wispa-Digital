@@ -1,6 +1,7 @@
 import { Paperclip } from "lucide-react";
-import { cn, formatBytes, formatDateTime } from "@/lib/utils";
+import { cn, formatBytes } from "@/lib/utils";
 import type { MessageThreadProps } from "@/types/portal";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 /** A conversation, oldest first: the signed-in person's messages on the right, everyone else's on the left. */
 export function MessageThread({ threadId, messages }: MessageThreadProps) {
@@ -10,7 +11,7 @@ export function MessageThread({ threadId, messages }: MessageThreadProps) {
         <li key={message.id} className={cn("flex flex-col gap-1.5", message.mine ? "items-end" : "items-start")}>
           <p className="text-xs text-ink-500">
             <span className="font-medium text-ink-700">{message.mine ? "You" : message.authorName}</span>
-            {message.authorType === "staff" ? " · Wispa team" : ""} · <time dateTime={message.createdAt}>{formatDateTime(message.createdAt)}</time>
+            {message.authorType === "staff" ? " · Wispa team" : ""} · <LocalTime value={message.createdAt} />
           </p>
           <div
             className={cn(

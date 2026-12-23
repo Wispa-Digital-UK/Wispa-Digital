@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Arrow } from "@/components/icons";
 import { CmsImage } from "@/components/ui/CmsImage";
 import { postArtHue, postPath } from "@/lib/blog";
-import { cn, formatLongDate } from "@/lib/utils";
+import { formatLongDate } from "@/lib/dates";
+import { cn } from "@/lib/utils";
 import type { PostCardProps } from "@/types/site";
 
 /**

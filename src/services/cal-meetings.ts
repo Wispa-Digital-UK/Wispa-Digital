@@ -4,7 +4,6 @@ import { bookingLink, CalApiError, calConfig, createCalBooking, listCalBookings,
 import { query, queryOne, transaction } from "@/lib/db";
 import { ConflictError, NotFoundError } from "@/lib/errors";
 import { assertCan } from "@/lib/permissions";
-import { formatDateTime } from "@/lib/utils";
 import { CLIENT_CONTACTS_TABLE, CLIENTS_TABLE } from "@/models/crm";
 import { PROJECTS_TABLE } from "@/models/portal";
 import { MEETINGS_TABLE, PROJECT_CONTACTS_TABLE } from "@/models/projects";
@@ -15,6 +14,7 @@ import type { AdminActor } from "@/types/auth";
 import type { CalBookingChange, CalConfig, CalProjectRef, CalRecordResult, ProjectBooking } from "@/types/calcom";
 import type { Queryable } from "@/types/db";
 import type { MeetingInput } from "@/types/validations";
+import { formatWithZone } from "@/lib/dates";
 
 /*
  * Bookings from Cal.com land in the meetings table. The webhook is the main path; a sync from the project workspace
@@ -125,7 +125,7 @@ export async function recordCalChange(config: CalConfig, incoming: CalBookingCha
     if (!result || result.change === "updated") return result;
     const headline = headlines[result.change];
     const who = change.byTeam ? "the team" : (change.attendee?.name ?? change.attendee?.email ?? "the client");
-    const when = formatDateTime(change.startsAt);
+    const when = formatWithZone(change.startsAt, "weekdayDateTime");
     await logActivity(
       client,
       { userId: null, email: change.byTeam ? "Cal.com" : (change.attendee?.email ?? "Cal.com"), type: change.byTeam ? "staff" : "client" },
@@ -155,10 +155,10 @@ export async function recordCalChange(config: CalConfig, incoming: CalBookingCha
       {
         subject: `${headline.emoji} ${headline.staff}: ${change.title} · ${project.name}`,
         heading: `${headline.staff} on ${project.name}`,
-        preheader: `${change.title}, ${formatDateTime(change.startsAt)}`,
+        preheader: `${change.title}, ${formatWithZone(change.startsAt, "weekdayDateTime")}`,
         facts: [
           ["Meeting", change.title],
-          ["When", formatDateTime(change.startsAt)],
+          ["When", formatWithZone(change.startsAt, "weekdayDateTime")],
           ["Length", `${minutes(change)} min`],
           ["Project", project.name],
           ...(attendee ? [["Booked by", attendee.name ? `${attendee.name} (${attendee.email})` : attendee.email] as [string, string]] : []),

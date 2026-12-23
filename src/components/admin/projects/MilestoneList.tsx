@@ -2,11 +2,12 @@ import { ArrowDown, ArrowUp, EyeOff, Pencil, Trash2 } from "lucide-react";
 import { deleteMilestoneAction, moveMilestoneAction, setMilestoneDoneAction, updateMilestoneAction } from "@/app/admin/(shell)/projects/actions";
 import { ActionButton, FlagToggle } from "@/components/admin/row-actions";
 import { Badge } from "@/components/ui/Badge";
-import { formatDate } from "@/lib/utils";
+import { formatDate } from "@/lib/dates";
 import type { MilestoneListProps } from "@/types/admin";
 import { FormDialog } from "./FormDialog";
 import { MilestoneFields } from "./MilestoneFields";
 import { ProgressBar } from "./ProgressBar";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 /** A project's milestones in order: tick one done, move it up or down, edit or delete it. Each shows its tasks' progress. */
 export function MilestoneList({ milestones, canEdit }: MilestoneListProps) {
@@ -26,7 +27,7 @@ export function MilestoneList({ milestones, canEdit }: MilestoneListProps) {
               <p className={done ? "text-sm text-ink-500 line-through" : "text-sm font-medium text-ink-950"}>{milestone.title}</p>
               <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-ink-500">
                 {done ? (
-                  <span>Done {formatDate(milestone.completedAt)}</span>
+                  <span>Done <LocalTime value={milestone.completedAt} format="date" /></span>
                 ) : (
                   <span className={milestone.overdue ? "font-medium text-danger-600" : undefined}>
                     {milestone.dueDate ? `${milestone.overdue ? "Was due" : "Due"} ${formatDate(milestone.dueDate)}` : "No date"}

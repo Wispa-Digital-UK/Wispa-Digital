@@ -4,8 +4,8 @@ import { DataTable, RecordCell, TableActions } from "@/components/admin/data-tab
 import { ActionButton } from "@/components/admin/row-actions";
 import { Badge } from "@/components/ui/Badge";
 import { emailKindLabels, emailKindTones } from "@/config/emails";
-import { formatDateTime } from "@/lib/utils";
 import type { EmailLogTableProps } from "@/types/admin";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 /** Every email the site sent or tried to: to whom, what kind, and Resend's answer, with Send again on failed ones. */
 export function EmailLogTable({ emails, canRetry, filters, empty, footer, serverPage }: EmailLogTableProps) {
@@ -56,7 +56,7 @@ export function EmailLogTable({ emails, canRetry, filters, empty, footer, server
           hideBelow: "sm",
           cellClassName: "whitespace-nowrap text-ink-600",
           sortValue: (email) => email.lastAttemptAt ?? email.createdAt,
-          cell: (email) => formatDateTime(email.lastAttemptAt ?? email.createdAt),
+          cell: (email) => <LocalTime value={email.lastAttemptAt ?? email.createdAt} />,
         },
       ]}
       actions={(email) =>

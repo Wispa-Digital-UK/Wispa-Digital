@@ -1,6 +1,6 @@
 import { clientHealthLabels, clientStatusLabels } from "@/config/crm";
 import { exportCsv } from "@/lib/csv";
-import { formatDateTime } from "@/lib/utils";
+import { formatWithZone } from "@/lib/dates";
 import { clientFiltersSchema } from "@/lib/validations/crm";
 import { exportClients } from "@/services/clients";
 import type { Client } from "@/types/models/crm";
@@ -19,7 +19,7 @@ const columns: CsvColumn<Client>[] = [
   { label: "Running projects", value: (client) => client.runningProjects },
   { label: "Website", value: (client) => client.website },
   { label: "Address", value: (client) => client.address },
-  { label: "Added", value: (client) => formatDateTime(client.createdAt) },
+  { label: "Added", value: (client) => formatWithZone(client.createdAt) },
 ];
 
 /** The clients the current filters match, as a CSV file. */

@@ -210,10 +210,10 @@ export async function createProject(actor: AdminActor, input: ProjectInput): Pro
 
 /**
  * Starts a project in one click, from a client or from a lead (which becomes a client first). It opens in
- * planning, named after them ("Acme project", then "Acme project 2"…), and shown in the client's portal like a
- * project made from the form, so meetings, messages and files reach the client from the start. Returns its id.
+ * planning, named after them ("Acme project", then "Acme project 2"…), and shown in the client's portal unless the
+ * team switched that off, so meetings, messages and files reach the client from the start. Returns its id.
  */
-export async function startProject(actor: AdminActor, from: ProjectStart): Promise<string> {
+export async function startProject(actor: AdminActor, from: ProjectStart, clientVisible = true): Promise<string> {
   assertCan(actor, "projects:create");
   return transaction(async (client) => {
     const clientId = "clientId" in from ? from.clientId : await convertLeadInTransaction(client, actor, from.leadId);
@@ -235,7 +235,7 @@ export async function startProject(actor: AdminActor, from: ProjectStart): Promi
       dueDate: null,
       budget: null,
       internalNotes: null,
-      clientVisible: true,
+      clientVisible,
     });
   });
 }

@@ -966,6 +966,19 @@ export interface ViewDetailsModalProps extends ChildrenProps {
   eyebrow?: string;
 }
 
+/** Where a new project comes from: a client, or a lead that becomes one (when it isn't already, if known). */
+export type ProjectSource = { kind: "client"; id: string } | { kind: "lead"; id: string; becomesClient?: boolean };
+
+export interface StartProjectButtonProps {
+  source: ProjectSource;
+  /** Who it's for, in the dialog's title. */
+  name: string;
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  /** An icon button for a table row, instead of a labelled one. */
+  compact?: boolean;
+}
+
 export interface DeleteConfirmationDialogProps {
   open: boolean;
   onClose: () => void;
@@ -1367,7 +1380,8 @@ export interface ExpandableRowProps extends ChildrenProps {
   name: string;
   subtitle: string;
   middle: string;
-  end: string;
+  /** The right-hand value, e.g. when it arrived. */
+  end: ReactNode;
 }
 
 export interface RecentApplicantsProps {
@@ -1465,6 +1479,14 @@ export interface QuickAddMenuProps {
 /** The last record search: what was searched for and what came back. */
 export interface RecordSearch {
   term: string;
+  items: QuickSearchItem[];
+  /** The search itself failed, as opposed to finding nothing. */
+  failed: boolean;
+}
+
+/** One heading of the quick search's results: "Go to", "Create", or a kind of record ("Projects"). */
+export interface QuickSearchGroup {
+  heading: string;
   items: QuickSearchItem[];
 }
 

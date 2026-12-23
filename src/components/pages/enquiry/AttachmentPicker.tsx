@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { Check } from "@/components/icons";
-import { ATTACHMENT_ACCEPT, MAX_ATTACHMENTS } from "@/config/options";
-import { attachmentProblem } from "@/lib/attachment-check";
+import { ATTACHMENT_ACCEPT, ATTACHMENT_RULES, MAX_ATTACHMENTS } from "@/config/options";
+import { fileProblem } from "@/lib/file-check";
 import { formatBytes } from "@/lib/utils";
 import type { AttachmentPickerProps } from "@/types/sections";
 import { caption } from "../contactFormClasses";
@@ -13,8 +13,8 @@ export default function AttachmentPicker({ label, hint, files, onChange, onProbl
 
   const add = (picked: FileList | null) => {
     const incoming = Array.from(picked ?? []);
-    const problems = incoming.map(attachmentProblem).filter(Boolean);
-    const fine = incoming.filter((file) => !attachmentProblem(file) && !files.some((f) => f.name === file.name && f.size === file.size));
+    const problems = incoming.map((file) => fileProblem(file, ATTACHMENT_RULES)).filter(Boolean);
+    const fine = incoming.filter((file) => !fileProblem(file, ATTACHMENT_RULES) && !files.some((f) => f.name === file.name && f.size === file.size));
     const next = [...files, ...fine].slice(0, MAX_ATTACHMENTS);
     if (files.length + fine.length > MAX_ATTACHMENTS) problems.push(`Attach up to ${MAX_ATTACHMENTS} files.`);
     onProblem(problems.join(" "));

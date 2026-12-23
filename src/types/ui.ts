@@ -1,6 +1,6 @@
 import type Link from "next/link";
 import type { ComponentProps, ReactNode, Ref } from "react";
-import type { ChildrenProps, ClassNameProps } from "@/types/common";
+import type { ChildrenProps, ClassNameProps, DateInput, DateStyle } from "@/types/common";
 import type { ImageRef, VideoRef } from "@/types/content";
 import type { LivePulse } from "@/types/services";
 
@@ -186,4 +186,12 @@ export interface ToastItemProps {
 /** A shell's live updates: `pulse` answers a short fingerprint of what's new, which changes when something arrives. */
 export interface LiveUpdatesProps {
   pulse: () => Promise<LivePulse>;
+}
+
+export interface LocalTimeProps extends ClassNameProps {
+  value: DateInput | null | undefined;
+  /** How it reads; "relative" is "5 minutes ago", and the date and time after a week. */
+  format?: DateStyle | "relative";
+  /** Adds the zone's name, "(PKT)": meeting times always do. */
+  withZone?: boolean;
 }

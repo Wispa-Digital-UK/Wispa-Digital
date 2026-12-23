@@ -5,7 +5,7 @@ import { SubPageHeader } from "@/components/admin/SubPageHeader";
 import { Card } from "@/components/ui/card";
 import { requirePermission } from "@/lib/session";
 import { plural } from "@/lib/text";
-import { formatDateTime } from "@/lib/utils";
+import { formatWithZone } from "@/lib/dates";
 import { idSchema } from "@/lib/validations/common";
 import { getRedirect } from "@/services/seo-redirects";
 import { updateRedirectAction } from "../actions";
@@ -24,7 +24,7 @@ export default async function EditRedirectPage({ params }: PageProps<"/admin/seo
       <SubPageHeader
         title={item.sourcePath}
         back={{ href: "/admin/seo/redirects", label: "Redirects" }}
-        description={`${plural(item.hits, "visit")}${item.lastHitAt ? `, the last on ${formatDateTime(item.lastHitAt)}` : ""}. Added ${formatDateTime(item.createdAt)}.`}
+        description={`${plural(item.hits, "visit")}${item.lastHitAt ? `, the last on ${formatWithZone(item.lastHitAt)}` : ""}. Added ${formatWithZone(item.createdAt)}.`}
       />
       <Card className="p-5">
         <RedirectForm action={updateRedirectAction.bind(null, item.id)} initial={item} submitLabel="Save redirect" layout="inline" />

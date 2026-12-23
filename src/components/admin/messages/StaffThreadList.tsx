@@ -3,8 +3,9 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { staffThreadHref } from "@/lib/projects";
-import { cn, timeAgo } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import type { StaffThreadListProps } from "@/types/admin";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 /**
  * Client conversations, latest first: which client, which project, the subject and the newest message. One opens
@@ -32,7 +33,7 @@ export function StaffThreadList({ threads, hideClient = false, hideProject = fal
                   <Badge tone="warning">No project</Badge>
                 )}
                 <time dateTime={thread.lastMessageAt} className="ml-auto text-xs text-ink-500">
-                  {timeAgo(thread.lastMessageAt)}
+                  <LocalTime value={thread.lastMessageAt} format="relative" />
                 </time>
               </div>
               <p className={cn("mt-1 truncate text-[14px]", thread.unread ? "font-semibold text-ink-950" : "font-medium text-ink-900")}>{thread.subject}</p>

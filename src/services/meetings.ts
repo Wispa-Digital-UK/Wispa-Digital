@@ -4,7 +4,6 @@ import { cancelCalBooking, calConfig } from "@/lib/calcom";
 import { query, queryOne, transaction } from "@/lib/db";
 import { ConflictError, NotFoundError } from "@/lib/errors";
 import { assertCan } from "@/lib/permissions";
-import { formatDateTime } from "@/lib/utils";
 import { PROJECTS_TABLE } from "@/models/portal";
 import { MEETINGS_TABLE, toMeeting } from "@/models/projects";
 import { USERS_TABLE } from "@/models/system";
@@ -16,6 +15,7 @@ import type { AdminActor } from "@/types/auth";
 import type { MeetingAddedBy } from "@/types/calcom";
 import type { Meeting, MeetingRow, MeetingStatus } from "@/types/models/projects";
 import type { MeetingInput } from "@/types/validations";
+import { formatWithZone } from "@/lib/dates";
 
 /**
  * Meetings on a project: added by hand, or booked on Cal.com and saved by its webhook (cal_booking_uid). A Cal.com
@@ -58,7 +58,7 @@ export async function createMeeting(actor: AdminActor, projectId: string, input:
       client,
     );
     if (!row) throw new NotFoundError("That project no longer exists.");
-    const when = formatDateTime(input.startsAt);
+    const when = formatWithZone(input.startsAt, "weekdayDateTime");
     await logActivity(client, actor, { action: "create", entityType: ENTITY, entityId: row.id, projectId, summary: `Scheduled “${input.title}” for ${when}` });
     if (input.status === "scheduled") {
       const notice = { type: "meeting" as const, title: `Meeting booked: ${input.title}`, message: `${when} · ${row.name}`, link: "/portal/meetings" };
@@ -136,7 +136,7 @@ export async function cancelMeeting(actor: AdminActor, id: string): Promise<void
     );
     if (!row) return false;
     await logActivity(client, actor, { action: "cancel", entityType: ENTITY, entityId: id, projectId: row.project_id, summary: `Cancelled meeting “${row.title}”` });
-    const notice = { type: "meeting" as const, title: `Meeting cancelled: ${row.title}`, message: `${formatDateTime(row.starts_at)} · ${row.name}`, link: "/portal/meetings" };
+    const notice = { type: "meeting" as const, title: `Meeting cancelled: ${row.title}`, message: `${formatWithZone(row.starts_at, "weekdayDateTime")} · ${row.name}`, link: "/portal/meetings" };
     await notifyClient(client, row.client_id, notice, row.project_id);
     return true;
   });

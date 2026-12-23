@@ -3,8 +3,8 @@ import { MeetingTimeChoice } from "@/components/admin/projects/MeetingTimeChoice
 import { meetingLengths, meetingStatusLabels } from "@/config/projects";
 import { labelOptions } from "@/lib/form-fields";
 import { minutesBetween } from "@/lib/projects";
-import { formatDateTime } from "@/lib/utils";
 import type { MeetingFieldsProps } from "@/types/admin";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 const lengthOptions = meetingLengths.map((minutes) => ({ value: String(minutes), label: minutes < 60 ? `${minutes} minutes` : `${minutes / 60} hour${minutes === 60 ? "" : "s"}` }));
 
@@ -25,7 +25,7 @@ export function MeetingFields({ meeting, calBooks = false }: MeetingFieldsProps)
         <p className="rounded-xl bg-ink-50 px-4 py-3 text-[13px] leading-5 text-ink-600">
           <input type="hidden" name="startsAt" value={new Date(meeting.startsAt).toISOString()} />
           <input type="hidden" name="minutes" value={String(Math.min(Math.max(length, 5), 480))} />
-          Booked on Cal.com for <strong className="font-medium text-ink-900">{formatDateTime(meeting.startsAt)}</strong>, {length} min. To move it, reschedule in Cal.com and
+          Booked on Cal.com for <strong className="font-medium text-ink-900"><LocalTime value={meeting.startsAt} withZone /></strong>, {length} min. To move it, reschedule in Cal.com and
           it updates here. Setting it to cancelled cancels the booking.
         </p>
       ) : (

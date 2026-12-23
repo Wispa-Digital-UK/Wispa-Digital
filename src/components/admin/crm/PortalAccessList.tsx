@@ -4,8 +4,8 @@ import { ActionButton } from "@/components/admin/row-actions";
 import { ResendInviteButton } from "@/components/admin/users/ResendInviteButton";
 import { Badge } from "@/components/ui/Badge";
 import { portalUserStatusLabels, portalUserStatusTones } from "@/config/portal";
-import { timeAgo } from "@/lib/utils";
 import type { PortalAccessListProps } from "@/types/admin";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 /**
  * The client's portal logins: who, where each stands, and (for editors) resend an invite, send a new-password link,
@@ -27,7 +27,7 @@ export function PortalAccessList({ clientId, logins, canEdit }: PortalAccessList
             </Badge>
           </div>
           <p className="text-xs text-ink-500">
-            {login.status === "invited" ? "Hasn’t set a password yet" : login.lastLoginAt ? `Last signed in ${timeAgo(login.lastLoginAt)}` : "Never signed in"}
+            {login.status === "invited" ? "Hasn’t set a password yet" : login.lastLoginAt ? <>Last signed in <LocalTime value={login.lastLoginAt} format="relative" /></> : "Never signed in"}
           </p>
           {canEdit ? (
             <div className="flex flex-wrap gap-2">

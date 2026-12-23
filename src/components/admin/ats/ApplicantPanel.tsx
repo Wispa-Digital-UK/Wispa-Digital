@@ -8,8 +8,9 @@ import { NoteList } from "@/components/admin/notes/NoteList";
 import { ActionButton } from "@/components/admin/row-actions";
 import { initials } from "@/lib/text";
 import { externalHref } from "@/lib/url";
-import { cn, formatDateTime } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import type { ApplicantPanelProps } from "@/types/admin";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 const sectionClass = "border-t border-ink-950/[0.06] px-6 py-5";
 const headingClass = "mb-3 text-[11px] font-semibold tracking-[0.1em] text-ink-500 uppercase";
@@ -41,7 +42,7 @@ export function ApplicantPanel({ application, notes, cvUrl, failed, onRetry, act
           <div className="min-w-0">
             <p className="truncate font-display text-xl font-semibold text-ink-950">{application.name}</p>
             <p className="truncate text-sm text-ink-500">{application.jobTitle}</p>
-            <p className="text-xs text-ink-400">Applied {formatDateTime(application.createdAt)}</p>
+            <p className="text-xs text-ink-400">Applied <LocalTime value={application.createdAt} /></p>
           </div>
         </div>
         <div className="relative mt-5 flex flex-wrap gap-2">
@@ -81,7 +82,7 @@ export function ApplicantPanel({ application, notes, cvUrl, failed, onRetry, act
         <RatingStars applicationId={application.id} rating={application.rating} />
         {application.statusChangedAt ? (
           <p className="text-xs text-ink-500">
-            Moved to <StageChip status={application.status} className="mx-0.5 h-5 px-2 text-[11px]" /> {formatDateTime(application.statusChangedAt)}
+            Moved to <StageChip status={application.status} className="mx-0.5 h-5 px-2 text-[11px]" /> <LocalTime value={application.statusChangedAt} />
             {application.statusChangedByName ? ` by ${application.statusChangedByName}` : ""}
           </p>
         ) : null}

@@ -10,10 +10,11 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { Table, TD, TH, THead, TR } from "@/components/ui/table";
 import { requirePermission } from "@/lib/session";
 import { plural } from "@/lib/text";
-import { firstParam, formatDate } from "@/lib/utils";
+import { firstParam } from "@/lib/utils";
 import { notFoundPathSchema } from "@/lib/validations/seo";
 import { listNotFound, listRedirects } from "@/services/seo-redirects";
 import { createRedirectAction, deleteRedirectAction, dismissNotFoundAction, setRedirectEnabledAction } from "./actions";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 export const metadata: Metadata = { title: "Redirects" };
 
@@ -83,7 +84,7 @@ export default async function RedirectsPage({ searchParams }: PageProps<"/admin/
                   </TD>
                   <TD className="text-right tabular-nums">
                     {item.hits}
-                    {item.lastHitAt ? <span className="block text-xs text-ink-500">last {formatDate(item.lastHitAt)}</span> : null}
+                    {item.lastHitAt ? <span className="block text-xs text-ink-500">last <LocalTime value={item.lastHitAt} format="date" /></span> : null}
                   </TD>
                   <TD>
                     <FlagToggle checked={item.isEnabled} label={`On: ${item.sourcePath}`} action={setRedirectEnabledAction.bind(null, item.id)} />
@@ -153,7 +154,7 @@ export default async function RedirectsPage({ searchParams }: PageProps<"/admin/
                     <span className={`${mono} break-all text-ink-950`}>{miss.path}</span>
                   </TD>
                   <TD className="text-right tabular-nums">{miss.hits}</TD>
-                  <TD className="whitespace-nowrap text-ink-700">{formatDate(miss.lastSeen)}</TD>
+                  <TD className="whitespace-nowrap text-ink-700"><LocalTime value={miss.lastSeen} format="date" /></TD>
                   <TD>
                     {miss.lastReferrer ? (
                       <a href={miss.lastReferrer} target="_blank" rel="noreferrer noopener" className="inline-flex max-w-56 items-center gap-1 text-xs text-accent-700 hover:underline">

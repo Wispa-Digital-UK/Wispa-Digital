@@ -5,7 +5,7 @@ import { RateLimited } from "@/components/billing/RateLimited";
 import { invoiceStateLabels, invoiceStateTones } from "@/config/billing";
 import { formatPounds } from "@/lib/billing";
 import { clientIp, hashIp, takeToken } from "@/lib/rate-limit";
-import { formatDate } from "@/lib/utils";
+import { formatDate } from "@/lib/dates";
 import { publicTokenSchema } from "@/lib/validations/billing";
 import { getPublicInvoice } from "@/services/invoices";
 import { getBillingSender } from "@/services/site-settings";

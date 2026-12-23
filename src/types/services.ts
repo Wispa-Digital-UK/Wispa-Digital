@@ -253,6 +253,21 @@ export interface SignedUpload {
   path: string;
 }
 
+/** What one kind of upload accepts. The private bucket enforces the same types. */
+export interface UploadRules {
+  types: readonly string[];
+  maxBytes: number;
+  /** The accepted types in words, for messages: "PDFs, Office files, images, text or a zip". */
+  kinds: string;
+}
+
+/** Storage's answer when it refuses a file. */
+export interface StorageRefusal {
+  statusCode?: string | number;
+  error?: string;
+  message?: string;
+}
+
 export interface StoredObjectInfo {
   mimeType: string;
   size: number;
@@ -656,7 +671,7 @@ export interface SearchSource {
   permission: Permission;
   group: string;
   icon: AdminIcon;
-  /** Selects id, label and detail, with the search term as $1. */
+  /** Selects id, label and detail; `$1` is the term's words as ILIKE patterns, all of which must match. */
   sql: string;
   href: (id: string, label: string) => string;
 }

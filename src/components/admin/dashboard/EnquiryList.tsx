@@ -3,8 +3,8 @@ import Link from "next/link";
 import { ExpandableRow } from "@/components/admin/dashboard/ExpandableRow";
 import { dashboardRowColumns as rowColumns } from "@/lib/ui-classes";
 import { externalHref } from "@/lib/url";
-import { formatDateTime } from "@/lib/utils";
 import type { EnquiryListProps } from "@/types/admin";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 const action = "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors duration-150";
 
@@ -49,7 +49,7 @@ export function EnquiryList({ enquiries }: EnquiryListProps) {
                   name={enquiry.name}
                   subtitle={enquiry.company ?? enquiry.email}
                   middle={enquiry.source === "quote" ? `Quote: ${enquiry.serviceLabel ?? "not sure yet"}` : (enquiry.serviceLabel ?? "Not specified")}
-                  end={formatDateTime(enquiry.createdAt)}
+                  end={<LocalTime value={enquiry.createdAt} />}
                 >
                   <p className="line-clamp-4 text-sm leading-6 whitespace-pre-wrap text-ink-800">{enquiry.message || "No message."}</p>
                   <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-ink-500">

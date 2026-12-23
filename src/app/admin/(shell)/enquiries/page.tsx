@@ -17,11 +17,13 @@ import { requirePermission } from "@/lib/session";
 import { initials } from "@/lib/text";
 import { buttonClasses } from "@/lib/ui-classes";
 import { listHref, singleParams } from "@/lib/url";
-import { formatDateTime, parsePage, truncate } from "@/lib/utils";
+import { formatWithZone } from "@/lib/dates";
+import { parsePage, truncate } from "@/lib/utils";
 import { enquiryFiltersSchema } from "@/lib/validations/inbox";
 import { countEnquiriesByStatus, listEnquiries } from "@/services/enquiries";
 import { ENQUIRY_STATUSES, type EnquiryStatus } from "@/types/models/inbox";
 import { deleteEnquiryAction, setEnquiryStatusAction } from "./actions";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 export const metadata: Metadata = { title: "Enquiries" };
 
@@ -153,7 +155,7 @@ export default async function EnquiriesPage({ searchParams }: PageProps<"/admin/
               hideBelow: "lg",
               cellClassName: "whitespace-nowrap text-ink-500",
               sortValue: (enquiry) => enquiry.createdAt,
-              cell: (enquiry) => formatDateTime(enquiry.createdAt),
+              cell: (enquiry) => <LocalTime value={enquiry.createdAt} />,
             },
           ]}
           actions={(enquiry) => {
@@ -163,7 +165,7 @@ export default async function EnquiriesPage({ searchParams }: PageProps<"/admin/
                 <ViewAction
                   label={`enquiry from ${enquiry.name}`}
                   title={`Enquiry from ${enquiry.name}`}
-                  description={`${enquiry.reference} · Received ${formatDateTime(enquiry.createdAt)}`}
+                  description={`${enquiry.reference} · Received ${formatWithZone(enquiry.createdAt)}`}
                   editHref={`/admin/enquiries/${enquiry.id}`}
                   editLabel={
                     <>

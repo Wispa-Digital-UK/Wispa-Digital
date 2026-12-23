@@ -1,5 +1,5 @@
 import { departmentTone, jobBadgeTones, jobTypeLabel, workModeLabel } from "@/lib/careers";
-import { formatNumericDate } from "@/lib/utils";
+import { formatNumericDate } from "@/lib/dates";
 import type { JobProps } from "@/types/site";
 import { JobBadge } from "./JobBadge";
 

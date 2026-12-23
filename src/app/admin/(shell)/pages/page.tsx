@@ -7,7 +7,7 @@ import { pageThumbnails } from "@/config/page-thumbnails";
 import { pageTemplate } from "@/lib/page-builder";
 import { requirePermission } from "@/lib/session";
 import { buttonClasses } from "@/lib/ui-classes";
-import { formatDateTime } from "@/lib/utils";
+import { formatWithZone } from "@/lib/dates";
 import { listPageSummaries } from "@/services/page-builder";
 import type { PageListItem, PageStatCardProps } from "@/types/admin";
 import type { PageSummary } from "@/types/page-builder";
@@ -28,7 +28,7 @@ function toListItem(summary: PageSummary): PageListItem {
     customized: summary.updatedAt !== null,
     seo: `${summary.customSeo ? "Custom SEO" : "Default SEO"}${summary.hasShareImage ? " · share image" : ""}`,
     edited: summary.updatedAt
-      ? `Edited ${formatDateTime(summary.updatedAt)}${summary.updatedByName ? ` by ${summary.updatedByName}` : ""}`
+      ? `Edited ${formatWithZone(summary.updatedAt)}${summary.updatedByName ? ` by ${summary.updatedByName}` : ""}`
       : "Showing the default layout. Nothing changed yet.",
   };
 }
@@ -49,7 +49,7 @@ export default async function PagesAdminPage() {
       icon: Clock3,
       tone: "sun",
       label: "Last edit",
-      value: latest ? formatDateTime(latest.updatedAt) : "Not yet",
+      value: latest ? formatWithZone(latest.updatedAt) : "Not yet",
       note: latest?.updatedByName ? `by ${latest.updatedByName}` : undefined,
     },
   ];

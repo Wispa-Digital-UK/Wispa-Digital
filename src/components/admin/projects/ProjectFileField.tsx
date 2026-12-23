@@ -1,16 +1,19 @@
 "use client";
 
-import { CheckCircle2, Loader2, Paperclip, UploadCloud } from "lucide-react";
+import { CheckCircle2, Loader2, Paperclip, RotateCw, UploadCloud } from "lucide-react";
 import { useId, useState } from "react";
-import { PROJECT_FILE_MAX_BYTES } from "@/config/projects";
+import { ATTACHMENT_ACCEPT } from "@/config/options";
+import { PROJECT_FILE_RULES } from "@/config/projects";
 import { useFieldError } from "@/hooks/useFieldError";
+import { fileProblem } from "@/lib/file-check";
 import { uploadProjectFile } from "@/lib/project-upload";
 import { cn, formatBytes } from "@/lib/utils";
 import type { ProjectFileFieldProps } from "@/types/admin";
 
 /**
  * Picks one file and uploads it at once, straight to the client's private folder. The form then sends only where it
- * landed (as JSON in a hidden `file` input); the server checks the folder and the size before saving.
+ * landed (as JSON in a hidden `file` input); the server checks the folder, type and size before saving. When the
+ * upload fails, the message says why and the same file can be tried again.
  */
 export function ProjectFileField({ projectId, kind, label, hint, current }: ProjectFileFieldProps) {
   const id = useId();
@@ -18,12 +21,15 @@ export function ProjectFileField({ projectId, kind, label, hint, current }: Proj
   const [file, setFile] = useState<{ path: string; filename: string; size: number } | null>(null);
   const [uploading, setUploading] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [retry, setRetry] = useState<File | null>(null);
   const error = problem ?? serverError;
 
   const pick = async (picked: File | undefined) => {
     if (!picked) return;
-    if (picked.size > PROJECT_FILE_MAX_BYTES) {
-      setProblem(`${picked.name} is ${formatBytes(picked.size)}. Files can be up to ${formatBytes(PROJECT_FILE_MAX_BYTES)}.`);
+    setRetry(null);
+    const refused = fileProblem(picked, PROJECT_FILE_RULES);
+    if (refused) {
+      setProblem(refused);
       return;
     }
     setProblem(null);
@@ -33,6 +39,7 @@ export function ProjectFileField({ projectId, kind, label, hint, current }: Proj
       setFile({ ...uploaded, size: picked.size });
     } catch (failure) {
       setFile(null);
+      setRetry(picked);
       setProblem(failure instanceof Error ? failure.message : "The file didn't upload. Please try again.");
     } finally {
       setUploading(null);
@@ -59,6 +66,7 @@ export function ProjectFileField({ projectId, kind, label, hint, current }: Proj
       >
         <input
           type="file"
+          accept={ATTACHMENT_ACCEPT}
           className="sr-only"
           aria-labelledby={`${id}-label`}
           aria-describedby={`${id}-hint`}
@@ -77,7 +85,7 @@ export function ProjectFileField({ projectId, kind, label, hint, current }: Proj
             {uploading ? `Uploading ${uploading}…` : file ? file.filename : current ? "Choose a new file to replace it" : "Drop a file here, or choose one"}
           </span>
           <span id={`${id}-hint`} className="block truncate text-xs text-ink-500">
-            {file ? `${formatBytes(file.size)} · uploaded` : (hint ?? `Up to ${formatBytes(PROJECT_FILE_MAX_BYTES)}`)}
+            {file ? `${formatBytes(file.size)} · uploaded` : (hint ?? `PDF, Office, images, text or zip · up to ${formatBytes(PROJECT_FILE_RULES.maxBytes)}`)}
           </span>
         </span>
       </label>
@@ -88,9 +96,16 @@ export function ProjectFileField({ projectId, kind, label, hint, current }: Proj
       ) : null}
       {uploading ? <p className="text-xs text-ink-500">Saving waits until the upload finishes.</p> : null}
       {error ? (
-        <p className="text-[13px] text-danger-600" role="alert">
-          {error}
-        </p>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <p className="text-[13px] text-danger-600" role="alert">
+            {error}
+          </p>
+          {retry && !uploading ? (
+            <button type="button" onClick={() => void pick(retry)} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-[13px] font-medium text-accent-700 hover:bg-accent-50">
+              <RotateCw className="size-3.5" aria-hidden="true" /> Try again
+            </button>
+          ) : null}
+        </div>
       ) : null}
     </div>
   );

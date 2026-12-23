@@ -10,10 +10,10 @@ import { LinkButton } from "@/components/ui/LinkButton";
 import { Card } from "@/components/ui/card";
 import { countWhere } from "@/lib/array";
 import { requirePermission } from "@/lib/session";
-import { formatDateTime } from "@/lib/utils";
 import { postState } from "@/models/content";
 import { listPosts } from "@/services/blog-posts";
 import { deletePostAction } from "./actions";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 export const metadata: Metadata = { title: "Blog posts" };
 
@@ -84,7 +84,7 @@ export default async function BlogAdminPage() {
               hideBelow: "md",
               cellClassName: "whitespace-nowrap text-ink-600",
               sortValue: (post) => post.publishedAt,
-              cell: (post) => formatDateTime(post.publishedAt),
+              cell: (post) => <LocalTime value={post.publishedAt} />,
             },
           ]}
           actions={(post) => (

@@ -1,8 +1,8 @@
 import { AlertCircle } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { emailKindLabels, emailKindTones } from "@/config/emails";
-import { formatDateTime } from "@/lib/utils";
 import type { EmailHistoryProps } from "@/types/admin";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 /** Emails sent about a record, newest first. Each opens to the text that was sent. */
 export function EmailHistory({ emails, empty = "No emails sent from the admin yet." }: EmailHistoryProps) {
@@ -19,7 +19,7 @@ export function EmailHistory({ emails, empty = "No emails sent from the admin ye
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium text-ink-900">{email.subject}</span>
                 <span className="block truncate text-xs text-ink-500">
-                  To {email.to} · {formatDateTime(email.createdAt)}
+                  To {email.to} · <LocalTime value={email.createdAt} />
                   {email.sentByName ? ` · ${email.sentByName}` : ""}
                 </span>
               </span>

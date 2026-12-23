@@ -26,6 +26,17 @@ export class ConflictError extends Error {
   }
 }
 
+/**
+ * File storage couldn't do something (it was down, refused us, or isn't set up). The person sees a plain message
+ * with what to do; the real error is logged where it happened, with the bucket and path.
+ */
+export class StorageError extends Error {
+  constructor(message = "File storage isn't answering right now, so nothing was saved. Please try again in a minute.") {
+    super(message);
+    this.name = "StorageError";
+  }
+}
+
 /** Postgres unique_violation (23505). */
 export function isUniqueViolation(error: unknown): boolean {
   return typeof error === "object" && error !== null && (error as PgError).code === "23505";

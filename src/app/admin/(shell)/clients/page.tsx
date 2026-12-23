@@ -1,8 +1,8 @@
-import { Download, FolderPlus, Mail, Plus, Search } from "lucide-react";
+import { Download, Mail, Plus, Search } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { DataTable, LinkAction, RecordCell, RunAction, TableActions } from "@/components/admin/data-table";
+import { DataTable, LinkAction, RecordCell, TableActions } from "@/components/admin/data-table";
 import { EmailAction } from "@/components/admin/email/EmailAction";
 import { FilterTabs } from "@/components/admin/FilterTabs";
 import { StatusBadge } from "@/components/admin/StatusBadge";
@@ -18,11 +18,12 @@ import { requirePermission } from "@/lib/session";
 import { initials } from "@/lib/text";
 import { buttonClasses } from "@/lib/ui-classes";
 import { listHref, singleParams } from "@/lib/url";
-import { formatDate, parsePage } from "@/lib/utils";
+import { parsePage } from "@/lib/utils";
 import { clientFiltersSchema } from "@/lib/validations/crm";
 import { listClients } from "@/services/clients";
 import { CLIENT_STATUSES, type ClientStatus } from "@/types/models/crm";
-import { startClientProjectAction } from "../projects/actions";
+import { LocalTime } from "@/components/ui/LocalTime";
+import { StartProjectButton } from "@/components/admin/projects/StartProjectButton";
 
 export const metadata: Metadata = { title: "Clients" };
 
@@ -154,7 +155,7 @@ export default async function ClientsPage({ searchParams }: PageProps<"/admin/cl
               hideBelow: "lg",
               cellClassName: "whitespace-nowrap text-ink-500",
               sortValue: (client) => client.createdAt,
-              cell: (client) => formatDate(client.createdAt),
+              cell: (client) => <LocalTime value={client.createdAt} format="date" />,
             },
           ]}
           actions={(client) => (
@@ -167,9 +168,7 @@ export default async function ClientsPage({ searchParams }: PageProps<"/admin/cl
                 </LinkAction>
               ) : null}
               {canStart ? (
-                <RunAction action={startClientProjectAction.bind(null, client.id)} label={`Start a project for ${client.name}`} tooltip="Start project">
-                  <FolderPlus aria-hidden="true" />
-                </RunAction>
+                <StartProjectButton source={{ kind: "client", id: client.id }} name={client.name} compact />
               ) : null}
             </TableActions>
           )}

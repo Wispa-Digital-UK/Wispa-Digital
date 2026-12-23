@@ -3,7 +3,7 @@ import { deleteApplicationAction } from "@/app/admin/(shell)/applications/action
 import { DataTable, DeleteAction, EditAction, RecordCell, TableActions, ViewAction } from "@/components/admin/data-table";
 import { ApplicantDetails } from "@/components/admin/details";
 import { initials } from "@/lib/text";
-import { formatShortDate } from "@/lib/utils";
+import { formatShortDate } from "@/lib/dates";
 import type { ApplicantsTableProps } from "@/types/admin";
 
 /** Applicants in one stage as table rows. The name and Manage open the applicant's drawer; View shows a read-only summary. */
