@@ -19,7 +19,7 @@ import { FilePicker } from "./FilePicker";
  * is sent with where they landed; the server checks each one arrived in this client's folder. When a file can't
  * go, the message stays as typed and can be sent again, or sent without the files.
  */
-export function MessageComposer({ action, projects, submitLabel, resetOnSuccess = false }: MessageComposerProps) {
+export function MessageComposer({ action, projects, submitLabel, resetOnSuccess = false, defaultSubject }: MessageComposerProps) {
   const formRef = useRef<HTMLFormElement>(null);
   const withoutFiles = useRef(false);
   const toast = useToast();
@@ -91,7 +91,7 @@ export function MessageComposer({ action, projects, submitLabel, resetOnSuccess 
       >
         {projects ? (
           <div className="grid gap-4 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-            <TextField name="subject" label="Subject" required maxLength={160} placeholder="What's it about?" />
+            <TextField name="subject" label="Subject" required maxLength={160} placeholder="What's it about?" defaultValue={defaultSubject} />
             <SelectField name="projectId" label="Project" emptyLabel="Choose a project" options={projects} required defaultValue={projects.length === 1 ? projects[0].value : undefined} />
           </div>
         ) : null}

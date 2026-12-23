@@ -1,8 +1,9 @@
+import { clampPercent } from "@/lib/portal-story";
 import type { ProgressBarProps } from "@/types/portal";
 
 /** A thin teal bar for a percentage, read out as a progressbar. */
 export function ProgressBar({ value, label }: ProgressBarProps) {
-  const percent = Math.min(Math.max(Math.round(value), 0), 100);
+  const percent = clampPercent(value);
   return (
     <div
       role="progressbar"

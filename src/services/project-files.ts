@@ -142,13 +142,13 @@ export async function createDeliverable(actor: AdminActor, projectId: string, in
 
 /**
  * Saves a deliverable. A new file replaces the last and bumps the version; sending it for review again clears the
- * client's last answer. The old file is removed once the change is saved.
+ * client's last answer, and the file they attached to it. Old files are removed once the change is saved.
  */
 export async function updateDeliverable(actor: AdminActor, id: string, input: DeliverableInput): Promise<void> {
   assertCan(actor, "deliverables:edit");
   const saved = await transaction(async (client) => {
-    const before = await queryOne<{ project_id: string; client_id: string; status: DeliverableStatus; client_visible: boolean; file_path: string | null }>(
-      `select d.project_id, p.client_id, d.status, d.client_visible, d.file_path
+    const before = await queryOne<{ project_id: string; client_id: string; status: DeliverableStatus; client_visible: boolean; file_path: string | null; client_file_path: string | null }>(
+      `select d.project_id, p.client_id, d.status, d.client_visible, d.file_path, d.client_file_path
        from ${DELIVERABLES_TABLE} d join ${PROJECTS_TABLE} p on p.id = d.project_id where d.id = $1 for update of d`,
       [id],
       client,
@@ -165,6 +165,9 @@ export async function updateDeliverable(actor: AdminActor, id: string, input: De
          submitted_at = case when $11 then now() else submitted_at end,
          responded_at = case when $11 then null else responded_at end,
          client_note = case when $11 then null else client_note end,
+         client_file_path = case when $11 then null else client_file_path end,
+         client_file_name = case when $11 then null else client_file_name end,
+         client_file_size = case when $11 then null else client_file_size end,
          approved_at = case when $4 = 'approved' then coalesce(approved_at, now()) else null end
        where id = $1`,
       [
@@ -190,9 +193,9 @@ export async function updateDeliverable(actor: AdminActor, id: string, input: De
           : `Edited deliverable “${input.title}”`;
     await logActivity(client, actor, { action: before.status !== input.status ? "status" : "update", entityType: "deliverable", entityId: id, projectId: before.project_id, summary: what });
     const asked = (resubmitted || (input.clientVisible && !before.client_visible)) && (await askClient(client, before.client_id, before.project_id, input.title, input.clientVisible, input.status));
-    return { old: newFile ? before.file_path : null, asked, projectId: before.project_id };
+    return { old: [newFile ? before.file_path : null, resubmitted ? before.client_file_path : null].filter((path): path is string => Boolean(path)), asked, projectId: before.project_id };
   });
-  if (saved.old) await removeObjects(privateBucket(), [saved.old]).catch((error) => console.error("[files] could not remove the old version", error));
+  if (saved.old.length) await removeObjects(privateBucket(), saved.old).catch((error) => console.error("[files] could not remove the old version", error));
   if (saved.asked) await sendDeliverableEmail(actor, saved.projectId, input.title);
 }
 
@@ -221,25 +224,29 @@ export async function setDeliverableVisible(actor: AdminActor, id: string, visib
 
 export async function deleteDeliverable(actor: AdminActor, id: string): Promise<void> {
   assertCan(actor, "deliverables:delete");
-  const path = await transaction(async (client) => {
-    const row = await queryOne<{ title: string; project_id: string; file_path: string | null }>(
-      `delete from ${DELIVERABLES_TABLE} where id = $1 returning title, project_id, file_path`,
+  const paths = await transaction(async (client) => {
+    const row = await queryOne<{ title: string; project_id: string; file_path: string | null; client_file_path: string | null }>(
+      `delete from ${DELIVERABLES_TABLE} where id = $1 returning title, project_id, file_path, client_file_path`,
       [id],
       client,
     );
     if (!row) throw new NotFoundError();
     await logActivity(client, actor, { action: "delete", entityType: "deliverable", entityId: id, projectId: row.project_id, summary: `Deleted deliverable “${row.title}”` });
-    return row.file_path;
+    return [row.file_path, row.client_file_path].filter((path): path is string => Boolean(path));
   });
-  if (path) await removeObjects(privateBucket(), [path]).catch((error) => console.error("[files] could not remove a deliverable's file", error));
+  if (paths.length) await removeObjects(privateBucket(), paths).catch((error) => console.error("[files] could not remove a deliverable's file", error));
 }
 
-/** A two-minute link to a deliverable's file, or null when it has none. */
-export async function getStaffDeliverableUrl(actor: AdminActor, id: string): Promise<string | null> {
+/** A two-minute link to a deliverable's file, or to the file the client attached when asking for changes ("client"); null when there is none. */
+export async function getStaffDeliverableUrl(actor: AdminActor, id: string, which: "deliverable" | "client" = "deliverable"): Promise<string | null> {
   assertCan(actor, "deliverables:view");
-  const row = await queryOne<{ file_path: string | null; file_name: string | null }>(`select file_path, file_name from ${DELIVERABLES_TABLE} where id = $1`, [id]);
-  if (!row?.file_path) return null;
-  return signedDownloadUrl(privateBucket(), row.file_path, row.file_name ?? "deliverable", 120);
+  const row = await queryOne<{ file_path: string | null; file_name: string | null; client_file_path: string | null; client_file_name: string | null }>(
+    `select file_path, file_name, client_file_path, client_file_name from ${DELIVERABLES_TABLE} where id = $1`,
+    [id],
+  );
+  const [path, name] = which === "client" ? [row?.client_file_path, row?.client_file_name] : [row?.file_path, row?.file_name];
+  if (!path) return null;
+  return signedDownloadUrl(privateBucket(), path, name ?? "deliverable", 120);
 }
 
 // --- Documents ----------------------------------------------------------------

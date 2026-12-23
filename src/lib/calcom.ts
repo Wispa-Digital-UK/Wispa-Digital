@@ -101,6 +101,12 @@ export function bookingEmbed(config: CalConfig, projectId: string, prefill: CalP
   };
 }
 
+/** Cal.com's own pages where whoever booked can move or cancel a booking; the change comes back by webhook. */
+export function bookingChangeLinks(config: CalConfig, uid: string): { reschedule: string; cancel: string } {
+  const booking = encodeURIComponent(uid);
+  return { reschedule: `${config.baseUrl}/reschedule/${booking}`, cancel: `${config.baseUrl}/booking/${booking}?cancel=true` };
+}
+
 /** Checks X-Cal-Signature-256: the hex HMAC-SHA256 of the exact body, with the webhook's secret. */
 export function verifyCalSignature(config: CalConfig, body: string, header: string | null): boolean {
   if (!header) return false;

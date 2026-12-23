@@ -84,6 +84,7 @@ export const meetingSchema = z
     minutes: z.preprocess((value) => Number(value || 30), z.number().int().min(5, "At least 5 minutes").max(480, "Up to 8 hours")),
     meetingUrl: optionalUrl(),
     notes: optionalText(2000),
+    clientNotes: optionalText(2000),
     status: z.enum(MEETING_STATUSES).catch("scheduled"),
     // "cal": book a free slot on Cal.com (it makes the link and invites the client); anything else is added by hand.
     via: z.enum(["cal", "hand"]).catch("hand"),

@@ -12,6 +12,7 @@ import type {
   ClientMessageAttachment,
   ClientMilestone,
   ClientProject,
+  ClientProjectCard,
   ClientProposal,
   ClientProposalSummary,
   ClientTeamMember,
@@ -25,6 +26,7 @@ import type {
   PortalMeetingRow,
   PortalMessageRow,
   PortalMilestoneRow,
+  PortalProjectCardRow,
   PortalProfile,
   PortalProfileRow,
   PortalProjectRow,
@@ -74,6 +76,9 @@ export const sharedByClient = (alias: string) => `(${alias}.path like 'portal/%/
 /** Where a client's shared files go in the private bucket. */
 export const sharedFolder = (clientId: string) => `portal/${clientId}/shared/`;
 
+/** Where a client's files go when they ask for changes to a deliverable. */
+export const changesFolder = (clientId: string) => `portal/${clientId}/changes/`;
+
 export const UNREAD_MESSAGES_SQL = `select count(*)::int from ${MESSAGES_TABLE} m
   where m.thread_id = t.id and not m.internal and m.author_id is distinct from $2
     and m.created_at > coalesce((select r.read_at from ${MESSAGE_READS_TABLE} r where r.thread_id = t.id and r.user_id = $2), '-infinity')`;
@@ -103,8 +108,10 @@ export const toClientDeliverable = (row: PortalDeliverableRow): ClientDeliverabl
   dueDate: row.due_date,
   file: row.file_name ? { name: row.file_name, size: Number(row.file_size ?? 0) } : null,
   clientNote: row.client_note,
+  yourFile: row.client_file_name ? { name: row.client_file_name, size: Number(row.client_file_size ?? 0) } : null,
   submittedAt: row.submitted_at ? row.submitted_at.toISOString() : null,
   respondedAt: row.responded_at ? row.responded_at.toISOString() : null,
+  approvedAt: row.approved_at ? row.approved_at.toISOString() : null,
 });
 
 export const toClientMilestone = (row: PortalMilestoneRow): ClientMilestone => ({
@@ -173,6 +180,7 @@ export const toClientDocument = (row: ClientDocumentRow): ClientDocument => ({
   filename: row.filename,
   mimeType: row.mime_type,
   size: Number(row.size_bytes),
+  projectId: row.project_id,
   projectName: row.project_name,
   sharedAt: row.created_at.toISOString(),
   fromClient: row.from_client,
@@ -238,9 +246,28 @@ export const toPortalProfile = (row: PortalProfileRow): PortalProfile => ({
 
 export const toPortalEvent = (row: PortalEventRow): PortalEvent => ({
   kind: row.kind,
-  label: row.label,
+  title: row.title,
+  projectId: row.project_id,
+  projectName: row.project_name,
   at: row.at.toISOString(),
 });
+
+/**
+ * A project's card. `withMilestones` is the login's milestones permission: without it the card says nothing about
+ * steps, not even when one was last finished.
+ */
+export const toClientProjectCard = (row: PortalProjectCardRow, withMilestones: boolean): ClientProjectCard => {
+  const moved = [row.updated_at, row.deliverable_changed, withMilestones ? row.milestone_last_done : null].filter((date): date is Date => date !== null);
+  return {
+    ...toClientProject(row),
+    milestones: withMilestones
+      ? { done: row.milestones_done, total: row.milestones_total, next: row.next_title ? { title: row.next_title, dueDate: row.next_due } : null }
+      : null,
+    awaitingYou: row.awaiting,
+    team: row.team ?? [],
+    updatedAt: new Date(Math.max(...moved.map((date) => date.getTime()))).toISOString(),
+  };
+};
 
 /** Staff side: one of a client's portal logins, for the client page in the admin. */
 export const toPortalLogin = (row: PortalLoginRow): PortalLogin => ({
@@ -267,4 +294,7 @@ export const toClientMeeting = (row: PortalMeetingRow): ClientMeeting => ({
   status: row.status,
   bookedByYou: row.client_booked,
   upcoming: row.upcoming,
+  notes: row.client_notes,
+  viaCal: row.cal_booking_uid !== null,
+  change: null,
 });

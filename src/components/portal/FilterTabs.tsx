@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import type { ThreadProjectTabsProps } from "@/types/portal";
+import type { FilterTabsProps } from "@/types/portal";
 
-/** Narrows the Messages page to one project, each with how many messages are new there. */
-export function ThreadProjectTabs({ tabs }: ThreadProjectTabsProps) {
+/** A scrolling row of filters as links, each with a count when there's something there: projects, kinds of file. */
+export function FilterTabs({ tabs, label, countLabel }: FilterTabsProps) {
   return (
-    <nav aria-label="Conversations by project" className="-mx-1 overflow-x-auto px-1">
+    <nav aria-label={label} className="-mx-1 overflow-x-auto px-1">
       <ul className="flex min-w-max gap-1.5">
         {tabs.map((tab) => (
           <li key={tab.href}>
@@ -14,15 +14,15 @@ export function ThreadProjectTabs({ tabs }: ThreadProjectTabsProps) {
               aria-current={tab.active ? "page" : undefined}
               scroll={false}
               className={cn(
-                "inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-[13px] font-medium whitespace-nowrap ring-1 transition-colors duration-150 ring-inset",
+                "inline-flex h-10 items-center gap-2 rounded-full px-4 text-[13px] font-medium whitespace-nowrap ring-1 transition-colors duration-150 ring-inset",
                 tab.active ? "bg-accent-400/15 text-ink-950 ring-accent-400/40" : "text-ink-600 ring-line hover:bg-paper/60 hover:text-ink-950",
               )}
             >
               {tab.label}
-              {tab.unread ? (
+              {tab.count ? (
                 <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent-400 px-1.5 text-[11px] font-semibold text-on-accent tabular-nums">
-                  {tab.unread}
-                  <span className="sr-only"> unread</span>
+                  {tab.count}
+                  <span className="sr-only">{countLabel}</span>
                 </span>
               ) : null}
             </Link>

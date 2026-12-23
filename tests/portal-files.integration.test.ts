@@ -66,6 +66,8 @@ describe("portal file sharing and profile photos", { skip: !enabled && "set PORT
   });
 
   after(async () => {
+    // A failed check before anything was made leaves nothing to clear: just let the process end.
+    if (!me) return db?.getPool().end();
     await db.query(`delete from client_documents where client_id = $1 and title like 'QA-TEST%' and created_at >= $2`, [me.clientId, started]);
     await db.query(`delete from notifications where message like 'QA-TEST%' and created_at >= $1`, [started]);
     const photo = await db.queryOne<{ image: string | null }>(`select image from users where id = $1`, [me.userId]);

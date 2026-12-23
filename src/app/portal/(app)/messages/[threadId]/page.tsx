@@ -28,6 +28,7 @@ export default async function PortalThreadPage({ params }: PageProps<"/portal/me
         <MessageThread threadId={thread.id} messages={thread.messages} />
         <CardBody className="border-t border-line">
           <MessageComposer action={sendMessageAction.bind(null, thread.id)} submitLabel="Send reply" resetOnSuccess />
+          <p className="mt-3 text-xs text-ink-500">The team usually replies within one working day, and you&rsquo;ll get an email when they do.</p>
         </CardBody>
       </Card>
     </div>

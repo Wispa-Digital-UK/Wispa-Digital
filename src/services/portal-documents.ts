@@ -25,7 +25,7 @@ import type { PortalShareInput } from "@/types/validations";
 export async function listPortalDocuments(actor: PortalActor): Promise<ClientDocument[]> {
   assertPortalCan(actor, "documents");
   const rows = await query<ClientDocumentRow>(
-    `select d.id, d.title, d.category, d.filename, d.mime_type, d.size_bytes::text as size_bytes, pr.name as project_name, d.created_at,
+    `select d.id, d.title, d.category, d.filename, d.mime_type, d.size_bytes::text as size_bytes, pr.id as project_id, pr.name as project_name, d.created_at,
        ${sharedByClient("d")} as from_client, case when ${sharedByClient("d")} then u.name end as shared_by_name, coalesce(d.uploaded_by = $2, false) as mine
      from ${CLIENT_DOCUMENTS_TABLE} d left join ${PROJECTS_TABLE} pr on pr.id = d.project_id and pr.client_visible
      left join ${USERS_TABLE} u on u.id = d.uploaded_by

@@ -1,7 +1,7 @@
 import { CalendarClock, FileText, FolderKanban, LayoutDashboard, MessageSquare, PackageCheck, UserRound, UsersRound } from "lucide-react";
-import type { DeliverableStatus, DocumentCategory, PortalEventKind, PortalUserStatus, ProjectStatus } from "@/types/models/portal";
+import type { DeliverableStatus, DocumentCategory, PortalUserStatus, ProjectStatus } from "@/types/models/portal";
 import type { TeamRelationship, TeamRequestStatus } from "@/types/models/team-requests";
-import type { PortalNavItem } from "@/types/portal";
+import type { FileKind, PortalNavItem } from "@/types/portal";
 import type { BadgeTone } from "@/types/ui";
 
 /** The portal's tabs; a tab with a permission shows only to logins that have it. Notifications open from the bell. */
@@ -46,6 +46,18 @@ export const deliverableStatusTones: Record<DeliverableStatus, BadgeTone> = {
   approved: "success",
 };
 
+/** A file's kind in a word, beside its size. */
+export const fileKindLabels: Record<FileKind, string> = {
+  pdf: "PDF",
+  image: "Image",
+  video: "Video",
+  document: "Document",
+  sheet: "Spreadsheet",
+  slides: "Slides",
+  archive: "Zip",
+  other: "File",
+};
+
 export const documentCategoryLabels: Record<DocumentCategory, string> = {
   contract: "Contracts",
   brief: "Briefs",
@@ -61,6 +73,15 @@ export const PROFILE_PHOTO_SIZE = 256;
 
 /** Documents are listed in this order of category. */
 export const documentCategoryOrder: DocumentCategory[] = ["contract", "brief", "design", "report", "other"];
+
+/** One document's kind, on its card. */
+export const documentCategoryTags: Record<DocumentCategory, string> = {
+  contract: "Contract",
+  brief: "Brief",
+  design: "Design",
+  report: "Report",
+  other: "File",
+};
 
 export const teamRelationshipLabels: Record<TeamRelationship, string> = {
   team_member: "Team member",
@@ -86,13 +107,6 @@ export const PORTAL_TEAM_REQUEST_LIMIT = 5;
 /** Most messages a client can send a minute, and uploads they can start in ten minutes. */
 export const PORTAL_MESSAGE_LIMIT = 10;
 export const PORTAL_UPLOAD_LIMIT = 15;
-
-/** How the Overview's recent activity words each event, in the client's terms. */
-export const portalEventLabels: Record<PortalEventKind, string> = {
-  deliverable_ready: "Ready for your review",
-  deliverable_approved: "You approved",
-  milestone_done: "Milestone reached",
-};
 
 /** A portal login's state, on the client page in the admin. */
 export const portalUserStatusLabels: Record<PortalUserStatus, string> = {

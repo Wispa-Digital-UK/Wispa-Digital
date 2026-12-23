@@ -3,14 +3,15 @@ import { getAdminSession } from "@/lib/session";
 import { idSchema } from "@/lib/validations/common";
 import { getStaffDeliverableUrl } from "@/services/project-files";
 
-/** Downloads a deliverable's file: a fresh signed link each time, so links on the page never expire. */
-export async function GET(_request: Request, { params }: RouteContext<"/admin/deliverables/[id]/download">) {
+/** Downloads a deliverable's file (`?file=client`: the one the client attached when asking for changes): a fresh signed link each time, so links on the page never expire. */
+export async function GET(request: Request, { params }: RouteContext<"/admin/deliverables/[id]/download">) {
   const actor = await getAdminSession();
   if (!actor) return new Response("Sign in to download this file.", { status: 401 });
   if (!can(actor, "deliverables:view")) return new Response("You don’t have access to this file.", { status: 403 });
   const { id } = await params;
   if (!idSchema.safeParse(id).success) return new Response("Not found", { status: 404 });
-  const url = await getStaffDeliverableUrl(actor, id).catch((error: unknown) => {
+  const which = new URL(request.url).searchParams.get("file") === "client" ? "client" : "deliverable";
+  const url = await getStaffDeliverableUrl(actor, id, which).catch((error: unknown) => {
     console.error("[deliverables] download failed", error);
     return null;
   });

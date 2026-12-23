@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import { NewThreadButton } from "@/components/portal/NewThreadButton";
 import { PortalPageHeader } from "@/components/portal/PortalPageHeader";
 import { ThreadList } from "@/components/portal/ThreadList";
-import { ThreadProjectTabs } from "@/components/portal/ThreadProjectTabs";
+import { FilterTabs } from "@/components/portal/FilterTabs";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Card } from "@/components/ui/card";
 import { requirePortalPermission } from "@/lib/portal-auth";
 import { singleParams } from "@/lib/url";
 import { listPortalProjects } from "@/services/portal";
 import { listPortalThreads } from "@/services/portal-messages";
-import type { ThreadFilterTab } from "@/types/portal";
+import type { FilterTab } from "@/types/portal";
 
 export const metadata: Metadata = { title: "Messages" };
 
@@ -23,13 +23,14 @@ export default async function PortalMessagesPage({ searchParams }: PageProps<"/p
 
   const unreadIn = (projectId: string | null) => threads.filter((thread) => thread.projectId === projectId).reduce((sum, thread) => sum + thread.unread, 0);
   const shown = projects.filter((item) => item.status !== "completed" || threads.some((thread) => thread.projectId === item.id));
-  const tabs: ThreadFilterTab[] = [
-    { label: "All", href: "/portal/messages", active: !project, unread: threads.reduce((sum, thread) => sum + thread.unread, 0) },
-    ...shown.map((item) => ({ label: item.name, href: `/portal/messages?project=${item.id}`, active: project === item.id, unread: unreadIn(item.id) })),
+  const tabs: FilterTab[] = [
+    { label: "All", href: "/portal/messages", active: !project, count: threads.reduce((sum, thread) => sum + thread.unread, 0) },
+    ...shown.map((item) => ({ label: item.name, href: `/portal/messages?project=${item.id}`, active: project === item.id, count: unreadIn(item.id) })),
   ];
   if (threads.some((thread) => thread.projectId === null)) {
-    tabs.push({ label: "General", href: `/portal/messages?project=${GENERAL}`, active: project === GENERAL, unread: unreadIn(null) });
+    tabs.push({ label: "General", href: `/portal/messages?project=${GENERAL}`, active: project === GENERAL, count: unreadIn(null) });
   }
+  const projectOptions = projects.map((item) => ({ value: item.id, label: item.name }));
 
   const filtered = !project ? threads : threads.filter((thread) => thread.projectId === (project === GENERAL ? null : project));
 
@@ -37,12 +38,18 @@ export default async function PortalMessagesPage({ searchParams }: PageProps<"/p
     <div className="space-y-6">
       <PortalPageHeader
         title="Messages"
-        description="Talk to the team on each of your projects. Attach files of up to 10 MB."
-        actions={<NewThreadButton projects={projects.map((item) => ({ value: item.id, label: item.name }))} />}
+        description="Talk to the team about any of your projects. They usually reply within one working day."
+        actions={<NewThreadButton projects={projectOptions} />}
       />
-      {tabs.length > 2 ? <ThreadProjectTabs tabs={tabs} /> : null}
+      {tabs.length > 2 ? <FilterTabs tabs={tabs} label="Conversations by project" countLabel=" unread" /> : null}
       <Card>
-        {project && !filtered.length ? (
+        {!threads.length ? (
+          <EmptyState
+            title="No messages yet"
+            description="Say hello to your team 👋 Ask a question, share an idea or send a file, and the reply lands right here."
+            action={projectOptions.length ? <NewThreadButton projects={projectOptions} label="Say hello" /> : undefined}
+          />
+        ) : project && !filtered.length ? (
           <EmptyState title="No conversations here yet" description="Start one with New message and pick this project." />
         ) : (
           <ThreadList threads={filtered} hideProject={Boolean(project) && project !== GENERAL} />
