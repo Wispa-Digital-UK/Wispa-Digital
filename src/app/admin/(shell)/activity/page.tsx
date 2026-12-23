@@ -16,10 +16,11 @@ import { requirePermission } from "@/lib/session";
 import { buttonClasses } from "@/lib/ui-classes";
 import { humanize } from "@/lib/text";
 import { listHref, singleParams } from "@/lib/url";
-import { formatDateTime, parsePage } from "@/lib/utils";
+import { parsePage } from "@/lib/utils";
 import { activityFiltersSchema } from "@/lib/validations/system";
 import { activityFilterOptions, listActivity } from "@/services/activity-log";
 import { clearActivityAction, deleteActivityAction } from "./actions";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 export const metadata: Metadata = { title: "Activity log" };
 
@@ -169,7 +170,7 @@ export default async function ActivityPage({ searchParams }: PageProps<"/admin/a
               <tbody>
                 {result.items.map((entry) => (
                   <TR key={entry.id}>
-                    <TD className="whitespace-nowrap text-ink-500">{formatDateTime(entry.createdAt)}</TD>
+                    <TD className="whitespace-nowrap text-ink-500"><LocalTime value={entry.createdAt} /></TD>
                     <TD className="text-ink-700">{entry.actorEmail}</TD>
                     <TD>
                       <StatusBadge status={entry.action} />

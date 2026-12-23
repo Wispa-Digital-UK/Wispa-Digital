@@ -1,7 +1,6 @@
-import { FolderPlus, Mail, Pencil, Phone, Trash2, UserRoundCheck } from "lucide-react";
+import { Mail, Pencil, Phone, Trash2, UserRoundCheck } from "lucide-react";
 import Link from "next/link";
 import { addLeadNoteAction, convertLeadAction, deleteLeadAction, deleteLeadNoteAction } from "@/app/admin/(shell)/leads/actions";
-import { startLeadProjectAction } from "@/app/admin/(shell)/projects/actions";
 import { ActivityTimeline } from "@/components/admin/activity/ActivityTimeline";
 import { LeadControls } from "@/components/admin/crm/LeadControls";
 import { LeadStagePicker } from "@/components/admin/crm/LeadStagePicker";
@@ -9,11 +8,13 @@ import { EmailComposer } from "@/components/admin/email/EmailComposer";
 import { EmailHistory } from "@/components/admin/email/EmailHistory";
 import { NoteForm } from "@/components/admin/notes/NoteForm";
 import { NoteList } from "@/components/admin/notes/NoteList";
+import { StartProjectButton } from "@/components/admin/projects/StartProjectButton";
 import { ActionButton } from "@/components/admin/row-actions";
 import { leadSourceLabels, leadStages } from "@/config/crm";
 import { initials } from "@/lib/text";
-import { cn, formatDateTime, formatMoney } from "@/lib/utils";
+import { cn, formatMoney } from "@/lib/utils";
 import type { LeadPanelProps } from "@/types/admin";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 const sectionClass = "border-t border-ink-950/[0.06] px-6 py-5";
 const headingClass = "mb-3 text-[11px] font-semibold tracking-[0.1em] text-ink-500 uppercase";
@@ -51,7 +52,7 @@ export function LeadPanel({ lead, team, detail, failed, onRetry, actorId, canEdi
           <div className="min-w-0">
             <p className="truncate font-display text-xl font-semibold text-ink-950">{lead.name}</p>
             <p className="truncate text-sm text-ink-500">{lead.company ?? leadSourceLabels[lead.source]}</p>
-            <p className="text-xs text-ink-400">Added {formatDateTime(lead.createdAt)}</p>
+            <p className="text-xs text-ink-400">Added <LocalTime value={lead.createdAt} /></p>
           </div>
           {lead.budget !== null ? <p className="ml-auto shrink-0 font-display text-lg font-semibold text-ink-950 tabular-nums">{formatMoney(lead.budget)}</p> : null}
         </div>
@@ -97,22 +98,7 @@ export function LeadPanel({ lead, team, detail, failed, onRetry, actorId, canEdi
             </Link>
           ) : null}
           {canStart && lead.stage !== "lost" && (lead.clientId || canConvert) ? (
-            <ActionButton
-              action={startLeadProjectAction.bind(null, lead.id)}
-              variant={lead.clientId ? "primary" : "secondary"}
-              size="sm"
-              confirm={
-                lead.clientId
-                  ? undefined
-                  : {
-                      title: `Start a project for ${lead.name}?`,
-                      body: "They become a client first and the lead is marked as won. The project starts hidden from them.",
-                      confirmLabel: "Start project",
-                    }
-              }
-            >
-              <FolderPlus aria-hidden="true" /> Start project
-            </ActionButton>
+            <StartProjectButton source={{ kind: "lead", id: lead.id, becomesClient: !lead.clientId }} name={lead.name} variant={lead.clientId ? "primary" : "secondary"} size="sm" />
           ) : null}
         </div>
       </div>
@@ -121,7 +107,7 @@ export function LeadPanel({ lead, team, detail, failed, onRetry, actorId, canEdi
         <LeadStagePicker leadId={lead.id} stage={lead.stage} disabled={!canEdit} />
         <LeadControls lead={lead} team={team} disabled={!canEdit} />
         <p className="text-xs text-ink-500">
-          In {stage.label.toLowerCase()} since {formatDateTime(lead.stageChangedAt)}
+          In {stage.label.toLowerCase()} since <LocalTime value={lead.stageChangedAt} />
         </p>
       </div>
 

@@ -2,7 +2,8 @@ import { CalendarDays, Flag, ListChecks } from "lucide-react";
 import { taskPriorityLabels, taskPriorityTags, taskStages } from "@/config/projects";
 import { checklistCount } from "@/lib/projects";
 import { initials } from "@/lib/text";
-import { cn, formatDate } from "@/lib/utils";
+import { formatDate } from "@/lib/dates";
+import { cn } from "@/lib/utils";
 import type { TaskCardProps } from "@/types/admin";
 
 const tag = "inline-flex h-6 items-center gap-1 rounded-md px-1.25 font-medium ring-1 ring-inset [&_svg]:size-3";

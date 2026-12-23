@@ -1,5 +1,5 @@
 import { MAX_RANGE_DAYS, rangeDays } from "@/config/analytics";
-import { formatDate } from "@/lib/utils";
+import { formatDate } from "@/lib/dates";
 import type { AnalyticsRange, AnalyticsRangeKey, BreakdownItem } from "@/types/analytics";
 
 const DAY = 86_400_000;

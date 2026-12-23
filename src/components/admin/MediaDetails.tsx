@@ -12,8 +12,9 @@ import { Modal } from "@/components/ui/Modal";
 import { Card } from "@/components/ui/card";
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import { formatDuration } from "@/lib/media-kinds";
-import { cn, formatBytes, formatDate } from "@/lib/utils";
+import { cn, formatBytes } from "@/lib/utils";
 import type { MediaDeleteConfirm, MediaDetailsProps, StatusMessage } from "@/types/admin";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 /** Details panel for one library file: what optimisation saved, alt text (or a video's title and poster), copy URL, delete. */
 export function MediaDetails({ item, onDeleted }: MediaDetailsProps) {
@@ -61,7 +62,7 @@ export function MediaDetails({ item, onDeleted }: MediaDetailsProps) {
           <p className="mt-0.5 text-xs text-ink-500">
             {item.width && item.height ? `${item.width} × ${item.height} · ` : ""}
             {item.durationSeconds !== null ? `${formatDuration(item.durationSeconds)} · ` : ""}
-            {formatBytes(item.sizeBytes)} · {formatDate(item.createdAt)}
+            {formatBytes(item.sizeBytes)} · <LocalTime value={item.createdAt} format="date" />
           </p>
           {item.originalSizeBytes && saved !== null ? (
             <p className="mt-2 rounded-lg bg-success-50 px-2.5 py-1.5 text-xs text-success-700">

@@ -13,7 +13,7 @@ import { employmentTypes, labelFor, workModes } from "@/config/options";
 import { countWhere } from "@/lib/array";
 import { requirePermission } from "@/lib/session";
 import { plural } from "@/lib/text";
-import { formatDate } from "@/lib/utils";
+import { formatDate } from "@/lib/dates";
 import { listJobs } from "@/services/careers";
 import { deleteJobAction, moveJobAction, setJobOpenAction } from "./actions";
 

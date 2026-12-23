@@ -20,64 +20,11 @@ export function slugify(value: string): string {
     .slice(0, 120);
 }
 
-const dateFormatter = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
-const dateTimeFormatter = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-});
-
-const shortDateFormatter = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
-const longDateFormatter = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" });
-const numericDateFormatter = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" });
-
-export function formatDate(value: Date | string | null | undefined): string {
-  if (!value) return "—";
-  return dateFormatter.format(new Date(value));
-}
-
-export function formatDateTime(value: Date | string | null | undefined): string {
-  if (!value) return "—";
-  return dateTimeFormatter.format(new Date(value));
-}
-
-/** "11 December 2026": for article dates written out in full. */
-export function formatLongDate(value: Date | string | null | undefined): string {
-  if (!value) return "—";
-  return longDateFormatter.format(new Date(value));
-}
-
-/** "09/12/2026": the UK's numeric date. */
-export function formatNumericDate(value: Date | string | null | undefined): string {
-  if (!value) return "—";
-  return numericDateFormatter.format(new Date(value));
-}
-
-/** "9 Dec": for cards and rows where the year is obvious. */
-export function formatShortDate(value: Date | string | null | undefined): string {
-  if (!value) return "—";
-  return shortDateFormatter.format(new Date(value));
-}
-
 const moneyFormatter = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", maximumFractionDigits: 0 });
 
 /** Pounds with no pence, e.g. "£12,500"; a dash when there is no amount. */
 export function formatMoney(value: number | null | undefined): string {
   return value === null || value === undefined ? "—" : moneyFormatter.format(value);
-}
-
-const relativeFormatter = new Intl.RelativeTimeFormat("en-GB", { numeric: "auto" });
-
-/** "just now", "5 minutes ago", "yesterday"; past a week, the date and time. Call it only in the browser or per request. */
-export function timeAgo(value: Date | string, now = Date.now()): string {
-  const seconds = Math.round((new Date(value).getTime() - now) / 1000);
-  if (seconds > -45) return "just now";
-  if (seconds > -3600) return relativeFormatter.format(Math.round(seconds / 60), "minute");
-  if (seconds > -86_400) return relativeFormatter.format(Math.round(seconds / 3600), "hour");
-  if (seconds > -604_800) return relativeFormatter.format(Math.round(seconds / 86_400), "day");
-  return formatDateTime(value);
 }
 
 export function formatBytes(bytes: number): string {

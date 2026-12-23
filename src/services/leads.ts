@@ -4,7 +4,6 @@ import { leadPriorityLabels, leadStages, OPEN_LEAD_STAGES } from "@/config/crm";
 import { query, queryOne, transaction } from "@/lib/db";
 import { ConflictError, NotFoundError } from "@/lib/errors";
 import { assertCan } from "@/lib/permissions";
-import { formatDateTime } from "@/lib/utils";
 import { CLIENTS_TABLE, LEAD_NOTES_TABLE, LEADS_TABLE, toLead } from "@/models/crm";
 import { CONTACT_ENQUIRIES_TABLE, toRecordNote } from "@/models/inbox";
 import { USERS_TABLE } from "@/models/system";
@@ -19,6 +18,7 @@ import { LEAD_STAGES } from "@/types/models/crm";
 import type { RecordNoteRow } from "@/types/models/inbox";
 import type { LeadBoard, LeadChange, LeadDetail, LeadFilters, LeadListQuery, LeadStats } from "@/types/services";
 import type { LeadInput } from "@/types/validations";
+import { formatWithZone } from "@/lib/dates";
 
 const ENTITY = "lead";
 
@@ -272,7 +272,7 @@ export async function changeLead(actor: AdminActor, id: string, change: LeadChan
         action: "update",
         entityType: ENTITY,
         entityId: id,
-        summary: change.value ? `Set a follow-up with ${lead.name} for ${formatDateTime(change.value)}` : `Cleared the follow-up with ${lead.name}`,
+        summary: change.value ? `Set a follow-up with ${lead.name} for ${formatWithZone(change.value)}` : `Cleared the follow-up with ${lead.name}`,
       });
     }
   });

@@ -4,8 +4,9 @@ import { ActionTooltip, DataTable, DeleteAction, RecordCell, TableActions } from
 import { FlagToggle } from "@/components/admin/row-actions";
 import { documentCategoryLabels } from "@/config/portal";
 import { tableActionClasses } from "@/lib/ui-classes";
-import { formatBytes, formatDate } from "@/lib/utils";
+import { formatBytes } from "@/lib/utils";
 import type { DocumentTableProps } from "@/types/admin";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 /** Files shared on a project: contracts, briefs, designs and reports, each shown in the portal or kept to the team. */
 export function DocumentTable({ documents, canEdit }: DocumentTableProps) {
@@ -38,7 +39,12 @@ export function DocumentTable({ documents, canEdit }: DocumentTableProps) {
           hideBelow: "md",
           cellClassName: "whitespace-nowrap text-ink-600",
           sortValue: (document) => document.createdAt,
-          cell: (document) => `${formatDate(document.createdAt)}${document.uploadedByName ? ` · ${document.uploadedByName}` : ""}`,
+          cell: (document) => (
+            <>
+              <LocalTime value={document.createdAt} format="date" />
+              {document.uploadedByName ? ` · ${document.uploadedByName}` : ""}
+            </>
+          ),
         },
         {
           key: "visible",

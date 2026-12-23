@@ -1,7 +1,7 @@
 import "server-only";
 import { unstable_rethrow } from "next/navigation";
 import { ZodError } from "zod";
-import { ConflictError, NotFoundError, PermissionError } from "@/lib/errors";
+import { ConflictError, NotFoundError, PermissionError, StorageError } from "@/lib/errors";
 import type { ActionResult, FieldErrors } from "@/types/actions";
 
 export function zodToFieldErrors(error: ZodError): FieldErrors {
@@ -32,7 +32,8 @@ export async function runAction<T = undefined>(fn: () => Promise<ActionResult<T>
         fieldErrors: error.field ? { [error.field]: [error.message] } : undefined,
       };
     }
-    if (error instanceof PermissionError || error instanceof NotFoundError) {
+    // Storage failures were logged in full where they happened; the person gets what to do.
+    if (error instanceof PermissionError || error instanceof NotFoundError || error instanceof StorageError) {
       return { ok: false, message: error.message };
     }
     console.error("[action] unexpected error", error);

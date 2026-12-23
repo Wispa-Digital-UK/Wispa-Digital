@@ -1,6 +1,8 @@
+import { ATTACHMENT_MIME_TYPES } from "@/config/options";
 import type { BoardStage } from "@/types/admin";
 import type { DeliverableStatus } from "@/types/models/portal";
 import { PORTAL_PERMISSIONS, type MeetingStatus, type PortalPermission, type ProjectAttention, type ProjectHealth, type ProjectTab, type TaskPriority, type TaskStatus } from "@/types/models/projects";
+import type { UploadRules } from "@/types/services";
 import type { BadgeTone } from "@/types/ui";
 
 /** The task board's columns, in order, each with its own colour (the label always sits beside it). */
@@ -164,6 +166,9 @@ export const meetingLengths = [15, 30, 45, 60, 90, 120] as const;
 
 /** Largest file the team can upload to a project (deliverables and documents). */
 export const PROJECT_FILE_MAX_BYTES = 50 * 1024 * 1024;
+
+/** Deliverables and documents: the same types a client may send, up to 50 MB. */
+export const PROJECT_FILE_RULES: UploadRules = { types: ATTACHMENT_MIME_TYPES, maxBytes: PROJECT_FILE_MAX_BYTES, kinds: "PDFs, Office files, images, text or a zip" };
 
 /** History entries per page on a project's People & log tab. */
 export const AUDIT_PAGE_SIZE = 30;

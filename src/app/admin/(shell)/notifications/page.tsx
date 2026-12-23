@@ -9,9 +9,10 @@ import { Pagination } from "@/components/ui/Pagination";
 import { Card } from "@/components/ui/card";
 import { requireAdmin } from "@/lib/session";
 import { listHref } from "@/lib/url";
-import { cn, firstParam, formatDateTime, parsePage } from "@/lib/utils";
+import { cn, firstParam, parsePage } from "@/lib/utils";
 import { listNotifications } from "@/services/notifications";
 import { clearReadNotificationsAction, markAllNotificationsReadAction, setNotificationReadAction } from "./actions";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 export const metadata: Metadata = { title: "Notifications" };
 
@@ -74,7 +75,7 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
                       <p className={cn("text-sm", item.read ? "text-ink-700" : "font-semibold text-ink-950")}>{item.title}</p>
                     )}
                     {item.message ? <p className="mt-0.5 text-[13px] text-ink-500">{item.message}</p> : null}
-                    <p className="mt-1 text-xs text-ink-400 tabular-nums">{formatDateTime(item.createdAt)}</p>
+                    <p className="mt-1 text-xs text-ink-400 tabular-nums"><LocalTime value={item.createdAt} /></p>
                   </div>
                   <ActionButton action={setNotificationReadAction.bind(null, item.id, !item.read)} variant="ghost" size="sm">
                     {item.read ? "Mark unread" : "Mark read"}

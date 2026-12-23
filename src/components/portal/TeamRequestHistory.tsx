@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/Badge";
 import { teamRelationshipLabels, teamRequestStatusLabels, teamRequestStatusTones } from "@/config/portal";
-import { formatDate } from "@/lib/utils";
 import type { TeamRequestHistoryProps } from "@/types/portal";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 /** The people this client asked to add, and what the team decided. */
 export function TeamRequestHistory({ requests }: TeamRequestHistoryProps) {
@@ -19,7 +19,7 @@ export function TeamRequestHistory({ requests }: TeamRequestHistoryProps) {
             </Badge>
           </div>
           <p className="text-xs text-ink-500">
-            {request.email} · Asked {formatDate(request.createdAt)}
+            {request.email} · Asked <LocalTime value={request.createdAt} format="date" />
           </p>
           {request.reason ? <p className="text-xs text-ink-700">Reason: {request.reason}</p> : null}
         </li>

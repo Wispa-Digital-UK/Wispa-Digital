@@ -1,7 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { ADMIN_PAGE_SIZE } from "@/config/admin-nav";
-import { PROJECT_FILE_MAX_BYTES, staffDeliverableLabels } from "@/config/projects";
+import { PROJECT_FILE_RULES, staffDeliverableLabels } from "@/config/projects";
 import { query, queryOne, transaction } from "@/lib/db";
 import { ConflictError, NotFoundError } from "@/lib/errors";
 import { assertCan } from "@/lib/permissions";
@@ -50,14 +50,18 @@ export async function createProjectUpload(actor: AdminActor, projectId: string, 
   return createSignedUpload(privateBucket(), `portal/${clientId}/${kind}/${randomUUID()}/${safeName}`);
 }
 
-/** Checks an uploaded file landed in this client's folder for its kind and isn't too big; storage says what arrived. */
+/**
+ * Checks an uploaded file landed in this client's folder for its kind, and is a type and size we take. Storage says
+ * what arrived, not the browser; a file that fails is deleted so it can't linger.
+ */
 async function checkUpload(clientId: string, kind: ProjectFileKind, path: string): Promise<StoredObjectInfo> {
   if (!path.startsWith(`portal/${clientId}/${kind}/`)) throw new ConflictError("Upload the file again.", "file");
   const info = await objectInfo(privateBucket(), path);
   if (!info) throw new ConflictError("The file didn't finish uploading. Please choose it again.", "file");
-  if (info.size > PROJECT_FILE_MAX_BYTES) {
-    await removeObjects(privateBucket(), [path]).catch(() => undefined);
-    throw new ConflictError("Files can be up to 50 MB.", "file");
+  const type = info.mimeType.split(";")[0]!.trim();
+  if (!PROJECT_FILE_RULES.types.includes(type) || info.size > PROJECT_FILE_RULES.maxBytes) {
+    await removeObjects(privateBucket(), [path]).catch((error: unknown) => console.error("[files] could not delete a refused upload", error));
+    throw new ConflictError(`Upload ${PROJECT_FILE_RULES.kinds}, up to 50 MB.`, "file");
   }
   return info;
 }

@@ -6,8 +6,8 @@ import { DetailSection } from "@/components/admin/details/DetailSection";
 import { DetailText } from "@/components/admin/details/DetailText";
 import { plural } from "@/lib/text";
 import { externalHref } from "@/lib/url";
-import { formatDateTime } from "@/lib/utils";
 import type { ApplicantDetailsProps } from "@/types/admin";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 /** An application, read-only. Stage, rating, notes and the CV download live in the applicant drawer. */
 export function ApplicantDetails({ application }: ApplicantDetailsProps) {
@@ -15,7 +15,7 @@ export function ApplicantDetails({ application }: ApplicantDetailsProps) {
     <>
       <DetailSection title="Application">
         <DetailItem label="Applied for">{application.jobTitle}</DetailItem>
-        <DetailItem label="Received">{formatDateTime(application.createdAt)}</DetailItem>
+        <DetailItem label="Received"><LocalTime value={application.createdAt} /></DetailItem>
         <DetailItem label="Stage">
           <StageChip status={application.status} />
         </DetailItem>
@@ -29,7 +29,7 @@ export function ApplicantDetails({ application }: ApplicantDetailsProps) {
         </DetailItem>
         {application.statusChangedAt ? (
           <DetailItem label="Stage last changed">
-            {formatDateTime(application.statusChangedAt)}
+            <LocalTime value={application.statusChangedAt} />
             {application.statusChangedByName ? ` by ${application.statusChangedByName}` : ""}
           </DetailItem>
         ) : null}

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { projectStatusLabels, projectStatusTones } from "@/config/portal";
-import { formatDate } from "@/lib/utils";
+import { formatDate } from "@/lib/dates";
 import type { ProjectProgressListProps } from "@/types/portal";
 import { ProgressBar } from "./ProgressBar";
 

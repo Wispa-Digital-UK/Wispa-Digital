@@ -7,11 +7,12 @@ import { RateLimited } from "@/components/billing/RateLimited";
 import { proposalStateLabels, proposalStateTones } from "@/config/billing";
 import { formatPounds } from "@/lib/billing";
 import { clientIp, hashIp, takeToken } from "@/lib/rate-limit";
-import { formatDate, formatDateTime } from "@/lib/utils";
+import { formatDate } from "@/lib/dates";
 import { publicTokenSchema } from "@/lib/validations/billing";
 import { getPublicProposal } from "@/services/proposals";
 import { getBillingSender } from "@/services/site-settings";
 import type { PublicDocumentProps } from "@/types/billing";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 /** A proposal as its customer sees it from the link: the document, and accept or decline while it's open. */
 export async function PublicProposal({ params }: PublicDocumentProps) {
@@ -66,10 +67,10 @@ export async function PublicProposal({ params }: PublicDocumentProps) {
           </>
         ) : proposal.state === "accepted" ? (
           <p className="text-[15px] text-slate-700">
-            You accepted this proposal on {formatDateTime(proposal.respondedAt)}. Thank you! We’ll be in touch about next steps.
+            You accepted this proposal on <LocalTime value={proposal.respondedAt} />. Thank you! We’ll be in touch about next steps.
           </p>
         ) : proposal.state === "rejected" ? (
-          <p className="text-[15px] text-slate-700">You declined this proposal on {formatDateTime(proposal.respondedAt)}. Thanks for letting us know.</p>
+          <p className="text-[15px] text-slate-700">You declined this proposal on <LocalTime value={proposal.respondedAt} />. Thanks for letting us know.</p>
         ) : (
           <p className="text-[15px] text-slate-700">
             This proposal expired on {formatDate(proposal.validUntil)}. Email{" "}

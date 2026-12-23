@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { env } from "@/lib/env";
+import { StorageError } from "@/lib/errors";
 import type { SignedUpload, StoredObjectInfo } from "@/types/services";
 
 let client: SupabaseClient | undefined;
@@ -28,13 +29,20 @@ export function publicUrl(bucket: string, path: string): string {
   return supabase().storage.from(bucket).getPublicUrl(path).data.publicUrl;
 }
 
+/** Logs what storage really said (never shown to anyone) and returns the error the person sees. */
+function storageFailure(operation: string, bucket: string, path: string, error: unknown): StorageError {
+  const detail = error && typeof error === "object" ? { message: (error as Error).message, status: (error as { status?: unknown; statusCode?: unknown }).statusCode ?? (error as { status?: unknown }).status } : error;
+  console.error(`[storage] ${operation} failed`, { bucket, path, detail });
+  return new StorageError();
+}
+
 /** A one-time URL the browser can PUT a file to, so large files skip our server. */
 export async function createSignedUpload(
   bucket: string,
   path: string,
 ): Promise<SignedUpload> {
-  const { data, error } = await supabase().storage.from(bucket).createSignedUploadUrl(path);
-  if (error || !data) throw new Error(`Could not create upload URL: ${error?.message ?? "unknown error"}`);
+  const { data, error } = await supabase().storage.from(bucket).createSignedUploadUrl(path).catch((thrown: unknown) => ({ data: null, error: thrown }));
+  if (error || !data) throw storageFailure("creating an upload URL", bucket, path, error ?? "no URL returned");
   return { signedUrl: data.signedUrl, path: data.path };
 }
 
@@ -86,7 +94,8 @@ export async function signedDownloadUrl(
 ): Promise<string> {
   const { data, error } = await supabase()
     .storage.from(bucket)
-    .createSignedUrl(path, expiresInSeconds, { download: filename });
-  if (error || !data) throw new Error(`Could not sign download URL: ${error?.message ?? "unknown error"}`);
+    .createSignedUrl(path, expiresInSeconds, { download: filename })
+    .catch((thrown: unknown) => ({ data: null, error: thrown }));
+  if (error || !data) throw storageFailure("signing a download link", bucket, path, error ?? "no URL returned");
   return data.signedUrl;
 }

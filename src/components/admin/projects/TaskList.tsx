@@ -1,7 +1,8 @@
 import { DataTable, RecordCell } from "@/components/admin/data-table";
 import { taskPriorityLabels, taskPriorityTags, taskStages } from "@/config/projects";
 import { projectTabHref } from "@/lib/projects";
-import { cn, formatDate } from "@/lib/utils";
+import { formatDate } from "@/lib/dates";
+import { cn } from "@/lib/utils";
 import type { TaskListProps } from "@/types/admin";
 import { TASK_PRIORITIES, TASK_STATUSES } from "@/types/models/projects";
 

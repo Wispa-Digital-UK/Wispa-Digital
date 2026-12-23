@@ -1,6 +1,6 @@
 import { StatusBadge } from "@/components/admin/StatusBadge";
-import { formatDateTime } from "@/lib/utils";
 import type { ActivityTimelineProps } from "@/types/admin";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 /** A record's history from the activity log, newest first, on a thin rail. */
 export function ActivityTimeline({ entries, empty = "Nothing has changed yet." }: ActivityTimelineProps) {
@@ -15,7 +15,7 @@ export function ActivityTimeline({ entries, empty = "Nothing has changed yet." }
             <StatusBadge status={entry.action} />
             <span>{entry.actorEmail}</span>
             <span aria-hidden="true">·</span>
-            <time dateTime={new Date(entry.createdAt).toISOString()}>{formatDateTime(entry.createdAt)}</time>
+            <LocalTime value={entry.createdAt} />
           </p>
         </li>
       ))}

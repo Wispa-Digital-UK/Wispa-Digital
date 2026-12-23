@@ -6,8 +6,9 @@ import { DetailText } from "@/components/admin/details/DetailText";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { postPath } from "@/lib/blog";
 import { richTextToPlain } from "@/lib/rich-text";
-import { formatDateTime, truncate } from "@/lib/utils";
+import { truncate } from "@/lib/utils";
 import type { PostDetailsProps } from "@/types/admin";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 /** A blog post, read-only. The body is shown as a plain-text preview; the editor has the full article. */
 export function PostDetails({ post, state }: PostDetailsProps) {
@@ -21,7 +22,7 @@ export function PostDetails({ post, state }: PostDetailsProps) {
         <DetailItem label="Status">
           <StatusBadge status={state} />
         </DetailItem>
-        <DetailItem label="Publish date">{post.publishedAt ? formatDateTime(post.publishedAt) : null}</DetailItem>
+        <DetailItem label="Publish date">{post.publishedAt ? <LocalTime value={post.publishedAt} /> : null}</DetailItem>
         <DetailItem label="Author">
           {post.author ? (
             <>
@@ -31,7 +32,7 @@ export function PostDetails({ post, state }: PostDetailsProps) {
           ) : null}
         </DetailItem>
         <DetailItem label="Reading time">{`${post.readingMinutes} min read`}</DetailItem>
-        <DetailItem label="Last updated">{formatDateTime(post.updatedAt)}</DetailItem>
+        <DetailItem label="Last updated"><LocalTime value={post.updatedAt} /></DetailItem>
         <DetailItem label="Cover image">
           <DetailImage src={post.cover?.src} />
         </DetailItem>

@@ -5,7 +5,7 @@ import { query, queryOne, transaction } from "@/lib/db";
 import { ConflictError, NotFoundError, rethrowUnique } from "@/lib/errors";
 import { assertPortalCan } from "@/lib/portal-permissions";
 import { staffThreadHref } from "@/lib/projects";
-import { createSignedUpload, objectInfo, privateBucket, signedDownloadUrl } from "@/lib/storage";
+import { createSignedUpload, objectInfo, privateBucket, removeObjects, signedDownloadUrl } from "@/lib/storage";
 import { truncate } from "@/lib/utils";
 import {
   MESSAGE_ATTACHMENTS_TABLE,
@@ -60,6 +60,8 @@ async function checkAttachments(actor: PortalActor, files: PortalMessageInput["a
   if (found.length !== files.length) throw new ConflictError("One of your files didn't finish uploading. Please attach it again.", "attachments");
   const allowed = ATTACHMENT_MIME_TYPES as readonly string[];
   if (found.some((info) => !allowed.includes(info.mimeType.split(";")[0]!.trim()) || info.size > ATTACHMENT_MAX_BYTES)) {
+    // Refused files are deleted, so nothing the client couldn't send stays in their folder.
+    await removeObjects(privateBucket(), files.map((file) => file.path)).catch((error: unknown) => console.error("[portal] could not delete refused attachments", error));
     throw new ConflictError("Attach PDFs, Office files, images, text or a zip, each 10 MB or smaller.", "attachments");
   }
   return found;

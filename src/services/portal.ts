@@ -4,7 +4,7 @@ import { query, queryOne, transaction } from "@/lib/db";
 import { ConflictError, NotFoundError } from "@/lib/errors";
 import { assertPortalCan, portalCan } from "@/lib/portal-permissions";
 import { privateBucket, signedDownloadUrl } from "@/lib/storage";
-import { formatDate } from "@/lib/utils";
+import { formatDate } from "@/lib/dates";
 import { CLIENTS_TABLE } from "@/models/crm";
 import {
   DELIVERABLES_TABLE,

@@ -1,6 +1,7 @@
 import { Lock, Paperclip } from "lucide-react";
-import { cn, formatBytes, formatDateTime } from "@/lib/utils";
+import { cn, formatBytes } from "@/lib/utils";
 import type { StaffMessageThreadProps } from "@/types/admin";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 /** A client conversation as the team sees it: the client on the left, the team on the right, internal notes marked. */
 export function StaffMessageThread({ threadId, messages }: StaffMessageThreadProps) {
@@ -17,7 +18,7 @@ export function StaffMessageThread({ threadId, messages }: StaffMessageThreadPro
                 </span>
               ) : null}
               <span className="font-medium text-ink-700">{message.mine ? "You" : message.authorName}</span>
-              {team ? null : " · Client"} · <time dateTime={message.createdAt}>{formatDateTime(message.createdAt)}</time>
+              {team ? null : " · Client"} · <LocalTime value={message.createdAt} />
             </p>
             <div
               className={cn(

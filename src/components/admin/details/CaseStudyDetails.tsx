@@ -10,9 +10,10 @@ import { caseVisuals, labelFor } from "@/config/options";
 import { richTextToPlain } from "@/lib/rich-text";
 import { plural } from "@/lib/text";
 import { externalHref } from "@/lib/url";
-import { formatDateTime, truncate } from "@/lib/utils";
+import { truncate } from "@/lib/utils";
 import type { CaseStudyDetailsProps } from "@/types/admin";
 import type { RichTextDoc } from "@/types/content";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 const preview = (doc: RichTextDoc) => truncate(richTextToPlain(doc), 280);
 
@@ -41,7 +42,7 @@ export function CaseStudyDetails({ item }: CaseStudyDetailsProps) {
             </DetailLink>
           ) : null}
         </DetailItem>
-        <DetailItem label="Last updated">{formatDateTime(item.updatedAt)}</DetailItem>
+        <DetailItem label="Last updated"><LocalTime value={item.updatedAt} /></DetailItem>
         <DetailItem label="Cover image">
           <DetailImage src={item.cover?.src} />
         </DetailItem>

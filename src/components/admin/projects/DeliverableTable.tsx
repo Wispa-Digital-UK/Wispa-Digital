@@ -7,7 +7,7 @@ import { staffDeliverableLabels } from "@/config/projects";
 import { deliverableStatusTones } from "@/config/portal";
 import { projectTabHref } from "@/lib/projects";
 import { tableActionClasses } from "@/lib/ui-classes";
-import { formatDate } from "@/lib/utils";
+import { formatDate } from "@/lib/dates";
 import type { DeliverableTableProps } from "@/types/admin";
 import { DeliverableFields } from "./DeliverableFields";
 import { FormDialog } from "./FormDialog";

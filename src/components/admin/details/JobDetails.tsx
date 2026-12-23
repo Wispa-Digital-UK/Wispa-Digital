@@ -7,7 +7,8 @@ import { jobLists } from "@/config/careers";
 import { employmentTypes, labelFor, workModes } from "@/config/options";
 import { richTextToPlain } from "@/lib/rich-text";
 import { plural } from "@/lib/text";
-import { formatDate, truncate } from "@/lib/utils";
+import { formatDate } from "@/lib/dates";
+import { truncate } from "@/lib/utils";
 import type { JobDetailsProps } from "@/types/admin";
 
 /** A job opening, read-only. The description is shown as a plain-text preview. */

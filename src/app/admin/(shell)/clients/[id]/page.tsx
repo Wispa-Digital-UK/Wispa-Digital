@@ -1,4 +1,4 @@
-import { FolderInput, FolderPlus, Globe, Mail, MapPin, Pencil, Phone, Trash2 } from "lucide-react";
+import { FolderInput, Globe, Mail, MapPin, Pencil, Phone, Trash2 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -26,7 +26,7 @@ import { can } from "@/lib/permissions";
 import { requirePermission } from "@/lib/session";
 import { buttonClasses } from "@/lib/ui-classes";
 import { externalHref } from "@/lib/url";
-import { cn, formatDate, formatMoney } from "@/lib/utils";
+import { cn, formatMoney } from "@/lib/utils";
 import { idSchema } from "@/lib/validations/common";
 import { countUnassignedThreads, listStaffThreads } from "@/services/client-messages";
 import { getClientDetail } from "@/services/clients";
@@ -34,8 +34,9 @@ import { listEmails } from "@/services/emails";
 import { listPortalLogins } from "@/services/portal-access";
 import { listProjects } from "@/services/projects";
 import { listTeamRequests } from "@/services/team-requests";
-import { startClientProjectAction } from "../../projects/actions";
 import { addClientNoteAction, deleteClientAction, deleteClientNoteAction, invitePortalUserAction } from "../actions";
+import { LocalTime } from "@/components/ui/LocalTime";
+import { StartProjectButton } from "@/components/admin/projects/StartProjectButton";
 
 export const metadata: Metadata = { title: "Client" };
 
@@ -87,9 +88,7 @@ export default async function ClientPage({ params }: PageProps<"/admin/clients/[
               </Link>
             ) : null}
             {canStart ? (
-              <ActionButton action={startClientProjectAction.bind(null, id)} variant="primary" size="md">
-                <FolderPlus aria-hidden="true" /> Start project
-              </ActionButton>
+              <StartProjectButton source={{ kind: "client", id }} name={client.name} />
             ) : null}
           </>
         }
@@ -150,9 +149,7 @@ export default async function ClientPage({ params }: PageProps<"/admin/clients/[
                     description="Won the work? Start a project and invite the client to their portal."
                     action={
                       canStart ? (
-                        <ActionButton action={startClientProjectAction.bind(null, id)} size="md">
-                          <FolderPlus aria-hidden="true" /> Start project
-                        </ActionButton>
+                        <StartProjectButton source={{ kind: "client", id }} name={client.name} variant="secondary" />
                       ) : undefined
                     }
                   />
@@ -236,7 +233,7 @@ export default async function ClientPage({ params }: PageProps<"/admin/clients/[
                 </p>
               ) : null}
               {!client.email && !client.phone && !client.website && !client.address ? <p className="text-ink-500">No contact details yet.</p> : null}
-              <p className="border-t border-line pt-2.5 text-xs text-ink-500">Client since {formatDate(client.createdAt)}</p>
+              <p className="border-t border-line pt-2.5 text-xs text-ink-500">Client since <LocalTime value={client.createdAt} format="date" /></p>
               {client.notes ? <p className="whitespace-pre-line text-ink-700">{client.notes}</p> : null}
             </CardBody>
           </Card>

@@ -10,9 +10,9 @@ import { Table, TD, TH, THead, TR } from "@/components/ui/table";
 import { schemaTypes } from "@/config/options";
 import { schemaTargetLabel } from "@/lib/schema-targets";
 import { requirePermission } from "@/lib/session";
-import { formatDate } from "@/lib/utils";
 import { listSchemas } from "@/services/seo-schemas";
 import { deleteSchemaAction, setSchemaEnabledAction } from "./actions";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 export const metadata: Metadata = { title: "Structured data" };
 
@@ -59,7 +59,7 @@ export default async function SchemasPage() {
                     <Link href={`/admin/seo/schema/${schema.id}`} className="font-medium text-ink-950 hover:text-accent-700">
                       {schema.name}
                     </Link>
-                    <span className="block text-xs text-ink-500">Updated {formatDate(schema.updatedAt)}</span>
+                    <span className="block text-xs text-ink-500">Updated <LocalTime value={schema.updatedAt} format="date" /></span>
                   </TD>
                   <TD>
                     <Badge tone="accent">{typeLabel(schema.type)}</Badge>

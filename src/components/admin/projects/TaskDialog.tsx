@@ -7,7 +7,7 @@ import { ActionButton } from "@/components/admin/row-actions";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/hooks/useToast";
-import { formatDate } from "@/lib/utils";
+import { formatDate } from "@/lib/dates";
 import type { TaskDialogProps } from "@/types/admin";
 import { TaskFields } from "./TaskFields";
 

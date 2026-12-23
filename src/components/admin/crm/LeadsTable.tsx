@@ -4,8 +4,10 @@ import { StatusBadge } from "@/components/admin/StatusBadge";
 import { Badge } from "@/components/ui/Badge";
 import { leadPriorityLabels, leadPriorityTones, leadStages } from "@/config/crm";
 import { initials } from "@/lib/text";
-import { formatDateTime, formatMoney, formatShortDate } from "@/lib/utils";
+import { formatShortDate } from "@/lib/dates";
+import { formatMoney } from "@/lib/utils";
 import type { LeadsTableProps } from "@/types/admin";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 /** Leads as table rows, for the list view and a single stage. The name and Manage open the lead's drawer. */
 export function LeadsTable({ leads, openHref, serverPage, footer, empty, canDelete }: LeadsTableProps) {
@@ -72,7 +74,7 @@ export function LeadsTable({ leads, openHref, serverPage, footer, empty, canDele
           hideBelow: "xl",
           cellClassName: "whitespace-nowrap text-ink-500",
           sortValue: (lead) => lead.nextFollowUp,
-          cell: (lead) => (lead.nextFollowUp ? formatDateTime(lead.nextFollowUp) : "—"),
+          cell: (lead) => (lead.nextFollowUp ? <LocalTime value={lead.nextFollowUp} /> : "—"),
         },
         {
           key: "added",

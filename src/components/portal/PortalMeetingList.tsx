@@ -4,8 +4,8 @@ import { Badge } from "@/components/ui/Badge";
 import { meetingStatusLabels, meetingStatusTones } from "@/config/projects";
 import { minutesBetween } from "@/lib/projects";
 import { externalHref } from "@/lib/url";
-import { formatDateTime } from "@/lib/utils";
 import type { PortalMeetingListProps } from "@/types/portal";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 /** The client's meetings: when, which project, how long, and a Join link while it's still to come. */
 export function PortalMeetingList({ meetings, empty }: PortalMeetingListProps) {
@@ -28,7 +28,7 @@ export function PortalMeetingList({ meetings, empty }: PortalMeetingListProps) {
                 {meeting.upcoming ? null : <Badge tone={meetingStatusTones[meeting.status]}>{meetingStatusLabels[meeting.status]}</Badge>}
               </p>
               <p className="mt-0.5 text-xs text-ink-500">
-                {formatDateTime(meeting.startsAt)} · {minutesBetween(meeting.startsAt, meeting.endsAt)} min{meeting.bookedByYou ? " · booked by you" : ""}
+                <LocalTime value={meeting.startsAt} withZone /> · {minutesBetween(meeting.startsAt, meeting.endsAt)} min{meeting.bookedByYou ? " · booked by you" : ""}
               </p>
             </div>
             {href && meeting.upcoming ? (

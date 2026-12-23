@@ -2,8 +2,9 @@ import { Download, FileText } from "lucide-react";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { documentCategoryLabels, documentCategoryOrder } from "@/config/portal";
 import { buttonClasses } from "@/lib/ui-classes";
-import { formatBytes, formatDate } from "@/lib/utils";
+import { formatBytes } from "@/lib/utils";
 import type { DocumentListProps } from "@/types/portal";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 /** Files shared with the client, grouped by kind (contracts, briefs…). Each downloads through a fresh signed link. */
 export function DocumentList({ documents }: DocumentListProps) {
@@ -31,7 +32,7 @@ export function DocumentList({ documents }: DocumentListProps) {
                   <p className="truncate text-[14px] font-medium text-ink-950">{document.title}</p>
                   <p className="truncate text-xs text-ink-500">
                     {document.filename} · {formatBytes(document.size)}
-                    {document.projectName ? ` · ${document.projectName}` : ""} · Shared {formatDate(document.sharedAt)}
+                    {document.projectName ? ` · ${document.projectName}` : ""} · Shared <LocalTime value={document.sharedAt} format="date" />
                   </p>
                 </div>
                 <a href={`/portal/documents/${document.id}/download`} className={buttonClasses("secondary", "sm")}>

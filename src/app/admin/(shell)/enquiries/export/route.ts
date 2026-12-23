@@ -1,6 +1,6 @@
 import { enquiryStatusLabels } from "@/config/crm";
 import { exportCsv } from "@/lib/csv";
-import { formatDateTime } from "@/lib/utils";
+import { formatWithZone } from "@/lib/dates";
 import { enquiryFiltersSchema } from "@/lib/validations/inbox";
 import { exportEnquiries } from "@/services/enquiries";
 import type { Enquiry } from "@/types/models/inbox";
@@ -17,7 +17,7 @@ const columns: CsvColumn<Enquiry>[] = [
   { label: "Status", value: (enquiry) => enquiryStatusLabels[enquiry.status] },
   { label: "Owner", value: (enquiry) => enquiry.assignedToName },
   { label: "Reference", value: (enquiry) => enquiry.reference },
-  { label: "Received", value: (enquiry) => formatDateTime(enquiry.createdAt) },
+  { label: "Received", value: (enquiry) => formatWithZone(enquiry.createdAt) },
   { label: "Message", value: (enquiry) => enquiry.message },
 ];
 

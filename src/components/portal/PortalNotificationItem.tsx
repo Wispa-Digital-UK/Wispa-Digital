@@ -3,8 +3,9 @@
 import { Check } from "lucide-react";
 import { markPortalNotificationsReadAction, openPortalNotificationAction } from "@/app/portal/(app)/notifications/actions";
 import { useRowAction } from "@/hooks/useRowAction";
-import { cn, timeAgo } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import type { PortalNotificationItemProps } from "@/types/portal";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 /** One notification: opening it marks it read and goes where it points; the tick marks it read without leaving. */
 export function PortalNotificationItem({ notification }: PortalNotificationItemProps) {
@@ -28,7 +29,7 @@ export function PortalNotificationItem({ notification }: PortalNotificationItemP
           {notification.read ? null : <span className="sr-only"> (unread)</span>}
         </span>
         {notification.message ? <span className="mt-0.5 block text-[13px] text-ink-500">{notification.message}</span> : null}
-        <span className="mt-1 block text-xs text-ink-400">{timeAgo(notification.createdAt)}</span>
+        <span className="mt-1 block text-xs text-ink-400"><LocalTime value={notification.createdAt} format="relative" /></span>
       </button>
       {notification.read ? null : (
         <button

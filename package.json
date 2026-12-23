@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
+    "test": "node --experimental-transform-types --no-warnings --import ./tests/setup/register.mjs --test \"tests/**/*.test.ts\"",
     "db:migrate": "tsx --env-file-if-exists=.env.local scripts/migrate.ts",
     "db:seed": "tsx --env-file-if-exists=.env.local scripts/seed.ts",
     "admin:create": "tsx --env-file-if-exists=.env.local scripts/create-admin.ts",

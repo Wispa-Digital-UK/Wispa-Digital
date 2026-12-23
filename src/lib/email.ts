@@ -3,8 +3,8 @@ import { siteUrl } from "@/config/site";
 import { formatPounds, lineAmount } from "@/lib/billing";
 import { env } from "@/lib/env";
 import { escapeHtml } from "@/lib/text";
-import { formatDate, formatDateTime } from "@/lib/utils";
 import type { Invoice, LineItem, Proposal } from "@/types/models/billing";
+import { formatDate, formatInZone, formatWithZone, zoneLabel } from "@/lib/dates";
 import type {
   BillingSender,
   DeliverableNotice,
@@ -187,7 +187,7 @@ export function progressDigestEmail(to: string, name: string, digest: ProgressDi
   const sections: [string, string[]][] = [
     ["Finished lately", digest.done],
     ["Waiting for you", digest.awaitingYou.map((title) => `${title}: ready for your review`)],
-    ["Coming up", digest.meetings.map((meeting) => `${meeting.title}, ${formatDateTime(meeting.startsAt)}`)],
+    ["Coming up", digest.meetings.map((meeting) => `${meeting.title}, ${formatWithZone(meeting.startsAt, "weekdayDateTime")}`)],
   ];
   const filled = sections.filter(([, lines]) => lines.length);
   const intro = `Here’s where ${digest.projectName} is up to.`;
@@ -241,7 +241,7 @@ export function enquiryReceivedEmail(enquiry: NewEnquiry, received: ReceivedEnqu
   ];
   const summary: [string, string][] = [
     ["Reference", received.reference],
-    ["Received", formatDateTime(received.createdAt)],
+    ["Received", formatWithZone(received.createdAt)],
     ...(enquiry.attachments.length ? [["Files attached", String(enquiry.attachments.length)] as [string, string]] : []),
   ];
   const after = `This is an automatic message. Reply to it to reach us, and quote ${received.reference} if you write separately.`;
@@ -277,7 +277,7 @@ export function enquiryAlertEmail(to: string, enquiry: NewEnquiry, received: Rec
     ["Budget", enquiry.budget],
     ["Files", enquiry.attachments.length ? String(enquiry.attachments.length) : null],
     ["Source", quote ? "Quote request (home page)" : "Contact form"],
-    ["Received", formatDateTime(received.createdAt)],
+    ["Received", formatWithZone(received.createdAt)],
   ];
   const shown = rows.filter((row): row is [string, string] => Boolean(row[1]));
   const what = quote ? "quote request" : "enquiry";
@@ -373,10 +373,6 @@ export function teamRequestEmail(to: string, name: string, notice: TeamRequestNo
   };
 }
 
-/** Meeting times in the emails, always in UK time whatever the server's own zone. */
-const ukDateTime = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
-const ukTime = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
-
 const meetingHeadings: Record<MeetingNotice["change"], { subject: string; heading: string; intro: string }> = {
   booked: { subject: "Meeting booked", heading: "A meeting is booked", intro: "We’ve booked a meeting with you." },
   moved: { subject: "Meeting moved", heading: "Your meeting has moved", intro: "We’ve moved this meeting to a new time." },
@@ -384,11 +380,11 @@ const meetingHeadings: Record<MeetingNotice["change"], { subject: string; headin
   reminder: { subject: "Reminder", heading: "Your meeting is coming up", intro: "A quick reminder of your meeting with us." },
 };
 
-/** A meeting the team added by hand: booked, cancelled, or coming up soon. Times are in UK time. */
+/** A meeting the team added by hand: booked, cancelled, or coming up soon. Times are in the agency's zone, and say so. */
 export function meetingEmail(to: string, name: string, notice: MeetingNotice, sender: BillingSender): EmailMessage {
   const first = name.trim().split(/\s+/)[0] || name;
   const words = meetingHeadings[notice.change];
-  const when = `${ukDateTime.format(new Date(notice.startsAt))} to ${ukTime.format(new Date(notice.endsAt))} (UK time)`;
+  const when = `${formatInZone(notice.startsAt, "weekdayDateTime")} to ${formatInZone(notice.endsAt, "time")} (${zoneLabel(notice.startsAt)})`;
   const join = notice.change !== "cancelled" ? notice.meetingUrl : null;
   const portal = new URL("/portal/meetings", siteUrl).toString();
   const rows: [string, string][] = [
@@ -398,7 +394,7 @@ export function meetingEmail(to: string, name: string, notice: MeetingNotice, se
   ];
   return {
     to,
-    subject: `${words.subject}: ${notice.title}, ${ukDateTime.format(new Date(notice.startsAt))}`,
+    subject: `${words.subject}: ${notice.title}, ${formatWithZone(notice.startsAt, "weekdayDateTime")}`,
     replyTo: sender.email || undefined,
     text: [`Hi ${first},`, words.intro, rows.map(([label, value]) => `${label}: ${value}`).join("\n"), ...(join ? [`Join: ${join}`] : []), `Your meetings: ${portal}`, `Thanks,\n${sender.name}`].join("\n\n"),
     html: layout(

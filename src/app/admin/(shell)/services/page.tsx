@@ -9,9 +9,9 @@ import { LinkButton } from "@/components/ui/LinkButton";
 import { Card } from "@/components/ui/card";
 import { visibilityStats } from "@/lib/admin-stats";
 import { requirePermission } from "@/lib/session";
-import { formatDate } from "@/lib/utils";
 import { listServices } from "@/services/service-catalog";
 import { deleteServiceAction, moveServiceAction, setServicePublishedAction } from "./actions";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 export const metadata: Metadata = { title: "Services" };
 
@@ -70,7 +70,7 @@ export default async function ServicesAdminPage() {
               hideBelow: "md",
               cellClassName: "whitespace-nowrap text-ink-500",
               sortValue: (service) => service.updatedAt,
-              cell: (service) => formatDate(service.updatedAt),
+              cell: (service) => <LocalTime value={service.updatedAt} format="date" />,
             },
           ]}
           actions={(service) => (

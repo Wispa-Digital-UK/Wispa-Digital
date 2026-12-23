@@ -1,9 +1,10 @@
 import { Circle, CircleDot } from "lucide-react";
 import { adminIcons } from "@/components/admin/admin-icons";
-import { cn, timeAgo } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import type { NotificationItemProps } from "@/types/admin";
 import type { AdminIcon } from "@/types/config";
 import type { NotificationType } from "@/types/models/system";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 const icons: Record<NotificationType, AdminIcon> = {
   enquiry: "enquiries",
@@ -38,7 +39,7 @@ export function NotificationItem({ notification, onOpen, onToggleRead }: Notific
       <button type="button" onClick={() => onOpen(notification)} className="min-w-0 flex-1 text-left after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-accent-500">
         <span className={cn("block text-[13px] leading-5", notification.read ? "text-ink-600" : "font-semibold text-ink-950")}>{notification.title}</span>
         {notification.message ? <span className="block truncate text-xs text-ink-500">{notification.message}</span> : null}
-        <span className="mt-0.5 block text-[11px] text-ink-400">{timeAgo(notification.createdAt)}</span>
+        <span className="mt-0.5 block text-[11px] text-ink-400"><LocalTime value={notification.createdAt} format="relative" /></span>
       </button>
       <button
         type="button"

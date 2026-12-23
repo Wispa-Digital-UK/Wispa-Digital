@@ -1,7 +1,9 @@
 import { CheckCircle2, Circle, CircleDot } from "lucide-react";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { cn, formatDate } from "@/lib/utils";
+import { formatDate } from "@/lib/dates";
+import { cn } from "@/lib/utils";
 import type { MilestoneListProps } from "@/types/portal";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 /** A project's steps in order: done ones ticked, the next one marked, each with its date. */
 export function MilestoneList({ milestones }: MilestoneListProps) {
@@ -23,7 +25,7 @@ export function MilestoneList({ milestones }: MilestoneListProps) {
                 <span className="sr-only">{done ? " (done)" : milestone.id === next ? " (next)" : ""}</span>
               </p>
               <p className="text-xs text-ink-500">
-                {done ? `Done ${formatDate(milestone.completedAt)}` : milestone.dueDate ? `Due ${formatDate(milestone.dueDate)}` : "Date to be agreed"}
+                {done ? <>Done <LocalTime value={milestone.completedAt} format="date" /></> : milestone.dueDate ? `Due ${formatDate(milestone.dueDate)}` : "Date to be agreed"}
               </p>
             </div>
           </li>

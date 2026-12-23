@@ -1,9 +1,10 @@
 import { ArrowUpRight, ReceiptText } from "lucide-react";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
-import { cn, formatDateTime, truncate } from "@/lib/utils";
+import { cn, truncate } from "@/lib/utils";
 import type { QuoteBriefCardProps } from "@/types/admin";
 import { AttachmentList } from "./AttachmentList";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 /**
  * What a visitor asked for, most fully in the home page's quote request. On the enquiry it heads the page;
@@ -29,7 +30,7 @@ export function QuoteBriefCard({ enquiry, context, attachments = [] }: QuoteBrie
         <div className="min-w-0 flex-1">
           <h2 className="text-[15px] leading-6 font-semibold text-ink-950">{quote ? "Quote request" : "Enquiry"}</h2>
           <p className="text-[13px] leading-5 text-ink-500">
-            {beside ? `${enquiry.company ?? enquiry.name}, ${formatDateTime(enquiry.createdAt)}` : "Sent from the home page"}
+            {beside ? <>{enquiry.company ?? enquiry.name}, <LocalTime value={enquiry.createdAt} /></> : "Sent from the home page"}
           </p>
         </div>
         {beside ? (

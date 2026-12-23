@@ -3,8 +3,8 @@ import Link from "next/link";
 import { StageChip } from "@/components/admin/ats/StageChip";
 import { ExpandableRow } from "@/components/admin/dashboard/ExpandableRow";
 import { dashboardRowColumns as rowColumns } from "@/lib/ui-classes";
-import { formatDateTime } from "@/lib/utils";
 import type { RecentApplicantsProps } from "@/types/admin";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 const action = "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors duration-150";
 
@@ -45,7 +45,7 @@ export function RecentApplicants({ applications }: RecentApplicantsProps) {
           <ul className="space-y-2">
             {applications.map((application) => (
               <li key={application.id}>
-                <ExpandableRow name={application.name} subtitle={application.email} middle={application.jobTitle} end={formatDateTime(application.createdAt)}>
+                <ExpandableRow name={application.name} subtitle={application.email} middle={application.jobTitle} end={<LocalTime value={application.createdAt} />}>
                   <div className="flex flex-wrap items-center gap-2 text-xs text-ink-500">
                     <StageChip status={application.status} />
                     {application.phone ? <span>{application.phone}</span> : null}

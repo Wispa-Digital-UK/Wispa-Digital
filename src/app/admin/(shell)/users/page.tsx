@@ -13,8 +13,8 @@ import { roleLabels } from "@/config/permissions";
 import { can } from "@/lib/permissions";
 import { requirePermission } from "@/lib/session";
 import { plural } from "@/lib/text";
-import { formatDateTime } from "@/lib/utils";
 import { getRolePermissionMatrix, listAdmins } from "@/services/admin-users";
+import { LocalTime } from "@/components/ui/LocalTime";
 import {
   inviteAdminAction,
   removeAdminAction,
@@ -73,10 +73,10 @@ export default async function UsersPage() {
                     <TD>
                       <StatusBadge status={expired ? "expired" : admin.status} label={expired ? "Invite expired" : undefined} />
                       {admin.status === "invited" && admin.inviteExpiresAt && !expired ? (
-                        <p className="mt-1 text-[11px] text-ink-500">Link works until {formatDateTime(admin.inviteExpiresAt)}</p>
+                        <p className="mt-1 text-[11px] text-ink-500">Link works until <LocalTime value={admin.inviteExpiresAt} withZone /></p>
                       ) : null}
                     </TD>
-                    <TD className="whitespace-nowrap text-ink-500">{admin.lastLoginAt ? formatDateTime(admin.lastLoginAt) : "Never"}</TD>
+                    <TD className="whitespace-nowrap text-ink-500">{admin.lastLoginAt ? <LocalTime value={admin.lastLoginAt} /> : "Never"}</TD>
                     <TD>
                       <div className="flex flex-wrap justify-end gap-2">
                         {isSelf ? null : (

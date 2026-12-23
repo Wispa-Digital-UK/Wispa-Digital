@@ -5,8 +5,8 @@ import { DetailTags } from "@/components/admin/details/DetailTags";
 import { DetailText } from "@/components/admin/details/DetailText";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { labelFor, serviceIcons } from "@/config/options";
-import { formatDateTime } from "@/lib/utils";
 import type { ServiceDetailsProps } from "@/types/admin";
+import { LocalTime } from "@/components/ui/LocalTime";
 
 /** A service, read-only. */
 export function ServiceDetails({ service }: ServiceDetailsProps) {
@@ -21,7 +21,7 @@ export function ServiceDetails({ service }: ServiceDetailsProps) {
           <StatusBadge status={service.isPublished ? "published" : "hidden"} />
         </DetailItem>
         <DetailItem label="Icon">{labelFor(serviceIcons, service.icon)}</DetailItem>
-        <DetailItem label="Last updated">{formatDateTime(service.updatedAt)}</DetailItem>
+        <DetailItem label="Last updated"><LocalTime value={service.updatedAt} /></DetailItem>
         <DetailItem label="Cover image">
           <DetailImage src={service.cover?.src} />
         </DetailItem>

@@ -1,6 +1,6 @@
 import { leadPriorityLabels, leadSourceLabels, leadStages } from "@/config/crm";
 import { exportCsv } from "@/lib/csv";
-import { formatDateTime } from "@/lib/utils";
+import { formatWithZone } from "@/lib/dates";
 import { leadFiltersSchema } from "@/lib/validations/crm";
 import { exportLeads } from "@/services/leads";
 import type { Lead } from "@/types/models/crm";
@@ -16,9 +16,9 @@ const columns: CsvColumn<Lead>[] = [
   { label: "Source", value: (lead) => leadSourceLabels[lead.source] },
   { label: "Budget (GBP)", value: (lead) => lead.budget },
   { label: "Owner", value: (lead) => lead.assignedToName },
-  { label: "Next follow-up", value: (lead) => (lead.nextFollowUp ? formatDateTime(lead.nextFollowUp) : "") },
+  { label: "Next follow-up", value: (lead) => (lead.nextFollowUp ? formatWithZone(lead.nextFollowUp) : "") },
   { label: "Client", value: (lead) => lead.clientName },
-  { label: "Added", value: (lead) => formatDateTime(lead.createdAt) },
+  { label: "Added", value: (lead) => formatWithZone(lead.createdAt) },
   { label: "Details", value: (lead) => lead.details },
 ];
 
