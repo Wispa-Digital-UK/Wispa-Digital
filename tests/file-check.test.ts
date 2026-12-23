@@ -29,6 +29,15 @@ describe("fileProblem", () => {
     assert.match(fileProblem(file("page.html", "text/html"), PROJECT_FILE_RULES) ?? "", /isn't a type we can take/);
   });
 
+  test("MP4, MOV and WebM videos go on a project (up to 50 MB) but not in a message", () => {
+    for (const video of [file("demo.mp4", "video/mp4", 40 * MB), file("walkthrough.mov", "video/quicktime", 30 * MB), file("clip.webm", "video/webm")]) {
+      assert.equal(fileProblem(video, PROJECT_FILE_RULES), null);
+      assert.match(fileProblem(video, ATTACHMENT_RULES) ?? "", /isn't a type we can take/);
+    }
+    assert.match(fileProblem(file("long.mp4", "video/mp4", 60 * MB), PROJECT_FILE_RULES) ?? "", /Files can be up to 50\.0 MB/);
+    assert.match(fileProblem(file("clip.avi", "video/x-msvideo"), PROJECT_FILE_RULES) ?? "", /Use PDFs, Office files, images, videos, text or a zip/);
+  });
+
   test("an empty file is refused", () => {
     assert.match(fileProblem(file("empty.pdf", "application/pdf", 0), ATTACHMENT_RULES) ?? "", /empty/);
   });
@@ -38,6 +47,7 @@ describe("uploadType", () => {
   test("names files the browser couldn't, from their extension", () => {
     assert.equal(uploadType(file("notes.docx", ""), ATTACHMENT_RULES), "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
     assert.equal(uploadType(file("assets.ZIP", "application/octet-stream"), ATTACHMENT_RULES), "application/zip");
+    assert.equal(uploadType(file("walkthrough.MOV", ""), PROJECT_FILE_RULES), "video/quicktime");
     assert.equal(uploadType(file("brief.pdf", "application/pdf"), ATTACHMENT_RULES), "application/pdf");
     assert.equal(uploadType(file("mystery", ""), ATTACHMENT_RULES), "application/octet-stream");
   });

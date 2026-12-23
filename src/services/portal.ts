@@ -69,15 +69,15 @@ const plural = (count: number, one: string, many = `${one}s`) => `${count} ${cou
 
 /** The portal side of the session check. Not cached, so a suspended login is shut out on its next request. */
 export async function getPortalAccess(userId: string): Promise<PortalAccess | null> {
-  const row = await queryOne<{ client_id: string; client_name: string; name: string; status: PortalUserStatus; staff: boolean; permissions: PortalPermission[] }>(
-    `select pu.client_id, coalesce(c.company, c.name) as client_name, u.name, pu.status, pu.permissions,
+  const row = await queryOne<{ client_id: string; client_name: string; name: string; image: string | null; status: PortalUserStatus; staff: boolean; permissions: PortalPermission[] }>(
+    `select pu.client_id, coalesce(c.company, c.name) as client_name, u.name, u.image, pu.status, pu.permissions,
        exists (select 1 from ${ADMINS_TABLE} a where a.user_id = pu.user_id) as staff
      from ${PORTAL_USERS_TABLE} pu join ${CLIENTS_TABLE} c on c.id = pu.client_id join ${USERS_TABLE} u on u.id = pu.user_id
      where pu.user_id = $1`,
     [userId],
   );
   return row
-    ? { clientId: row.client_id, clientName: row.client_name, name: row.name, status: row.status, staff: row.staff, permissions: row.permissions }
+    ? { clientId: row.client_id, clientName: row.client_name, name: row.name, image: row.image, status: row.status, staff: row.staff, permissions: row.permissions }
     : null;
 }
 
@@ -244,7 +244,7 @@ export async function getPortalProject(actor: PortalActor, id: string): Promise<
     ),
     query<PortalDeliverableRow>(`${selectDeliverables} and d.project_id = $2 order by d.due_date nulls last, d.created_at`, params),
     showMilestones ? query<PortalMilestoneRow>(
-      `select m.id, m.title, m.due_date::text as due_date, m.completed_at from ${MILESTONES_TABLE} m
+      `select m.id, m.title, m.description, m.due_date::text as due_date, m.completed_at from ${MILESTONES_TABLE} m
        join ${PROJECTS_TABLE} p on p.id = m.project_id
        where ${visibleProjects} and m.project_id = $2 and m.client_visible
        order by m.position, m.due_date nulls last, m.created_at`,

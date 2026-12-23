@@ -188,6 +188,12 @@ export interface LiveUpdatesProps {
   pulse: () => Promise<LivePulse>;
 }
 
+export interface UserAvatarProps extends ClassNameProps {
+  name: string;
+  /** The photo's address; without one, their initials show instead. */
+  photo: string | null;
+}
+
 export interface LocalTimeProps extends ClassNameProps {
   value: DateInput | null | undefined;
   /** How it reads; "relative" is "5 minutes ago", and the date and time after a week. */

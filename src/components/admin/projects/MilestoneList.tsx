@@ -25,6 +25,7 @@ export function MilestoneList({ milestones, canEdit }: MilestoneListProps) {
             )}
             <div className="min-w-48 flex-1">
               <p className={done ? "text-sm text-ink-500 line-through" : "text-sm font-medium text-ink-950"}>{milestone.title}</p>
+              {milestone.description ? <p className="mt-0.5 line-clamp-2 text-[13px] whitespace-pre-line text-ink-600">{milestone.description}</p> : null}
               <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-ink-500">
                 {done ? (
                   <span>Done <LocalTime value={milestone.completedAt} format="date" /></span>

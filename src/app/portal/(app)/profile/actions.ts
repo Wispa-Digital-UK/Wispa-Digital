@@ -8,7 +8,7 @@ import { requireClientSession } from "@/lib/portal-auth";
 import { takeToken } from "@/lib/rate-limit";
 import { portalProfileSchema } from "@/lib/validations/portal";
 import { changePasswordSchema } from "@/lib/validations/system";
-import { changePortalPassword, updatePortalProfile } from "@/services/portal-account";
+import { changePortalPassword, removePortalPhoto, setPortalPhoto, updatePortalProfile } from "@/services/portal-account";
 import type { ActionResult, ActionState } from "@/types/actions";
 
 /** Name, phone and job title only: whatever else the form sends is dropped by the schema. */
@@ -18,6 +18,28 @@ export async function updatePortalProfileAction(_prev: ActionState, formData: Fo
     await updatePortalProfile(actor, portalProfileSchema.parse(formObject(formData)));
     refresh();
     return { ok: true, message: "Profile saved." };
+  });
+}
+
+/** A new profile photo, sent from the picker as `photo` (the browser has already shrunk it). */
+export async function uploadPortalPhotoAction(formData: FormData): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await requireClientSession();
+    if (!takeToken(`portal-photo:${actor.userId}`, 10, 10 * 60_000)) return { ok: false, message: "That was quick. Please wait a minute and try again." };
+    const photo = formData.get("photo");
+    if (!(photo instanceof File)) return { ok: false, message: "Choose a photo." };
+    await setPortalPhoto(actor, photo);
+    refresh();
+    return { ok: true, message: "Photo saved." };
+  });
+}
+
+export async function removePortalPhotoAction(): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await requireClientSession();
+    await removePortalPhoto(actor);
+    refresh();
+    return { ok: true, message: "Photo removed." };
   });
 }
 

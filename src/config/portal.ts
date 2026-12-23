@@ -54,6 +54,11 @@ export const documentCategoryLabels: Record<DocumentCategory, string> = {
   other: "Other files",
 };
 
+/** Profile photos: the types the picker takes, the largest file the server accepts (the browser shrinks it first), and the square it is stored at. */
+export const PROFILE_PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+export const PROFILE_PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+export const PROFILE_PHOTO_SIZE = 256;
+
 /** Documents are listed in this order of category. */
 export const documentCategoryOrder: DocumentCategory[] = ["contract", "brief", "design", "report", "other"];
 

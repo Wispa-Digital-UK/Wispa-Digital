@@ -55,6 +55,7 @@ export interface PortalDeliverableRow {
 export interface PortalMilestoneRow {
   id: string;
   title: string;
+  description: string | null;
   due_date: string | null;
   completed_at: Date | null;
 }
@@ -115,6 +116,8 @@ export interface ClientDeliverable {
 export interface ClientMilestone {
   id: string;
   title: string;
+  /** What the step covers, so the client knows what was finished once it's done. */
+  description: string | null;
   dueDate: string | null;
   completedAt: string | null;
 }
@@ -162,6 +165,7 @@ export interface PortalLoginRow {
   user_id: string;
   name: string;
   email: string;
+  image: string | null;
   status: PortalUserStatus;
   last_login_at: Date | null;
   invite_expired: boolean | null;
@@ -171,6 +175,8 @@ export interface PortalLogin {
   userId: string;
   name: string;
   email: string;
+  /** Their profile photo's address in the admin, or null when they haven't added one. */
+  photo: string | null;
   status: PortalUserStatus;
   lastLoginAt: string | null;
   /** An invited login whose link has run out: send a new one. */
@@ -242,6 +248,9 @@ export interface ClientDocumentRow {
   size_bytes: string;
   project_name: string | null;
   created_at: Date;
+  from_client: boolean;
+  shared_by_name: string | null;
+  mine: boolean;
 }
 
 export interface ClientDocument {
@@ -253,6 +262,12 @@ export interface ClientDocument {
   size: number;
   projectName: string | null;
   sharedAt: string;
+  /** Shared by someone at the client, not by the team. */
+  fromClient: boolean;
+  /** Who at the client shared it; the team's names stay off the portal. */
+  sharedBy: string | null;
+  /** Shared by the signed-in person, who may take it back. */
+  mine: boolean;
 }
 
 /* Messages */
@@ -324,8 +339,10 @@ export interface ClientThreadDetail {
 /* Profile */
 
 export interface PortalProfileRow {
+  user_id: string;
   name: string;
   email: string;
+  image: string | null;
   phone: string | null;
   job_title: string | null;
   company: string | null;
@@ -338,6 +355,8 @@ export interface PortalProfileRow {
 export interface PortalProfile {
   name: string;
   email: string;
+  /** Their profile photo's address, or null when they haven't added one. */
+  photo: string | null;
   phone: string | null;
   jobTitle: string | null;
   /** The client's record, read-only here: the team keeps it up to date. */

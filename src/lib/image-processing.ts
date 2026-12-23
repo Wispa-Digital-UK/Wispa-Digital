@@ -12,6 +12,14 @@ const OPTIMISABLE = new Set(["image/png", "image/jpeg", "image/webp", "image/avi
 export const canOptimise = (mimeType: string) => OPTIMISABLE.has(mimeType);
 
 /**
+ * A profile photo: the middle square at `size` pixels, as WebP. Like the site's images it is turned upright first and
+ * loses what the camera wrote (GPS, device). Throws when the file isn't an image sharp can read.
+ */
+export async function squarePhoto(input: Buffer, size: number): Promise<Buffer> {
+  return sharp(input).rotate().resize(size, size, { fit: "cover" }).webp({ quality: QUALITY }).toBuffer();
+}
+
+/**
  * Turns an upload into WebP sizes for srcset, plus a tiny blurred preview. Sharp drops EXIF
  * (camera, GPS) by default and `rotate()` bakes in the orientation first. Returns null for
  * animated images, which would lose their animation.

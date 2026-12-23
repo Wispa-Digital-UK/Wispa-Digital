@@ -57,6 +57,18 @@ describe("private file storage", { skip: !enabled && "set STORAGE_TESTS=1 to run
     });
   }
 
+  test("MP4, MOV and WebM videos upload to shared and documents and download intact", async () => {
+    for (const [name, type] of [["QA-TEST.mp4", "video/mp4"], ["QA-TEST.mov", "video/quicktime"], ["QA-TEST.webm", "video/webm"]] as const) {
+      for (const kind of ["shared", "documents"]) {
+        const bytes = new TextEncoder().encode(`${name} for ${kind} ${randomUUID()}`);
+        const path = await send(kind, name, type, bytes);
+        assert.equal((await storage.objectInfo(storage.privateBucket(), path))?.mimeType, type);
+        const link = await storage.signedDownloadUrl(storage.privateBucket(), path, name, 60);
+        assert.deepEqual(new Uint8Array(await (await fetch(link)).arrayBuffer()), bytes);
+      }
+    }
+  });
+
   test("a type storage doesn't take is refused with a message that says so", async () => {
     await assert.rejects(send("messages", "QA-TEST.html", "text/html", new TextEncoder().encode("<p>no</p>")), /isn't a type of file we can store/);
   });

@@ -1,4 +1,4 @@
-import { ATTACHMENT_MIME_TYPES } from "@/config/options";
+import { ATTACHMENT_ACCEPT, ATTACHMENT_MIME_TYPES } from "@/config/options";
 import type { BoardStage } from "@/types/admin";
 import type { DeliverableStatus } from "@/types/models/portal";
 import { PORTAL_PERMISSIONS, type MeetingStatus, type PortalPermission, type ProjectAttention, type ProjectHealth, type ProjectTab, type TaskPriority, type TaskStatus } from "@/types/models/projects";
@@ -134,7 +134,7 @@ export const portalPermissionLabels: Record<PortalPermission, { label: string; d
   messages: { label: "Messages", description: "Read and write to the team" },
   milestones: { label: "Milestones", description: "See each project’s milestones" },
   meetings: { label: "Meetings", description: "See and book calls with the team" },
-  documents: { label: "Documents", description: "Download shared documents" },
+  documents: { label: "Documents", description: "Download documents and share files with the team" },
 };
 
 export const projectTabLabels: Record<ProjectTab, string> = {
@@ -167,8 +167,14 @@ export const meetingLengths = [15, 30, 45, 60, 90, 120] as const;
 /** Largest file the team can upload to a project (deliverables and documents). */
 export const PROJECT_FILE_MAX_BYTES = 50 * 1024 * 1024;
 
-/** Deliverables and documents: the same types a client may send, up to 50 MB. */
-export const PROJECT_FILE_RULES: UploadRules = { types: ATTACHMENT_MIME_TYPES, maxBytes: PROJECT_FILE_MAX_BYTES, kinds: "PDFs, Office files, images, text or a zip" };
+/** Videos on a project (the private bucket takes them; messages and enquiries don't). 50 MB is the Supabase free plan's largest file. */
+export const PROJECT_VIDEO_TYPES = ["video/mp4", "video/quicktime", "video/webm"] as const;
+export const PROJECT_FILE_MIME_TYPES = [...ATTACHMENT_MIME_TYPES, ...PROJECT_VIDEO_TYPES] as const;
+
+/** Deliverables, documents and files a client shares: what a message may carry, plus videos, up to 50 MB. */
+export const PROJECT_FILE_RULES: UploadRules = { types: PROJECT_FILE_MIME_TYPES, maxBytes: PROJECT_FILE_MAX_BYTES, kinds: "PDFs, Office files, images, videos, text or a zip" };
+/** What the project file pickers offer; the rules are checked again before uploading. */
+export const PROJECT_FILE_ACCEPT = `${ATTACHMENT_ACCEPT},.mp4,.mov,.webm`;
 
 /** History entries per page on a project's People & log tab. */
 export const AUDIT_PAGE_SIZE = 30;

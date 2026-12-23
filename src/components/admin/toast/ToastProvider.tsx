@@ -12,7 +12,10 @@ const MAX_TOASTS = 4;
 /** How long each kind of toast stays: errors and news (a new message, say) longer than a plain "Saved". */
 const DURATION: Record<ToastTone, number> = { success: 4000, info: 4000, error: 7000, message: 9000 };
 
-/** Gives `useToast()` to the admin and the portal and shows the toasts in the bottom-right corner (bottom-centre on phones). */
+/**
+ * Gives `useToast()` to the admin and the portal and shows the toasts in the top-right corner (top-centre on phones),
+ * the newest on top.
+ */
 export function ToastProvider({ children }: ChildrenProps) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const nextId = useRef(0);
@@ -33,7 +36,7 @@ export function ToastProvider({ children }: ChildrenProps) {
       {children}
       <ol
         aria-label="Notifications"
-        className="pointer-events-none fixed inset-x-3 bottom-3 z-80 flex flex-col items-center gap-2 sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-96 sm:items-end"
+        className="pointer-events-none fixed inset-x-3 top-3 z-80 flex flex-col-reverse items-center gap-2 sm:inset-x-auto sm:top-5 sm:right-5 sm:w-96 sm:items-end"
       >
         {toasts.map((toast) => (
           <ToastItem key={toast.id} toast={toast} onDismiss={dismiss} />

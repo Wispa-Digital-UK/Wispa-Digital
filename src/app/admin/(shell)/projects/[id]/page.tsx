@@ -225,7 +225,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
             title="Documents"
             description={
               project.clientVisible
-                ? "Contracts, briefs and reports. Shown ones appear on the client’s Documents page."
+                ? "Contracts, briefs and reports. Shown ones appear on the client’s Documents page, and files the client shares from there are marked From client."
                 : "Contracts, briefs and reports. The project is hidden from the client, so none of these reach their Documents page yet."
             }
             actions={

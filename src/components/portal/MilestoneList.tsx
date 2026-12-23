@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import type { MilestoneListProps } from "@/types/portal";
 import { LocalTime } from "@/components/ui/LocalTime";
 
-/** A project's steps in order: done ones ticked, the next one marked, each with its date. */
+/** A project's steps in order: done ones ticked, the next one marked, each with what it covers and its date. */
 export function MilestoneList({ milestones }: MilestoneListProps) {
   if (milestones.length === 0) {
     return <EmptyState title="No milestones yet" description="The steps of this project will show here as we plan them." />;
@@ -24,6 +24,7 @@ export function MilestoneList({ milestones }: MilestoneListProps) {
                 {milestone.title}
                 <span className="sr-only">{done ? " (done)" : milestone.id === next ? " (next)" : ""}</span>
               </p>
+              {milestone.description ? <p className="mt-0.5 text-[13px] whitespace-pre-line text-ink-600">{milestone.description}</p> : null}
               <p className="text-xs text-ink-500">
                 {done ? <>Done <LocalTime value={milestone.completedAt} format="date" /></> : milestone.dueDate ? `Due ${formatDate(milestone.dueDate)}` : "Date to be agreed"}
               </p>

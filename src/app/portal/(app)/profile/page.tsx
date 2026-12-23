@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ChangePasswordForm } from "@/components/forms/ChangePasswordForm";
 import { PortalPageHeader } from "@/components/portal/PortalPageHeader";
 import { ProfileForm } from "@/components/portal/ProfileForm";
+import { ProfilePhotoForm } from "@/components/portal/ProfilePhotoForm";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { requireClientSession } from "@/lib/portal-auth";
 import { getPortalProfile } from "@/services/portal-account";
@@ -21,9 +22,15 @@ export default async function PortalProfilePage() {
 
   return (
     <div className="space-y-6">
-      <PortalPageHeader title="Profile" description="Your details and password." />
+      <PortalPageHeader title="Profile" description="Your photo, details and password." />
       <Card>
-        <CardHeader title="Your details" description={`You sign in as ${profile.email}. To change it, ask the team.`} />
+        <CardHeader title="Photo" />
+        <CardBody>
+          <ProfilePhotoForm name={profile.name} photo={profile.photo} />
+        </CardBody>
+      </Card>
+      <Card>
+        <CardHeader title="Your details" description={`Your name is how the team sees you. You sign in as ${profile.email}; to change that, ask the team.`} />
         <CardBody>
           <ProfileForm name={profile.name} phone={profile.phone} jobTitle={profile.jobTitle} />
         </CardBody>

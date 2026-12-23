@@ -1,3 +1,4 @@
+import { photoUrl } from "@/lib/profile-photo";
 import type { PortalActor } from "@/types/auth";
 import type { Invoice, Payment, Proposal } from "@/types/models/billing";
 import type {
@@ -64,6 +65,15 @@ export const STAFF_UNREAD_SQL = `select count(*)::int from ${MESSAGES_TABLE} m
 export const shownToClient = (alias: string) =>
   `(${alias}.project_id is null or exists (select 1 from ${PROJECTS_TABLE} sp where sp.id = ${alias}.project_id and sp.client_visible))`;
 
+/**
+ * True for a document someone at the client shared from their portal. Those go to the client's shared/ folder and the
+ * team's to documents/; the server picks every path, so the folder says who shared a file.
+ */
+export const sharedByClient = (alias: string) => `(${alias}.path like 'portal/%/shared/%')`;
+
+/** Where a client's shared files go in the private bucket. */
+export const sharedFolder = (clientId: string) => `portal/${clientId}/shared/`;
+
 export const UNREAD_MESSAGES_SQL = `select count(*)::int from ${MESSAGES_TABLE} m
   where m.thread_id = t.id and not m.internal and m.author_id is distinct from $2
     and m.created_at > coalesce((select r.read_at from ${MESSAGE_READS_TABLE} r where r.thread_id = t.id and r.user_id = $2), '-infinity')`;
@@ -100,6 +110,7 @@ export const toClientDeliverable = (row: PortalDeliverableRow): ClientDeliverabl
 export const toClientMilestone = (row: PortalMilestoneRow): ClientMilestone => ({
   id: row.id,
   title: row.title,
+  description: row.description,
   dueDate: row.due_date,
   completedAt: row.completed_at ? row.completed_at.toISOString() : null,
 });
@@ -164,6 +175,9 @@ export const toClientDocument = (row: ClientDocumentRow): ClientDocument => ({
   size: Number(row.size_bytes),
   projectName: row.project_name,
   sharedAt: row.created_at.toISOString(),
+  fromClient: row.from_client,
+  sharedBy: row.shared_by_name,
+  mine: row.mine,
 });
 
 export const toClientThread = (row: PortalThreadRow): ClientThread => ({
@@ -216,6 +230,7 @@ export const toStaffMessage = (row: StaffMessageRow, attachments: PortalAttachme
 export const toPortalProfile = (row: PortalProfileRow): PortalProfile => ({
   name: row.name,
   email: row.email,
+  photo: photoUrl("/portal/photos", row.user_id, row.image),
   phone: row.phone,
   jobTitle: row.job_title,
   company: { name: row.company ?? row.client_name, email: row.client_email, phone: row.client_phone, website: row.client_website },
@@ -232,6 +247,7 @@ export const toPortalLogin = (row: PortalLoginRow): PortalLogin => ({
   userId: row.user_id,
   name: row.name,
   email: row.email,
+  photo: photoUrl("/admin/photos", row.user_id, row.image),
   status: row.status,
   lastLoginAt: row.last_login_at ? row.last_login_at.toISOString() : null,
   inviteExpired: row.status === "invited" && Boolean(row.invite_expired),

@@ -2,6 +2,7 @@ import "server-only";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { activePortalPermissions } from "@/config/projects";
+import { photoUrl } from "@/lib/profile-photo";
 import { getAdminSession, getAuthSession } from "@/lib/session";
 import { getPortalAccess } from "@/services/portal";
 import { portalCan } from "@/lib/portal-permissions";
@@ -23,6 +24,7 @@ export const getPortalSession = cache(async (): Promise<PortalActor | null> => {
     name: access.name,
     clientId: access.clientId,
     clientName: access.clientName,
+    photo: photoUrl("/portal/photos", session.user.id, access.image),
     permissions: access.permissions.filter((permission) => activePortalPermissions.includes(permission)),
   };
 });
