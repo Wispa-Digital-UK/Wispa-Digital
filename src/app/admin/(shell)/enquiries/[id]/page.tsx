@@ -132,7 +132,7 @@ export default async function EnquiryPage({ params }: PageProps<"/admin/enquirie
           <Card>
             <CardHeader title="History" />
             <CardBody>
-              <ActivityTimeline entries={activity} empty="Nothing has happened to this enquiry yet." />
+              <ActivityTimeline entries={activity} initial={5} empty="Nothing has happened to this enquiry yet." />
             </CardBody>
           </Card>
         </div>

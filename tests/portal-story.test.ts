@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { formatDate } from "@/lib/dates";
-import { clampPercent, daysUntil, deliverableStep, dueClause, dueLabel, dueSoon, eventSentence, milestoneStage, projectHeadline } from "@/lib/portal-story";
-import type { ClientMilestone } from "@/types/models/portal";
+import { clampPercent, daysUntil, deliverableStep, dueClause, dueLabel, dueSoon, eventSentence, milestoneStage, newestApproved, projectHeadline } from "@/lib/portal-story";
+import type { ClientDeliverable, ClientMilestone } from "@/types/models/portal";
 
 const NOW = Date.parse("2026-12-23T15:30:00Z");
 
@@ -66,4 +66,10 @@ test("a deliverable's step: made (or changed) by us, then the client's review, t
   assert.equal(deliverableStep("changes_requested"), 0, "changes go back to us");
   assert.equal(deliverableStep("awaiting_approval"), 1);
   assert.equal(deliverableStep("approved"), 2);
+});
+
+test("the approved list keeps only approved work, the latest signed off first", () => {
+  const item = (id: string, status: ClientDeliverable["status"], approvedAt: string | null) => ({ id, status, approvedAt }) as ClientDeliverable;
+  const list = [item("a", "approved", "2026-12-01T10:00:00.000Z"), item("b", "in_progress", null), item("c", "approved", "2026-12-20T10:00:00.000Z"), item("d", "approved", null)];
+  assert.deepEqual(newestApproved(list).map((deliverable) => deliverable.id), ["c", "a", "d"]);
 });

@@ -7,6 +7,7 @@ import { minutesBetween } from "@/lib/projects";
 import { buttonClasses } from "@/lib/ui-classes";
 import { externalHref } from "@/lib/url";
 import { cn } from "@/lib/utils";
+import { ShowMoreList } from "@/components/ui/ShowMoreList";
 import type { PortalMeetingListProps } from "@/types/portal";
 import { AddToCalendar } from "./AddToCalendar";
 import { NewThreadButton } from "./NewThreadButton";
@@ -16,11 +17,15 @@ import { NewThreadButton } from "./NewThreadButton";
  * still to come has Join, Add to calendar, and a way to move it: Cal.com's own pages for a Cal.com booking, a message
  * to the team for one they set up.
  */
-export function PortalMeetingList({ meetings, empty, canMessage = false }: PortalMeetingListProps) {
+export function PortalMeetingList({ meetings, empty, canMessage = false, initial }: PortalMeetingListProps) {
   if (!meetings.length) return empty;
   return (
-    <ul className="divide-y divide-line">
-      {meetings.map((meeting) => {
+    <ShowMoreList
+      noun="meetings"
+      initial={initial ?? meetings.length}
+      className="divide-y divide-line"
+      footerClassName="border-t border-line px-5 py-4"
+      items={meetings.map((meeting) => {
         const href = meeting.meetingUrl ? externalHref(meeting.meetingUrl) : null;
         return (
           <li key={meeting.id} className="flex flex-wrap items-start gap-x-4 gap-y-3 px-5 py-5">
@@ -83,6 +88,6 @@ export function PortalMeetingList({ meetings, empty, canMessage = false }: Porta
           </li>
         );
       })}
-    </ul>
+    />
   );
 }

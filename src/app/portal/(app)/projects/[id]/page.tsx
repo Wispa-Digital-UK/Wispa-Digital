@@ -18,7 +18,7 @@ import { projectStatusLabels, projectStatusTones } from "@/config/portal";
 import { formatDate } from "@/lib/dates";
 import { requireClientSession } from "@/lib/portal-auth";
 import { portalCan } from "@/lib/portal-permissions";
-import { dueSoon, projectHeadline } from "@/lib/portal-story";
+import { dueSoon, newestApproved, projectHeadline } from "@/lib/portal-story";
 import { buttonClasses } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { idSchema } from "@/lib/validations/common";
@@ -41,7 +41,7 @@ export default async function PortalProjectPage({ params }: PageProps<"/portal/p
   const showMilestones = portalCan(actor, "milestones");
   const waiting = project.deliverables.filter((deliverable) => deliverable.status === "awaiting_approval");
   const working = project.deliverables.filter((deliverable) => deliverable.status === "in_progress" || deliverable.status === "changes_requested");
-  const delivered = project.deliverables.filter((deliverable) => deliverable.status === "approved");
+  const delivered = newestApproved(project.deliverables);
   const current = showMilestones ? (project.milestones.find((milestone) => !milestone.completedAt) ?? null) : null;
   const milestonesDone = project.milestones.filter((milestone) => milestone.completedAt).length;
   const headline = projectHeadline({ status: project.status, progress: project.progress, current, waiting: canApprove ? waiting : [] });
@@ -138,7 +138,7 @@ export default async function PortalProjectPage({ params }: PageProps<"/portal/p
           <Card>
             <CardHeader title="What's been delivered" description="Work you've approved, ready to download any time." />
             {delivered.length ? (
-              <DeliverableList deliverables={delivered} canRespond={canApprove} className="p-4" />
+              <DeliverableList deliverables={delivered} canRespond={canApprove} className="p-4" initial={2} />
             ) : (
               <EmptyState title="Nothing delivered yet" description="Once you approve a piece of work, it lands here with its files." />
             )}
@@ -153,7 +153,7 @@ export default async function PortalProjectPage({ params }: PageProps<"/portal/p
           </Card>
           <Card>
             <CardHeader title="Recent activity" />
-            <PortalActivityList events={project.activity} />
+            <PortalActivityList events={project.activity} initial={5} />
           </Card>
         </div>
       </div>

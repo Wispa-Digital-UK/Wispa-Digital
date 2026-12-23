@@ -1686,6 +1686,8 @@ export interface ClientContactsProps {
 export interface ActivityTimelineProps {
   entries: ActivityEntry[];
   empty?: string;
+  /** Show this many, with a button for the rest; leave out for a page of history, shown in full. */
+  initial?: number;
 }
 
 // --- Users and roles ----------------------------------------------------------

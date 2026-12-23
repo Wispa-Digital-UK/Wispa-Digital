@@ -201,3 +201,16 @@ export interface LocalTimeProps extends ClassNameProps {
   /** Adds the zone's name, "(PKT)": meeting times always do. */
   withZone?: boolean;
 }
+
+export interface ShowMoreListProps extends ClassNameProps {
+  /** The rows, rendered on the server, newest first; each keeps its own key. */
+  items: ReactNode[];
+  /** How many show before the button. */
+  initial?: number;
+  /** What the rows are, for the button: "Show 12 more emails". */
+  noun: string;
+  /** The list's element: ol for a timeline. */
+  as?: "ol" | "ul";
+  /** Classes for the strip holding the button, e.g. the card's padding when the list sits flush in a card. */
+  footerClassName?: string;
+}
