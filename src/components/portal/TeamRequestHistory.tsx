@@ -4,6 +4,7 @@ import { LocalTime } from "@/components/ui/LocalTime";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { teamRelationshipLabels, teamRequestStatusLabels, teamRequestStatusTones } from "@/config/portal";
 import { cn } from "@/lib/utils";
+import { ShowMoreList } from "@/components/ui/ShowMoreList";
 import type { TeamRequestHistoryProps } from "@/types/portal";
 import { RequestMemberButton } from "./RequestMemberButton";
 
@@ -13,8 +14,12 @@ import { RequestMemberButton } from "./RequestMemberButton";
  */
 export function TeamRequestHistory({ requests, remaining, limit }: TeamRequestHistoryProps) {
   return (
-    <ol className="grid gap-3 lg:grid-cols-2">
-      {requests.map((request) => {
+    <ShowMoreList
+      as="ol"
+      noun="requests"
+      initial={4}
+      className="grid gap-3 lg:grid-cols-2"
+      items={requests.map((request) => {
         const waiting = request.status === "pending";
         return (
           <li key={request.id} className={cn("rounded-card border bg-card p-5 shadow-soft", waiting ? "border-warning-600/30" : "border-line")}>
@@ -53,6 +58,6 @@ export function TeamRequestHistory({ requests, remaining, limit }: TeamRequestHi
           </li>
         );
       })}
-    </ol>
+    />
   );
 }

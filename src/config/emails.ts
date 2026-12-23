@@ -9,7 +9,7 @@ export const emailKindLabels: Record<EmailKind, string> = {
   auto_reply: "Auto-reply",
   enquiry_alert: "Team alert",
   digest: "Progress digest",
-  meeting: "Meeting booked",
+  meeting: "Meeting",
   deliverable: "Deliverable",
   team_alert: "Team alert",
   message: "New message",

@@ -115,7 +115,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
   let content: ReactNode = null;
 
   if (tab === "overview") {
-    const [milestones, meetings, activity] = await Promise.all([listMilestones(actor, id), listProjectMeetings(actor, id), listProjectActivity(id, 1, 8)]);
+    const [milestones, meetings, activity] = await Promise.all([listMilestones(actor, id), listProjectMeetings(actor, id), listProjectActivity(id, 1, 5)]);
     content = <ProjectOverview project={project} summary={summary} milestones={milestones} meetings={meetings} activity={activity.items} />;
   }
 

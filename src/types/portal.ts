@@ -96,6 +96,8 @@ export interface DeliverableListProps {
   canRespond: boolean;
   /** Classes for the wrapper, e.g. padding when the cards sit inside a card. */
   className?: string;
+  /** Show this many, with a button for the rest; all of them when left out. */
+  initial?: number;
 }
 
 export interface DeliverableCardProps {
@@ -428,6 +430,8 @@ export interface PortalActivityListProps {
   events: PortalEvent[];
   /** Name the project on each line, where events come from every project. */
   showProject?: boolean;
+  /** Show this many, with a button for the rest; all of them when left out. */
+  initial?: number;
 }
 
 export interface PortalMeetingListProps {
@@ -435,6 +439,8 @@ export interface PortalMeetingListProps {
   empty: ReactNode;
   /** May message the team, so a meeting added by hand offers to ask for another time. */
   canMessage?: boolean;
+  /** Show this many, with a button for the rest; all of them when left out. */
+  initial?: number;
 }
 
 export interface MeetingBookerProps {

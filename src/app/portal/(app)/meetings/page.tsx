@@ -46,7 +46,7 @@ export default async function PortalMeetingsPage({ searchParams }: PageProps<"/p
       {past.length ? (
         <Card>
           <CardHeader title="Past meetings" description="What we talked about, with the team's notes for you." />
-          <PortalMeetingList meetings={past} empty={null} />
+          <PortalMeetingList meetings={past} empty={null} initial={3} />
         </Card>
       ) : null}
     </div>

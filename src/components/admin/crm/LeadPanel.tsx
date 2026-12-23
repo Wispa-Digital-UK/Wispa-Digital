@@ -174,7 +174,7 @@ export function LeadPanel({ lead, team, detail, failed, onRetry, actorId, canEdi
         {loading ? (
           <div className="h-24 animate-pulse rounded-xl bg-ink-950/[0.04]" aria-busy="true" aria-label="Loading history" />
         ) : detail ? (
-          <ActivityTimeline entries={detail.activity} />
+          <ActivityTimeline entries={detail.activity} initial={5} />
         ) : (
           loadError
         )}

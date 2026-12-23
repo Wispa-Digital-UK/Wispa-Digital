@@ -61,7 +61,7 @@ export default async function PortalOverviewPage() {
 
       <Card>
         <CardHeader title="Recent activity" description="The latest on your projects." />
-        <PortalActivityList events={overview.activity} showProject />
+        <PortalActivityList events={overview.activity} showProject initial={4} />
       </Card>
     </div>
   );

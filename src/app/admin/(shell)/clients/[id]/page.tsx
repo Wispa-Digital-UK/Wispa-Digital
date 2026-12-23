@@ -276,7 +276,7 @@ export default async function ClientPage({ params }: PageProps<"/admin/clients/[
           <Card>
             <CardHeader title="History" />
             <CardBody>
-              <ActivityTimeline entries={activity} empty="Nothing has happened yet." />
+              <ActivityTimeline entries={activity} initial={5} empty="Nothing has happened yet." />
             </CardBody>
           </Card>
 

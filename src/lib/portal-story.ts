@@ -1,6 +1,6 @@
 import { formatDate } from "@/lib/dates";
 import { capitalize } from "@/lib/text";
-import type { ClientMilestone, DeliverableStatus, PortalEvent } from "@/types/models/portal";
+import type { ClientDeliverable, ClientMilestone, DeliverableStatus, PortalEvent } from "@/types/models/portal";
 import type { HeadlineInput, MilestoneStage } from "@/types/portal";
 
 /*
@@ -85,4 +85,9 @@ export function eventSentence(event: Pick<PortalEvent, "kind" | "title">): strin
     case "document_shared_by_you":
       return `You shared the file ${title}`;
   }
+}
+
+/** The approved work, the latest signed off first: the order an "Approved" list reads in, cut to its newest few. */
+export function newestApproved(deliverables: ClientDeliverable[]): ClientDeliverable[] {
+  return deliverables.filter((item) => item.status === "approved").sort((a, b) => (b.approvedAt ?? "").localeCompare(a.approvedAt ?? ""));
 }

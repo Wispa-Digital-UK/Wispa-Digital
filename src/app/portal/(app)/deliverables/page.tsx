@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Card } from "@/components/ui/card";
 import { requireClientSession } from "@/lib/portal-auth";
 import { portalCan } from "@/lib/portal-permissions";
+import { newestApproved } from "@/lib/portal-story";
 import { singleParams } from "@/lib/url";
 import { listPortalDeliverables } from "@/services/portal";
 import type { FilterTab } from "@/types/portal";
@@ -29,7 +30,7 @@ export default async function PortalDeliverablesPage({ searchParams }: PageProps
 
   const waiting = shown.filter((item) => item.status === "awaiting_approval");
   const working = shown.filter((item) => item.status === "in_progress" || item.status === "changes_requested");
-  const approved = shown.filter((item) => item.status === "approved");
+  const approved = newestApproved(shown);
   const waitingIn = (projectId: string | null) => all.filter((item) => item.status === "awaiting_approval" && (!projectId || item.projectId === projectId)).length;
   const tabs: FilterTab[] = [
     { label: "All projects", href: "/portal/deliverables", active: !picked, count: canApprove ? waitingIn(null) : 0 },
@@ -87,7 +88,7 @@ export default async function PortalDeliverablesPage({ searchParams }: PageProps
           ) : null}
           {approved.length ? (
             <PortalSection id="approved" icon={BadgeCheck} tone="success" title="Approved" description="Signed off by you, ready to download any time." count={approved.length}>
-              <DeliverableList deliverables={approved} showProject={!picked} canRespond={canApprove} />
+              <DeliverableList deliverables={approved} showProject={!picked} canRespond={canApprove} initial={4} />
             </PortalSection>
           ) : null}
         </>

@@ -27,7 +27,7 @@ export function NoteList({ notes, actorId, canDeleteAny, deleteAction }: NoteLis
               </ActionButton>
             ) : null}
           </div>
-          <p className="mt-1.5 text-sm leading-6 whitespace-pre-wrap text-ink-800">{note.body}</p>
+          <p className="mt-1.5 text-sm leading-6 whitespace-pre-wrap text-ink-800 wrap-anywhere">{note.body}</p>
         </li>
       ))}
     </ol>

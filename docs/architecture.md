@@ -335,6 +335,7 @@ Checks: `npm run lint`, `npm run typecheck`, `npx next build`.
 ### Agency OS building blocks
 
 - **Activity**: every mutation calls `logActivity(client, actor, …)` inside its transaction, so a change and its log entry commit together. `listRecordActivity(type, id)` feeds the history timelines on leads and enquiries.
+- **Long lists** that grow every day show their newest few through `ShowMoreList` (`components/ui`), with a "Show N more …" button for the rest and back: the History card on clients, leads and enquiries (5), every Emails list (5), and in the portal the updates on the Overview (4) and on a project (5), past meetings (3), files (6), team requests (4) and approved deliverables (4, and 2 on a project, the latest signed off first). A project's Overview shows its 5 latest activity entries, the rest under Full history.
 - **Notifications**: `notify(client, recipients, input)` writes rows for everyone with a permission (`{ permission: "enquiries:view" }`) or for named people (`{ userIds }`), minus the actor. New enquiries, new applications and assignments (leads, enquiries) notify today.
 - **Drawers**: `?open=<id>` with `useOpenParam`, `SideDrawer` and `DrawerLinks` (links on the same page only push history, so the page never re-renders on the server).
 - **CSV**: `lib/csv` quotes cells, guards against spreadsheet formulas, and `exportCsv(permission, name, columns, load)` backs each `/export` route.
