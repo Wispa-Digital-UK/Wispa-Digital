@@ -48,8 +48,11 @@ export interface PortalDeliverableRow {
   file_name: string | null;
   file_size: string | null;
   client_note: string | null;
+  client_file_name: string | null;
+  client_file_size: string | null;
   submitted_at: Date | null;
   responded_at: Date | null;
+  approved_at: Date | null;
 }
 
 export interface PortalMilestoneRow {
@@ -66,9 +69,7 @@ export interface PortalTeamRow {
 }
 
 export interface PortalStatsRow {
-  active_projects: number;
   unread_messages: number;
-  avg_progress: number;
   awaiting_approval: number;
 }
 
@@ -77,11 +78,36 @@ export interface PortalDeadlineRow {
   due_date: string;
 }
 
-export type PortalEventKind = "deliverable_ready" | "deliverable_approved" | "milestone_done";
+/** A project with what its card shows: milestones done of all, the next one, what waits for the client, the team and when it last moved. */
+export interface PortalProjectCardRow extends PortalProjectRow {
+  updated_at: Date;
+  milestones_total: number;
+  milestones_done: number;
+  milestone_last_done: Date | null;
+  next_title: string | null;
+  next_due: string | null;
+  awaiting: number;
+  deliverable_changed: Date | null;
+  team: string[] | null;
+}
+
+/** A deliverable waiting for the client's review, for the Overview's next steps. */
+export interface PortalWaitingRow {
+  id: string;
+  title: string;
+  project_id: string;
+  project_name: string;
+  submitted_at: Date | null;
+}
+
+/** Something that happened on a project, in the client's terms. Documents the client shared themselves are `document_shared_by_you`. */
+export type PortalEventKind = "deliverable_ready" | "deliverable_approved" | "changes_requested" | "milestone_done" | "document_shared" | "document_shared_by_you";
 
 export interface PortalEventRow {
   kind: PortalEventKind;
-  label: string;
+  title: string;
+  project_id: string;
+  project_name: string;
   at: Date;
 }
 
@@ -109,8 +135,11 @@ export interface ClientDeliverable {
   file: { name: string; size: number } | null;
   /** What the client asked to change, when they did. */
   clientNote: string | null;
+  /** The file the client attached when asking for changes. */
+  yourFile: { name: string; size: number } | null;
   submittedAt: string | null;
   respondedAt: string | null;
+  approvedAt: string | null;
 }
 
 export interface ClientMilestone {
@@ -128,48 +157,57 @@ export interface ClientTeamMember {
   role: string;
 }
 
+/** A project's card on the Overview and the Projects list. */
+export interface ClientProjectCard extends ClientProject {
+  /** Steps done of all, and the next one. Null for a login that may not see milestones. */
+  milestones: { done: number; total: number; next: { title: string; dueDate: string | null } | null } | null;
+  /** Deliverables waiting for the client's review; zero for a login without the approvals permission. */
+  awaitingYou: number;
+  /** The team's names, for the avatars. */
+  team: string[];
+  /** When anything the client can see on it last changed. */
+  updatedAt: string;
+}
+
+/** A project's own page, told as a story: its steps, what waits for the client, what was handed over, the team, the next meeting and what happened. */
 export interface ClientProjectDetail extends ClientProject {
   deliverables: ClientDeliverable[];
   milestones: ClientMilestone[];
   team: ClientTeamMember[];
-  latest: LatestProgress;
-}
-
-/**
- * The top of a client's project page, by the progress digest's rules: what was finished lately, what's next, what
- * waits for them and the next meetings. Each part is empty when the login may not see that part of the portal.
- */
-export interface LatestProgress {
-  /** Milestones finished in the last two weeks, newest first. */
-  done: ClientMilestone[];
-  next: ClientMilestone | null;
-  awaitingYou: ClientDeliverable[];
-  meetings: ClientMeeting[];
+  updatedAt: string;
+  /** The next meeting on this project; null when there is none or the login may not see meetings. */
+  nextMeeting: ClientMeeting | null;
+  activity: PortalEvent[];
 }
 
 export interface PortalEvent {
   kind: PortalEventKind;
-  label: string;
+  title: string;
+  projectId: string;
+  projectName: string;
   at: string;
 }
 
-export interface PortalAlert {
-  tone: "warning" | "danger" | "accent";
-  message: string;
+/** Something the client could do next, on the Overview: review work, read a reply, mind a deadline. */
+export interface PortalNextStep {
+  tone: "accent" | "warning";
+  title: string;
+  detail: string;
   href: string;
+  cta: string;
 }
 
 export interface PortalOverview {
-  activeProjects: number;
-  avgProgress: number;
   /** Zero for a login without the approvals permission. */
   awaitingApproval: number;
   /** Zero for a login without the messages permission. */
   unreadMessages: number;
-  nextDeadline: { label: string; date: string } | null;
-  projects: ClientProject[];
+  projects: ClientProjectCard[];
   activity: PortalEvent[];
-  alerts: PortalAlert[];
+  /** Most pressing first; empty when the client is all caught up. */
+  nextSteps: PortalNextStep[];
+  /** The next meeting on any project; null when there is none or the login may not see meetings. */
+  nextMeeting: ClientMeeting | null;
 }
 
 /* Staff side: a client's portal logins, as the client page in the admin lists them. */
@@ -259,6 +297,7 @@ export interface ClientDocumentRow {
   filename: string;
   mime_type: string;
   size_bytes: string;
+  project_id: string | null;
   project_name: string | null;
   created_at: Date;
   from_client: boolean;
@@ -273,6 +312,7 @@ export interface ClientDocument {
   filename: string;
   mimeType: string;
   size: number;
+  projectId: string | null;
   projectName: string | null;
   sharedAt: string;
   /** Shared by someone at the client, not by the team. */
@@ -450,6 +490,8 @@ export interface PortalMeetingRow {
   status: MeetingStatus;
   client_booked: boolean;
   upcoming: boolean;
+  client_notes: string | null;
+  cal_booking_uid: string | null;
 }
 
 export interface ClientMeeting {
@@ -465,4 +507,10 @@ export interface ClientMeeting {
   bookedByYou: boolean;
   /** Still to come: scheduled and not yet over. */
   upcoming: boolean;
+  /** What the team wrote for the client about it; never the team's own notes. */
+  notes: string | null;
+  /** Booked through Cal.com, which sends its emails and lets the client move or cancel it there. */
+  viaCal: boolean;
+  /** Cal.com's own pages to move or cancel the booking; null for a meeting the team added by hand. */
+  change: { reschedule: string; cancel: string } | null;
 }

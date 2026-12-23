@@ -1,6 +1,6 @@
 import "server-only";
-import { bookingEmbed, bookingLink, calConfig } from "@/lib/calcom";
-import { query } from "@/lib/db";
+import { bookingChangeLinks, bookingEmbed, bookingLink, calConfig } from "@/lib/calcom";
+import { query, queryOne } from "@/lib/db";
 import { assertPortalCan } from "@/lib/portal-permissions";
 import { PROJECTS_TABLE, toClientMeeting } from "@/models/portal";
 import { MEETINGS_TABLE } from "@/models/projects";
@@ -10,24 +10,39 @@ import type { ClientMeeting, PortalMeetingRow } from "@/types/models/portal";
 
 /*
  * The portal's Meetings page. Everything is scoped to the signed-in client: their own client id on both the meeting
- * and its project, and only projects they can see. The team's notes never leave the admin.
+ * and its project, and only projects they can see. The team's own notes never leave the admin; `client_notes` is what they wrote for the client.
  */
+
+const selectMeetings = `select m.id, m.project_id, p.name as project_name, m.title, m.starts_at, m.ends_at, m.meeting_url, m.status, m.client_booked,
+    (m.status = 'scheduled' and m.ends_at > now()) as upcoming, m.client_notes, m.cal_booking_uid
+  from ${MEETINGS_TABLE} m join ${PROJECTS_TABLE} p on p.id = m.project_id
+  where m.client_id = $1 and p.client_id = $1 and p.client_visible`;
+
+/** A meeting as the client sees it, with Cal.com's pages to move or cancel it while it is still to come. */
+function toPortalMeeting(row: PortalMeetingRow): ClientMeeting {
+  const config = row.cal_booking_uid && row.upcoming ? calConfig() : null;
+  return { ...toClientMeeting(row), change: config && row.cal_booking_uid ? bookingChangeLinks(config, row.cal_booking_uid) : null };
+}
 
 /** The client's meetings: coming ones soonest first, then the rest latest first. */
 export async function listPortalMeetings(actor: PortalActor): Promise<ClientMeeting[]> {
   assertPortalCan(actor, "meetings");
   const rows = await query<PortalMeetingRow>(
-    `select m.id, m.project_id, p.name as project_name, m.title, m.starts_at, m.ends_at, m.meeting_url, m.status, m.client_booked,
-       (m.status = 'scheduled' and m.ends_at > now()) as upcoming
-     from ${MEETINGS_TABLE} m join ${PROJECTS_TABLE} p on p.id = m.project_id
-     where m.client_id = $1 and p.client_id = $1 and p.client_visible
+    `${selectMeetings}
      order by (m.status = 'scheduled' and m.ends_at > now()) desc,
        case when m.status = 'scheduled' and m.ends_at > now() then m.starts_at end asc,
        m.starts_at desc
      limit 100`,
     [actor.clientId],
   );
-  return rows.map(toClientMeeting);
+  return rows.map(toPortalMeeting);
+}
+
+/** One of the client's meetings still to come, for their calendar; null when it isn't theirs, is over or was cancelled. */
+export async function getPortalMeetingForCalendar(actor: PortalActor, id: string): Promise<ClientMeeting | null> {
+  assertPortalCan(actor, "meetings");
+  const row = await queryOne<PortalMeetingRow>(`${selectMeetings} and m.id = $2 and m.status = 'scheduled' and m.ends_at > now()`, [actor.clientId, id]);
+  return row ? toClientMeeting(row) : null;
 }
 
 /**

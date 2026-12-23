@@ -26,9 +26,19 @@ export const teamRequestRejectSchema = z.object({ reason: requiredText("Reason",
 /** Suspending a portal login or letting it sign in again. */
 export const portalUserStatusSchema = z.object({ userId: idSchema, status: z.enum(["active", "suspended"]) });
 
-/** A client answering a deliverable: approve it, or ask for changes and say what. */
+/** A file a client attached when asking for changes: portal/<client id>/changes/<uuid>/<file name>, as its upload ticket issued it. */
+const changeFileSchema = z.object({
+  path: z.string().regex(/^portal\/[0-9a-f-]{36}\/changes\/[0-9a-f-]{36}\/[\w.-]{1,120}$/, "Upload the file again."),
+  filename: z.string().trim().min(1).max(200),
+});
+
+/** A client answering a deliverable: approve it, or ask for changes, say what and, if they like, attach a file. */
 export const deliverableResponseSchema = z
-  .object({ decision: z.enum(["approve", "changes"]), note: optionalText(1000) })
+  .object({
+    decision: z.enum(["approve", "changes"]),
+    note: optionalText(1000),
+    file: json(changeFileSchema.nullable().optional().transform((value) => value ?? null)),
+  })
   .refine((value) => value.decision === "approve" || value.note, { message: "Tell us what you'd like changed", path: ["note"] });
 
 /** A file a client uploaded for a message: portal/<client id>/messages/<uuid>/<file name>, as its upload ticket issued it. */

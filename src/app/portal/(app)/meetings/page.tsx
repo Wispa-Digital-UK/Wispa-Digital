@@ -5,6 +5,7 @@ import { PortalPageHeader } from "@/components/portal/PortalPageHeader";
 import { Card, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { requirePortalPermission } from "@/lib/portal-auth";
+import { portalCan } from "@/lib/portal-permissions";
 import { singleParams } from "@/lib/url";
 import { idSchema } from "@/lib/validations/common";
 import { getPortalBooking, listPortalMeetings } from "@/services/portal-meetings";
@@ -17,12 +18,13 @@ export default async function PortalMeetingsPage({ searchParams }: PageProps<"/p
   const [meetings, booking] = await Promise.all([listPortalMeetings(actor), getPortalBooking(actor, picked.success ? picked.data : null)]);
   const upcoming = meetings.filter((meeting) => meeting.upcoming);
   const past = meetings.filter((meeting) => !meeting.upcoming);
+  const canMessage = portalCan(actor, "messages");
 
   return (
     <div className="space-y-6">
       <PortalPageHeader
         title="Meetings"
-        description={upcoming.length ? `${upcoming.length} coming up. You’ll get a reminder by email before each one.` : "Book a call with the team, and see every meeting on your projects."}
+        description="Let's talk. Book a call with the team, join it from here, and find the notes from every meeting."
       />
       {booking ? (
         <Card>
@@ -31,12 +33,19 @@ export default async function PortalMeetingsPage({ searchParams }: PageProps<"/p
         </Card>
       ) : null}
       <Card>
-        <CardHeader title="Coming up" />
-        <PortalMeetingList meetings={upcoming} empty={<EmptyState title="Nothing booked" description={booking ? "Book a time above and it shows here." : "Meetings the team sets up show here."} />} />
+        <CardHeader
+          title={upcoming.length ? `Coming up (${upcoming.length})` : "Coming up"}
+          description="We email you whenever a meeting is booked, moved or cancelled, and a reminder in the 24 hours before the meetings we set up."
+        />
+        <PortalMeetingList
+          meetings={upcoming}
+          canMessage={canMessage}
+          empty={<EmptyState title="Nothing booked yet" description={booking ? "Pick a time above and it shows up here, ready to join." : "Meetings the team sets up with you show up here."} />}
+        />
       </Card>
       {past.length ? (
         <Card>
-          <CardHeader title="Past and cancelled" />
+          <CardHeader title="Past meetings" description="What we talked about, with the team's notes for you." />
           <PortalMeetingList meetings={past} empty={null} />
         </Card>
       ) : null}

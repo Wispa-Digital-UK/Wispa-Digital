@@ -1,20 +1,33 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { PORTAL_UPLOAD_LIMIT } from "@/config/portal";
 import { formObject, runAction } from "@/lib/actions";
 import { requireClientSession } from "@/lib/portal-auth";
+import { takeToken } from "@/lib/rate-limit";
 import { parseId } from "@/lib/validations/actions";
-import { deliverableResponseSchema } from "@/lib/validations/portal";
-import { respondToDeliverable } from "@/services/portal";
+import { deliverableResponseSchema, shareUploadSchema } from "@/lib/validations/portal";
+import { createChangeFileUpload, respondToDeliverable } from "@/services/portal";
 import type { ActionResult, ActionState } from "@/types/actions";
+import type { SignedUpload } from "@/types/services";
 
-/** Approve a deliverable, or ask for changes with a note. The client comes from the session, the id is re-checked. */
+/** Where the browser uploads a file attached to a request for changes: a one-time URL in the client's own folder. */
+export async function requestChangeUploadAction(input: unknown): Promise<ActionResult<SignedUpload>> {
+  return runAction(async () => {
+    const actor = await requireClientSession();
+    const { filename } = shareUploadSchema.parse(input);
+    if (!takeToken(`portal-upload:${actor.userId}`, PORTAL_UPLOAD_LIMIT, 10 * 60_000)) return { ok: false, message: "That was quick. Please wait a minute and try again." };
+    return { ok: true, data: await createChangeFileUpload(actor, filename) };
+  });
+}
+
+/** Approve a deliverable, or ask for changes with a note and a file. The client comes from the session, the id is re-checked. */
 export async function respondToDeliverableAction(id: string, _prev: ActionState, formData: FormData): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await requireClientSession();
-    const { decision, note } = deliverableResponseSchema.parse(formObject(formData));
-    await respondToDeliverable(actor, parseId(id), decision, note);
+    const input = deliverableResponseSchema.parse(formObject(formData));
+    await respondToDeliverable(actor, parseId(id), input);
     refresh();
-    return { ok: true, message: decision === "approve" ? "Approved. Thank you!" : "Thanks. We've passed your notes to the team." };
+    return { ok: true, message: input.decision === "approve" ? "Approved! Your team has been notified." : "Thanks! Your notes are with the team, and we'll be in touch." };
   });
 }

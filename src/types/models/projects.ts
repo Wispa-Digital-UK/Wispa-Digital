@@ -213,6 +213,7 @@ export interface MeetingRow {
   title: string;
   starts_at: Date;
   ends_at: Date;
+  client_notes: string | null;
   meeting_url: string | null;
   status: MeetingStatus;
   notes: string | null;
@@ -234,6 +235,8 @@ export interface Meeting {
   meetingUrl: string | null;
   status: MeetingStatus;
   notes: string | null;
+  /** Notes the client reads in their portal; `notes` stays with the team. */
+  clientNotes: string | null;
   clientBooked: boolean;
   upcoming: boolean;
   /** Set when the meeting is a Cal.com booking: its times and cancellation then come from Cal.com. */
@@ -262,6 +265,8 @@ export interface StaffDeliverableRow {
   client_visible: boolean;
   file_name: string | null;
   file_size: string | null;
+  client_file_name: string | null;
+  client_file_size: string | null;
   version: number;
   updated_at: Date;
 }
@@ -279,6 +284,8 @@ export interface StaffDeliverable {
   approvedAt: Date | null;
   respondedAt: Date | null;
   clientNote: string | null;
+  /** The file the client attached when asking for changes, downloaded with `?file=client`. */
+  clientFile: { name: string; size: number } | null;
   internalNotes: string | null;
   clientVisible: boolean;
   fileName: string | null;

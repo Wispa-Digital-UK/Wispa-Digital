@@ -12,15 +12,17 @@ import type {
   ClientMessage,
   ClientMilestone,
   ClientPayment,
-  ClientProject,
+  ClientProjectCard,
   ClientProposalSummary,
   ClientTeamMember,
   ClientThread,
-  LatestProgress,
-  PortalAlert,
+  DocumentCategory,
   PortalEvent,
+  PortalNextStep,
   PortalNotification,
+  ProjectStatus,
 } from "@/types/models/portal";
+import type { ButtonVariant } from "@/types/ui";
 
 export interface PortalNavItem {
   href: string;
@@ -51,8 +53,37 @@ export interface ProgressBarProps {
   label: string;
 }
 
-export interface ProjectProgressListProps {
-  projects: ClientProject[];
+export interface ProgressRingProps {
+  value: number;
+  label: string;
+}
+
+export interface TeamAvatarsProps {
+  names: string[];
+  /** Faces shown before the rest are counted as "+N". */
+  max?: number;
+}
+
+export interface ProjectCardProps {
+  project: ClientProjectCard;
+}
+
+export interface ProjectCardsProps {
+  projects: ClientProjectCard[];
+}
+
+export interface NextStepsCardProps {
+  steps: PortalNextStep[];
+}
+
+export interface NextMeetingCardProps {
+  meeting: ClientMeeting | null;
+  /** Name the project, on the Overview where meetings come from every project. */
+  showProject?: boolean;
+}
+
+export interface MilestoneTimelineProps {
+  milestones: ClientMilestone[];
 }
 
 export interface DeliverableListProps {
@@ -66,6 +97,39 @@ export interface DeliverableListProps {
 export interface DeliverableReviewProps {
   id: string;
   title: string;
+}
+
+/** What a file is, for its icon and whether it can show a preview. */
+export type FileKind = "pdf" | "image" | "video" | "document" | "sheet" | "slides" | "archive" | "other";
+
+export interface FileTypeIconProps {
+  name: string;
+  mimeType?: string | null;
+  /** "sm" for a file in a message, "md" for a document card, "lg" for a deliverable. */
+  size?: "sm" | "md" | "lg";
+}
+
+export interface DeliverablePreviewProps {
+  deliverable: ClientDeliverable;
+}
+
+/** A meeting as a calendar needs it. */
+export type CalendarMeeting = Pick<ClientMeeting, "id" | "title" | "projectName" | "startsAt" | "endsAt" | "meetingUrl">;
+
+export interface AddToCalendarProps {
+  meeting: ClientMeeting;
+}
+
+export interface DocumentCardProps {
+  document: ClientDocument;
+}
+
+export interface DocumentFiltersProps {
+  /** The search as it is now, the project picked and the kind of file open ("" for all of either). */
+  q: string;
+  project: string;
+  category: string;
+  projects: { value: string; label: string }[];
 }
 
 export interface ProposalAnswerProps {
@@ -85,6 +149,8 @@ export interface DecisionDialogProps {
   intro?: ReactNode;
   note: { label: string; required?: boolean; placeholder?: string };
   onClose: () => void;
+  /** More fields under the note, e.g. a file to attach. */
+  children?: ReactNode;
 }
 
 export interface PortalPageHeaderProps {
@@ -96,21 +162,16 @@ export interface PortalPageHeaderProps {
   actions?: ReactNode;
 }
 
-export interface MilestoneListProps {
-  milestones: ClientMilestone[];
-}
+/** Where a step stands on the timeline: finished, the one being worked on now, or still to come. */
+export type MilestoneStage = "done" | "current" | "upcoming";
 
-export interface LatestProgressProps {
-  latest: LatestProgress;
-}
-
-/** One part of the "Latest progress" card: an icon in its tone, a heading and its list. */
-export interface ProgressSectionProps {
-  icon: LucideIcon;
-  /** Text colour class for the icon. */
-  tone: string;
-  title: string;
-  children: ReactNode;
+/** The input for a project's one-line "What's happening now". */
+export interface HeadlineInput {
+  status: ProjectStatus;
+  progress: number;
+  /** The step being worked on; null when there is none or the login may not see steps. */
+  current: Pick<ClientMilestone, "title" | "dueDate"> | null;
+  waiting: Pick<ClientDeliverable, "title">[];
 }
 
 export interface ProjectTeamProps {
@@ -133,22 +194,30 @@ export interface DocumentListProps {
   documents: ClientDocument[];
 }
 
+/** A kind of file the Documents page can show on its own: one of the team's categories, or the files the client shared. */
+export type DocumentTab = DocumentCategory | "yours";
+
 export interface ThreadListProps {
   threads: ClientThread[];
   /** Leave out the project's name, when the list shows one project. */
   hideProject?: boolean;
 }
 
-/** One project's conversations, as a filter on the Messages page. */
-export interface ThreadFilterTab {
+/** One choice in a row of filters: a project on Messages and Deliverables, a kind of file on Documents. */
+export interface FilterTab {
   label: string;
   href: string;
   active: boolean;
-  unread: number;
+  /** Shown as a badge when above zero: unread messages, work to review, files. */
+  count: number;
 }
 
-export interface ThreadProjectTabsProps {
-  tabs: ThreadFilterTab[];
+export interface FilterTabsProps {
+  tabs: FilterTab[];
+  /** What the row narrows, for screen readers: "Conversations by project". */
+  label: string;
+  /** Read out after each count: " unread", " to review". */
+  countLabel: string;
 }
 
 export interface MessageThreadProps {
@@ -163,6 +232,8 @@ export interface MessageComposerProps {
   submitLabel: string;
   /** Clear the form once sent (replies); a new conversation opens its own page instead. */
   resetOnSuccess?: boolean;
+  /** A new conversation's subject, filled in to start with. */
+  defaultSubject?: string;
 }
 
 export interface FilePickerProps {
@@ -174,6 +245,11 @@ export interface FilePickerProps {
 
 export interface NewThreadButtonProps {
   projects: { value: string; label: string }[];
+  /** The button's words; "New message" unless set. */
+  label?: string;
+  /** A subject to start from, e.g. "Question about Website". */
+  subject?: string;
+  variant?: ButtonVariant;
 }
 
 export interface TeamMemberListProps {
@@ -222,15 +298,15 @@ export interface ShareFileFieldsProps {
 
 export interface PortalActivityListProps {
   events: PortalEvent[];
-}
-
-export interface PortalAlertsProps {
-  alerts: PortalAlert[];
+  /** Name the project on each line, where events come from every project. */
+  showProject?: boolean;
 }
 
 export interface PortalMeetingListProps {
   meetings: ClientMeeting[];
   empty: ReactNode;
+  /** May message the team, so a meeting added by hand offers to ask for another time. */
+  canMessage?: boolean;
 }
 
 export interface MeetingBookerProps {

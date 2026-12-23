@@ -7,8 +7,8 @@ import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/hooks/useToast";
 import type { DecisionDialogProps } from "@/types/portal";
 
-/** Confirms an answer before it's sent, with room for a note. Closes and shows a toast once the team has it. */
-export function DecisionDialog({ title, description, action, decision, submitLabel, intro, note, onClose }: DecisionDialogProps) {
+/** Confirms an answer before it's sent, with room for a note (and whatever else is passed in). Closes and shows a toast once the team has it. */
+export function DecisionDialog({ title, description, action, decision, submitLabel, intro, note, onClose, children }: DecisionDialogProps) {
   const toast = useToast();
   return (
     <Modal open onClose={onClose} title={title} description={description}>
@@ -28,7 +28,10 @@ export function DecisionDialog({ title, description, action, decision, submitLab
       >
         <input type="hidden" name="decision" value={decision} />
         {intro ? <div className="mb-4 text-sm leading-6 text-ink-600">{intro}</div> : null}
-        <TextareaField name="note" label={note.label} required={note.required} placeholder={note.placeholder} rows={4} maxLength={1000} />
+        <div className="space-y-4">
+          <TextareaField name="note" label={note.label} required={note.required} placeholder={note.placeholder} rows={4} maxLength={1000} />
+          {children}
+        </div>
       </AdminForm>
     </Modal>
   );

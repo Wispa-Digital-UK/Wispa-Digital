@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { PortalPageHeader } from "@/components/portal/PortalPageHeader";
-import { ProjectProgressList } from "@/components/portal/ProjectProgressList";
-import { Card } from "@/components/ui/card";
+import { ProjectCards } from "@/components/portal/ProjectCards";
 import { requireClientSession } from "@/lib/portal-auth";
 import { listPortalProjects } from "@/services/portal";
 
@@ -12,10 +11,8 @@ export default async function PortalProjectsPage() {
   const projects = await listPortalProjects(actor);
   return (
     <div className="space-y-6">
-      <PortalPageHeader title="Projects" description="Everything we're working on for you, and what's done." />
-      <Card>
-        <ProjectProgressList projects={projects} />
-      </Card>
+      <PortalPageHeader title="Projects" description="Everything we're working on for you: how far along it is, what's next and anything waiting for you." />
+      <ProjectCards projects={projects} />
     </div>
   );
 }

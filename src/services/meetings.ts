@@ -51,10 +51,10 @@ export async function createMeeting(actor: AdminActor, projectId: string, input:
   }
   const id = await transaction(async (client) => {
     const row = await queryOne<{ id: string; client_id: string; name: string }>(
-      `insert into ${MEETINGS_TABLE} (project_id, client_id, title, starts_at, ends_at, meeting_url, notes, status, created_by)
-       select p.id, p.client_id, $2, $3, $4, $5, $6, $7, $8 from ${PROJECTS_TABLE} p where p.id = $1
+      `insert into ${MEETINGS_TABLE} (project_id, client_id, title, starts_at, ends_at, meeting_url, notes, client_notes, status, created_by)
+       select p.id, p.client_id, $2, $3, $4, $5, $6, $9, $7, $8 from ${PROJECTS_TABLE} p where p.id = $1
        returning id, client_id, (select name from ${PROJECTS_TABLE} where id = $1) as name`,
-      [projectId, input.title, input.startsAt, input.endsAt, input.meetingUrl, input.notes, input.status, actor.userId],
+      [projectId, input.title, input.startsAt, input.endsAt, input.meetingUrl, input.notes, input.status, actor.userId, input.clientNotes],
       client,
     );
     if (!row) throw new NotFoundError("That project no longer exists.");
@@ -98,10 +98,10 @@ export async function updateMeeting(actor: AdminActor, id: string, input: Meetin
     const after = await queryOne<{ starts_at: Date }>(
       `update ${MEETINGS_TABLE} set title = $2,
          starts_at = case when cal_booking_uid is null then $3 else starts_at end, ends_at = case when cal_booking_uid is null then $4 else ends_at end,
-         meeting_url = $5, notes = $6, status = $7, updated_at = now(),
+         meeting_url = $5, notes = $6, status = $7, client_notes = $8, updated_at = now(),
          reminder_sent_at = case when cal_booking_uid is null and starts_at <> $3 then null else reminder_sent_at end
        where id = $1 returning starts_at`,
-      [id, input.title, input.startsAt, input.endsAt, input.meetingUrl, input.notes, input.status],
+      [id, input.title, input.startsAt, input.endsAt, input.meetingUrl, input.notes, input.status, input.clientNotes],
       client,
     );
     const moved = before.status !== input.status;

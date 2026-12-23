@@ -1,4 +1,4 @@
-import { Download, Pencil } from "lucide-react";
+import { Download, Paperclip, Pencil } from "lucide-react";
 import { deleteDeliverableAction, setDeliverableVisibleAction, updateDeliverableAction } from "@/app/admin/(shell)/projects/actions";
 import { ActionTooltip, DataTable, DeleteAction, RecordCell, TableActions } from "@/components/admin/data-table";
 import { FlagToggle } from "@/components/admin/row-actions";
@@ -8,6 +8,7 @@ import { deliverableStatusTones } from "@/config/portal";
 import { projectTabHref } from "@/lib/projects";
 import { tableActionClasses } from "@/lib/ui-classes";
 import { formatDate } from "@/lib/dates";
+import { formatBytes } from "@/lib/utils";
 import type { DeliverableTableProps } from "@/types/admin";
 import { DeliverableFields } from "./DeliverableFields";
 import { FormDialog } from "./FormDialog";
@@ -39,6 +40,16 @@ export function DeliverableTable({ deliverables, title, access, showProject, emp
               />
               {item.status === "changes_requested" && item.clientNote ? (
                 <p className="mt-1.5 max-w-md rounded-lg bg-warning-50 px-2.5 py-1.5 text-xs leading-5 text-warning-800">“{item.clientNote}”</p>
+              ) : null}
+              {item.status === "changes_requested" && item.clientFile ? (
+                <a
+                  href={`/admin/deliverables/${item.id}/download?file=client`}
+                  className="mt-1.5 inline-flex max-w-md items-center gap-1.5 text-xs font-medium text-accent-700 hover:underline"
+                >
+                  <Paperclip className="size-3.5 shrink-0" aria-hidden="true" />
+                  <span className="min-w-0 truncate">The client&rsquo;s file: {item.clientFile.name}</span>
+                  <span className="shrink-0 text-ink-500">{formatBytes(item.clientFile.size)}</span>
+                </a>
               ) : null}
             </div>
           ),
