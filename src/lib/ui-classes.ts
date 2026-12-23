@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 import type { ColumnAlign, ColumnBreakpoint, DataTableColumnBase, TableActionTone } from "@/types/admin";
-import type { ButtonSize, ButtonVariant } from "@/types/ui";
+import type { BadgeTone, ButtonSize, ButtonVariant } from "@/types/ui";
 
 const buttonBase =
   "inline-flex items-center justify-center gap-2 rounded-lg font-medium whitespace-nowrap select-none transition-[background-color,border-color,color,box-shadow] duration-150 " +
@@ -19,6 +19,15 @@ const buttonSizes: Record<ButtonSize, string> = {
   sm: "h-8 px-3 text-[13px]",
   md: "h-10 px-4 text-sm",
   lg: "h-11 px-5 text-[15px]",
+};
+
+/** An icon in a tinted tile, by tone: section headings and card headers in the portal. */
+export const iconTileTones: Record<BadgeTone, string> = {
+  neutral: "bg-ink-100 text-ink-600 ring-line",
+  accent: "bg-accent-400/10 text-accent-600 ring-accent-400/25",
+  success: "bg-success-500/10 text-success-600 ring-success-500/25",
+  warning: "bg-warning-500/10 text-warning-600 ring-warning-500/25",
+  danger: "bg-danger-500/10 text-danger-600 ring-danger-500/25",
 };
 
 /** Admin button styling, for links and plain anchors that should look like a Button. */

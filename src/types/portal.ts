@@ -16,13 +16,15 @@ import type {
   ClientProposalSummary,
   ClientTeamMember,
   ClientThread,
+  DeliverableStatus,
   DocumentCategory,
+  EmailPreferences,
   PortalEvent,
   PortalNextStep,
   PortalNotification,
   ProjectStatus,
 } from "@/types/models/portal";
-import type { ButtonVariant } from "@/types/ui";
+import type { BadgeTone, ButtonVariant } from "@/types/ui";
 
 export interface PortalNavItem {
   href: string;
@@ -88,15 +90,47 @@ export interface MilestoneTimelineProps {
 
 export interface DeliverableListProps {
   deliverables: ClientDeliverable[];
-  /** Name the project on each row, for the list across every project. */
+  /** Name the project on each card, for the list across every project. */
   showProject?: boolean;
   /** May approve or ask for changes (the login's approvals permission). */
   canRespond: boolean;
+  /** Classes for the wrapper, e.g. padding when the cards sit inside a card. */
+  className?: string;
+}
+
+export interface DeliverableCardProps {
+  deliverable: ClientDeliverable;
+  showProject: boolean;
+  canRespond: boolean;
+}
+
+export interface DeliverableStepsProps {
+  status: DeliverableStatus;
+}
+
+/** The Deliverables page's three counts, each a link to its part of the page. */
+export interface DeliverableSummaryProps {
+  waiting: number;
+  working: number;
+  approved: number;
+  canApprove: boolean;
 }
 
 export interface DeliverableReviewProps {
   id: string;
   title: string;
+}
+
+/** Asks for more changes on a deliverable: on work in hand, or on approved work, which goes back into the works. */
+export interface MoreChangesButtonProps {
+  id: string;
+  title: string;
+  reopen: boolean;
+}
+
+/** The client's first notes on a deliverable and every request for more changes since, as a timeline. */
+export interface DeliverableRequestListProps {
+  deliverable: ClientDeliverable;
 }
 
 /** What a file is, for its icon and whether it can show a preview. */
@@ -143,8 +177,8 @@ export interface DecisionDialogProps {
   title: string;
   description?: string;
   action: FormAction;
-  /** Sent as the form's `decision`. */
-  decision: string;
+  /** Sent as the form's `decision`, when the action needs one. */
+  decision?: string;
   submitLabel: string;
   intro?: ReactNode;
   note: { label: string; required?: boolean; placeholder?: string };
@@ -159,6 +193,40 @@ export interface PortalPageHeaderProps {
   back?: { href: string; label: string };
   /** Beside the title, e.g. a status badge. */
   badge?: ReactNode;
+  actions?: ReactNode;
+}
+
+/** A portal page's banner: the site's dark hero with a teal glow, its title, a line about it and its buttons. */
+export interface PortalHeroProps {
+  icon: LucideIcon;
+  /** The small label above the title, usually the page's name. */
+  eyebrow: string;
+  title: ReactNode;
+  description?: ReactNode;
+  actions?: ReactNode;
+  /** Shown on the right instead of the icon, e.g. the person's photo. */
+  visual?: ReactNode;
+  /** Under the title, across the banner: counts, a meter. */
+  children?: ReactNode;
+}
+
+/** A titled part of a page, with an icon, a count and an anchor. */
+export interface PortalSectionProps {
+  id?: string;
+  icon: LucideIcon;
+  tone?: BadgeTone;
+  title: string;
+  description?: string;
+  count?: number;
+  children: ReactNode;
+}
+
+/** A card's heading with an icon in a tinted tile. */
+export interface PortalCardHeaderProps {
+  icon: LucideIcon;
+  tone?: BadgeTone;
+  title: string;
+  description?: ReactNode;
   actions?: ReactNode;
 }
 
@@ -225,6 +293,21 @@ export interface MessageThreadProps {
   messages: ClientMessage[];
 }
 
+/** Someone in a conversation: their photo or initials, with a small Wispa mark for the team. */
+export interface ChatAvatarProps {
+  name: string;
+  photo: string | null;
+  staff: boolean;
+  className?: string;
+}
+
+/** A line with the day ("Today", "Yesterday", a date) above the first message of each day, in the viewer's zone. */
+export interface MessageDayDividerProps {
+  value: string;
+  /** The message before it; the line shows when the day changed since then. */
+  previous: string | null;
+}
+
 export interface MessageComposerProps {
   action: FormAction;
   /** A new conversation also asks for a subject and, optionally, a project. */
@@ -234,6 +317,32 @@ export interface MessageComposerProps {
   resetOnSuccess?: boolean;
   /** A new conversation's subject, filled in to start with. */
   defaultSubject?: string;
+  /** Other words for the fields, e.g. "What do you need?" and "Details" for a new request. */
+  subjectLabel?: string;
+  subjectPlaceholder?: string;
+  bodyLabel?: string;
+  bodyPlaceholder?: string;
+}
+
+/** The overview's forms that open in a dialog. */
+export type QuickActionDialog = "request" | "share" | "question";
+
+/** One "How can we help?" tile: a dialog to open, or `meet` for the Meetings page. */
+export interface QuickAction {
+  key: QuickActionDialog | "meet";
+  icon: LucideIcon;
+  title: string;
+  text: string;
+  cta: string;
+  shown: boolean;
+}
+
+/** What the overview's "How can we help?" tiles may offer this login. */
+export interface QuickActionsProps {
+  projects: { value: string; label: string }[];
+  canMessage: boolean;
+  canShare: boolean;
+  canMeet: boolean;
 }
 
 export interface FilePickerProps {
@@ -258,11 +367,23 @@ export interface TeamMemberListProps {
 
 export interface TeamRequestHistoryProps {
   requests: ClientTeamRequest[];
+  /** Places left and the limit, for sending a turned-down request again. */
+  remaining: number;
+  limit: number;
 }
 
 export interface RequestMemberButtonProps {
   /** Seats left: logins and waiting requests count against the limit. */
   remaining: number;
+  limit: number;
+  /** A turned-down request to send again: the form starts with what it asked for. */
+  again?: ClientTeamRequest;
+}
+
+/** The portal's places, as a row of blocks: people who can sign in, requests waiting, places free. */
+export interface SeatMeterProps {
+  members: number;
+  waiting: number;
   limit: number;
 }
 
@@ -289,6 +410,13 @@ export interface ProfileFormProps {
 export interface ProfilePhotoFormProps {
   name: string;
   photo: string | null;
+}
+
+export interface EmailPreferencesFormProps {
+  emails: EmailPreferences;
+  /** Which switches apply to this login: someone without the messages permission gets no message emails anyway. */
+  canMessage: boolean;
+  canMeet: boolean;
 }
 
 export interface ShareFileFieldsProps {

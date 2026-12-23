@@ -10,10 +10,17 @@ import { tableActionClasses } from "@/lib/ui-classes";
 import { formatDate } from "@/lib/dates";
 import { formatBytes } from "@/lib/utils";
 import type { DeliverableTableProps } from "@/types/admin";
+import type { StaffDeliverable } from "@/types/models/projects";
 import { DeliverableFields } from "./DeliverableFields";
 import { FormDialog } from "./FormDialog";
 
-/** Deliverables, on a project's Files tab and across every project: status, version, the client's answer and the file. */
+/** Work the client is waiting on us for, where their notes and requests for more changes matter. */
+const open = (item: StaffDeliverable) => item.status === "changes_requested" || item.status === "in_progress";
+
+/**
+ * Deliverables, on a project's Files tab and across every project: status, version, the client's answer, their
+ * requests for more changes since, and the file.
+ */
 export function DeliverableTable({ deliverables, title, access, showProject, empty, filters, footer, serverPage }: DeliverableTableProps) {
   return (
     <DataTable
@@ -38,10 +45,10 @@ export function DeliverableTable({ deliverables, title, access, showProject, emp
                 subtitle={showProject ? `${item.projectName} · ${item.clientName}` : (item.fileName ?? "No file yet")}
                 href={showProject ? projectTabHref(item.projectId, "files") : undefined}
               />
-              {item.status === "changes_requested" && item.clientNote ? (
+              {open(item) && item.clientNote ? (
                 <p className="mt-1.5 max-w-md rounded-lg bg-warning-50 px-2.5 py-1.5 text-xs leading-5 text-warning-800">“{item.clientNote}”</p>
               ) : null}
-              {item.status === "changes_requested" && item.clientFile ? (
+              {open(item) && item.clientFile ? (
                 <a
                   href={`/admin/deliverables/${item.id}/download?file=client`}
                   className="mt-1.5 inline-flex max-w-md items-center gap-1.5 text-xs font-medium text-accent-700 hover:underline"
@@ -50,6 +57,28 @@ export function DeliverableTable({ deliverables, title, access, showProject, emp
                   <span className="min-w-0 truncate">The client&rsquo;s file: {item.clientFile.name}</span>
                   <span className="shrink-0 text-ink-500">{formatBytes(item.clientFile.size)}</span>
                 </a>
+              ) : null}
+              {open(item) && item.requests.length ? (
+                <ol className="mt-1.5 max-w-md space-y-1.5">
+                  {item.requests.map((request) => (
+                    <li key={request.id} className="rounded-lg bg-warning-50 px-2.5 py-1.5 text-xs leading-5 text-warning-800">
+                      <span className="font-semibold">
+                        More from {request.authorName}, {formatDate(request.createdAt)}:
+                      </span>{" "}
+                      “{request.note}”
+                      {request.file ? (
+                        <a
+                          href={`/admin/deliverables/${item.id}/download?request=${request.id}`}
+                          className="mt-1 flex max-w-full items-center gap-1.5 font-medium text-accent-700 hover:underline"
+                        >
+                          <Paperclip className="size-3.5 shrink-0" aria-hidden="true" />
+                          <span className="min-w-0 truncate">{request.file.name}</span>
+                          <span className="shrink-0 text-ink-500">{formatBytes(request.file.size)}</span>
+                        </a>
+                      ) : null}
+                    </li>
+                  ))}
+                </ol>
               ) : null}
             </div>
           ),

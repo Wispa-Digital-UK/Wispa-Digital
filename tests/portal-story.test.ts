@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { formatDate } from "@/lib/dates";
-import { clampPercent, daysUntil, dueClause, dueLabel, dueSoon, eventSentence, milestoneStage, projectHeadline } from "@/lib/portal-story";
+import { clampPercent, daysUntil, deliverableStep, dueClause, dueLabel, dueSoon, eventSentence, milestoneStage, projectHeadline } from "@/lib/portal-story";
 import type { ClientMilestone } from "@/types/models/portal";
 
 const NOW = Date.parse("2026-12-23T15:30:00Z");
@@ -59,4 +59,11 @@ test("progress is a whole percentage between 0 and 100", () => {
   assert.equal(clampPercent(42.6), 43);
   assert.equal(clampPercent(-5), 0);
   assert.equal(clampPercent(140), 100);
+});
+
+test("a deliverable's step: made (or changed) by us, then the client's review, then approved", () => {
+  assert.equal(deliverableStep("in_progress"), 0);
+  assert.equal(deliverableStep("changes_requested"), 0, "changes go back to us");
+  assert.equal(deliverableStep("awaiting_approval"), 1);
+  assert.equal(deliverableStep("approved"), 2);
 });

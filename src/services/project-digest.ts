@@ -10,7 +10,7 @@ import { CLIENT_CONTACTS_TABLE, CLIENTS_TABLE } from "@/models/crm";
 import { DELIVERABLES_TABLE, MILESTONES_TABLE, PROJECTS_TABLE } from "@/models/portal";
 import { MEETINGS_TABLE, PROJECT_CONTACTS_TABLE } from "@/models/projects";
 import { logActivity } from "@/services/activity-log";
-import { sendLoggedEmail } from "@/services/emails";
+import { emailWanted, sendLoggedEmail } from "@/services/emails";
 import { notifyClient } from "@/services/notifications";
 import { getBillingSender } from "@/services/site-settings";
 import type { AdminActor } from "@/types/auth";
@@ -87,18 +87,23 @@ export async function previewProgressDigest(actor: AdminActor, projectId: string
 
 /**
  * Emails the digest through Resend, logs it on the project and tells the client's portal logins too, so the update is
- * in their portal as well as their inbox. Returns who the email went to.
+ * in their portal as well as their inbox. When the main contact turned progress emails off in their portal, it is only
+ * posted there. Returns who the email went to, or null when it wasn't emailed.
  */
-export async function sendProgressDigest(actor: AdminActor, projectId: string): Promise<string> {
+export async function sendProgressDigest(actor: AdminActor, projectId: string): Promise<string | null> {
   assertCan(actor, "projects:edit");
   if (!canSendEmail()) throw new ConflictError("Email isn’t set up yet. Add RESEND_API_KEY and EMAIL_FROM to the environment.");
   const [{ digest, to, clientId }, sender] = await Promise.all([readDigest(projectId), getBillingSender()]);
   if (!to) throw new ConflictError("Nobody on this project has an email address. Add a main contact on the Contacts tab.");
-  const sent = await sendLoggedEmail(actor, "digest", progressDigestEmail(to.email, to.name, digest, actor.name, sender), { projectId, clientId });
-  if (!sent) throw new ConflictError("Resend couldn’t send it. The attempt is on the Emails tab; check the address and try again.");
+  const wanted = await emailWanted(clientId, to.email, "progress");
+  if (wanted) {
+    const sent = await sendLoggedEmail(actor, "digest", progressDigestEmail(to.email, to.name, digest, actor.name, sender), { projectId, clientId });
+    if (!sent) throw new ConflictError("Resend couldn’t send it. The attempt is on the Emails tab; check the address and try again.");
+  }
   await transaction(async (client) => {
-    await logActivity(client, actor, { action: "send", entityType: "project", entityId: projectId, projectId, summary: `Sent a progress digest to ${to.email}` });
+    const summary = wanted ? `Sent a progress digest to ${to.email}` : `Posted a progress digest in the portal (${to.email} turned progress emails off)`;
+    await logActivity(client, actor, { action: "send", entityType: "project", entityId: projectId, projectId, summary });
     await notifyClient(client, clientId, { type: "system", title: `Progress update: ${digest.projectName}`, message: digestNotice(digest), link: `/portal/projects/${projectId}` }, projectId);
   });
-  return to.email;
+  return wanted ? to.email : null;
 }

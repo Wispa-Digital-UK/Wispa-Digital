@@ -10,7 +10,7 @@ import { EMAIL_LOG_TABLE, toEmailLog } from "@/models/email";
 import { CONTACT_ENQUIRIES_TABLE } from "@/models/inbox";
 import { CLIENT_CONTACTS_TABLE, CLIENTS_TABLE, LEADS_TABLE } from "@/models/crm";
 import { PROJECT_CONTACTS_TABLE } from "@/models/projects";
-import { PROJECTS_TABLE } from "@/models/portal";
+import { PORTAL_USERS_TABLE, PROJECTS_TABLE } from "@/models/portal";
 import { USERS_TABLE } from "@/models/system";
 import { logActivity } from "@/services/activity-log";
 import { getBillingSender } from "@/services/site-settings";
@@ -18,6 +18,7 @@ import type { AdminActor, Permission } from "@/types/auth";
 import type { Paginated } from "@/types/content";
 import type { CountRow } from "@/types/db";
 import type { EmailKind, EmailLinks, EmailLog, EmailLogFilters, EmailLogRow, EmailStats } from "@/types/models/email";
+import type { EmailPreference } from "@/types/models/portal";
 import type { DeliverableNotice, EmailMessage, EmailOwner, EmailOwnerKind, NewEnquiry, ProjectRecipientRow, ReceivedEnquiry, TeamAlert } from "@/types/services";
 import type { ReplyInput } from "@/types/validations";
 
@@ -124,12 +125,30 @@ export async function projectRecipient(projectId: string): Promise<ProjectRecipi
   );
 }
 
+/** The portal_users column behind each email switch on the client's profile. */
+const preferenceColumns: Record<EmailPreference, string> = { messages: "email_on_messages", progress: "email_on_progress", meetings: "email_on_meetings" };
+
+/**
+ * False when the address is one of the client's portal logins and they turned this kind of email off on their profile.
+ * Anyone without a login (a contact the team added) still gets it. Account emails, such as invites, never ask.
+ */
+export async function emailWanted(clientId: string, email: string, kind: EmailPreference): Promise<boolean> {
+  const row = await queryOne<{ off: boolean }>(
+    `select exists (
+       select 1 from ${PORTAL_USERS_TABLE} pu join ${USERS_TABLE} u on u.id = pu.user_id
+       where pu.client_id = $1 and lower(u.email) = lower($2) and not pu.${preferenceColumns[kind]}
+     ) as off`,
+    [clientId, email],
+  );
+  return !row?.off;
+}
+
 /** Tells a project's main contact (or the client's own email) that a deliverable waits for their review. Never throws. */
 export async function sendDeliverableEmail(actor: AdminActor, projectId: string, title: string): Promise<boolean> {
   if (!canSendEmail()) return false;
   try {
     const recipient = await projectRecipient(projectId);
-    if (!recipient?.email) return false;
+    if (!recipient?.email || !(await emailWanted(recipient.client_id, recipient.email, "progress"))) return false;
     const sender = await getBillingSender();
     const notice: DeliverableNotice = { title, projectName: recipient.project_name, needsReview: true };
     return await sendLoggedEmail(actor, "deliverable", deliverableReadyEmail(recipient.email, recipient.name, notice, sender), { projectId, clientId: recipient.client_id });

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { DEFAULT_TIME_ZONE } from "@/config/time";
-import { formatDate, formatInZone, formatWithZone, isTimeZone, timeAgo, zoneLabel } from "@/lib/dates";
+import { dayLabel, formatDate, formatInZone, formatWithZone, isTimeZone, sameDay, timeAgo, zoneLabel } from "@/lib/dates";
 
 const KARACHI = "Asia/Karachi";
 const LONDON = "Europe/London";
@@ -91,5 +91,23 @@ describe("isTimeZone", () => {
     assert.equal(isTimeZone("Mars/Olympus"), false);
     assert.equal(isTimeZone(""), false);
     assert.equal(isTimeZone(42), false);
+  });
+});
+
+describe("message days", () => {
+  const now = new Date("2026-12-23T22:30:00Z");
+
+  test("two times share a day in one zone and not in another", () => {
+    // 23:30 in London is 04:30 the next morning in Karachi.
+    assert.equal(sameDay("2026-12-23T09:00:00Z", "2026-12-23T23:30:00Z", LONDON), true);
+    assert.equal(sameDay("2026-12-23T09:00:00Z", "2026-12-23T23:30:00Z", KARACHI), false);
+  });
+
+  test("says Today and Yesterday in the viewer's zone, else the date in full", () => {
+    assert.equal(dayLabel("2026-12-23T08:00:00Z", now, LONDON), "Today");
+    assert.equal(dayLabel("2026-12-22T08:00:00Z", now, LONDON), "Yesterday");
+    assert.equal(dayLabel("2026-12-20T08:00:00Z", now, LONDON), "20 December 2026");
+    // Already the 24th in Karachi, so the morning of the 23rd there was yesterday.
+    assert.equal(dayLabel("2026-12-23T08:00:00Z", now, KARACHI), "Yesterday");
   });
 });

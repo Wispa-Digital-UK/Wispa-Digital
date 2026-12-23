@@ -10,6 +10,16 @@ import type { FieldSpec, ListField } from "@/types/pages";
 import type { SeoSettings } from "@/types/seo";
 import type { EntityOption, InviteResult, ProposalCustomers } from "@/types/services";
 
+/** How guessable a new password looks: 0 when empty, 1 too short, 2 weak, 3 good, 4 strong. */
+export interface PasswordStrength {
+  score: 0 | 1 | 2 | 3 | 4;
+  label: string;
+}
+
+export interface PasswordStrengthMeterProps {
+  value: string;
+}
+
 /** A form posting to one Server Action. */
 export interface ActionFormProps {
   action: FormAction;

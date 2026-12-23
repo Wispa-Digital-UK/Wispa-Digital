@@ -117,7 +117,7 @@ export default async function PortalProjectPage({ params }: PageProps<"/portal/p
                 title={canApprove ? "Waiting on you" : "Ready for review"}
                 description={canApprove ? "Have a look, then approve it or tell us what to change." : "Someone at your company with approval rights can sign these off."}
               />
-              <DeliverableList deliverables={waiting} canRespond={canApprove} />
+              <DeliverableList deliverables={waiting} canRespond={canApprove} className="p-4" />
             </Card>
           ) : null}
 
@@ -131,14 +131,14 @@ export default async function PortalProjectPage({ params }: PageProps<"/portal/p
           {working.length ? (
             <Card>
               <CardHeader title="What we're working on" description="Work in hand, including anything you asked us to change." />
-              <DeliverableList deliverables={working} canRespond={false} />
+              <DeliverableList deliverables={working} canRespond={canApprove} className="p-4" />
             </Card>
           ) : null}
 
           <Card>
             <CardHeader title="What's been delivered" description="Work you've approved, ready to download any time." />
             {delivered.length ? (
-              <DeliverableList deliverables={delivered} canRespond={false} />
+              <DeliverableList deliverables={delivered} canRespond={canApprove} className="p-4" />
             ) : (
               <EmptyState title="Nothing delivered yet" description="Once you approve a piece of work, it lands here with its files." />
             )}

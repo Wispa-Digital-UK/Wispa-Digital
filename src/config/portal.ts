@@ -47,6 +47,15 @@ export const deliverableStatusTones: Record<DeliverableStatus, BadgeTone> = {
 };
 
 /** A file's kind in a word, beside its size. */
+/** Requests for more changes one portal login can send in ten minutes, across every deliverable. */
+export const PORTAL_ANSWER_LIMIT = 10;
+
+/** The most requests for more changes one deliverable takes before it comes back for review; past that, a message. */
+export const DELIVERABLE_REQUEST_LIMIT = 20;
+
+/** A deliverable's three steps, as its card shows them (see deliverableStep). */
+export const deliverableStepLabels = ["We make it", "Your review", "Approved"] as const;
+
 export const fileKindLabels: Record<FileKind, string> = {
   pdf: "PDF",
   image: "Image",

@@ -12,11 +12,11 @@ import { USERS_TABLE } from "@/models/system";
 import { logActivity } from "@/services/activity-log";
 import { replaceOwnPassword } from "@/services/admin-users";
 import type { PortalActor } from "@/types/auth";
-import type { PortalProfile, PortalProfileRow } from "@/types/models/portal";
+import type { EmailPreferences, PortalProfile, PortalProfileRow } from "@/types/models/portal";
 import type { PortalProfileInput } from "@/types/validations";
 
 /*
- * The signed-in client's own account. They can change their name, photo, phone, job title and password; their
+ * The signed-in client's own account. They can change their name, photo, phone, job title, emails and password; their
  * email, client, status and access stay with the team. Logged as the client against their client record.
  */
 
@@ -24,7 +24,7 @@ import type { PortalProfileInput } from "@/types/validations";
 export async function getPortalProfile(actor: PortalActor): Promise<PortalProfile> {
   const row = await queryOne<PortalProfileRow>(
     `select u.id as user_id, u.name, u.email, u.image, pu.phone, pu.job_title, c.company, c.name as client_name, c.email as client_email, c.phone as client_phone,
-       c.website as client_website
+       c.website as client_website, pu.email_on_messages, pu.email_on_progress, pu.email_on_meetings
      from ${PORTAL_USERS_TABLE} pu join ${USERS_TABLE} u on u.id = pu.user_id join ${CLIENTS_TABLE} c on c.id = pu.client_id
      where pu.user_id = $1 and pu.client_id = $2`,
     [actor.userId, actor.clientId],
@@ -47,6 +47,24 @@ export async function updatePortalProfile(actor: PortalActor, input: PortalProfi
       entityType: "client",
       entityId: actor.clientId,
       summary: `${actor.email} updated their portal profile`,
+    });
+  });
+}
+
+/** Which emails this login wants. The portal's own notifications aren't affected. */
+export async function updateEmailPreferences(actor: PortalActor, input: EmailPreferences): Promise<void> {
+  await transaction(async (client) => {
+    const login = await queryOne<{ user_id: string }>(
+      `update ${PORTAL_USERS_TABLE} set email_on_messages = $3, email_on_progress = $4, email_on_meetings = $5 where user_id = $1 and client_id = $2 returning user_id`,
+      [actor.userId, actor.clientId, input.messages, input.progress, input.meetings],
+      client,
+    );
+    if (!login) throw new NotFoundError();
+    await logActivity(client, toClientActivityActor(actor), {
+      action: "update",
+      entityType: "client",
+      entityId: actor.clientId,
+      summary: `${actor.email} changed their portal email settings`,
     });
   });
 }

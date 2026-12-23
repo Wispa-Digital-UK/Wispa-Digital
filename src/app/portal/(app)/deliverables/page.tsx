@@ -1,9 +1,12 @@
+import { BadgeCheck, Eye, Hammer, PackageOpen } from "lucide-react";
 import type { Metadata } from "next";
 import { DeliverableList } from "@/components/portal/DeliverableList";
+import { DeliverableSummary } from "@/components/portal/DeliverableSummary";
 import { FilterTabs } from "@/components/portal/FilterTabs";
-import { PortalPageHeader } from "@/components/portal/PortalPageHeader";
+import { PortalHero } from "@/components/portal/PortalHero";
+import { PortalSection } from "@/components/portal/PortalSection";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Card, CardHeader } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { requireClientSession } from "@/lib/portal-auth";
 import { portalCan } from "@/lib/portal-permissions";
 import { singleParams } from "@/lib/url";
@@ -12,7 +15,10 @@ import type { FilterTab } from "@/types/portal";
 
 export const metadata: Metadata = { title: "Deliverables" };
 
-/** Everything we hand over, in three parts: waiting for the client's review, in the works, approved. `?project=` narrows it to one project. */
+/**
+ * Everything we hand over: a banner with the three counts, then cards in three parts (waiting for the client's
+ * review, in the works, approved). `?project=` narrows it to one project.
+ */
 export default async function PortalDeliverablesPage({ searchParams }: PageProps<"/portal/deliverables">) {
   const [actor, query] = await Promise.all([requireClientSession(), searchParams]);
   const all = await listPortalDeliverables(actor);
@@ -30,40 +36,59 @@ export default async function PortalDeliverablesPage({ searchParams }: PageProps
     ...projects.map(([id, name]) => ({ label: name, href: `/portal/deliverables?project=${id}`, active: picked === id, count: canApprove ? waitingIn(id) : 0 })),
   ];
 
+  const title =
+    waiting.length && canApprove
+      ? `${waiting.length === 1 ? "One piece of work is" : `${waiting.length} pieces of work are`} ready for you`
+      : working.length
+        ? "We're making your next pieces"
+        : "Your work, all in one place";
+
   return (
-    <div className="space-y-6">
-      <PortalPageHeader
-        title="Deliverables"
+    <div className="space-y-8">
+      <PortalHero
+        icon={PackageOpen}
+        eyebrow="Deliverables"
+        title={title}
         description={
           waiting.length && canApprove
-            ? `${waiting.length === 1 ? "One piece of work is" : `${waiting.length} pieces of work are`} ready for your review. Approve it, or tell us what to change.`
-            : "Everything we make for you, from first drafts to the finished work."
+            ? "Have a look, then approve it or tell us what to change. Every change you ask for comes back here for you to check."
+            : "Everything we make for you, from first drafts to the finished files, with where each one stands."
         }
-      />
+      >
+        <DeliverableSummary waiting={waiting.length} working={working.length} approved={approved.length} canApprove={canApprove} />
+      </PortalHero>
+
       {projects.length > 1 ? <FilterTabs tabs={tabs} label="Deliverables by project" countLabel=" to review" /> : null}
 
       {shown.length ? (
         <>
           {waiting.length ? (
-            <Card className="border-accent-400/40 ring-1 ring-accent-400/20">
-              <CardHeader
-                title={canApprove ? "Waiting for your review" : "Ready for review"}
-                description={canApprove ? "Have a look, then approve it or tell us what to change." : "Someone at your company with approval rights can sign these off."}
-              />
+            <PortalSection
+              id="review"
+              icon={Eye}
+              title={canApprove ? "Waiting for your review" : "Ready for review"}
+              description={canApprove ? "Have a look, then approve it or tell us what to change." : "Someone at your company with approval rights can sign these off."}
+              count={waiting.length}
+            >
               <DeliverableList deliverables={waiting} showProject={!picked} canRespond={canApprove} />
-            </Card>
+            </PortalSection>
           ) : null}
           {working.length ? (
-            <Card>
-              <CardHeader title="In the works" description="What we're making now, including anything you asked us to change." />
-              <DeliverableList deliverables={working} showProject={!picked} canRespond={false} />
-            </Card>
+            <PortalSection
+              id="in-the-works"
+              icon={Hammer}
+              tone="warning"
+              title="In the works"
+              description="What we're making now, including anything you asked us to change."
+              count={working.length}
+            >
+              <DeliverableList deliverables={working} showProject={!picked} canRespond={canApprove} />
+            </PortalSection>
           ) : null}
           {approved.length ? (
-            <Card>
-              <CardHeader title="Approved" description="Signed off by you, ready to download any time." />
-              <DeliverableList deliverables={approved} showProject={!picked} canRespond={false} />
-            </Card>
+            <PortalSection id="approved" icon={BadgeCheck} tone="success" title="Approved" description="Signed off by you, ready to download any time." count={approved.length}>
+              <DeliverableList deliverables={approved} showProject={!picked} canRespond={canApprove} />
+            </PortalSection>
           ) : null}
         </>
       ) : (

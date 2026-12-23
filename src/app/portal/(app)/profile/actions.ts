@@ -6,9 +6,9 @@ import { formObject, runAction } from "@/lib/actions";
 import { getAuth } from "@/lib/auth";
 import { requireClientSession } from "@/lib/portal-auth";
 import { takeToken } from "@/lib/rate-limit";
-import { portalProfileSchema } from "@/lib/validations/portal";
+import { emailPreferencesSchema, portalProfileSchema } from "@/lib/validations/portal";
 import { changePasswordSchema } from "@/lib/validations/system";
-import { changePortalPassword, removePortalPhoto, setPortalPhoto, updatePortalProfile } from "@/services/portal-account";
+import { changePortalPassword, removePortalPhoto, setPortalPhoto, updateEmailPreferences, updatePortalProfile } from "@/services/portal-account";
 import type { ActionResult, ActionState } from "@/types/actions";
 
 /** Name, phone and job title only: whatever else the form sends is dropped by the schema. */
@@ -18,6 +18,16 @@ export async function updatePortalProfileAction(_prev: ActionState, formData: Fo
     await updatePortalProfile(actor, portalProfileSchema.parse(formObject(formData)));
     refresh();
     return { ok: true, message: "Profile saved." };
+  });
+}
+
+/** The email switches. The portal's bell keeps every notification whatever is picked here. */
+export async function updateEmailPreferencesAction(_prev: ActionState, formData: FormData): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await requireClientSession();
+    await updateEmailPreferences(actor, emailPreferencesSchema.parse(formObject(formData)));
+    refresh();
+    return { ok: true, message: "Email settings saved." };
   });
 }
 

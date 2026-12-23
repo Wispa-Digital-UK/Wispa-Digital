@@ -55,6 +55,8 @@ export interface ClientTeamRequest {
   email: string;
   jobTitle: string | null;
   relationship: TeamRelationship;
+  /** What they asked for, so a turned-down request can be sent again as it was. */
+  permissions: PortalPermission[];
   status: TeamRequestStatus;
   reason: string | null;
   createdAt: string;
@@ -65,6 +67,8 @@ export interface PortalTeammateRow {
   name: string;
   email: string;
   job_title: string | null;
+  image: string | null;
+  permissions: PortalPermission[];
   status: PortalUserStatus;
 }
 
@@ -73,6 +77,9 @@ export interface PortalTeammate {
   name: string;
   email: string;
   jobTitle: string | null;
+  photo: string | null;
+  /** What they can use besides seeing the projects. */
+  permissions: PortalPermission[];
   status: PortalUserStatus;
   isYou: boolean;
 }

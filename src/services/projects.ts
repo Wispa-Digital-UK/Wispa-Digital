@@ -8,6 +8,7 @@ import { privateBucket, removeObjects } from "@/lib/storage";
 import { CLIENT_CONTACTS_TABLE, CLIENTS_TABLE } from "@/models/crm";
 import {
   CLIENT_DOCUMENTS_TABLE,
+  DELIVERABLE_REQUESTS_TABLE,
   DELIVERABLES_TABLE,
   MESSAGE_READS_TABLE,
   MESSAGE_THREADS_TABLE,
@@ -288,13 +289,21 @@ export async function updateProject(actor: AdminActor, id: string, input: Projec
 }
 
 /**
- * Removes a project with its tasks, milestones, meetings and deliverables, and the deliverables' files once that's
- * saved. Documents, invoices and proposals stay with the client, unlinked.
+ * Removes a project with its tasks, milestones, meetings and deliverables, and once that's saved the deliverables'
+ * files, with any the client attached to their answers. Documents, invoices and proposals stay with the client, unlinked.
  */
 export async function deleteProject(actor: AdminActor, id: string): Promise<void> {
   assertCan(actor, "projects:delete");
   const files = await transaction(async (client) => {
-    const paths = await query<{ file_path: string }>(`select file_path from ${DELIVERABLES_TABLE} where project_id = $1 and file_path is not null`, [id], client);
+    const paths = await query<{ file_path: string }>(
+      `select file_path from (
+         select d.file_path from ${DELIVERABLES_TABLE} d where d.project_id = $1
+         union all select d.client_file_path from ${DELIVERABLES_TABLE} d where d.project_id = $1
+         union all select r.file_path from ${DELIVERABLE_REQUESTS_TABLE} r join ${DELIVERABLES_TABLE} d on d.id = r.deliverable_id where d.project_id = $1
+       ) files where file_path is not null`,
+      [id],
+      client,
+    );
     const row = await queryOne<{ name: string; client_id: string }>(`delete from ${PROJECTS_TABLE} where id = $1 returning name, client_id`, [id], client);
     if (!row) throw new NotFoundError();
     await logActivity(client, actor, { action: "delete", entityType: ENTITY, entityId: id, projectId: id, summary: `Deleted project ${row.name}` });

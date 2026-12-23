@@ -1,8 +1,10 @@
 import { photoUrl } from "@/lib/profile-photo";
+import { USERS_TABLE } from "@/models/system";
 import type { PortalActor } from "@/types/auth";
 import type { Invoice, Payment, Proposal } from "@/types/models/billing";
 import type {
   ClientDeliverable,
+  ClientDeliverableRequest,
   ClientDocument,
   ClientDocumentRow,
   ClientInvoice,
@@ -17,6 +19,9 @@ import type {
   ClientProposalSummary,
   ClientTeamMember,
   ClientThread,
+  DeliverableRequest,
+  DeliverableRequestRow,
+  MessageAuthorType,
   PortalAttachmentRow,
   PortalDeliverableRow,
   PortalEvent,
@@ -42,6 +47,7 @@ import type { ActivityActor } from "@/types/services";
 export const PORTAL_USERS_TABLE = "portal_users";
 export const PROJECTS_TABLE = "projects";
 export const DELIVERABLES_TABLE = "deliverables";
+export const DELIVERABLE_REQUESTS_TABLE = "deliverable_requests";
 export const PORTAL_INVITES_TABLE = "portal_invites";
 export const MILESTONES_TABLE = "project_milestones";
 export const PROJECT_MEMBERS_TABLE = "project_members";
@@ -98,7 +104,26 @@ export const toClientProject = (row: PortalProjectRow): ClientProject => ({
   dueDate: row.due_date,
 });
 
-export const toClientDeliverable = (row: PortalDeliverableRow): ClientDeliverable => ({
+/** A deliverable `d`'s requests for more changes as a JSON array, oldest first, with who asked: one column, no extra trip. */
+export const DELIVERABLE_REQUESTS_JSON = `(select coalesce(json_agg(json_build_object('id', r.id, 'author_id', r.author_id, 'author_name', u.name, 'note', r.note,
+      'file_name', r.file_name, 'file_size', r.file_size, 'created_at', r.created_at) order by r.created_at), '[]'::json)
+    from ${DELIVERABLE_REQUESTS_TABLE} r left join ${USERS_TABLE} u on u.id = r.author_id where r.deliverable_id = d.id)`;
+
+export const toDeliverableRequest = (row: DeliverableRequestRow): DeliverableRequest => ({
+  id: row.id,
+  note: row.note,
+  file: row.file_name ? { name: row.file_name, size: row.file_size ?? 0 } : null,
+  authorName: row.author_name ?? "Former contact",
+  createdAt: new Date(row.created_at).toISOString(),
+});
+
+export const toClientDeliverableRequest = (row: DeliverableRequestRow, userId: string): ClientDeliverableRequest => ({
+  ...toDeliverableRequest(row),
+  mine: row.author_id === userId,
+});
+
+/** A deliverable for the portal; `userId` marks the signed-in person's own requests. */
+export const toClientDeliverable = (row: PortalDeliverableRow, userId: string): ClientDeliverable => ({
   id: row.id,
   projectId: row.project_id,
   projectName: row.project_name,
@@ -109,6 +134,7 @@ export const toClientDeliverable = (row: PortalDeliverableRow): ClientDeliverabl
   file: row.file_name ? { name: row.file_name, size: Number(row.file_size ?? 0) } : null,
   clientNote: row.client_note,
   yourFile: row.client_file_name ? { name: row.client_file_name, size: Number(row.client_file_size ?? 0) } : null,
+  requests: row.requests.map((request) => toClientDeliverableRequest(request, userId)),
   submittedAt: row.submitted_at ? row.submitted_at.toISOString() : null,
   respondedAt: row.responded_at ? row.responded_at.toISOString() : null,
   approvedAt: row.approved_at ? row.approved_at.toISOString() : null,
@@ -188,25 +214,39 @@ export const toClientDocument = (row: ClientDocumentRow): ClientDocument => ({
   mine: row.mine,
 });
 
-export const toClientThread = (row: PortalThreadRow): ClientThread => ({
+/** Who wrote a message, as the client sees it: a name, or who they were when the account is gone. */
+const authorName = (type: MessageAuthorType, name: string | null) => name ?? (type === "staff" ? "Wispa team" : "Former contact");
+
+/** The portal may show photos of the client's own people only; the team shows as initials. */
+const clientPhoto = (type: MessageAuthorType, userId: string | null, image: string | null) =>
+  type === "client" && userId ? photoUrl("/portal/photos", userId, image) : null;
+
+export const toClientThread = (row: PortalThreadRow, userId: string): ClientThread => ({
   id: row.id,
   subject: row.subject,
   projectId: row.project_id,
   projectName: row.project_name,
   lastMessageAt: row.last_message_at.toISOString(),
   preview: row.preview,
+  lastAuthor: {
+    name: authorName(row.last_author_type, row.last_author_name),
+    photo: clientPhoto(row.last_author_type, row.last_author_id, row.last_author_image),
+    staff: row.last_author_type === "staff",
+    mine: row.last_author_id === userId,
+  },
   unread: row.unread,
   messageCount: row.message_count,
 });
 
 const toClientAttachment = (row: PortalAttachmentRow): ClientMessageAttachment => ({ id: row.id, filename: row.filename, size: Number(row.size_bytes) });
 
-/** One message for the signed-in person. Staff are shown by name only; `mine` marks their own. */
+/** One message for the signed-in person. Staff are shown by name and initials only; `mine` marks their own. */
 export const toClientMessage = (row: PortalMessageRow, attachments: PortalAttachmentRow[], userId: string): ClientMessage => ({
   id: row.id,
   authorType: row.author_type,
-  authorName: row.author_name ?? (row.author_type === "staff" ? "Wispa team" : "Former contact"),
+  authorName: authorName(row.author_type, row.author_name),
   mine: row.author_id === userId,
+  photo: clientPhoto(row.author_type, row.author_id, row.author_image),
   body: row.body,
   createdAt: row.created_at.toISOString(),
   attachments: attachments.filter((file) => file.message_id === row.id).map(toClientAttachment),
@@ -242,6 +282,7 @@ export const toPortalProfile = (row: PortalProfileRow): PortalProfile => ({
   phone: row.phone,
   jobTitle: row.job_title,
   company: { name: row.company ?? row.client_name, email: row.client_email, phone: row.client_phone, website: row.client_website },
+  emails: { messages: row.email_on_messages, progress: row.email_on_progress, meetings: row.email_on_meetings },
 });
 
 export const toPortalEvent = (row: PortalEventRow): PortalEvent => ({

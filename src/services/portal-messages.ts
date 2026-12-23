@@ -115,18 +115,22 @@ async function tellTeam(client: Queryable, actor: PortalActor, thread: { id: str
 export async function listPortalThreads(actor: PortalActor): Promise<ClientThread[]> {
   assertPortalCan(actor, "messages");
   const rows = await query<PortalThreadRow>(
-    `select t.id, t.subject, pr.id as project_id, pr.name as project_name,
-       (select max(m.created_at) from ${MESSAGES_TABLE} m where ${visibleIn("m")}) as last_message_at,
-       (select left(m.body, 160) from ${MESSAGES_TABLE} m where ${visibleIn("m")} order by m.created_at desc limit 1) as preview,
+    `select t.id, t.subject, pr.id as project_id, pr.name as project_name, last.created_at as last_message_at, left(last.body, 160) as preview,
+       last.author_id as last_author_id, last.author_name as last_author_name, last.author_image as last_author_image, last.author_type as last_author_type,
        (select count(*)::int from ${MESSAGES_TABLE} m where ${visibleIn("m")}) as message_count,
        (${UNREAD_MESSAGES_SQL}) as unread
      from ${MESSAGE_THREADS_TABLE} t
      left join ${PROJECTS_TABLE} pr on pr.id = t.project_id and pr.client_visible
-     where t.client_id = $1 and ${shownToClient("t")} and exists (select 1 from ${MESSAGES_TABLE} m where ${visibleIn("m")})
+     join lateral (
+       select m.body, m.created_at, m.author_id, m.author_type, u.name as author_name, u.image as author_image
+       from ${MESSAGES_TABLE} m left join ${USERS_TABLE} u on u.id = m.author_id
+       where ${visibleIn("m")} order by m.created_at desc limit 1
+     ) last on true
+     where t.client_id = $1 and ${shownToClient("t")}
      order by last_message_at desc`,
     [actor.clientId, actor.userId],
   );
-  return rows.map(toClientThread);
+  return rows.map((row) => toClientThread(row, actor.userId));
 }
 
 /** One conversation with its visible messages and their files, or null when it isn't the client's. */
@@ -141,7 +145,7 @@ export async function getPortalThread(actor: PortalActor, id: string): Promise<C
       params,
     ),
     query<PortalMessageRow>(
-      `select m.id, m.author_type, m.author_id, u.name as author_name, m.body, m.created_at
+      `select m.id, m.author_type, m.author_id, u.name as author_name, u.image as author_image, m.body, m.created_at
        from ${MESSAGES_TABLE} m join ${MESSAGE_THREADS_TABLE} t on t.id = m.thread_id left join ${USERS_TABLE} u on u.id = m.author_id
        where t.id = $1 and t.client_id = $2 and not m.internal order by m.created_at`,
       params,

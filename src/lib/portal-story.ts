@@ -1,6 +1,6 @@
 import { formatDate } from "@/lib/dates";
 import { capitalize } from "@/lib/text";
-import type { ClientMilestone, PortalEvent } from "@/types/models/portal";
+import type { ClientMilestone, DeliverableStatus, PortalEvent } from "@/types/models/portal";
 import type { HeadlineInput, MilestoneStage } from "@/types/portal";
 
 /*
@@ -45,6 +45,15 @@ export function dueLabel(date: string, now = Date.now()): string {
 export function milestoneStage(milestone: ClientMilestone, currentId: string | null): MilestoneStage {
   if (milestone.completedAt) return "done";
   return milestone.id === currentId ? "current" : "upcoming";
+}
+
+/**
+ * How far a deliverable has come on its three steps (we make it, you review it, approved): 0 while we make it or
+ * change it, 1 while it waits for the client, 2 once approved.
+ */
+export function deliverableStep(status: DeliverableStatus): number {
+  if (status === "approved") return 2;
+  return status === "awaiting_approval" ? 1 : 0;
 }
 
 /** One plain sentence on where a project is right now, what matters to the client first. */

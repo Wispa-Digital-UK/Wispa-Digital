@@ -41,6 +41,12 @@ export const deliverableResponseSchema = z
   })
   .refine((value) => value.decision === "approve" || value.note, { message: "Tell us what you'd like changed", path: ["note"] });
 
+/** More changes on a deliverable after the client's first answer: what else, and if they like, a file. */
+export const deliverableRequestSchema = z.object({
+  note: requiredText("What you'd like changed", 1000),
+  file: json(changeFileSchema.nullable().optional().transform((value) => value ?? null)),
+});
+
 /** A file a client uploaded for a message: portal/<client id>/messages/<uuid>/<file name>, as its upload ticket issued it. */
 const portalAttachmentSchema = z.object({
   path: z.string().regex(/^portal\/[0-9a-f-]{36}\/messages\/[0-9a-f-]{36}\/[\w.-]{1,120}$/, "Attach your files again."),
@@ -85,6 +91,9 @@ export const portalProfileSchema = z.object({
   phone: optionalText(40),
   jobTitle: optionalText(80),
 });
+
+/** The profile's email switches: an unticked one isn't sent at all, so it reads as off. */
+export const emailPreferencesSchema = z.object({ messages: checkbox(), progress: checkbox(), meetings: checkbox() });
 
 /** Staff writing in a client conversation: a reply the client sees, or an internal note they never do. */
 export const staffMessageSchema = z.object({
