@@ -379,6 +379,11 @@ export async function sendDigestAction(projectId: string): Promise<ActionResult>
   return runAction(async () => {
     const actor = await requireAdmin();
     const to = await sendProgressDigest(actor, parseId(projectId));
-    return { ok: true, message: `Progress digest emailed to ${to} and posted in the client's portal.` };
+    return {
+      ok: true,
+      message: to
+        ? `Progress digest emailed to ${to} and posted in the client's portal.`
+        : "Progress digest posted in the client's portal. Their main contact turned progress emails off, so no email went.",
+    };
   });
 }

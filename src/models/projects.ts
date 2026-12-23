@@ -1,3 +1,4 @@
+import { toDeliverableRequest } from "@/models/portal";
 import type {
   Meeting,
   MeetingRow,
@@ -142,6 +143,7 @@ export const toStaffDeliverable = (row: StaffDeliverableRow): StaffDeliverable =
   respondedAt: row.responded_at,
   clientNote: row.client_note,
   clientFile: row.client_file_name ? { name: row.client_file_name, size: Number(row.client_file_size ?? 0) } : null,
+  requests: row.requests.map(toDeliverableRequest),
   internalNotes: row.internal_notes,
   clientVisible: row.client_visible,
   fileName: row.file_name,

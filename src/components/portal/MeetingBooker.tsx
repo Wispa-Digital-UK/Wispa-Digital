@@ -1,9 +1,9 @@
 import { ExternalLink } from "lucide-react";
-import Link from "next/link";
 import { buttonClasses } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import type { MeetingBookerProps } from "@/types/portal";
 import { CalBooker } from "./CalBooker";
+import { FilterTabs } from "./FilterTabs";
 
 /**
  * Booking a call: pick the project, then choose a time in Cal.com's booker, embedded here and filled in with the
@@ -16,22 +16,11 @@ export function MeetingBooker({ booking }: MeetingBookerProps) {
     <div className="grid gap-4 p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         {projects.length > 1 ? (
-          <nav aria-label="Project" className="flex flex-wrap gap-2">
-            {projects.map((project) => (
-              <Link
-                key={project.id}
-                href={`/portal/meetings?project=${project.id}`}
-                scroll={false}
-                aria-current={project.id === selected.id ? "page" : undefined}
-                className={cn(
-                  "rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors",
-                  project.id === selected.id ? "bg-ink-950 text-white" : "bg-ink-50 text-ink-600 hover:bg-ink-100 hover:text-ink-950",
-                )}
-              >
-                {project.name}
-              </Link>
-            ))}
-          </nav>
+          <FilterTabs
+            label="Project"
+            countLabel=""
+            tabs={projects.map((project) => ({ label: project.name, href: `/portal/meetings?project=${project.id}`, active: project.id === selected.id, count: 0 }))}
+          />
         ) : (
           <p className="text-sm text-ink-600">
             For <span className="font-medium text-ink-950">{selected.name}</span>

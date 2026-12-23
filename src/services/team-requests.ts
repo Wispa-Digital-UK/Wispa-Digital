@@ -143,7 +143,7 @@ export async function rejectTeamRequest(actor: AdminActor, id: string, reason: s
 export async function getClientTeam(actor: PortalActor): Promise<ClientTeam> {
   const [members, requests, used] = await Promise.all([
     query<PortalTeammateRow>(
-      `select pu.user_id, u.name, u.email, pu.job_title, pu.status
+      `select pu.user_id, u.name, u.email, u.image, pu.job_title, pu.permissions, pu.status
        from ${PORTAL_USERS_TABLE} pu join ${USERS_TABLE} u on u.id = pu.user_id
        where pu.client_id = $1
        order by case pu.status when 'active' then 0 when 'invited' then 1 else 2 end, u.name`,

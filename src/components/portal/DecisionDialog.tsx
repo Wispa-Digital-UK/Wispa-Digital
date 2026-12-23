@@ -26,7 +26,7 @@ export function DecisionDialog({ title, description, action, decision, submitLab
           onClose();
         }}
       >
-        <input type="hidden" name="decision" value={decision} />
+        {decision ? <input type="hidden" name="decision" value={decision} /> : null}
         {intro ? <div className="mb-4 text-sm leading-6 text-ink-600">{intro}</div> : null}
         <div className="space-y-4">
           <TextareaField name="note" label={note.label} required={note.required} placeholder={note.placeholder} rows={4} maxLength={1000} />

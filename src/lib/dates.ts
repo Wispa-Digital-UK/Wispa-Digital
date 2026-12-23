@@ -109,6 +109,18 @@ export function formatShortDate(value: DateInput | null | undefined, zone?: stri
   return formatInZone(value, "shortDate", zone);
 }
 
+/** True when two times fall on the same calendar day in `zone`. */
+export function sameDay(a: DateInput, b: DateInput, zone: string = DEFAULT_TIME_ZONE): boolean {
+  return formatInZone(a, "date", zone) === formatInZone(b, "date", zone);
+}
+
+/** "Today", "Yesterday" or "21 December 2026" in `zone`: the day above a run of messages. */
+export function dayLabel(value: DateInput, now: Date = new Date(), zone: string = DEFAULT_TIME_ZONE): string {
+  if (sameDay(value, now, zone)) return "Today";
+  if (sameDay(value, new Date(now.getTime() - 86_400_000), zone)) return "Yesterday";
+  return formatInZone(value, "longDate", zone);
+}
+
 const relativeFormatter = new Intl.RelativeTimeFormat("en-GB", { numeric: "auto" });
 
 /** "just now", "5 minutes ago", "yesterday"; past a week, the date and time in `zone`. */

@@ -1,5 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { DELIVERABLE_REQUEST_LIMIT } from "@/config/portal";
 import { PROJECT_FILE_RULES } from "@/config/projects";
 import { siteUrl } from "@/config/site";
 import { query, queryOne, transaction } from "@/lib/db";
@@ -13,6 +14,8 @@ import { CLIENTS_TABLE } from "@/models/crm";
 import {
   changesFolder,
   CLIENT_DOCUMENTS_TABLE,
+  DELIVERABLE_REQUESTS_JSON,
+  DELIVERABLE_REQUESTS_TABLE,
   DELIVERABLES_TABLE,
   MESSAGE_THREADS_TABLE,
   MILESTONES_TABLE,
@@ -58,7 +61,7 @@ import type {
   PortalWaitingRow,
 } from "@/types/models/portal";
 import type { SignedUpload } from "@/types/services";
-import type { DeliverableResponseInput } from "@/types/validations";
+import type { DeliverableRequestInput, DeliverableResponseInput } from "@/types/validations";
 
 /*
  * Everything a client sees on /portal. Tenant isolation: every query is scoped to `actor.clientId`, which
@@ -74,7 +77,7 @@ const visibleProjects = `p.client_id = $1 and p.client_visible`;
 const selectDeliverables = `
   select d.id, d.project_id, p.name as project_name, d.title, d.description, d.status, d.due_date::text as due_date,
     d.file_name, d.file_size::text as file_size, d.client_note, d.client_file_name, d.client_file_size::text as client_file_size,
-    d.submitted_at, d.responded_at, d.approved_at
+    ${DELIVERABLE_REQUESTS_JSON} as requests, d.submitted_at, d.responded_at, d.approved_at
   from ${DELIVERABLES_TABLE} d join ${PROJECTS_TABLE} p on p.id = d.project_id
   where ${visibleProjects} and d.client_visible`;
 
@@ -345,7 +348,7 @@ export async function getPortalProject(actor: PortalActor, id: string): Promise<
     startDate: card.startDate,
     dueDate: card.dueDate,
     updatedAt: card.updatedAt,
-    deliverables: deliverables.map(toClientDeliverable),
+    deliverables: deliverables.map((row) => toClientDeliverable(row, actor.userId)),
     milestones: milestones.map(toClientMilestone),
     team: team.map(toClientTeamMember),
     nextMeeting,
@@ -360,7 +363,7 @@ export async function listPortalDeliverables(actor: PortalActor): Promise<Client
      order by (d.status = 'awaiting_approval') desc, (d.status = 'approved'), d.due_date nulls last, d.created_at desc`,
     [actor.clientId],
   );
-  return rows.map(toClientDeliverable);
+  return rows.map((row) => toClientDeliverable(row, actor.userId));
 }
 
 /** A one-time upload URL for a file the client attaches when asking for changes, in their own changes/ folder. */
@@ -420,25 +423,111 @@ export async function respondToDeliverable(actor: PortalActor, id: string, { dec
   if (answered.client_file_path) {
     await removeObjects(privateBucket(), [answered.client_file_path]).catch((error: unknown) => console.error("[portal] could not remove an earlier change file", error));
   }
+  await emailTeamAboutAnswer(actor, {
+    deliverable: answered,
+    what: answered.what,
+    heading: answered.approved ? `${answered.title} approved` : `Changes asked for on ${answered.title}`,
+    icon: answered.approved ? "✅" : "✏️",
+    note: answered.approved ? null : note,
+    fileName: attached?.filename ?? null,
+  });
+}
+
+/**
+ * More changes after the client's first answer: while we work on it, or once they've approved it, which sends it back
+ * to us as changes asked for. A note and, if they like, a file from their changes/ folder, checked by storage first.
+ * The team gets a bell and an email. Refused while the work waits for their review (that has its own buttons) and
+ * past DELIVERABLE_REQUEST_LIMIT. Returns whether it reopened approved work.
+ */
+export async function addDeliverableRequest(actor: PortalActor, id: string, { note, file }: DeliverableRequestInput): Promise<boolean> {
+  assertPortalCan(actor, "approvals");
+  const attached = file ? { ...file, size: (await checkStoredUpload(file.path, changesFolder(actor.clientId), PROJECT_FILE_RULES)).size } : null;
+  const added = await transaction(async (client) => {
+    const row = await queryOne<{ title: string; status: DeliverableStatus; project_id: string; project_name: string; requests: number }>(
+      `select d.title, d.status, d.project_id, p.name as project_name,
+         (select count(*)::int from ${DELIVERABLE_REQUESTS_TABLE} r where r.deliverable_id = d.id) as requests
+       from ${DELIVERABLES_TABLE} d join ${PROJECTS_TABLE} p on p.id = d.project_id
+       where ${visibleProjects} and d.client_visible and d.id = $2 for update of d`,
+      [actor.clientId, id],
+      client,
+    );
+    if (!row) throw new NotFoundError();
+    if (row.status === "awaiting_approval") throw new ConflictError("This is waiting for your review. Use Request changes on it instead.");
+    if (row.requests >= DELIVERABLE_REQUEST_LIMIT) {
+      throw new ConflictError(`This already has ${DELIVERABLE_REQUEST_LIMIT} requests. Send the team a message with anything else.`);
+    }
+    await query(
+      `insert into ${DELIVERABLE_REQUESTS_TABLE} (deliverable_id, author_id, note, file_path, file_name, file_size) values ($1, $2, $3, $4, $5, $6)`,
+      [id, actor.userId, note, attached?.path ?? null, attached?.filename ?? null, attached ? Math.max(attached.size, 1) : null],
+      client,
+    );
+    const reopened = row.status === "approved";
+    if (reopened) await query(`update ${DELIVERABLES_TABLE} set status = 'changes_requested', approved_at = null, responded_at = now() where id = $1`, [id], client);
+    const what = reopened ? `asked for more changes to ${row.title}` : `added more changes to ${row.title}`;
+    await logActivity(client, toClientActivityActor(actor), {
+      action: "respond",
+      entityType: "deliverable",
+      entityId: id,
+      projectId: row.project_id,
+      summary: `${actor.name} (${actor.clientName}) ${what} on ${row.project_name}${attached ? ` and attached ${attached.filename}` : ""}`,
+    });
+    await notify(
+      client,
+      { permission: "deliverables:edit" },
+      { type: "deliverable", title: `${actor.clientName} ${what}`, message: note, link: `/admin/projects/${row.project_id}?tab=files` },
+    );
+    return { ...row, reopened, what };
+  }).catch(async (error: unknown) => {
+    if (attached) await removeObjects(privateBucket(), [attached.path]).catch((failure: unknown) => console.error("[portal] could not remove an unsaved change file", failure));
+    throw error;
+  });
+  await emailTeamAboutAnswer(actor, {
+    deliverable: added,
+    what: added.what,
+    heading: added.reopened ? `More changes asked for on ${added.title}` : `More changes added to ${added.title}`,
+    icon: "✏️",
+    note,
+    fileName: attached?.filename ?? null,
+  });
+  return added.reopened;
+}
+
+/** Emails the team about a client's answer on a deliverable, after it's saved: who, which one, the note and any file. */
+async function emailTeamAboutAnswer(
+  actor: PortalActor,
+  answer: { deliverable: { title: string; project_id: string; project_name: string }; what: string; heading: string; icon: string; note: string | null; fileName: string | null },
+): Promise<void> {
+  const { deliverable } = answer;
   await sendTeamAlert(
     "team_alert",
     {
-      subject: `${answered.approved ? "✅" : "✏️"} ${actor.clientName} ${answered.what}`,
-      heading: answered.approved ? `${answered.title} approved` : `Changes asked for on ${answered.title}`,
-      preheader: `${actor.name} (${actor.clientName}) on ${answered.project_name}`,
+      subject: `${answer.icon} ${actor.clientName} ${answer.what}`,
+      heading: answer.heading,
+      preheader: `${actor.name} (${actor.clientName}) on ${deliverable.project_name}`,
       facts: [
-        ["Deliverable", answered.title],
-        ["Project", answered.project_name],
+        ["Deliverable", deliverable.title],
+        ["Project", deliverable.project_name],
         ["From", `${actor.name} (${actor.clientName})`],
-        ...(attached ? [["File", `${attached.filename} (on the project's Files tab)`] as [string, string]] : []),
+        ...(answer.fileName ? [["File", `${answer.fileName} (on the project's Files tab)`] as [string, string]] : []),
       ],
-      message: answered.approved ? null : note,
-      link: new URL(`/admin/projects/${answered.project_id}?tab=files`, siteUrl).toString(),
+      message: answer.note,
+      link: new URL(`/admin/projects/${deliverable.project_id}?tab=files`, siteUrl).toString(),
       linkLabel: "Open the project",
       replyTo: actor.email,
     },
-    { projectId: answered.project_id, clientId: actor.clientId },
+    { projectId: deliverable.project_id, clientId: actor.clientId },
   );
+}
+
+/** A short-lived link to the file attached to one of the client's requests for more changes; null when it isn't theirs. */
+export async function getPortalRequestFileUrl(actor: PortalActor, deliverableId: string, requestId: string): Promise<string | null> {
+  const row = await queryOne<{ file_path: string | null; file_name: string | null }>(
+    `select r.file_path, r.file_name from ${DELIVERABLE_REQUESTS_TABLE} r
+     join ${DELIVERABLES_TABLE} d on d.id = r.deliverable_id join ${PROJECTS_TABLE} p on p.id = d.project_id
+     where ${visibleProjects} and d.client_visible and d.id = $2 and r.id = $3`,
+    [actor.clientId, deliverableId, requestId],
+  );
+  return row?.file_path ? signedDownloadUrl(privateBucket(), row.file_path, row.file_name ?? "file", 120) : null;
 }
 
 /**

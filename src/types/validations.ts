@@ -11,6 +11,7 @@ import type { invoiceSchema, paymentSchema, proposalSchema } from "@/lib/validat
 import type { clientContactSchema, clientSchema, leadSchema } from "@/lib/validations/crm";
 import type { replySchema } from "@/lib/validations/email";
 import type {
+  deliverableRequestSchema,
   deliverableResponseSchema,
   portalInviteSchema,
   portalMessageSchema,
@@ -62,6 +63,7 @@ export type PortalThreadInput = z.infer<typeof portalThreadSchema>;
 export type PortalProfileInput = z.infer<typeof portalProfileSchema>;
 export type PortalShareInput = z.infer<typeof portalShareSchema>;
 export type DeliverableResponseInput = z.infer<typeof deliverableResponseSchema>;
+export type DeliverableRequestInput = z.infer<typeof deliverableRequestSchema>;
 export type TeamRequestInput = z.infer<typeof teamRequestSchema>;
 export type StaffMessageInput = z.infer<typeof staffMessageSchema>;
 export type StaffThreadFilters = z.infer<typeof staffThreadFiltersSchema>;

@@ -50,9 +50,38 @@ export interface PortalDeliverableRow {
   client_note: string | null;
   client_file_name: string | null;
   client_file_size: string | null;
+  requests: DeliverableRequestRow[];
   submitted_at: Date | null;
   responded_at: Date | null;
   approved_at: Date | null;
+}
+
+/**
+ * More changes the client asked for on a deliverable after their first answer, while we work on it or after approving
+ * it. Read as JSON inside the deliverable's own row (DELIVERABLE_REQUESTS_JSON), so the time is a string.
+ */
+export interface DeliverableRequestRow {
+  id: string;
+  author_id: string | null;
+  author_name: string | null;
+  note: string;
+  file_name: string | null;
+  file_size: number | null;
+  created_at: string;
+}
+
+export interface DeliverableRequest {
+  id: string;
+  note: string;
+  /** The file attached to it, downloaded with `?request=<id>`. */
+  file: { name: string; size: number } | null;
+  authorName: string;
+  createdAt: string;
+}
+
+/** A request as the portal shows it: `mine` marks the signed-in person's own. */
+export interface ClientDeliverableRequest extends DeliverableRequest {
+  mine: boolean;
 }
 
 export interface PortalMilestoneRow {
@@ -137,6 +166,8 @@ export interface ClientDeliverable {
   clientNote: string | null;
   /** The file the client attached when asking for changes. */
   yourFile: { name: string; size: number } | null;
+  /** More changes asked for since, oldest first. They go once the work comes back for review. */
+  requests: ClientDeliverableRequest[];
   submittedAt: string | null;
   respondedAt: string | null;
   approvedAt: string | null;
@@ -332,6 +363,10 @@ export interface PortalThreadRow {
   project_name: string | null;
   last_message_at: Date;
   preview: string | null;
+  last_author_id: string | null;
+  last_author_name: string | null;
+  last_author_image: string | null;
+  last_author_type: MessageAuthorType;
   unread: number;
   message_count: number;
 }
@@ -345,6 +380,8 @@ export interface ClientThread {
   lastMessageAt: string;
   /** The latest message the client may see, shortened. */
   preview: string | null;
+  /** Who wrote that latest message; a photo only for someone at the client. */
+  lastAuthor: { name: string; photo: string | null; staff: boolean; mine: boolean };
   unread: number;
   messageCount: number;
 }
@@ -354,6 +391,7 @@ export interface PortalMessageRow {
   author_type: MessageAuthorType;
   author_id: string | null;
   author_name: string | null;
+  author_image: string | null;
   body: string;
   created_at: Date;
 }
@@ -377,6 +415,8 @@ export interface ClientMessage {
   authorName: string;
   /** Written by the signed-in person, shown on their side of the thread. */
   mine: boolean;
+  /** A client author's profile photo; the team shows as initials. */
+  photo: string | null;
   body: string;
   createdAt: string;
   attachments: ClientMessageAttachment[];
@@ -403,7 +443,22 @@ export interface PortalProfileRow {
   client_email: string | null;
   client_phone: string | null;
   client_website: string | null;
+  email_on_messages: boolean;
+  email_on_progress: boolean;
+  email_on_meetings: boolean;
 }
+
+/** Which emails a portal login wants. The portal's own notifications always arrive; these are only the emails. */
+export interface EmailPreferences {
+  /** A reply from the team in a conversation. */
+  messages: boolean;
+  /** Work ready for review and progress updates. */
+  progress: boolean;
+  /** Meetings booked, moved, cancelled or coming up. */
+  meetings: boolean;
+}
+
+export type EmailPreference = keyof EmailPreferences;
 
 export interface PortalProfile {
   name: string;
@@ -414,6 +469,7 @@ export interface PortalProfile {
   jobTitle: string | null;
   /** The client's record, read-only here: the team keeps it up to date. */
   company: { name: string; email: string | null; phone: string | null; website: string | null };
+  emails: EmailPreferences;
 }
 
 /** A portal notification has the same shape as a staff one; it just belongs to a client login. */

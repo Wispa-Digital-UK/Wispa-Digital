@@ -1,11 +1,11 @@
 import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { NewThreadButton } from "@/components/portal/NewThreadButton";
 import { NextMeetingCard } from "@/components/portal/NextMeetingCard";
 import { NextStepsCard } from "@/components/portal/NextStepsCard";
 import { PortalActivityList } from "@/components/portal/PortalActivityList";
 import { ProjectCards } from "@/components/portal/ProjectCards";
+import { QuickActions } from "@/components/portal/QuickActions";
 import { Card, CardHeader } from "@/components/ui/card";
 import { requireClientSession } from "@/lib/portal-auth";
 import { portalCan } from "@/lib/portal-permissions";
@@ -18,23 +18,32 @@ export default async function PortalOverviewPage() {
   const overview = await getPortalOverview(actor);
   const firstName = actor.name.split(/\s+/)[0] || actor.name;
   const showMeetings = portalCan(actor, "meetings");
+  const projectOptions = overview.projects.filter((item) => item.status !== "completed").map((item) => ({ value: item.id, label: item.name }));
+  const actions = { canMessage: portalCan(actor, "messages"), canShare: portalCan(actor, "documents"), canMeet: showMeetings };
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-[26px] font-semibold tracking-tight text-ink-950">Hello, {firstName} 👋</h1>
-          <p className="mt-1 text-sm text-ink-500">Here&rsquo;s where your work with us stands today.</p>
-        </div>
-        {portalCan(actor, "messages") && overview.projects.length ? (
-          <NewThreadButton projects={overview.projects.map((item) => ({ value: item.id, label: item.name }))} label="Ask a question" variant="secondary" />
-        ) : null}
+      <div>
+        <h1 className="font-display text-[26px] font-semibold tracking-tight text-ink-950">Hello, {firstName} 👋</h1>
+        <p className="mt-1 text-sm text-ink-500">Here&rsquo;s where your work with us stands today.</p>
       </div>
 
       <div className={showMeetings ? "grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]" : undefined}>
         <NextStepsCard steps={overview.nextSteps} />
         {showMeetings ? <NextMeetingCard meeting={overview.nextMeeting} showProject /> : null}
       </div>
+
+      {projectOptions.length ? (
+        <section aria-labelledby="quick-actions" className="space-y-3">
+          <div>
+            <h2 id="quick-actions" className="font-display text-lg font-semibold text-ink-950">
+              How can we help?
+            </h2>
+            <p className="text-[13px] text-ink-500">Something new in mind, a file for us, or a question: send it from here, with notes and files.</p>
+          </div>
+          <QuickActions projects={projectOptions} {...actions} />
+        </section>
+      ) : null}
 
       <section aria-labelledby="your-projects" className="space-y-3">
         <div className="flex items-center justify-between gap-3">

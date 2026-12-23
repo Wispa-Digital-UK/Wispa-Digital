@@ -50,7 +50,7 @@ describe("deliverable review with a file", { skip: !enabled && "set REVIEW_TESTS
       `select a.user_id, u.email, u.name from admins a join users u on u.id = a.user_id where a.status = 'active' and a.role = 'admin' order by u.created_at limit 1`,
     );
     assert.ok(admin, "needs an active admin");
-    staff = { userId: admin.user_id, email: admin.email, name: admin.name, role: "admin", permissions: ["projects:view", "deliverables:view", "deliverables:edit"] };
+    staff = { userId: admin.user_id, email: admin.email, name: admin.name, role: "admin", permissions: ["projects:view", "deliverables:view", "deliverables:edit", "deliverables:delete"] };
     const project = await db.queryOne<{ id: string }>(
       `insert into projects (client_id, name, status, client_visible) values ($1, $2, 'active', true) returning id`,
       [client.clientId, PROJECT],
@@ -132,5 +132,58 @@ describe("deliverable review with a file", { skip: !enabled && "set REVIEW_TESTS
     assert.equal(seen?.status, "approved");
     assert.ok(seen?.approvedAt && Date.parse(seen.approvedAt) >= started.getTime(), "with when it was approved");
     await assert.rejects(portal.respondToDeliverable(client, deliverableId, { decision: "approve", note: null, file: null }), /already approved/);
+  });
+
+  test("changes remembered later: approved work goes back into the works, more join the list, and they go once it's back", async () => {
+    const file = await attach("QA-TEST extra.pdf");
+    assert.equal(await portal.addDeliverableRequest(client, deliverableId, { note: "QA-TEST also the footer phone number", file }), true, "it reopens approved work");
+    let seen = (await portal.listPortalDeliverables(client)).find((item) => item.id === deliverableId);
+    assert.equal(seen?.status, "changes_requested");
+    assert.equal(seen?.approvedAt, null);
+    assert.equal(seen?.requests.length, 1);
+    assert.equal(seen?.requests[0].mine, true);
+    assert.equal(seen?.requests[0].file?.name, "QA-TEST extra.pdf");
+
+    assert.equal(await portal.addDeliverableRequest(client, deliverableId, { note: "QA-TEST and the favicon", file: null }), false, "more on work in hand");
+    seen = (await portal.getPortalProject(client, projectId))?.deliverables.find((item) => item.id === deliverableId);
+    assert.deepEqual(seen?.requests.map((request) => request.note), ["QA-TEST also the footer phone number", "QA-TEST and the favicon"], "oldest first, on the project too");
+
+    const [first] = seen!.requests;
+    const theirs = await portal.getPortalRequestFileUrl(client, deliverableId, first.id);
+    assert.ok(theirs, "the client can download the file again");
+    assert.match(await (await fetch(theirs)).text(), /QA-TEST extra/);
+    const stranger = { ...client, clientId: "00000000-0000-4000-8000-000000000000" };
+    assert.equal(await portal.getPortalRequestFileUrl(stranger, deliverableId, first.id), null, "another client can't");
+    assert.equal(await portal.getPortalRequestFileUrl(client, "00000000-0000-4000-8000-000000000000", first.id), null, "nor through another deliverable");
+
+    const team = (await files.listProjectDeliverables(staff, projectId)).find((item) => item.id === deliverableId);
+    assert.equal(team?.requests.length, 2, "the team sees every request");
+    assert.equal(team?.requests[0].authorName, client.name);
+    assert.ok(await files.getStaffRequestFileUrl(staff, deliverableId, first.id), "and can download the file");
+
+    await files.updateDeliverable(staff, deliverableId, {
+      title: "QA-TEST homepage design",
+      description: null,
+      status: "awaiting_approval",
+      dueDate: null,
+      internalNotes: null,
+      clientVisible: true,
+      file: null,
+    });
+    const back = (await files.listProjectDeliverables(staff, projectId)).find((item) => item.id === deliverableId);
+    assert.equal(back?.requests.length, 0, "sending it back for review closes the round");
+    assert.equal(await storage.objectExists(storage.privateBucket(), file.path), false, "and removes the files");
+    await assert.rejects(portal.addDeliverableRequest(client, deliverableId, { note: "QA-TEST", file: null }), /waiting for your review/, "review has its own buttons");
+  });
+
+  test("deleting work removes the files on its requests too", async () => {
+    const row = await db.queryOne<{ id: string }>(
+      `insert into deliverables (project_id, title, status, client_visible) values ($1, 'QA-TEST brochure', 'in_progress', true) returning id`,
+      [projectId],
+    );
+    const file = await attach("QA-TEST brochure notes.pdf");
+    assert.equal(await portal.addDeliverableRequest(client, row!.id, { note: "QA-TEST before you start: use the new photos", file }), false);
+    await files.deleteDeliverable(staff, row!.id);
+    assert.equal(await storage.objectExists(storage.privateBucket(), file.path), false);
   });
 });

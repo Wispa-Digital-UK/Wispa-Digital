@@ -1,5 +1,5 @@
 import type { ActivityEntry } from "@/types/models/system";
-import type { DeliverableStatus, DocumentCategory, PortalUserStatus, ProjectStatus } from "@/types/models/portal";
+import type { DeliverableRequest, DeliverableRequestRow, DeliverableStatus, DocumentCategory, PortalUserStatus, ProjectStatus } from "@/types/models/portal";
 
 /*
  * The project workspace, as the team sees it. Unlike the portal's rows these carry budget, internal notes,
@@ -267,6 +267,7 @@ export interface StaffDeliverableRow {
   file_size: string | null;
   client_file_name: string | null;
   client_file_size: string | null;
+  requests: DeliverableRequestRow[];
   version: number;
   updated_at: Date;
 }
@@ -286,6 +287,8 @@ export interface StaffDeliverable {
   clientNote: string | null;
   /** The file the client attached when asking for changes, downloaded with `?file=client`. */
   clientFile: { name: string; size: number } | null;
+  /** More changes the client asked for since their first answer, oldest first. */
+  requests: DeliverableRequest[];
   internalNotes: string | null;
   clientVisible: boolean;
   fileName: string | null;

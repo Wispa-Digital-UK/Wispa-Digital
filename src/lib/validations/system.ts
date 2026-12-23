@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { MEDIA_MIME_TYPES, mediaKinds, socialPlatforms, VIDEO_SOURCE_MAX_BYTES, values } from "@/config/options";
+import { PASSWORD_MIN_LENGTH } from "@/config/passwords";
 import { maxBytesFor, tooLargeMessage } from "@/lib/media-kinds";
 import { normalizePath } from "@/lib/seo-paths";
 import {
@@ -43,7 +44,7 @@ export const siteSettingsSchema = z.object({
 });
 const password = z
   .string()
-  .min(10, "Use at least 10 characters")
+  .min(PASSWORD_MIN_LENGTH, `Use at least ${PASSWORD_MIN_LENGTH} characters`)
   .max(128, "Use at most 128 characters");
 
 export const inviteAdminSchema = z.object({

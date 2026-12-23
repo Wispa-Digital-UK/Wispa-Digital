@@ -8,7 +8,7 @@ import { assertCan } from "@/lib/permissions";
 import { createSignedUpload, privateBucket, removeObjects, signedDownloadUrl } from "@/lib/storage";
 import { checkStoredUpload, safeFileName } from "@/lib/stored-upload";
 import { CLIENTS_TABLE } from "@/models/crm";
-import { CLIENT_DOCUMENTS_TABLE, DELIVERABLES_TABLE, PROJECTS_TABLE, sharedByClient } from "@/models/portal";
+import { CLIENT_DOCUMENTS_TABLE, DELIVERABLE_REQUESTS_JSON, DELIVERABLE_REQUESTS_TABLE, DELIVERABLES_TABLE, PROJECTS_TABLE, sharedByClient } from "@/models/portal";
 import { toStaffDeliverable, toStaffDocument } from "@/models/projects";
 import { USERS_TABLE } from "@/models/system";
 import { logActivity } from "@/services/activity-log";
@@ -29,7 +29,7 @@ import type { DeliverableInput, DocumentInput } from "@/types/validations";
  */
 
 const selectDeliverable = `
-  select d.*, d.due_date::text as due_date, p.name as project_name, c.name as client_name
+  select d.*, d.due_date::text as due_date, p.name as project_name, c.name as client_name, ${DELIVERABLE_REQUESTS_JSON} as requests
   from ${DELIVERABLES_TABLE} d
   join ${PROJECTS_TABLE} p on p.id = d.project_id
   join ${CLIENTS_TABLE} c on c.id = p.client_id`;
@@ -141,8 +141,9 @@ export async function createDeliverable(actor: AdminActor, projectId: string, in
 }
 
 /**
- * Saves a deliverable. A new file replaces the last and bumps the version; sending it for review again clears the
- * client's last answer, and the file they attached to it. Old files are removed once the change is saved.
+ * Saves a deliverable. A new file replaces the last and bumps the version. Sending it for review again, or marking it
+ * approved, closes the client's round of changes: their last answer, their requests for more changes and the files
+ * attached to them go. Old files are removed once the change is saved.
  */
 export async function updateDeliverable(actor: AdminActor, id: string, input: DeliverableInput): Promise<void> {
   assertCan(actor, "deliverables:edit");
@@ -158,16 +159,17 @@ export async function updateDeliverable(actor: AdminActor, id: string, input: De
     const newFile = input.file && input.file.path !== before.file_path ? input.file : null;
     const stored = newFile ? await checkUpload(before.client_id, "deliverables", newFile.path) : null;
     const resubmitted = input.status === "awaiting_approval" && before.status !== "awaiting_approval";
+    const closed = resubmitted || (input.status === "approved" && before.status !== "approved");
     await query(
       `update ${DELIVERABLES_TABLE} set title = $2, description = $3, status = $4, due_date = $5, internal_notes = $6, client_visible = $7,
          file_path = coalesce($8, file_path), file_name = coalesce($9, file_name), file_size = coalesce($10, file_size),
          version = version + case when $8::text is not null and file_path is not null then 1 else 0 end,
          submitted_at = case when $11 then now() else submitted_at end,
-         responded_at = case when $11 then null else responded_at end,
-         client_note = case when $11 then null else client_note end,
-         client_file_path = case when $11 then null else client_file_path end,
-         client_file_name = case when $11 then null else client_file_name end,
-         client_file_size = case when $11 then null else client_file_size end,
+         responded_at = case when $12 then null else responded_at end,
+         client_note = case when $12 then null else client_note end,
+         client_file_path = case when $12 then null else client_file_path end,
+         client_file_name = case when $12 then null else client_file_name end,
+         client_file_size = case when $12 then null else client_file_size end,
          approved_at = case when $4 = 'approved' then coalesce(approved_at, now()) else null end
        where id = $1`,
       [
@@ -182,9 +184,13 @@ export async function updateDeliverable(actor: AdminActor, id: string, input: De
         newFile?.filename ?? null,
         stored ? Math.max(stored.size, 1) : null,
         resubmitted,
+        closed,
       ],
       client,
     );
+    const requestFiles = closed
+      ? await query<{ file_path: string | null }>(`delete from ${DELIVERABLE_REQUESTS_TABLE} where deliverable_id = $1 returning file_path`, [id], client)
+      : [];
     const what =
       before.status !== input.status
         ? `Marked “${input.title}” ${staffDeliverableLabels[input.status].toLowerCase()}`
@@ -193,7 +199,8 @@ export async function updateDeliverable(actor: AdminActor, id: string, input: De
           : `Edited deliverable “${input.title}”`;
     await logActivity(client, actor, { action: before.status !== input.status ? "status" : "update", entityType: "deliverable", entityId: id, projectId: before.project_id, summary: what });
     const asked = (resubmitted || (input.clientVisible && !before.client_visible)) && (await askClient(client, before.client_id, before.project_id, input.title, input.clientVisible, input.status));
-    return { old: [newFile ? before.file_path : null, resubmitted ? before.client_file_path : null].filter((path): path is string => Boolean(path)), asked, projectId: before.project_id };
+    const old = [newFile ? before.file_path : null, closed ? before.client_file_path : null, ...requestFiles.map((request) => request.file_path)];
+    return { old: old.filter((path): path is string => Boolean(path)), asked, projectId: before.project_id };
   });
   if (saved.old.length) await removeObjects(privateBucket(), saved.old).catch((error) => console.error("[files] could not remove the old version", error));
   if (saved.asked) await sendDeliverableEmail(actor, saved.projectId, input.title);
@@ -225,6 +232,8 @@ export async function setDeliverableVisible(actor: AdminActor, id: string, visib
 export async function deleteDeliverable(actor: AdminActor, id: string): Promise<void> {
   assertCan(actor, "deliverables:delete");
   const paths = await transaction(async (client) => {
+    // Its requests for more changes go with it; their files are collected first.
+    const requestFiles = await query<{ file_path: string }>(`select file_path from ${DELIVERABLE_REQUESTS_TABLE} where deliverable_id = $1 and file_path is not null`, [id], client);
     const row = await queryOne<{ title: string; project_id: string; file_path: string | null; client_file_path: string | null }>(
       `delete from ${DELIVERABLES_TABLE} where id = $1 returning title, project_id, file_path, client_file_path`,
       [id],
@@ -232,7 +241,7 @@ export async function deleteDeliverable(actor: AdminActor, id: string): Promise<
     );
     if (!row) throw new NotFoundError();
     await logActivity(client, actor, { action: "delete", entityType: "deliverable", entityId: id, projectId: row.project_id, summary: `Deleted deliverable “${row.title}”` });
-    return [row.file_path, row.client_file_path].filter((path): path is string => Boolean(path));
+    return [row.file_path, row.client_file_path, ...requestFiles.map((request) => request.file_path)].filter((path): path is string => Boolean(path));
   });
   if (paths.length) await removeObjects(privateBucket(), paths).catch((error) => console.error("[files] could not remove a deliverable's file", error));
 }
@@ -247,6 +256,16 @@ export async function getStaffDeliverableUrl(actor: AdminActor, id: string, whic
   const [path, name] = which === "client" ? [row?.client_file_path, row?.client_file_name] : [row?.file_path, row?.file_name];
   if (!path) return null;
   return signedDownloadUrl(privateBucket(), path, name ?? "deliverable", 120);
+}
+
+/** A two-minute link to the file the client attached to one of their requests for more changes; null when there is none. */
+export async function getStaffRequestFileUrl(actor: AdminActor, deliverableId: string, requestId: string): Promise<string | null> {
+  assertCan(actor, "deliverables:view");
+  const row = await queryOne<{ file_path: string | null; file_name: string | null }>(
+    `select file_path, file_name from ${DELIVERABLE_REQUESTS_TABLE} where deliverable_id = $1 and id = $2`,
+    [deliverableId, requestId],
+  );
+  return row?.file_path ? signedDownloadUrl(privateBucket(), row.file_path, row.file_name ?? "file", 120) : null;
 }
 
 // --- Documents ----------------------------------------------------------------

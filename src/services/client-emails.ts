@@ -9,7 +9,7 @@ import { MESSAGE_THREADS_TABLE, PORTAL_USERS_TABLE, PROJECTS_TABLE, shownToClien
 import { MEETINGS_TABLE } from "@/models/projects";
 import { USERS_TABLE } from "@/models/system";
 import { TEAM_REQUESTS_TABLE } from "@/models/team-requests";
-import { projectRecipient, sendLoggedEmail, sendTeamAlert } from "@/services/emails";
+import { emailWanted, projectRecipient, sendLoggedEmail, sendTeamAlert } from "@/services/emails";
 import { getBillingSender } from "@/services/site-settings";
 import type { AdminActor, PortalActor } from "@/types/auth";
 import type { MeetingEmailRow, MeetingNotice, TeamRequestEmailRow, ThreadEmailRow } from "@/types/services";
@@ -50,14 +50,17 @@ const run = async (label: string, work: () => Promise<unknown>): Promise<void> =
   }
 };
 
-/** The team wrote to the client: their portal logins that can read messages get an email, spaced out per conversation. */
+/**
+ * The team wrote to the client: their portal logins that can read messages, and haven't turned these emails off, get
+ * an email, spaced out per conversation.
+ */
 export async function emailClientAboutMessage(actor: AdminActor, threadId: string, body: string): Promise<void> {
   await run("client message email", async () => {
     const thread = await claimThreadEmail(threadId, "client");
     if (!thread) return;
     const people = await query<{ name: string; email: string }>(
       `select u.name, u.email from ${PORTAL_USERS_TABLE} pu join ${USERS_TABLE} u on u.id = pu.user_id
-       where pu.client_id = $1 and pu.status = 'active' and 'messages' = any(pu.permissions)`,
+       where pu.client_id = $1 and pu.status = 'active' and 'messages' = any(pu.permissions) and pu.email_on_messages`,
       [thread.client_id],
     );
     if (!people.length) return;
@@ -157,7 +160,7 @@ export async function emailClientAboutMeeting(actor: AdminActor | null, meetingI
     if (!meeting) return;
     const contact = await projectRecipient(meeting.project_id);
     const to = meeting.attendee_email ?? contact?.email;
-    if (!to || !contact) return;
+    if (!to || !contact || !(await emailWanted(contact.client_id, to, "meetings"))) return;
     const sender = await getBillingSender();
     const notice: MeetingNotice = {
       change,
