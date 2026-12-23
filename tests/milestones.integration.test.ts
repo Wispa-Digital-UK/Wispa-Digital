@@ -86,4 +86,23 @@ describe("milestone details", { skip: !enabled && "set MILESTONE_TESTS=1 to run 
     await milestones.updateMilestone(staff, made!.id, { title: "QA-TEST design signed off", description: null, dueDate: null, clientVisible: true });
     assert.equal((await milestones.listMilestones(staff, projectId))[0]?.description, null, "details can be cleared");
   });
+
+  test("the client's project page leads with the latest progress, by the digest's rules", async () => {
+    await milestones.createMilestone(staff, projectId, { title: "QA-TEST build the shop", description: "QA-TEST product pages and checkout.", dueDate: "2027-01-15", clientVisible: true });
+    await milestones.createMilestone(staff, projectId, { title: "QA-TEST team only step", description: null, dueDate: null, clientVisible: false });
+
+    const page = await portal.getPortalProject(client, projectId);
+    assert.deepEqual(page?.latest.done.map((step) => step.title), ["QA-TEST design signed off"], "what was finished lately");
+    assert.equal(page?.latest.next?.title, "QA-TEST build the shop", "the next step the client may see");
+    assert.equal(page?.latest.next?.description, "QA-TEST product pages and checkout.");
+    assert.deepEqual(page?.latest.meetings, [], "meetings stay out for a login that may not see them");
+
+    const preview = await digest.previewProgressDigest(staff, projectId);
+    assert.match(preview.text, /Next milestone: QA-TEST build the shop/, "the digest names the same next step");
+    assert.doesNotMatch(preview.text, /team only/, "hidden steps stay out of the digest");
+
+    const restricted = await portal.getPortalProject({ ...client, permissions: [] }, projectId);
+    assert.deepEqual(restricted?.latest.done, [], "a login without milestones sees no steps");
+    assert.equal(restricted?.latest.next, null);
+  });
 });

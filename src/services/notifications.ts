@@ -75,6 +75,7 @@ export async function getLivePulse(actor: NotificationOwner, withMessages: boole
   );
   return {
     version: [row?.unread ?? 0, row?.latest?.getTime() ?? 0, row?.message?.getTime() ?? 0].join("."),
+    count: row?.unread ?? 0,
     unread: row?.fresh ?? [],
   };
 }

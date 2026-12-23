@@ -132,6 +132,19 @@ export interface ClientProjectDetail extends ClientProject {
   deliverables: ClientDeliverable[];
   milestones: ClientMilestone[];
   team: ClientTeamMember[];
+  latest: LatestProgress;
+}
+
+/**
+ * The top of a client's project page, by the progress digest's rules: what was finished lately, what's next, what
+ * waits for them and the next meetings. Each part is empty when the login may not see that part of the portal.
+ */
+export interface LatestProgress {
+  /** Milestones finished in the last two weeks, newest first. */
+  done: ClientMilestone[];
+  next: ClientMilestone | null;
+  awaitingYou: ClientDeliverable[];
+  meetings: ClientMeeting[];
 }
 
 export interface PortalEvent {

@@ -185,7 +185,7 @@ export function progressDigestEmail(to: string, name: string, digest: ProgressDi
     ...(digest.next ? [["Next milestone", digest.next.dueDate ? `${digest.next.title} (${formatDate(digest.next.dueDate)})` : digest.next.title] as [string, string]] : []),
   ];
   const sections: [string, string[]][] = [
-    ["Finished lately", digest.done],
+    ["Finished lately", digest.done.map((step) => (step.description ? `${step.title}: ${step.description}` : step.title))],
     ["Waiting for you", digest.awaitingYou.map((title) => `${title}: ready for your review`)],
     ["Coming up", digest.meetings.map((meeting) => `${meeting.title}, ${formatWithZone(meeting.startsAt, "weekdayDateTime")}`)],
   ];

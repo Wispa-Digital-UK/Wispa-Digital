@@ -16,6 +16,7 @@ import type {
   ClientProposalSummary,
   ClientTeamMember,
   ClientThread,
+  LatestProgress,
   PortalAlert,
   PortalEvent,
   PortalNotification,
@@ -97,6 +98,19 @@ export interface PortalPageHeaderProps {
 
 export interface MilestoneListProps {
   milestones: ClientMilestone[];
+}
+
+export interface LatestProgressProps {
+  latest: LatestProgress;
+}
+
+/** One part of the "Latest progress" card: an icon in its tone, a heading and its list. */
+export interface ProgressSectionProps {
+  icon: LucideIcon;
+  /** Text colour class for the icon. */
+  tone: string;
+  title: string;
+  children: ReactNode;
 }
 
 export interface ProjectTeamProps {

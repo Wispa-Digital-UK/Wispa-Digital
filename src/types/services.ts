@@ -324,8 +324,8 @@ export interface ProgressDigest {
   progress: number;
   /** yyyy-mm-dd. */
   dueDate: string | null;
-  /** Milestones finished in the last two weeks. */
-  done: string[];
+  /** Milestones finished in the last two weeks, with what each covered. */
+  done: { title: string; description: string | null }[];
   next: { title: string; dueDate: string | null } | null;
   /** Deliverables shared with the client and waiting for their review. */
   awaitingYou: string[];
@@ -718,5 +718,7 @@ export interface LiveNotice {
 /** The shell's check for news: a fingerprint that changes when anything arrives, and the newest unread notifications. */
 export interface LivePulse {
   version: string;
+  /** How many notifications are unread in all, for the tab's title. */
+  count: number;
   unread: LiveNotice[];
 }
