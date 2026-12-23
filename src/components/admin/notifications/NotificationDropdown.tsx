@@ -26,9 +26,11 @@ export function NotificationDropdown({ unread: initialUnread, compact = false, l
   const [failed, setFailed] = useState(false);
   const [, startTransition] = useTransition();
 
-  // A server render with a newer count (after a refresh) wins over the last poll.
+  // A server render with a newer count (after a refresh) wins over the last poll. A higher one makes the badge pop.
   const [seen, setSeen] = useState(initialUnread);
+  const [arrivals, setArrivals] = useState(0);
   if (initialUnread !== seen) {
+    if (initialUnread > seen) setArrivals(arrivals + 1);
     setSeen(initialUnread);
     setUnread(initialUnread);
   }
@@ -87,7 +89,13 @@ export function NotificationDropdown({ unread: initialUnread, compact = false, l
       >
         <Bell className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
         {unread ? (
-          <span className="absolute -top-0.5 -right-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-linear-to-r from-teal-400 to-cyan-400 px-1 text-[10px] font-bold text-on-accent tabular-nums shadow-[0_0_12px_rgb(45_212_191/0.6)] ring-2 ring-paper">
+          <span
+            key={arrivals}
+            className={cn(
+              "absolute -top-0.5 -right-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-linear-to-r from-teal-400 to-cyan-400 px-1 text-[10px] font-bold text-on-accent tabular-nums shadow-[0_0_12px_rgb(45_212_191/0.6)] ring-2 ring-paper",
+              arrivals > 0 && "animate-pop",
+            )}
+          >
             {unread > 99 ? "99+" : unread}
           </span>
         ) : null}

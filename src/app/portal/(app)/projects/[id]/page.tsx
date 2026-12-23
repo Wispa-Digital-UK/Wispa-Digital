@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DeliverableList } from "@/components/portal/DeliverableList";
+import { LatestProgress } from "@/components/portal/LatestProgress";
 import { MilestoneList } from "@/components/portal/MilestoneList";
 import { PortalPageHeader } from "@/components/portal/PortalPageHeader";
 import { ProgressBar } from "@/components/portal/ProgressBar";
@@ -73,6 +74,8 @@ export default async function PortalProjectPage({ params }: PageProps<"/portal/p
           </div>
         </CardBody>
       </Card>
+
+      <LatestProgress latest={project.latest} />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <Card>

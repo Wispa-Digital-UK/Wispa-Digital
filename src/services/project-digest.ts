@@ -1,9 +1,11 @@
 import "server-only";
 import { projectStatusLabels } from "@/config/portal";
+import { RECENT_PROGRESS_DAYS, UPCOMING_MEETINGS_SHOWN } from "@/config/projects";
 import { query, queryOne, transaction } from "@/lib/db";
 import { canSendEmail, progressDigestEmail } from "@/lib/email";
 import { ConflictError, NotFoundError } from "@/lib/errors";
 import { assertCan } from "@/lib/permissions";
+import { digestNotice } from "@/lib/progress-digest";
 import { CLIENT_CONTACTS_TABLE, CLIENTS_TABLE } from "@/models/crm";
 import { DELIVERABLES_TABLE, MILESTONES_TABLE, PROJECTS_TABLE } from "@/models/portal";
 import { MEETINGS_TABLE, PROJECT_CONTACTS_TABLE } from "@/models/projects";
@@ -19,9 +21,6 @@ import type { DigestPreview, ProgressDigest } from "@/types/services";
  * The progress digest: a short, client-safe email about where a project is up to, sent on request from its Audit
  * tab to the main contact (or the client's own email). It reads only what the portal would show the client.
  */
-
-/** How far back "Finished lately" looks. */
-const RECENT_DAYS = 14;
 
 async function readDigest(projectId: string): Promise<{ digest: ProgressDigest; to: DigestPreview["to"]; clientId: string }> {
   const project = await queryOne<{
@@ -48,7 +47,7 @@ async function readDigest(projectId: string): Promise<{ digest: ProgressDigest; 
   const [done, next, awaiting, meetings] = await Promise.all([
     query<{ title: string; description: string | null }>(
       `select title, description from ${MILESTONES_TABLE} where project_id = $1 and client_visible and completed_at > now() - make_interval(days => $2) order by completed_at`,
-      [projectId, RECENT_DAYS],
+      [projectId, RECENT_PROGRESS_DAYS],
     ),
     queryOne<{ title: string; due_date: string | null }>(
       `select title, due_date::text as due_date from ${MILESTONES_TABLE} where project_id = $1 and client_visible and completed_at is null
@@ -57,8 +56,8 @@ async function readDigest(projectId: string): Promise<{ digest: ProgressDigest; 
     ),
     query<{ title: string }>(`select title from ${DELIVERABLES_TABLE} where project_id = $1 and client_visible and status = 'awaiting_approval' order by due_date nulls last`, [projectId]),
     query<{ title: string; starts_at: Date }>(
-      `select title, starts_at from ${MEETINGS_TABLE} where project_id = $1 and status = 'scheduled' and starts_at > now() order by starts_at limit 3`,
-      [projectId],
+      `select title, starts_at from ${MEETINGS_TABLE} where project_id = $1 and status = 'scheduled' and starts_at > now() order by starts_at limit $2`,
+      [projectId, UPCOMING_MEETINGS_SHOWN],
     ),
   ]);
   return {
@@ -70,7 +69,7 @@ async function readDigest(projectId: string): Promise<{ digest: ProgressDigest; 
       statusLabel: projectStatusLabels[project.status],
       progress: project.progress,
       dueDate: project.due_date,
-      done: done.map((row) => (row.description ? `${row.title}: ${row.description}` : row.title)),
+      done,
       next: next ? { title: next.title, dueDate: next.due_date } : null,
       awaitingYou: awaiting.map((row) => row.title),
       meetings: meetings.map((row) => ({ title: row.title, startsAt: row.starts_at })),
@@ -99,13 +98,7 @@ export async function sendProgressDigest(actor: AdminActor, projectId: string): 
   if (!sent) throw new ConflictError("Resend couldn’t send it. The attempt is on the Emails tab; check the address and try again.");
   await transaction(async (client) => {
     await logActivity(client, actor, { action: "send", entityType: "project", entityId: projectId, projectId, summary: `Sent a progress digest to ${to.email}` });
-    const next = digest.next ? ` · Next: ${digest.next.title}` : "";
-    await notifyClient(
-      client,
-      clientId,
-      { type: "system", title: `Progress update: ${digest.projectName}`, message: `${digest.statusLabel} · ${digest.progress}% done${next}`, link: `/portal/projects/${projectId}` },
-      projectId,
-    );
+    await notifyClient(client, clientId, { type: "system", title: `Progress update: ${digest.projectName}`, message: digestNotice(digest), link: `/portal/projects/${projectId}` }, projectId);
   });
   return to.email;
 }

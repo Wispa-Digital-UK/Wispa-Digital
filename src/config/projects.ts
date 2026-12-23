@@ -178,3 +178,9 @@ export const PROJECT_FILE_ACCEPT = `${ATTACHMENT_ACCEPT},.mp4,.mov,.webm`;
 
 /** History entries per page on a project's People & log tab. */
 export const AUDIT_PAGE_SIZE = 30;
+
+/** How far back "Finished lately" looks, in the progress digest and on the client's project page alike. */
+export const RECENT_PROGRESS_DAYS = 14;
+
+/** Upcoming meetings the digest and the client's project page list. */
+export const UPCOMING_MEETINGS_SHOWN = 3;

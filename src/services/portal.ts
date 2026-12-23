@@ -1,4 +1,5 @@
 import "server-only";
+import { RECENT_PROGRESS_DAYS, UPCOMING_MEETINGS_SHOWN } from "@/config/projects";
 import { siteUrl } from "@/config/site";
 import { query, queryOne, transaction } from "@/lib/db";
 import { ConflictError, NotFoundError } from "@/lib/errors";
@@ -16,12 +17,14 @@ import {
   shownToClient,
   toClientActivityActor,
   toClientDeliverable,
+  toClientMeeting,
   toClientMilestone,
   toClientProject,
   toClientTeamMember,
   toPortalEvent,
   UNREAD_MESSAGES_SQL,
 } from "@/models/portal";
+import { MEETINGS_TABLE } from "@/models/projects";
 import { ADMINS_TABLE, USERS_TABLE } from "@/models/system";
 import { logActivity } from "@/services/activity-log";
 import { sendTeamAlert } from "@/services/emails";
@@ -38,6 +41,7 @@ import type {
   PortalDeadlineRow,
   PortalDeliverableRow,
   PortalEventRow,
+  PortalMeetingRow,
   PortalMilestoneRow,
   PortalOverview,
   PortalProjectRow,
@@ -236,7 +240,7 @@ export async function listPortalProjects(actor: PortalActor): Promise<ClientProj
 export async function getPortalProject(actor: PortalActor, id: string): Promise<ClientProjectDetail | null> {
   const params = [actor.clientId, id];
   const showMilestones = portalCan(actor, "milestones");
-  const [project, deliverables, milestones, team] = await Promise.all([
+  const [project, deliverables, milestones, team, recentlyDone, meetings] = await Promise.all([
     queryOne<PortalProjectRow>(
       `select p.id, p.name, p.summary, p.status, p.progress, p.start_date::text as start_date, p.due_date::text as due_date from ${PROJECTS_TABLE} p
        where ${visibleProjects} and p.id = $2`,
@@ -258,13 +262,36 @@ export async function getPortalProject(actor: PortalActor, id: string): Promise<
        order by pm.created_at, u.name`,
       params,
     ),
+    showMilestones ? query<PortalMilestoneRow>(
+      `select m.id, m.title, m.description, m.due_date::text as due_date, m.completed_at from ${MILESTONES_TABLE} m
+       join ${PROJECTS_TABLE} p on p.id = m.project_id
+       where ${visibleProjects} and m.project_id = $2 and m.client_visible and m.completed_at > now() - make_interval(days => $3)
+       order by m.completed_at desc`,
+      [...params, RECENT_PROGRESS_DAYS],
+    ) : [],
+    portalCan(actor, "meetings") ? query<PortalMeetingRow>(
+      `select m.id, m.project_id, p.name as project_name, m.title, m.starts_at, m.ends_at, m.meeting_url, m.status, m.client_booked, true as upcoming
+       from ${MEETINGS_TABLE} m join ${PROJECTS_TABLE} p on p.id = m.project_id
+       where ${visibleProjects} and m.client_id = $1 and m.project_id = $2 and m.status = 'scheduled' and m.ends_at > now()
+       order by m.starts_at limit $3`,
+      [...params, UPCOMING_MEETINGS_SHOWN],
+    ) : [],
   ]);
   if (!project) return null;
-  return {
+  const detail = {
     ...toClientProject(project),
     deliverables: deliverables.map(toClientDeliverable),
     milestones: milestones.map(toClientMilestone),
     team: team.map(toClientTeamMember),
+  };
+  return {
+    ...detail,
+    latest: {
+      done: recentlyDone.map(toClientMilestone),
+      next: detail.milestones.find((milestone) => !milestone.completedAt) ?? null,
+      awaitingYou: detail.deliverables.filter((deliverable) => deliverable.status === "awaiting_approval"),
+      meetings: meetings.map(toClientMeeting),
+    },
   };
 }
 
