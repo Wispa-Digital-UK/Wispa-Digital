@@ -6,5 +6,5 @@ export const quickAddItems: QuickAddItem[] = [
   { label: "Add client", href: "/admin/clients/new", icon: "clients", permission: "clients:create" },
   { label: "Start project", href: "/admin/projects/new", icon: "projects", permission: "projects:create" },
   { label: "Write post", href: "/admin/blog/new", icon: "blog", permission: "content:create" },
-  { label: "Post job", href: "/admin/careers/new", icon: "careers", permission: "careers:create" },
+  { label: "Post job", href: "/admin/hiring/jobs/new", icon: "careers", permission: "jobs:create" },
 ];

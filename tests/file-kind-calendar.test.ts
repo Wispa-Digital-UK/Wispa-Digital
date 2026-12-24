@@ -49,6 +49,6 @@ test("the .ics file escapes its text, keeps lines short and ends lines with CRLF
 });
 
 test("a Cal.com booking is moved or cancelled on Cal.com's own pages", () => {
-  const config = { baseUrl: "https://cal.com", cloud: true, username: "wispa", eventSlug: "client-meeting", webhookSecret: "x".repeat(16), api: null };
+  const config = { baseUrl: "https://cal.com", cloud: true, username: "wispa", eventSlug: "client-meeting", interviewSlug: "interview", webhookSecret: "x".repeat(16), api: null };
   assert.deepEqual(bookingChangeLinks(config, "abc 123"), { reschedule: "https://cal.com/reschedule/abc%20123", cancel: "https://cal.com/booking/abc%20123?cancel=true" });
 });

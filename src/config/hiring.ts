@@ -1,0 +1,223 @@
+import type { DepartmentColorClasses, HiringProgressConfig, JobStatusChangeConfig, JobStatusConfig, MeetingProviderConfig, WhatsAppMessageKey } from "@/types/hiring";
+import type {
+  ApplicationSource,
+  ConfirmationStatus,
+  DepartmentColor,
+  DocumentVisibility,
+  HiringProgress,
+  InterviewStatus,
+  InterviewType,
+  InterviewView,
+  JobStatus,
+  JobStatusChange,
+  MeetingProvider,
+  Recommendation,
+} from "@/types/models/hiring";
+import type { UploadRules } from "@/types/services";
+import type { BadgeTone } from "@/types/ui";
+
+/** Each job status: its name, what it means, and its dot and chip. The label always sits beside the colour. */
+export const jobStatuses: Record<JobStatus, JobStatusConfig> = {
+  draft: {
+    label: "Draft",
+    hint: "Not on the site yet",
+    dot: "bg-slate-400",
+    chip: "bg-slate-400/10 text-slate-600 ring-slate-400/25 dark:text-slate-300",
+  },
+  open: {
+    label: "Open",
+    hint: "On Careers, taking applications",
+    dot: "bg-emerald-400 shadow-[0_0_10px_var(--color-emerald-400)]",
+    chip: "bg-emerald-400/10 text-emerald-700 ring-emerald-400/30 dark:text-emerald-300",
+  },
+  paused: {
+    label: "Paused",
+    hint: "Hidden for now, no new applications",
+    dot: "bg-amber-400",
+    chip: "bg-amber-400/10 text-amber-700 ring-amber-400/30 dark:text-amber-300",
+  },
+  closed: {
+    label: "Closed",
+    hint: "Filled or stopped; applicants kept",
+    dot: "bg-ink-400",
+    chip: "bg-ink-950/[0.04] text-ink-600 ring-ink-950/10",
+  },
+};
+
+/** What each status change does: the jobs it applies to, where it takes them, and what to tell HR afterwards. */
+export const jobStatusChanges: Record<JobStatusChange, JobStatusChangeConfig> = {
+  publish: { label: "Publish", past: "published", from: ["draft"], to: "open", done: "Published. It’s on the Careers page now." },
+  pause: { label: "Pause", past: "paused", from: ["open"], to: "paused", done: "Paused. It’s off the Careers page and takes no new applications." },
+  close: { label: "Close", past: "closed", from: ["open", "paused"], to: "closed", done: "Closed. Its applicants and their history are kept." },
+  reopen: { label: "Reopen", past: "reopened", from: ["paused", "closed"], to: "open", done: "Reopened. It’s back on the Careers page." },
+};
+
+/** Department colours: the dot and chip in lists, and the bar in the Overview's breakdown. */
+export const departmentColors: Record<DepartmentColor, DepartmentColorClasses> = {
+  cyan: { label: "Cyan", dot: "bg-cyan-400", chip: "bg-cyan-400/10 text-cyan-700 ring-cyan-400/30 dark:text-cyan-300" },
+  teal: { label: "Teal", dot: "bg-teal-400", chip: "bg-teal-400/10 text-teal-700 ring-teal-400/30 dark:text-teal-300" },
+  sky: { label: "Sky", dot: "bg-sky-400", chip: "bg-sky-400/10 text-sky-700 ring-sky-400/30 dark:text-sky-300" },
+  violet: { label: "Violet", dot: "bg-violet-400", chip: "bg-violet-400/10 text-violet-700 ring-violet-400/30 dark:text-violet-300" },
+  fuchsia: { label: "Fuchsia", dot: "bg-fuchsia-400", chip: "bg-fuchsia-400/10 text-fuchsia-700 ring-fuchsia-400/30 dark:text-fuchsia-300" },
+  amber: { label: "Amber", dot: "bg-amber-400", chip: "bg-amber-400/10 text-amber-700 ring-amber-400/30 dark:text-amber-300" },
+  rose: { label: "Rose", dot: "bg-rose-400", chip: "bg-rose-400/10 text-rose-700 ring-rose-400/30 dark:text-rose-300" },
+  emerald: { label: "Emerald", dot: "bg-emerald-400", chip: "bg-emerald-400/10 text-emerald-700 ring-emerald-400/30 dark:text-emerald-300" },
+  slate: { label: "Slate", dot: "bg-slate-400", chip: "bg-slate-400/10 text-slate-600 ring-slate-400/25 dark:text-slate-300" },
+};
+
+/** An open job's deadline counts as close within this many days. */
+export const DEADLINE_SOON_DAYS = 7;
+
+/** A new application counts as waiting once nobody has moved it for this many days. */
+export const APPLICATION_WAITING_DAYS = 3;
+
+/** An open job nobody has applied to for this many days is flagged as quiet. */
+export const QUIET_JOB_DAYS = 14;
+
+/** How many recent applicants and upcoming deadlines the Overview lists. */
+export const OVERVIEW_LIST_SIZE = 5;
+
+// --- Recruitment -----------------------------------------------------------------
+
+/** Where candidates come from, as HR reads it. */
+export const applicationSources: Record<ApplicationSource, string> = {
+  careers: "Careers page",
+  referral: "Referral",
+  linkedin: "LinkedIn",
+  job_board: "Job board",
+  agency: "Agency",
+  direct: "Direct approach",
+  other: "Other",
+};
+
+/** A selected candidate's road to starting, in order. Declined sits last, off the main road. */
+export const hiringProgressSteps: Record<HiringProgress, HiringProgressConfig> = {
+  selected: { label: "Selected", hint: "Decided, no offer yet", tone: "neutral" },
+  offer_pending: { label: "Offer pending", hint: "Offer being prepared", tone: "warning" },
+  offer_sent: { label: "Offer sent", hint: "Waiting for their answer", tone: "accent" },
+  offer_accepted: { label: "Offer accepted", hint: "Said yes; not started yet", tone: "success" },
+  hired: { label: "Hired", hint: "Joined the team", tone: "success" },
+  offer_declined: { label: "Offer declined", hint: "Said no", tone: "danger" },
+};
+
+// --- Interviews ------------------------------------------------------------------
+
+export const interviewTypes: Record<InterviewType, string> = {
+  screening: "Screening call",
+  technical: "Technical",
+  cultural: "Culture and values",
+  portfolio: "Portfolio review",
+  final: "Final",
+  other: "Other",
+};
+
+/**
+ * Where an interview happens: a link HR pastes, or an address. Cal.com makes its own link when its API is set up; no
+ * other provider has a meeting created for it.
+ */
+export const meetingProviders: Record<MeetingProvider, MeetingProviderConfig> = {
+  google_meet: { label: "Google Meet", placeholder: "https://meet.google.com/abc-defg-hij" },
+  zoom: { label: "Zoom", placeholder: "https://zoom.us/j/…" },
+  microsoft_teams: { label: "Microsoft Teams", placeholder: "https://teams.microsoft.com/l/meetup-join/…" },
+  calcom: { label: "Cal.com", placeholder: "https://cal.com/…/your-video-link" },
+  manual: { label: "Other link", placeholder: "https://…" },
+  in_person: { label: "In person", placeholder: "" },
+};
+
+export const interviewStatuses: Record<InterviewStatus, { label: string; tone: BadgeTone }> = {
+  scheduled: { label: "Scheduled", tone: "accent" },
+  rescheduled: { label: "Rescheduled", tone: "warning" },
+  completed: { label: "Completed", tone: "success" },
+  cancelled: { label: "Cancelled", tone: "neutral" },
+};
+
+export const confirmationStatuses: Record<ConfirmationStatus, { label: string; tone: BadgeTone }> = {
+  pending: { label: "Awaiting confirmation", tone: "warning" },
+  confirmed: { label: "Confirmed", tone: "success" },
+  declined: { label: "Asked for another time", tone: "danger" },
+};
+
+export const recommendations: Record<Recommendation, { label: string; tone: BadgeTone }> = {
+  strong_hire: { label: "Strong hire", tone: "success" },
+  hire: { label: "Hire", tone: "success" },
+  consider: { label: "Consider", tone: "warning" },
+  no_hire: { label: "No hire", tone: "danger" },
+};
+
+/** The Interviews workspace's tabs, with what each lists. */
+export const interviewViews: Record<InterviewView, { label: string; empty: string }> = {
+  upcoming: { label: "Upcoming", empty: "No interviews coming up. Schedule one from a shortlisted candidate." },
+  today: { label: "Today", empty: "No interviews today." },
+  awaiting: { label: "Awaiting confirmation", empty: "Every upcoming interview is confirmed." },
+  feedback: { label: "Feedback pending", empty: "All feedback is in." },
+  completed: { label: "Completed", empty: "No completed interviews yet." },
+  cancelled: { label: "Cancelled", empty: "No cancelled interviews." },
+};
+
+/** Interview lengths the wizard offers, in minutes. */
+export const INTERVIEW_DURATIONS = [15, 30, 45, 60, 90, 120] as const;
+
+/** Zones the wizard offers first; any other IANA zone can still be typed. */
+export const INTERVIEW_TIME_ZONES = ["Europe/London", "Asia/Karachi", "Europe/Dublin", "Europe/Berlin", "America/New_York", "Asia/Dubai", "UTC"] as const;
+
+/** The day reminder goes out within this many hours of the start, the hour reminder within this many minutes. */
+export const REMINDER_DAY_HOURS = 24;
+export const REMINDER_HOUR_MINUTES = 75;
+
+/** How long the candidate's confirm link keeps working after the interview. */
+export const CONFIRMATION_LINK_GRACE_HOURS = 12;
+
+// --- HR documents ----------------------------------------------------------------
+
+export const documentVisibilities: Record<DocumentVisibility, { label: string; hint: string }> = {
+  hr_only: { label: "HR", hint: "Anyone with HR documents access" },
+  admin_only: { label: "Admins only", hint: "Only admins, even within HR" },
+  interviewer_limited: { label: "HR and interviewers", hint: "Also the interviewers of the candidate it belongs to" },
+};
+
+export const HR_DOCUMENT_MIME_TYPES = [
+  "application/pdf",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.ms-excel",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+] as const;
+
+/** What HR documents take: the brief's types, up to 25 MB each (the private bucket allows 50). */
+export const HR_DOCUMENT_RULES: UploadRules = {
+  types: HR_DOCUMENT_MIME_TYPES,
+  maxBytes: 25 * 1024 * 1024,
+  kinds: "PDF, Word, Excel, PNG, JPG or WebP files",
+};
+
+/** Files that open in the preview: PDFs and images. Office files download. */
+export const PREVIEWABLE_TYPES: readonly string[] = ["application/pdf", "image/png", "image/jpeg", "image/webp"];
+
+/** What the HR file picker offers; the rules are checked again before and after upload. */
+export const HR_DOCUMENT_ACCEPT = ".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.webp";
+
+// --- WhatsApp ----------------------------------------------------------------------
+
+/** The country code for a number typed without one, when the job's location doesn't name a country below. */
+export const DEFAULT_WHATSAPP_COUNTRY = "44";
+
+/** Locations that name a country, and its calling code. The first match wins. */
+export const whatsappCountries: readonly { pattern: RegExp; code: string }[] = [
+  { pattern: /pakistan|karachi|lahore|islamabad|rawalpindi|faisalabad|peshawar|multan/i, code: "92" },
+  { pattern: /united kingdom|\buk\b|england|scotland|wales|london|manchester|birmingham/i, code: "44" },
+];
+
+/**
+ * The opening WhatsApp messages, filled like the candidate emails. They open in HR's own WhatsApp, to change and
+ * send there; nothing is sent from the server.
+ */
+export const whatsappMessages: Record<WhatsAppMessageKey, string> = {
+  general: "Hi {{first_name}}, this is {{sender_name}} from {{company}} about your application for {{job_title}}.",
+  awaiting:
+    "Hi {{first_name}}, this is {{sender_name}} from {{company}}. Thank you for applying for {{job_title}}: we would like to invite you to an interview. Which days and times suit you this week?",
+  interview:
+    "Hi {{first_name}}, this is {{sender_name}} from {{company}}.\n\nYour {{interview_title}} for {{job_title}} is on {{interview_date}}, {{interview_time}} ({{time_zone}}).\nWhere: {{meeting_link}}",
+};

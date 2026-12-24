@@ -5,6 +5,8 @@ export interface CalConfig {
   cloud: boolean;
   username: string;
   eventSlug: string;
+  /** The event type job interviews are booked with. */
+  interviewSlug: string;
   webhookSecret: string;
   /** Both set, or neither: the API v2 service's address and a key. */
   api: { url: string; key: string } | null;
@@ -15,6 +17,36 @@ export interface CalNewBooking {
   projectId: string;
   startsAt: Date;
   attendee: { name: string; email: string };
+}
+
+/** A job interview booked from the admin. Its length is the event type's; its times are shown in `timeZone`. */
+export interface CalNewInterview {
+  startsAt: Date;
+  timeZone: string;
+  attendee: { name: string; email: string };
+}
+
+/** Where to look for free times: an event type, between two moments. */
+export interface CalSlotSearch {
+  eventSlug: string;
+  from: Date;
+  to: Date;
+  timeZone: string;
+  /** The booking being moved, so the time it holds counts as free. */
+  movingUid?: string | null;
+}
+
+/** A free time, and how long the event lasts (null when Cal.com doesn't say). */
+export interface CalFreeSlot {
+  start: string;
+  minutes: number | null;
+}
+
+/** What an interview keeps of its Cal.com booking. */
+export interface CalInterviewBooking {
+  uid: string;
+  meetingUrl: string;
+  endsAt: Date;
 }
 
 /** How "Add meeting" saved a meeting: booked on Cal.com (it sends the invite and makes the link) or added by hand. */

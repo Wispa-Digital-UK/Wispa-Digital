@@ -2,7 +2,7 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { env } from "@/lib/env";
 import { calApiBookingSchema, calApiErrorSchema, calBookingListSchema, calCreatedBookingSchema, calSlotsSchema, calWebhookSchema } from "@/lib/validations/calcom";
-import type { CalBookingChange, CalConfig, CalEmbed, CalNewBooking, CalPrefill, CalProjectRef, CalTrigger } from "@/types/calcom";
+import type { CalBookingChange, CalConfig, CalEmbed, CalFreeSlot, CalNewBooking, CalNewInterview, CalPrefill, CalProjectRef, CalSlotSearch, CalTrigger } from "@/types/calcom";
 
 /*
  * Cal.com (Cloud or self-hosted) is the scheduling layer: it reads the team's Google Calendar for free slots, sends its own
@@ -37,7 +37,7 @@ const isCloud = (baseUrl: string) => /^https:\/\/(app\.)?cal\.com$/i.test(baseUr
 
 /** Cal.com's settings, or null until booking is set up (address, user and webhook secret). */
 export function calConfig(): CalConfig | null {
-  const { CALCOM_BASE_URL, CALCOM_USERNAME, CALCOM_EVENT_SLUG, CALCOM_WEBHOOK_SECRET, CALCOM_API_URL, CALCOM_API_KEY } = env();
+  const { CALCOM_BASE_URL, CALCOM_USERNAME, CALCOM_EVENT_SLUG, CALCOM_INTERVIEW_EVENT_SLUG, CALCOM_WEBHOOK_SECRET, CALCOM_API_URL, CALCOM_API_KEY } = env();
   if (!CALCOM_BASE_URL || !CALCOM_USERNAME || !CALCOM_WEBHOOK_SECRET) return null;
   const baseUrl = CALCOM_BASE_URL.replace(/\/$/, "");
   const cloud = isCloud(baseUrl);
@@ -48,6 +48,7 @@ export function calConfig(): CalConfig | null {
     cloud,
     username: CALCOM_USERNAME,
     eventSlug: CALCOM_EVENT_SLUG,
+    interviewSlug: CALCOM_INTERVIEW_EVENT_SLUG ?? CALCOM_EVENT_SLUG,
     webhookSecret: CALCOM_WEBHOOK_SECRET,
     api: apiUrl && CALCOM_API_KEY ? { url: apiUrl.replace(/\/$/, ""), key: CALCOM_API_KEY } : null,
   };
@@ -217,6 +218,72 @@ export async function listCalSlots(config: CalConfig, day: string, timeZone: str
     .map((start) => start.toISOString());
 }
 
+/** An event type's free times between two moments, with the event's length, earliest first. */
+export async function searchCalSlots(config: CalConfig, search: CalSlotSearch): Promise<CalFreeSlot[]> {
+  const query = new URLSearchParams({
+    eventTypeSlug: search.eventSlug,
+    username: config.username,
+    start: search.from.toISOString(),
+    end: search.to.toISOString(),
+    timeZone: search.timeZone,
+    format: "range",
+  });
+  if (search.movingUid) query.set("bookingUidToReschedule", search.movingUid);
+  const body = calSlotsSchema.parse(await calApi(config, `/v2/slots?${query}`, {}, CAL_SLOTS_VERSION));
+  const now = Date.now();
+  return Object.values(body.data)
+    .flat()
+    .flatMap((slot) => {
+      const start = validDate(slot.start);
+      const end = slot.end ? validDate(slot.end) : null;
+      if (!start || start.getTime() <= now) return [];
+      return { start: start.toISOString(), minutes: end ? Math.round((end.getTime() - start.getTime()) / 60_000) : null };
+    })
+    .sort((a, b) => a.start.localeCompare(b.start));
+}
+
+/** The booking in an API answer. Throws when it came back without a time, which would leave nothing to save. */
+function answeredBooking(body: unknown): CalBookingChange {
+  const booking = fromApiBooking(calCreatedBookingSchema.parse(body).data);
+  if (!booking) throw new CalApiError(502, "the booking came back without a time");
+  return booking;
+}
+
+/**
+ * Books an interview on Cal.com with the candidate as the attendee: it makes the video link, adds it to the calendar
+ * and emails them the invite. Throws CalApiError when Cal.com refuses.
+ */
+export async function createCalInterview(config: CalConfig, interview: CalNewInterview): Promise<CalBookingChange> {
+  return answeredBooking(
+    await calApi(config, "/v2/bookings", {
+      method: "POST",
+      body: JSON.stringify({
+        start: interview.startsAt.toISOString(),
+        eventTypeSlug: config.interviewSlug,
+        username: config.username,
+        attendee: { ...interview.attendee, timeZone: interview.timeZone, language: "en" },
+        metadata: { source: "interview" },
+      }),
+    }),
+  );
+}
+
+/** Moves a booking to a new time. Cal.com tells the attendee and gives the booking a new uid. */
+export async function moveCalBooking(config: CalConfig, uid: string, startsAt: Date): Promise<CalBookingChange> {
+  return answeredBooking(
+    await calApi(config, `/v2/bookings/${encodeURIComponent(uid)}/reschedule`, {
+      method: "POST",
+      body: JSON.stringify({ start: startsAt.toISOString(), reschedulingReason: "Moved by the team" }),
+    }),
+  );
+}
+
+/** A booking as it is now: the video link can be added a moment after the booking is made. */
+export const getCalBooking = async (config: CalConfig, uid: string) => answeredBooking(await calApi(config, `/v2/bookings/${encodeURIComponent(uid)}`));
+
+/** Cal.com's own page for a booking, which always shows how to join. */
+export const calBookingPage = (config: CalConfig, uid: string) => `${config.baseUrl}/booking/${encodeURIComponent(uid)}`;
+
 /**
  * Books the project's event on Cal.com for the client, as the team. Cal.com checks the calendar is free, makes the
  * video link (Google Meet when that's the event's location), adds it to the calendar and emails the attendee the
@@ -234,8 +301,7 @@ export async function createCalBooking(config: CalConfig, booking: CalNewBooking
       metadata: { ref },
     }),
   });
-  const created = fromApiBooking(calCreatedBookingSchema.parse(body).data);
-  if (!created) throw new CalApiError(502, "the booking came back without a time");
+  const created = answeredBooking(body);
   return { ...created, ref: created.ref ?? ref };
 }
 

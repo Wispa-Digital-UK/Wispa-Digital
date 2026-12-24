@@ -1,0 +1,193 @@
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+import { todayIn } from "@/lib/dates";
+import { copySlug, deadlinePassed, deadlineStatus, hiringAttention, jobStatusChangesFor, nextJobStatus, salaryLabel } from "@/lib/hiring";
+import { jobFiltersSchema, jobIntentSchema, jobOpeningSchema } from "@/lib/validations/hiring";
+import type { ApplicantOverview, JobOverview } from "@/types/models/hiring";
+
+const quietJobs: JobOverview = { open: 0, draft: 0, paused: 0, closed: 0, openPositions: 0, closingSoon: 0, deadlinePassed: 0, quiet: 0 };
+const quietApplicants: ApplicantOverview = {
+  total: 0,
+  new: 0,
+  shortlisted: 0,
+  interviewing: 0,
+  selected: 0,
+  rejected: 0,
+  waiting: 0,
+  thisWeek: 0,
+  lastWeek: 0,
+};
+
+describe("job status changes", () => {
+  test("each status offers only the changes that apply to it", () => {
+    assert.deepEqual(jobStatusChangesFor("draft"), ["publish"]);
+    assert.deepEqual(jobStatusChangesFor("open"), ["pause", "close"]);
+    assert.deepEqual(jobStatusChangesFor("paused"), ["close", "reopen"]);
+    assert.deepEqual(jobStatusChangesFor("closed"), ["reopen"]);
+  });
+
+  test("a change leads where it says, and nowhere from a status it doesn't apply to", () => {
+    assert.equal(nextJobStatus("draft", "publish"), "open");
+    assert.equal(nextJobStatus("open", "pause"), "paused");
+    assert.equal(nextJobStatus("paused", "close"), "closed");
+    assert.equal(nextJobStatus("closed", "reopen"), "open");
+    assert.equal(nextJobStatus("draft", "close"), null);
+    assert.equal(nextJobStatus("closed", "pause"), null);
+    assert.equal(nextJobStatus("open", "publish"), null);
+  });
+});
+
+describe("copySlug", () => {
+  test("adds -copy, then counts up past the ones taken", () => {
+    assert.equal(copySlug("designer", new Set()), "designer-copy");
+    assert.equal(copySlug("designer", new Set(["designer-copy"])), "designer-copy-2");
+    assert.equal(copySlug("designer", new Set(["designer-copy", "designer-copy-2"])), "designer-copy-3");
+  });
+
+  test("stays within the slug length without a dangling hyphen", () => {
+    const long = `${"a".repeat(110)}-bcdefghij`;
+    const copy = copySlug(long, new Set());
+    assert.ok(copy.length <= 120);
+    assert.ok(copy.endsWith("-copy"));
+    assert.ok(!copy.includes("--"));
+  });
+});
+
+describe("salaryLabel", () => {
+  const pay = (salaryRange: string | null, salaryMin: number | null, salaryMax: number | null) => salaryLabel({ salaryRange, salaryMin, salaryMax });
+
+  test("typed text wins over the figures", () => {
+    assert.equal(pay("Competitive", 30000, 40000), "Competitive");
+  });
+
+  test("figures make a range, a floor or a ceiling", () => {
+    assert.equal(pay(null, 30000, 40000), "£30,000–£40,000");
+    assert.equal(pay(null, 35000, 35000), "£35,000");
+    assert.equal(pay(null, 30000, null), "From £30,000");
+    assert.equal(pay(null, null, 40000), "Up to £40,000");
+    assert.equal(pay(null, null, null), null);
+  });
+});
+
+describe("deadlines", () => {
+  const today = "2026-12-24";
+
+  test("say how close the deadline is", () => {
+    assert.deepEqual(deadlineStatus(null, today), { state: "none", days: null, label: "No deadline" });
+    assert.equal(deadlineStatus("2026-12-23", today).state, "passed");
+    assert.equal(deadlineStatus("2026-12-24", today).label, "Closes today");
+    assert.deepEqual(deadlineStatus("2026-12-25", today), { state: "soon", days: 1, label: "1 day left" });
+    assert.equal(deadlineStatus("2026-12-31", today).state, "soon");
+    assert.equal(deadlineStatus("2027-01-01", today).state, "upcoming");
+  });
+
+  test("count whole days across a month and a year end", () => {
+    assert.equal(deadlineStatus("2027-01-15", today).days, 22);
+  });
+
+  test("a deadline today hasn't passed yet", () => {
+    assert.equal(deadlinePassed("2026-12-24", today), false);
+    assert.equal(deadlinePassed("2026-12-23", today), true);
+    assert.equal(deadlinePassed(null, today), false);
+  });
+
+  test("today is the team's day, not the server's", () => {
+    const lateInLondon = new Date("2026-12-30T20:30:00Z");
+    assert.equal(todayIn("Europe/London", lateInLondon), "2026-12-30");
+    assert.equal(todayIn("Asia/Karachi", lateInLondon), "2026-12-31");
+  });
+});
+
+describe("hiringAttention", () => {
+  test("lists nothing when nothing is waiting", () => {
+    assert.deepEqual(hiringAttention(quietJobs, quietApplicants), []);
+  });
+
+  test("splits new applications into long-waiting and fresh, most pressing first", () => {
+    const items = hiringAttention({ ...quietJobs, draft: 1 }, { ...quietApplicants, new: 5, waiting: 2 });
+    assert.deepEqual(
+      items.map((item) => [item.key, item.count]),
+      [
+        ["waiting", 2],
+        ["new", 3],
+        ["draft", 1],
+      ],
+    );
+    assert.equal(items[0].href, "/admin/hiring/applicants?status=new");
+    assert.equal(items[2].label, "draft waiting to be published");
+  });
+
+  test("words each line for its count", () => {
+    const [one] = hiringAttention({ ...quietJobs, paused: 1 }, null);
+    const [two] = hiringAttention({ ...quietJobs, paused: 2 }, null);
+    assert.equal(one.label, "paused job");
+    assert.equal(two.label, "paused jobs");
+  });
+
+  test("leaves out what the person can't see", () => {
+    const items = hiringAttention(null, { ...quietApplicants, new: 1 });
+    assert.deepEqual(
+      items.map((item) => item.key),
+      ["new"],
+    );
+  });
+});
+
+describe("job form", () => {
+  const valid = {
+    title: "Designer",
+    slug: "designer",
+    departmentId: "7d1f3c2a-4b5e-4f60-8a71-92b3c4d5e6f7",
+    location: "London",
+    employmentType: "full-time",
+    workMode: "hybrid",
+    positionsCount: "",
+    salaryMin: "",
+    salaryMax: "",
+    salaryRange: "",
+    summary: "Design for our clients.",
+    responsibilities: "",
+    requirements: "",
+    niceToHave: "",
+    benefits: "",
+    body: JSON.stringify({ type: "doc", content: [] }),
+    closesAt: "",
+  };
+
+  test("an empty headcount means one, and empty pay means none", () => {
+    const job = jobOpeningSchema.parse(valid);
+    assert.equal(job.positionsCount, 1);
+    assert.equal(job.salaryMin, null);
+    assert.equal(job.salaryMax, null);
+  });
+
+  test("pay is read as whole pounds", () => {
+    const job = jobOpeningSchema.parse({ ...valid, salaryMin: "£30,000", salaryMax: "42500.60" });
+    assert.equal(job.salaryMin, 30000);
+    assert.equal(job.salaryMax, 42501);
+  });
+
+  test("refuses a range upside down, on the top field", () => {
+    const result = jobOpeningSchema.safeParse({ ...valid, salaryMin: "50000", salaryMax: "40000" });
+    assert.equal(result.success, false);
+    assert.deepEqual(result.error?.issues.map((issue) => issue.path.join(".")), ["salaryMax"]);
+  });
+
+  test("needs a department and keeps the apply page's address free", () => {
+    assert.equal(jobOpeningSchema.safeParse({ ...valid, departmentId: "" }).success, false);
+    assert.equal(jobOpeningSchema.safeParse({ ...valid, slug: "apply" }).success, false);
+  });
+
+  test("an unknown button counts as a plain save", () => {
+    assert.equal(jobIntentSchema.parse("publish"), "publish");
+    assert.equal(jobIntentSchema.parse("delete-everything"), "save");
+    assert.equal(jobIntentSchema.parse(null), "save");
+  });
+
+  test("malformed list filters are dropped, not refused", () => {
+    const filters = jobFiltersSchema.parse({ department: "not-an-id", status: "archived", search: "  design " });
+    assert.equal(filters.search, "design");
+    assert.equal(filters.department, undefined);
+    assert.equal(filters.status, undefined);
+  });
+});

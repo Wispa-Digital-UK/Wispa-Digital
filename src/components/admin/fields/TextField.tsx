@@ -6,7 +6,7 @@ import { useFieldError } from "@/hooks/useFieldError";
 import { fieldA11y, fieldId } from "@/lib/form-fields";
 import type { TextFieldProps } from "@/types/admin";
 
-export function TextField({ name, label, hint, required, className, defaultValue, type = "text", placeholder, maxLength, autoComplete }: TextFieldProps) {
+export function TextField({ name, label, hint, required, className, defaultValue, type = "text", placeholder, maxLength, autoComplete, list, inputMode }: TextFieldProps) {
   const error = useFieldError(name);
   const id = fieldId(name);
   return (
@@ -19,6 +19,8 @@ export function TextField({ name, label, hint, required, className, defaultValue
         placeholder={placeholder}
         maxLength={maxLength}
         autoComplete={autoComplete}
+        list={list}
+        inputMode={inputMode}
         required={required}
       />
     </FormField>

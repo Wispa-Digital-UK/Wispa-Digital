@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { calConfig, parseCalWebhook, verifyCalSignature } from "@/lib/calcom";
+import { recordCalInterviewChange } from "@/services/cal-interviews";
 import { recordCalChange } from "@/services/cal-meetings";
 
 /** Cal.com bodies are small; anything much bigger isn't a booking. */
@@ -8,7 +9,7 @@ const MAX_BODY = 256 * 1024;
 /**
  * Cal.com's webhook: BOOKING_CREATED, BOOKING_RESCHEDULED and BOOKING_CANCELLED. The body is checked against the
  * X-Cal-Signature-256 header with the shared secret before anything is read from it. Events this site doesn't use,
- * and bookings without a project reference, are answered 200 so Cal.com doesn't keep retrying them.
+ * and bookings that are neither a project's nor an interview's, are answered 200 so Cal.com doesn't keep retrying them.
  */
 export async function POST(request: Request) {
   const config = calConfig();
@@ -33,7 +34,8 @@ export async function POST(request: Request) {
 
   try {
     const result = await recordCalChange(config, change);
-    return NextResponse.json({ ok: true, ignored: !result, change: result?.change ?? null });
+    const interview = !result && (await recordCalInterviewChange(change));
+    return NextResponse.json({ ok: true, ignored: !result && !interview, change: result?.change ?? null });
   } catch (error) {
     console.error("[calcom] webhook failed", error);
     return NextResponse.json({ error: "Could not save the booking." }, { status: 500 });

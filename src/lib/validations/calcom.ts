@@ -51,7 +51,7 @@ export const calBookingListSchema = z.object({ data: z.array(z.unknown()) }).loo
 export const calCreatedBookingSchema = z.object({ data: calApiBookingSchema }).loose();
 
 /** The API's free slots: `{ data: { "2026-12-28": [{ start }] } }`, days in the time zone asked for. */
-export const calSlotsSchema = z.object({ data: z.record(z.string(), z.array(z.object({ start: z.string() }).loose())) }).loose();
+export const calSlotsSchema = z.object({ data: z.record(z.string(), z.array(z.object({ start: z.string(), end: z.string().nullish() }).loose())) }).loose();
 
 /** Which day's free slots the admin wants, and the time zone their browser is in (anything unknown reads as UK time). */
 export const calSlotQuerySchema = z.object({

@@ -73,8 +73,9 @@ export default async function IntegrationsPage({ searchParams }: PageProps<"/adm
           connected={Boolean(cal)}
           rows={[
             ["Booking page", cal ? `${cal.baseUrl}/${cal.username}/${cal.eventSlug}` : CALCOM_BASE_URL && CALCOM_USERNAME ? `${CALCOM_BASE_URL}/${CALCOM_USERNAME}/${CALCOM_EVENT_SLUG}` : "Missing"],
+            ["Interview event", cal ? `${cal.interviewSlug}${cal.interviewSlug === cal.eventSlug ? " (shared with client meetings)" : ""}` : "Missing"],
             ["Webhook secret", setOrMissing(CALCOM_WEBHOOK_SECRET)],
-            ["API (sync and cancel)", cal?.api ? "Set" : "Not set (optional)"],
+            ["API (sync, cancel, book interviews)", cal?.api ? "Set" : "Not set (optional)"],
             ["Reminders for meetings added here", CRON_SECRET ? "Daily job set (CRON_SECRET)" : "Off: set CRON_SECRET"],
           ]}
         >

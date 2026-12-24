@@ -1,4 +1,5 @@
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, RotateCw } from "lucide-react";
+import { ActionButton } from "@/components/admin/row-actions";
 import { Badge } from "@/components/ui/Badge";
 import { emailKindLabels, emailKindTones } from "@/config/emails";
 import type { EmailHistoryProps } from "@/types/admin";
@@ -10,7 +11,7 @@ import { ShowMoreList } from "@/components/ui/ShowMoreList";
  * sent. The list keeps to its card's width: a long subject is cut short and a long link wraps, so neither pushes the
  * card into the one beside it.
  */
-export function EmailHistory({ emails, empty = "No emails sent from the admin yet." }: EmailHistoryProps) {
+export function EmailHistory({ emails, empty = "No emails sent from the admin yet.", retry }: EmailHistoryProps) {
   if (!emails.length) return <p className="text-sm text-ink-500">{empty}</p>;
   return (
     <ShowMoreList
@@ -38,6 +39,13 @@ export function EmailHistory({ emails, empty = "No emails sent from the admin ye
                 </p>
               ) : null}
               <p className="max-h-72 overflow-y-auto text-[13px] leading-6 whitespace-pre-wrap text-ink-700 wrap-anywhere">{email.body}</p>
+              {retry && email.status === "failed" ? (
+                <div className="mt-3">
+                  <ActionButton action={retry.bind(null, email.id)} size="sm">
+                    <RotateCw aria-hidden="true" /> Send again
+                  </ActionButton>
+                </div>
+              ) : null}
             </div>
           </details>
         </li>

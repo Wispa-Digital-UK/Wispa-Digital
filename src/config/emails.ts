@@ -15,6 +15,9 @@ export const emailKindLabels: Record<EmailKind, string> = {
   message: "New message",
   team_request: "Team request",
   meeting_reminder: "Meeting reminder",
+  candidate: "Candidate",
+  interview: "Interview",
+  interview_reminder: "Interview reminder",
 };
 
 export const emailKindTones: Record<EmailKind, BadgeTone> = {
@@ -31,6 +34,9 @@ export const emailKindTones: Record<EmailKind, BadgeTone> = {
   message: "accent",
   team_request: "neutral",
   meeting_reminder: "warning",
+  candidate: "accent",
+  interview: "accent",
+  interview_reminder: "warning",
 };
 
 /** A conversation emails each side at most once in this many minutes, however many messages follow. */

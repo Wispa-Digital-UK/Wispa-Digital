@@ -17,7 +17,10 @@ export const permissionModules: Record<PermissionModule, PermissionModuleConfig>
   content: { label: "Pages, services, case studies, blog, testimonials, technologies, FAQs", group: "Content", actions: ["view", "create", "edit", "delete", "publish"] },
   team: { label: "Team", group: "Content", actions: ["view", "create", "edit", "delete", "publish"] },
   media: { label: "Media library", group: "Content", actions: CRUD },
-  careers: { label: "Applicants and job openings", group: "Hiring", actions: ALL },
+  jobs: { label: "Job openings and departments", group: "People", actions: ["view", "create", "edit", "delete", "publish"] },
+  applicants: { label: "Applicants (decide: select, reject, offers)", group: "People", actions: ["view", "edit", "delete", "decide"] },
+  interviews: { label: "Interviews (interviewers always see their own)", group: "People", actions: CRUD },
+  hrdocs: { label: "HR documents", group: "People", actions: CRUD },
   enquiries: { label: "Enquiries", group: "Inbox", actions: CRUD_EXPORT },
   messages: { label: "Project inbox (client messages)", group: "Projects", actions: CRUD },
   seo: { label: "SEO", group: "Growth", actions: CRUD },
@@ -35,6 +38,7 @@ export const permissionActionLabels: Record<PermissionAction, string> = {
   edit: "Edit",
   delete: "Delete",
   publish: "Publish",
+  decide: "Decide",
   export: "Export",
 };
 
@@ -75,7 +79,7 @@ export const defaultGrants: Record<EditableRole, Permission[]> = {
     ),
     "activity:view",
   ],
-  hr: grantsFor("careers", "team"),
+  hr: grantsFor("jobs", "applicants", "interviews", "hrdocs", "team"),
   editor: grantsFor("content", "media"),
   seo: grantsFor("seo", "newsletter", "campaigns"),
 };

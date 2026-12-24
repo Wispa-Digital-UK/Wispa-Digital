@@ -27,6 +27,11 @@ const nextConfig: NextConfig = {
       { source: "/admin/deliverables", destination: "/admin/projects?attention=approval", permanent: false },
       { source: "/portal/proposals/:path*", destination: "/portal", permanent: false },
       { source: "/portal/invoices/:path*", destination: "/portal", permanent: false },
+      // Hiring moved under one section. Permanent, as these addresses won't come back; links already sent in
+      // notifications and emails (e.g. /admin/applications?open=…) keep working, as the query string is carried over.
+      { source: "/admin/careers/:path*", destination: "/admin/hiring/jobs/:path*", permanent: true },
+      { source: "/admin/applications/:path*", destination: "/admin/hiring/applicants/:path*", permanent: true },
+      { source: "/admin/hiring-pipeline", destination: "/admin/hiring/pipeline", permanent: true },
     ];
   },
   experimental: {

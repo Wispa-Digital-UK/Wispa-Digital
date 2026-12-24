@@ -24,6 +24,8 @@ export const schema = z.object({
   CALCOM_BASE_URL: z.url().optional(),
   CALCOM_USERNAME: z.string().min(1).optional(),
   CALCOM_EVENT_SLUG: z.string().min(1).default("client-meeting"),
+  // The event type interviews are booked with; without it, the client meeting's.
+  CALCOM_INTERVIEW_EVENT_SLUG: z.string().min(1).optional(),
   CALCOM_WEBHOOK_SECRET: z.string().min(16, "CALCOM_WEBHOOK_SECRET must be at least 16 characters").optional(),
   CALCOM_API_URL: z.url().optional(),
   CALCOM_API_KEY: z.string().min(1).optional(),

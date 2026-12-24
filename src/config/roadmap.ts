@@ -9,14 +9,6 @@ export const moduleRoadmap = {
     icon: "faqs",
     features: ["Question, answer, category and publish switch", "Drag to reorder", "Link each FAQ to the pages and services it belongs on"],
   },
-  hiringPipeline: {
-    title: "Hiring pipeline",
-    description: "The full hiring board with bulk moves and stage emails.",
-    phase: "Phase 4",
-    icon: "pipeline",
-    features: ["Move several applicants at once", "Email templates for each stage", "Stage history per applicant"],
-    meanwhile: { label: "Open the applicant board", href: "/admin/applications" },
-  },
   newsletter: {
     title: "Newsletter",
     description: "Subscribers and the emails you send them.",

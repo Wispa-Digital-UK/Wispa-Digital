@@ -149,6 +149,11 @@ export type ActivityAction =
   | "invite"
   | "suspend"
   | "activate"
+  | "deactivate"
+  | "pause"
+  | "close"
+  | "reopen"
+  | "download"
   | "permissions"
   | "send"
   | "remind"
@@ -159,6 +164,7 @@ export type ActivityAction =
   | "request"
   | "approve"
   | "reject"
+  | "whatsapp"
   | "login";
 
 export interface ActivityRow {
@@ -201,6 +207,7 @@ export type NotificationType =
   | "message"
   | "task"
   | "meeting"
+  | "interview"
   | "team_request"
   | "system";
 

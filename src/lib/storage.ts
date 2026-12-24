@@ -105,3 +105,13 @@ export async function signedDownloadUrl(
   if (error || !data) throw storageFailure("signing a download link", bucket, path, error ?? "no URL returned");
   return data.signedUrl;
 }
+
+/** Short-lived link that opens a private file in the browser (PDFs and images), for previews. */
+export async function signedViewUrl(bucket: string, path: string, expiresInSeconds = 300): Promise<string> {
+  const { data, error } = await supabase()
+    .storage.from(bucket)
+    .createSignedUrl(path, expiresInSeconds)
+    .catch((thrown: unknown) => ({ data: null, error: thrown }));
+  if (error || !data) throw storageFailure("signing a preview link", bucket, path, error ?? "no URL returned");
+  return data.signedUrl;
+}

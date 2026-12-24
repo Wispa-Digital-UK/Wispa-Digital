@@ -18,6 +18,7 @@ const icons: Record<NotificationType, AdminIcon> = {
   message: "messages",
   task: "tasks",
   meeting: "meetings",
+  interview: "interviews",
   team_request: "users",
   system: "notifications",
 };

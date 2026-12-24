@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useOptimistic, useState, useTransition } from "react";
-import { setApplicationStatusAction } from "@/app/admin/(shell)/applications/actions";
+import { setApplicationStatusAction } from "@/app/admin/(shell)/hiring/applicants/actions";
 import { atsStages } from "@/config/ats";
 import { cn } from "@/lib/utils";
 import type { StagePickerProps } from "@/types/admin";

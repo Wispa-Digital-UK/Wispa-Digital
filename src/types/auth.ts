@@ -27,7 +27,10 @@ export const PERMISSION_MODULES = [
   "content",
   "team",
   "media",
-  "careers",
+  "jobs",
+  "applicants",
+  "interviews",
+  "hrdocs",
   "enquiries",
   "messages",
   "seo",
@@ -41,7 +44,7 @@ export const PERMISSION_MODULES = [
 
 export type PermissionModule = (typeof PERMISSION_MODULES)[number];
 
-export const PERMISSION_ACTIONS = ["view", "create", "edit", "delete", "publish", "export"] as const;
+export const PERMISSION_ACTIONS = ["view", "create", "edit", "delete", "publish", "decide", "export"] as const;
 
 export type PermissionAction = (typeof PERMISSION_ACTIONS)[number];
 

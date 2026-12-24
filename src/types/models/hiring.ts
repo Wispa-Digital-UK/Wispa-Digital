@@ -1,0 +1,366 @@
+export const DEPARTMENT_COLORS = ["cyan", "teal", "sky", "violet", "fuchsia", "amber", "rose", "emerald", "slate"] as const;
+
+/** A department's colour: its chip in the admin and its share in the Overview's breakdown. */
+export type DepartmentColor = (typeof DEPARTMENT_COLORS)[number];
+
+export const JOB_STATUSES = ["draft", "open", "paused", "closed"] as const;
+
+/** Where a job opening is. Only open jobs are on the Careers page and take applications. */
+export type JobStatus = (typeof JOB_STATUSES)[number];
+
+export const JOB_STATUS_CHANGES = ["publish", "pause", "close", "reopen"] as const;
+
+/** What HR can do to a job's status: publish a draft, pause or close an open job, reopen a paused or closed one. */
+export type JobStatusChange = (typeof JOB_STATUS_CHANGES)[number];
+
+export interface DepartmentRow {
+  id: string;
+  name: string;
+  slug: string;
+  color: string;
+  active: boolean;
+  created_at: Date;
+  job_count?: number;
+  open_job_count?: number;
+  applicant_count?: number;
+}
+
+export interface Department {
+  id: string;
+  name: string;
+  slug: string;
+  color: DepartmentColor;
+  /** Switched-off departments stay on their jobs but can't be picked for a job. */
+  active: boolean;
+  jobCount: number;
+  openJobCount: number;
+  applicantCount: number;
+  createdAt: Date;
+}
+
+/** One department on the Overview: its open jobs and where its applicants are. */
+export interface DepartmentHiring {
+  id: string;
+  name: string;
+  color: DepartmentColor;
+  openJobs: number;
+  applicants: number;
+  newApplicants: number;
+  interviewing: number;
+  selected: number;
+}
+
+/** The jobs half of the Overview. */
+export interface JobOverview {
+  open: number;
+  draft: number;
+  paused: number;
+  closed: number;
+  openPositions: number;
+  /** Open jobs whose deadline is within the next week. */
+  closingSoon: number;
+  /** Open jobs whose deadline has passed, so the Careers page no longer lists them. */
+  deadlinePassed: number;
+  /** Open for two weeks or more and nobody has applied. */
+  quiet: number;
+}
+
+/** The applicants half of the Overview. */
+export interface ApplicantOverview {
+  total: number;
+  new: number;
+  shortlisted: number;
+  interviewing: number;
+  selected: number;
+  rejected: number;
+  /** New applications nobody has moved for three days or more. */
+  waiting: number;
+  thisWeek: number;
+  lastWeek: number;
+}
+
+// --- Recruitment -----------------------------------------------------------------
+
+export const APPLICATION_SOURCES = ["careers", "referral", "linkedin", "job_board", "agency", "direct", "other"] as const;
+
+/** Where a candidate came from. Careers page applications start as "careers"; HR can correct it. */
+export type ApplicationSource = (typeof APPLICATION_SOURCES)[number];
+
+export const HIRING_PROGRESS = ["selected", "offer_pending", "offer_sent", "offer_accepted", "hired", "offer_declined"] as const;
+
+/** How far a selected candidate has got towards starting. Kept apart from the stage: selected is not hired. */
+export type HiringProgress = (typeof HIRING_PROGRESS)[number];
+
+export const HR_EMAIL_TEMPLATE_KEYS = [
+  "application_received",
+  "shortlisted",
+  "rejection",
+  "offer",
+  "interview_invitation",
+  "interview_rescheduled",
+  "interview_cancelled",
+  "interview_reminder",
+] as const;
+
+/** A candidate email with a saved wording that HR can change in Hiring › Settings. */
+export type HrEmailTemplateKey = (typeof HR_EMAIL_TEMPLATE_KEYS)[number];
+
+/** The templates HR picks from when writing to a candidate; interview emails are sent from the interview. */
+export const CANDIDATE_EMAIL_KEYS = ["shortlisted", "rejection", "offer"] as const;
+
+export type CandidateEmailKey = (typeof CANDIDATE_EMAIL_KEYS)[number];
+
+export interface HrEmailTemplateRow {
+  key: HrEmailTemplateKey;
+  subject: string;
+  body: string;
+  updated_at: Date;
+  updated_by_name: string | null;
+}
+
+/** A template as HR sees it: the saved wording, or the built-in one when nothing is saved. */
+export interface HrEmailTemplate {
+  key: HrEmailTemplateKey;
+  subject: string;
+  body: string;
+  /** False while it is the built-in wording. */
+  customised: boolean;
+  updatedAt: Date | null;
+  updatedByName: string | null;
+}
+
+// --- Interviews ------------------------------------------------------------------
+
+export const INTERVIEW_TYPES = ["screening", "technical", "cultural", "portfolio", "final", "other"] as const;
+
+export type InterviewType = (typeof INTERVIEW_TYPES)[number];
+
+export const MEETING_PROVIDERS = ["google_meet", "zoom", "microsoft_teams", "calcom", "manual", "in_person"] as const;
+
+/** Where an interview happens. Every provider is a link HR pastes; none is created through an API. */
+export type MeetingProvider = (typeof MEETING_PROVIDERS)[number];
+
+export const INTERVIEW_STATUSES = ["scheduled", "rescheduled", "completed", "cancelled"] as const;
+
+/** Scheduled and rescheduled are both still to come; rescheduled says the time moved. */
+export type InterviewStatus = (typeof INTERVIEW_STATUSES)[number];
+
+export const CONFIRMATION_STATUSES = ["pending", "confirmed", "declined"] as const;
+
+export type ConfirmationStatus = (typeof CONFIRMATION_STATUSES)[number];
+
+export const RECOMMENDATIONS = ["strong_hire", "hire", "consider", "no_hire"] as const;
+
+export type Recommendation = (typeof RECOMMENDATIONS)[number];
+
+export const INTERVIEW_VIEWS = ["upcoming", "today", "awaiting", "feedback", "completed", "cancelled"] as const;
+
+/** The Interviews workspace's tabs. */
+export type InterviewView = (typeof INTERVIEW_VIEWS)[number];
+
+export interface InterviewRow {
+  id: string;
+  application_id: string;
+  job_id: string | null;
+  title: string;
+  interview_type: InterviewType;
+  round_number: number;
+  starts_at: Date;
+  ends_at: Date;
+  time_zone: string;
+  meeting_provider: MeetingProvider;
+  meeting_url: string | null;
+  location: string | null;
+  cal_booking_uid: string | null;
+  status: InterviewStatus;
+  confirmation_status: ConfirmationStatus;
+  confirmed_at: Date | null;
+  candidate_instructions: string | null;
+  internal_notes: string | null;
+  cancel_reason: string | null;
+  email_sent_at: Date | null;
+  completed_at: Date | null;
+  cancelled_at: Date | null;
+  created_at: Date;
+  candidate_name: string;
+  candidate_email: string;
+  candidate_phone: string | null;
+  job_location: string | null;
+  application_status: string;
+  job_title: string;
+  department_name: string | null;
+  department_color: string | null;
+  participants: InterviewParticipant[] | null;
+  feedback_count: number;
+  last_email_status: "sent" | "failed" | null;
+  last_email_id: string | null;
+}
+
+/** An interviewer on an interview, and whether they have left their feedback. */
+export interface InterviewParticipant {
+  id: string;
+  name: string;
+  submitted: boolean;
+}
+
+export interface Interview {
+  id: string;
+  applicationId: string;
+  jobId: string | null;
+  title: string;
+  type: InterviewType;
+  round: number;
+  startsAt: Date;
+  endsAt: Date;
+  timeZone: string;
+  provider: MeetingProvider;
+  meetingUrl: string | null;
+  location: string | null;
+  /** Booked on Cal.com from here: it made the link, and moving or cancelling goes through it. */
+  calBooked: boolean;
+  status: InterviewStatus;
+  confirmation: ConfirmationStatus;
+  confirmedAt: Date | null;
+  candidateInstructions: string | null;
+  internalNotes: string | null;
+  cancelReason: string | null;
+  emailSentAt: Date | null;
+  completedAt: Date | null;
+  cancelledAt: Date | null;
+  createdAt: Date;
+  candidateName: string;
+  candidateEmail: string;
+  candidatePhone: string | null;
+  /** The job's location, which says which country a phone number without a code is in. */
+  jobLocation: string | null;
+  applicationStatus: string;
+  jobTitle: string;
+  departmentName: string | null;
+  departmentColor: DepartmentColor | null;
+  participants: InterviewParticipant[];
+  feedbackCount: number;
+  /** The newest email about it: whether it went, so a failed one can be sent again. */
+  lastEmailStatus: "sent" | "failed" | null;
+  lastEmailId: string | null;
+}
+
+export interface InterviewFeedbackRow {
+  id: string;
+  interview_id: string;
+  interviewer_id: string;
+  interviewer_name: string | null;
+  rating: number;
+  strengths: string | null;
+  concerns: string | null;
+  recommendation: Recommendation;
+  submitted_at: Date;
+  updated_at: Date;
+  interview_title?: string;
+  round_number?: number;
+}
+
+export interface InterviewFeedback {
+  id: string;
+  interviewId: string;
+  interviewerId: string;
+  interviewerName: string | null;
+  rating: number;
+  strengths: string | null;
+  concerns: string | null;
+  recommendation: Recommendation;
+  submittedAt: Date;
+  updatedAt: Date;
+  interviewTitle: string | null;
+  round: number | null;
+}
+
+/** Another interview at the same time for one of the same people. */
+export interface InterviewConflict {
+  id: string;
+  title: string;
+  candidateName: string;
+  startsAt: Date;
+  endsAt: Date;
+  /** Who is double-booked: interviewer names, or the candidate. */
+  people: string[];
+}
+
+// --- HR documents ----------------------------------------------------------------
+
+export const DOCUMENT_VISIBILITIES = ["hr_only", "admin_only", "interviewer_limited"] as const;
+
+/** Who can open a folder or file: HR documents access, admins only, or HR plus the candidate's interviewers. */
+export type DocumentVisibility = (typeof DOCUMENT_VISIBILITIES)[number];
+
+export interface HrFolderRow {
+  id: string;
+  parent_id: string | null;
+  name: string;
+  department_id: string | null;
+  department_name: string | null;
+  job_id: string | null;
+  job_title: string | null;
+  visibility: DocumentVisibility;
+  created_at: Date;
+  updated_at: Date;
+  folder_count?: number;
+  document_count?: number;
+}
+
+export interface HrFolder {
+  id: string;
+  parentId: string | null;
+  name: string;
+  departmentId: string | null;
+  departmentName: string | null;
+  jobId: string | null;
+  jobTitle: string | null;
+  visibility: DocumentVisibility;
+  createdAt: Date;
+  updatedAt: Date;
+  folderCount: number;
+  documentCount: number;
+}
+
+export interface HrDocumentRow {
+  id: string;
+  folder_id: string;
+  folder_name?: string;
+  storage_path: string;
+  filename: string;
+  mime_type: string;
+  size_bytes: string | number;
+  application_id: string | null;
+  candidate_name: string | null;
+  job_id: string | null;
+  job_title: string | null;
+  tags: string[];
+  visibility: DocumentVisibility;
+  uploaded_by_name: string | null;
+  created_at: Date;
+  updated_at: Date;
+}
+
+export interface HrDocument {
+  id: string;
+  folderId: string;
+  folderName: string | null;
+  filename: string;
+  mimeType: string;
+  sizeBytes: number;
+  applicationId: string | null;
+  candidateName: string | null;
+  jobId: string | null;
+  jobTitle: string | null;
+  tags: string[];
+  visibility: DocumentVisibility;
+  uploadedByName: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+/** A step up the folder path, for breadcrumbs. */
+export interface FolderCrumb {
+  id: string;
+  name: string;
+}

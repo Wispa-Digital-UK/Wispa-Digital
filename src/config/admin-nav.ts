@@ -6,9 +6,16 @@ import type { AdminNavGroup, AdminSection, SectionTab } from "@/types/config";
  */
 export const adminSectionTabs: Record<AdminSection, SectionTab[]> = {
   hiring: [
-    { label: "Applicants", href: "/admin/applications", icon: "applications", permission: "careers:view" },
-    { label: "Job openings", href: "/admin/careers", icon: "careers", permission: "careers:view" },
-    { label: "Pipeline", href: "/admin/hiring-pipeline", icon: "pipeline", permission: "careers:view" },
+    { label: "Overview", href: "/admin/hiring", icon: "dashboard", permission: "jobs:view" },
+    { label: "Job openings", href: "/admin/hiring/jobs", icon: "careers", permission: "jobs:view" },
+    { label: "Applicants", href: "/admin/hiring/applicants", icon: "applications", permission: "applicants:view" },
+    { label: "Pipeline", href: "/admin/hiring/pipeline", icon: "pipeline", permission: "applicants:view" },
+    { label: "Shortlisted", href: "/admin/hiring/shortlisted", icon: "shortlisted", permission: "applicants:view" },
+    { label: "Interviews", href: "/admin/hiring/interviews", icon: "interviews", permission: "interviews:view" },
+    { label: "Selected", href: "/admin/hiring/selected", icon: "selected", permission: "applicants:view" },
+    { label: "Rejected", href: "/admin/hiring/rejected", icon: "rejected", permission: "applicants:view" },
+    { label: "Documents", href: "/admin/hiring/documents", icon: "documents", permission: "hrdocs:view" },
+    { label: "Settings", href: "/admin/hiring/settings", icon: "settings", permission: "jobs:edit" },
   ],
   marketing: [
     { label: "Newsletter", href: "/admin/newsletter", icon: "newsletter", permission: "newsletter:view" },
@@ -59,7 +66,7 @@ export const adminNav: AdminNavGroup[] = [
   {
     label: "People",
     items: [
-      { label: "Hiring", href: "/admin/applications", icon: "applications", badge: "applications", section: "hiring" },
+      { label: "Hiring", href: "/admin/hiring", icon: "applications", badge: "applications", section: "hiring" },
       { label: "Users and roles", href: "/admin/users", icon: "users", permission: "users:view" },
     ],
   },

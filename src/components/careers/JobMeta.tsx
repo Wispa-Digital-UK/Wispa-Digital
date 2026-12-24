@@ -1,10 +1,12 @@
 import { departmentTone, jobBadgeTones, jobTypeLabel, workModeLabel } from "@/lib/careers";
 import { formatNumericDate } from "@/lib/dates";
+import { salaryLabel } from "@/lib/hiring";
 import type { JobProps } from "@/types/site";
 import { JobBadge } from "./JobBadge";
 
 /** Under a job's title: its department, location, type and salary as badges, then when it was posted and closes. */
 export function JobMeta({ job }: JobProps) {
+  const pay = salaryLabel(job);
   return (
     <div className="grid gap-4">
       <ul className="flex flex-wrap gap-2" aria-label="Role details">
@@ -20,9 +22,9 @@ export function JobMeta({ job }: JobProps) {
         <li>
           <JobBadge label={workModeLabel(job)} tone={jobBadgeTones.plain} />
         </li>
-        {job.salaryRange ? (
+        {pay ? (
           <li>
-            <JobBadge label={job.salaryRange} tone={jobBadgeTones.salary} />
+            <JobBadge label={pay} tone={jobBadgeTones.salary} />
           </li>
         ) : null}
       </ul>

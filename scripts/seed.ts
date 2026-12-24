@@ -20,6 +20,7 @@ import { siteDefaults } from "../src/config/site";
 import { priceLines, roundMoney } from "../src/lib/billing";
 import { caseSectionsSchema } from "../src/lib/case-sections";
 import { readingMinutes } from "../src/lib/rich-text";
+import { slugify } from "../src/lib/utils";
 import { seedPortalClients } from "../src/config/seed/portal";
 import { upsertAdminUser } from "./lib/admin-user";
 import { upsertPortalUser } from "./lib/portal-user";
@@ -373,10 +374,13 @@ async function main() {
 
     await seedTable(client, "job_openings", async () => {
       for (const [index, j] of seedJobs.entries()) {
+        // The migration adds the usual departments; any other one a seed job names is added here.
+        await client.query(`insert into departments (name, slug) values ($1, $2) on conflict do nothing`, [j.department, slugify(j.department)]);
         await client.query(
           `insert into job_openings
-             (slug, title, department, location, employment_type, work_mode, summary, body, responsibilities, requirements, nice_to_have, benefits, sort_order, is_open)
-           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, true)`,
+             (slug, title, department_id, location, employment_type, work_mode, summary, body, responsibilities, requirements, nice_to_have, benefits, sort_order,
+              status, published_at)
+           values ($1, $2, (select id from departments where lower(name) = lower($3)), $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, 'open', now())`,
           [
             j.slug,
             j.title,

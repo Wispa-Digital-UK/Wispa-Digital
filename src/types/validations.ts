@@ -1,7 +1,6 @@
 import type {
   blogPostSchema,
   caseStudySchema,
-  jobOpeningSchema,
   serviceSchema,
   teamMemberSchema,
   technologySchema,
@@ -10,6 +9,25 @@ import type {
 import type { invoiceSchema, paymentSchema, proposalSchema } from "@/lib/validations/billing";
 import type { clientContactSchema, clientSchema, leadSchema } from "@/lib/validations/crm";
 import type { replySchema } from "@/lib/validations/email";
+import type {
+  applicantFiltersSchema,
+  candidateEmailSchema,
+  conflictCheckSchema,
+  interviewSlotsSchema,
+  departmentSchema,
+  documentDetailsSchema,
+  documentSearchSchema,
+  documentUploadSchema,
+  emailTemplateSchema,
+  feedbackSchema,
+  folderSchema,
+  interviewFiltersSchema,
+  interviewSchema,
+  jobFiltersSchema,
+  jobIntentSchema,
+  jobOpeningSchema,
+  rescheduleSchema,
+} from "@/lib/validations/hiring";
 import type {
   deliverableRequestSchema,
   deliverableResponseSchema,
@@ -51,6 +69,25 @@ export type TestimonialInput = z.infer<typeof testimonialSchema>;
 export type TechnologyInput = z.infer<typeof technologySchema>;
 
 export type JobOpeningInput = z.infer<typeof jobOpeningSchema>;
+
+export type JobIntent = z.infer<typeof jobIntentSchema>;
+
+export type ApplicantFiltersInput = z.infer<typeof applicantFiltersSchema>;
+export type InterviewInput = z.infer<typeof interviewSchema>;
+export type RescheduleInput = z.infer<typeof rescheduleSchema>;
+export type FeedbackInput = z.infer<typeof feedbackSchema>;
+export type CandidateEmailInput = z.infer<typeof candidateEmailSchema>;
+export type EmailTemplateInput = z.infer<typeof emailTemplateSchema>;
+export type ConflictCheckInput = z.infer<typeof conflictCheckSchema>;
+export type InterviewSlotsInput = z.infer<typeof interviewSlotsSchema>;
+export type InterviewFiltersInput = z.infer<typeof interviewFiltersSchema>;
+export type FolderInput = z.infer<typeof folderSchema>;
+export type DocumentUploadInput = z.infer<typeof documentUploadSchema>;
+export type DocumentDetailsInput = z.infer<typeof documentDetailsSchema>;
+export type DocumentSearchInput = z.infer<typeof documentSearchSchema>;
+export type JobFiltersInput = z.infer<typeof jobFiltersSchema>;
+
+export type DepartmentInput = z.infer<typeof departmentSchema>;
 
 export type SiteSettingsInput = z.infer<typeof siteSettingsSchema>;
 

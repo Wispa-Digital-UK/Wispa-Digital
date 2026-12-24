@@ -2,6 +2,7 @@ import { jobLists } from "@/config/careers";
 import { employmentTypes, labelFor, workModes } from "@/config/options";
 import { siteUrl } from "@/config/site";
 import { jobPath } from "@/lib/content-paths";
+import { salaryLabel } from "@/lib/hiring";
 import { escapeHtml } from "@/lib/text";
 import type { EmploymentType } from "@/types/config";
 import type { JobOpening } from "@/types/models/content";
@@ -54,20 +55,20 @@ export function departmentTone(department: string): string {
 }
 
 /** The fields a job's card shows, so the Careers page doesn't send each description to the browser. */
-export const toJobListing = ({ id, slug, title, department, location, employmentType, workMode, salaryRange, summary }: JobOpening): JobListing => ({
-  id,
-  slug,
-  title,
-  department,
-  location,
-  employmentType,
-  workMode,
-  salaryRange,
-  summary,
+export const toJobListing = (job: JobOpening): JobListing => ({
+  id: job.id,
+  slug: job.slug,
+  title: job.title,
+  department: job.department,
+  location: job.location,
+  employmentType: job.employmentType,
+  workMode: job.workMode,
+  salaryRange: salaryLabel(job),
+  summary: job.summary,
 });
 
 /** The rows of a job's summary card. */
-/** Departments are typed by hand in the admin, so "design" and "Design " are the same one. */
+/** Departments match by name, ignoring case and stray spaces, so a page's listed "design" finds jobs in "Design". */
 export const inDepartment = (job: Pick<JobOpening, "department">, department: string) =>
   job.department.trim().toLowerCase() === department.trim().toLowerCase();
 
@@ -96,7 +97,7 @@ export const toPublicJob = (job: JobOpening): PublicJob => ({
   location: job.location,
   type: jobTypeLabel(job),
   workMode: workModeLabel(job),
-  salary: job.salaryRange,
+  salary: salaryLabel(job),
   postedAt: job.postedAt.toISOString(),
   closesAt: job.closesAt,
   description: job.summary,

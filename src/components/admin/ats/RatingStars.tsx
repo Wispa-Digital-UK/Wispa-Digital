@@ -3,7 +3,7 @@
 import { Star } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useOptimistic, useState, useTransition } from "react";
-import { setApplicationRatingAction } from "@/app/admin/(shell)/applications/actions";
+import { setApplicationRatingAction } from "@/app/admin/(shell)/hiring/applicants/actions";
 import { cn } from "@/lib/utils";
 import type { RatingStarsProps } from "@/types/admin";
 

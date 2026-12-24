@@ -24,9 +24,8 @@ async function usersWith(client: Queryable, recipients: NotificationRecipients):
     [],
     client,
   );
-  return rows
-    .filter((row) => can({ permissions: permissionsFor(row.role, row.permissions) }, recipients.permission))
-    .map((row) => row.user_id);
+  const ids = rows.filter((row) => can({ permissions: permissionsFor(row.role, row.permissions) }, recipients.permission)).map((row) => row.user_id);
+  return recipients.also?.length ? [...new Set([...ids, ...recipients.also])] : ids;
 }
 
 /**

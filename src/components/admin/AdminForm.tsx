@@ -16,6 +16,7 @@ export function AdminForm<T>({
   action,
   children,
   submitLabel = "Save changes",
+  submitIntent,
   secondary,
   resetOnSuccess = false,
   layout = "bar",
@@ -47,7 +48,8 @@ export function AdminForm<T>({
           event.preventDefault();
           // A field still working (e.g. a file uploading) marks itself aria-busy: wait for it rather than save without it.
           if (event.currentTarget.querySelector("[aria-busy='true']")) return;
-          const formData = new FormData(event.currentTarget);
+          // The pressed button rides along, so a form with "Save draft" and "Publish" knows which one it was.
+          const formData = new FormData(event.currentTarget, event.nativeEvent.submitter);
           startTransition(() => dispatch(formData));
         }}
       >
@@ -62,7 +64,7 @@ export function AdminForm<T>({
         >
           <AdminFormStatus state={state} />
           {secondary}
-          <Button type="submit" disabled={pending}>
+          <Button type="submit" name={submitIntent ? "intent" : undefined} value={submitIntent} disabled={pending}>
             {pending ? "Saving…" : submitLabel}
           </Button>
         </div>
