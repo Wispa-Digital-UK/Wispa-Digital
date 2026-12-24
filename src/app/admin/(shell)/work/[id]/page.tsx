@@ -1,4 +1,4 @@
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Paintbrush } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
@@ -6,7 +6,7 @@ import { CreatedNotice } from "@/components/admin/CreatedNotice";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { CaseStudyForm } from "@/components/forms/CaseStudyForm";
 import { LinkButton } from "@/components/ui/LinkButton";
-import { caseStudyPath } from "@/lib/content-paths";
+import { caseStudyEditorPath, caseStudyPath } from "@/lib/content-paths";
 import { requirePermission } from "@/lib/session";
 import { idSchema } from "@/lib/validations/common";
 import { getCaseStudy } from "@/services/case-studies";
@@ -28,11 +28,16 @@ export default async function EditCaseStudyPage({ params, searchParams }: PagePr
         description={<StatusBadge status={item.isPublished ? "published" : "draft"} />}
         back={{ href: "/admin/work", label: "Case studies" }}
         actions={
-          item.isPublished ? (
-            <LinkButton href={caseStudyPath(item.slug)} target="_blank" variant="secondary">
-              <ExternalLink aria-hidden="true" /> View on site
+          <>
+            {item.isPublished ? (
+              <LinkButton href={caseStudyPath(item.slug)} target="_blank" variant="secondary">
+                <ExternalLink aria-hidden="true" /> View on site
+              </LinkButton>
+            ) : null}
+            <LinkButton href={caseStudyEditorPath(item.id)}>
+              <Paintbrush aria-hidden="true" /> Customize
             </LinkButton>
-          ) : null
+          </>
         }
       />
       <CreatedNotice show={query.saved === "created"} label="Case study" />

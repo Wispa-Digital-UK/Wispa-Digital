@@ -4,7 +4,6 @@ import { Check, ExternalLink, LoaderCircle, Monitor, Redo2, Smartphone, Tablet, 
 import { IconButton } from "@/components/admin/IconButton";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Select";
-import { pageTemplate } from "@/lib/page-builder";
 import { cn } from "@/lib/utils";
 import type { EditorDevice, EditorTopBarProps } from "@/types/editor";
 
@@ -17,15 +16,15 @@ const DEVICES: Array<{ value: EditorDevice; label: string; Icon: typeof Monitor 
 const isMac = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
 /** Exit, page switcher, device preview, undo/redo, save status and Save. */
-export function EditorTopBar({ pageKey, pages, device, onDevice, dirty, saveState, onSave, history, onNavigate }: EditorTopBarProps) {
+export function EditorTopBar({ href, links, exitHref, liveHref, device, onDevice, dirty, saveState, onSave, history, onNavigate }: EditorTopBarProps) {
   const mod = isMac() ? "⌘" : "Ctrl+";
   const status =
-    saveState === "saving" ? "Saving…" : dirty ? "Unsaved changes" : saveState === "saved" ? "Saved and live" : "All changes are live";
+    saveState === "saving" ? "Saving…" : dirty ? "Unsaved changes" : !liveHref ? "Draft saved" : saveState === "saved" ? "Saved and live" : "All changes are live";
 
   return (
-    <header className="relative z-30 grid h-14 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-4 border-b border-ink-200 bg-card px-3">
+    <header className="relative z-30 grid h-14 shrink-0 grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[1fr_auto_1fr] items-center gap-4 border-b border-ink-200 bg-card px-3">
       <div className="flex min-w-0 items-center gap-2">
-        <IconButton label="Exit editor" onClick={() => onNavigate("/admin/pages")} className="size-9 [&_svg]:size-[18px]">
+        <IconButton label="Exit editor" onClick={() => onNavigate(exitHref)} className="size-9 [&_svg]:size-[18px]">
           <X />
         </IconButton>
         <span className="h-6 w-px bg-ink-200" aria-hidden="true" />
@@ -34,24 +33,30 @@ export function EditorTopBar({ pageKey, pages, device, onDevice, dirty, saveStat
         </label>
         <Select
           id="editor-page"
-          value={pageKey}
-          onChange={(event) => onNavigate(`/admin/pages/${event.target.value}`)}
+          value={href}
+          onChange={(event) => onNavigate(event.target.value)}
           className="w-48 [&_select]:h-9 [&_select]:border-transparent [&_select]:bg-ink-50 [&_select]:font-medium [&_select]:shadow-none hover:[&_select]:bg-ink-100"
         >
-          {pages.map((page) => (
-            <option key={page.key} value={page.key}>
-              {page.title}
-            </option>
+          {links.map((group) => (
+            <optgroup key={group.label} label={group.label}>
+              {group.links.map((link) => (
+                <option key={link.href} value={link.href}>
+                  {link.title}
+                </option>
+              ))}
+            </optgroup>
           ))}
         </Select>
-        <a
-          href={pageTemplate(pageKey).path}
-          target="_blank"
-          rel="noreferrer"
-          className="hidden items-center gap-1 rounded-md px-2 py-1 text-xs text-ink-500 hover:bg-ink-50 hover:text-ink-900 xl:inline-flex"
-        >
-          View live <ExternalLink className="size-3" aria-hidden="true" />
-        </a>
+        {liveHref ? (
+          <a
+            href={liveHref}
+            target="_blank"
+            rel="noreferrer"
+            className="hidden items-center gap-1 rounded-md px-2 py-1 text-xs text-ink-500 hover:bg-ink-50 hover:text-ink-900 xl:inline-flex"
+          >
+            View live <ExternalLink className="size-3" aria-hidden="true" />
+          </a>
+        ) : null}
       </div>
 
       <div role="radiogroup" aria-label="Preview size" className="hidden items-center rounded-lg bg-ink-100 p-0.5 lg:flex">

@@ -7,6 +7,7 @@ import { RichTextField } from "@/components/admin/RichTextField";
 import { SelectField, SlugField, SwitchField, TextareaField, TextField } from "@/components/admin/fields";
 import { CaseSectionsField, GalleryField, ImageField, ObjectListField, TagsField, VideoField } from "@/components/admin/json-fields";
 import { SeoFields } from "@/components/forms/SeoFields";
+import { standardChapters, standardDeliverables } from "@/config/case-template";
 import { caseVisuals } from "@/config/options";
 import { emptyDoc } from "@/lib/rich-text";
 import type { EntityFormProps } from "@/types/forms";
@@ -69,13 +70,13 @@ export function CaseStudyForm({ action, initial }: EntityFormProps<CaseStudy>) {
               />
             </FormSection>
             <FormSection title="Chapters" description="The numbered bands of the page. They alternate light and dark on their own.">
-              <CaseSectionsField name="sections" label="Chapters" defaultValue={initial?.sections ?? []} />
+              <CaseSectionsField name="sections" label="Chapters" defaultValue={initial?.sections ?? standardChapters} />
             </FormSection>
             <FormSection title="What we made">
               <TagsField
                 name="scope"
                 label="Deliverables"
-                defaultValue={initial?.scope ?? []}
+                defaultValue={initial?.scope ?? standardDeliverables}
                 placeholder="e.g. Design system, then Enter"
                 hint="Up to 8 short items, listed in order under “What we made”."
               />

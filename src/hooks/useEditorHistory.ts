@@ -2,17 +2,16 @@
 
 import { useCallback, useRef, useState } from "react";
 import type { EditorHistory } from "@/types/editor";
-import type { PageDocument } from "@/types/page-builder";
 
 const LIMIT = 100;
 const MERGE_MS = 800;
 
 /** The editor's document with undo/redo. Keystrokes in one field within a moment of each other are one step. */
-export function useEditorHistory(initial: PageDocument): EditorHistory {
-  const [state, setState] = useState({ past: [] as PageDocument[], present: initial, future: [] as PageDocument[] });
+export function useEditorHistory<D>(initial: D): EditorHistory<D> {
+  const [state, setState] = useState({ past: [] as D[], present: initial, future: [] as D[] });
   const last = useRef<{ key: string; at: number } | null>(null);
 
-  const change = useCallback<EditorHistory["change"]>((update, mergeKey) => {
+  const change = useCallback<EditorHistory<D>["change"]>((update, mergeKey) => {
     const now = performance.now();
     const merge = mergeKey !== undefined && last.current?.key === mergeKey && now - last.current.at < MERGE_MS;
     last.current = mergeKey === undefined ? null : { key: mergeKey, at: now };
@@ -23,7 +22,7 @@ export function useEditorHistory(initial: PageDocument): EditorHistory {
     }));
   }, []);
 
-  const replace = useCallback((document: PageDocument) => {
+  const replace = useCallback((document: D) => {
     last.current = null;
     setState({ past: [], present: document, future: [] });
   }, []);
