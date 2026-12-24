@@ -13,7 +13,7 @@ import { Select } from "@/components/ui/Select";
 import { DEFAULT_TIME_ZONE } from "@/config/time";
 import { todayIn } from "@/lib/dates";
 import { canSendEmail } from "@/lib/email";
-import { applicantHref, hiringPaths, newInterviewHref } from "@/lib/hiring-links";
+import { applicantHref, bulkInterviewHref, hiringPaths, newInterviewHref } from "@/lib/hiring-links";
 import { requirePermission } from "@/lib/session";
 import { firstParam } from "@/lib/utils";
 import { idSchema } from "@/lib/validations/common";
@@ -32,7 +32,9 @@ export default async function NewInterviewPage({ searchParams }: PageProps<"/adm
     return (
       <>
         <SectionTabs section="hiring" current={hiringPaths.interviews} />
-        <AdminPageHeader title="Schedule interview" description="Pick a shortlisted or interviewing candidate (those in Interviewing come first), then plan the round." back={{ href: hiringPaths.interviews, label: "Interviews" }} />
+        <AdminPageHeader title="Schedule interview" description="Pick a shortlisted or interviewing candidate (those in Interviewing come first), then plan the round." back={{ href: hiringPaths.interviews, label: "Interviews" }}
+          actions={candidates.length > 1 ? <LinkButton href={bulkInterviewHref} size="sm" variant="secondary">Schedule several at once</LinkButton> : undefined}
+        />
         <div className="max-w-2xl rounded-3xl bg-card shadow-soft ring-1 ring-line motion-safe:animate-rise">
           {candidates.length ? (
             <form method="get" action={newInterviewHref} className="grid gap-4 p-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">

@@ -1,23 +1,24 @@
-import { Search, SlidersHorizontal } from "lucide-react";
-import Link from "next/link";
+import { Search } from "lucide-react";
+import { FilterForm } from "@/components/admin/FilterForm";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { employmentTypes } from "@/config/options";
 import { hiringPaths } from "@/lib/hiring-links";
-import { buttonClasses } from "@/lib/ui-classes";
 import type { JobFilterBarProps } from "@/types/hiring";
 
 const labelClass = "mb-1 block text-[11px] font-medium text-ink-500";
 
-/** Search and filters for the job list, as a plain GET form so every filtered view has its own link. */
+/** Search and filters for the job list, applied as they change; every filtered view has its own link. */
 export function JobFilterBar({ filters, departments, locations, resetHref }: JobFilterBarProps) {
   const active = Boolean(filters.search || filters.department || filters.type || filters.location);
   return (
-    <form
+    <FilterForm
       action={hiringPaths.jobs}
-      role="search"
-      aria-label="Filter jobs"
-      className="grid gap-3 rounded-2xl bg-card p-4 shadow-soft ring-1 ring-line sm:grid-cols-2 lg:grid-cols-[minmax(220px,1.6fr)_repeat(3,minmax(0,1fr))_auto]"
+      values={{ ...filters }}
+      label="Filter jobs"
+      active={active}
+      resetHref={resetHref}
+      className="sm:grid-cols-2 lg:grid-cols-[minmax(220px,1.6fr)_repeat(3,minmax(0,1fr))_auto]"
     >
       {filters.status ? <input type="hidden" name="status" value={filters.status} /> : null}
       <div className="sm:col-span-2 lg:col-span-1">
@@ -26,7 +27,7 @@ export function JobFilterBar({ filters, departments, locations, resetHref }: Job
         </label>
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-400" aria-hidden="true" />
-          <Input id="job-search" name="search" type="search" defaultValue={filters.search} placeholder="Title, department or location" className="pl-9" />
+          <Input id="job-search" name="search" type="search" maxLength={100} defaultValue={filters.search} placeholder="Title, department or location" className="pl-9" />
         </div>
       </div>
       <div>
@@ -68,16 +69,6 @@ export function JobFilterBar({ filters, departments, locations, resetHref }: Job
           ))}
         </Select>
       </div>
-      <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-1">
-        <button type="submit" className={buttonClasses("secondary", "md")}>
-          <SlidersHorizontal aria-hidden="true" /> Apply
-        </button>
-        {active ? (
-          <Link href={resetHref} className={buttonClasses("ghost", "md")}>
-            Reset
-          </Link>
-        ) : null}
-      </div>
-    </form>
+    </FilterForm>
   );
 }

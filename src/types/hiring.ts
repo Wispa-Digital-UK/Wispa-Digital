@@ -398,6 +398,24 @@ export interface InterviewPlan {
   values: TemplateValues;
 }
 
+/** A candidate who can be given a time when several are booked at once. */
+export interface BulkCandidate {
+  id: string;
+  name: string;
+  email: string;
+  jobTitle: string;
+  status: ApplicationStatus;
+  nextRound: number;
+  /** One per opening of the page, so trying again never books them twice. */
+  requestKey: string;
+}
+
+/** What booking several candidates at once starts from. */
+export interface BulkInterviewPlan {
+  candidates: BulkCandidate[];
+  template: { subject: string; body: string };
+}
+
 /** An interview as its emails read it. */
 export interface InterviewEmailRow {
   id: string;
@@ -460,6 +478,14 @@ export interface InterviewAnswerProps {
 }
 
 // --- Recruitment: components ---------------------------------------------------------
+
+export interface AppliedDatesProps {
+  from?: string;
+  to?: string;
+  /** Today in London; the months offered end with its month. */
+  today: string;
+  labelClass: string;
+}
 
 export interface ApplicantFilterBarProps {
   /** The page the form submits to. */
@@ -591,6 +617,16 @@ export interface WizardStepperProps {
   onPick: (step: number) => void;
 }
 
+export interface InterviewerPickerProps {
+  legend: string;
+  team: SelectOption[];
+  /** The ticked team members' ids. */
+  people: string[];
+  error?: string;
+  disabled?: boolean;
+  onChange: (people: string[]) => void;
+}
+
 export interface ConflictNoticeProps {
   conflicts: InterviewConflict[];
 }
@@ -607,23 +643,69 @@ export interface InterviewWizardProps {
   today: string;
 }
 
-/** Cal.com's free times for one day, as the interview forms show them. */
+export interface BulkInterviewFormProps {
+  plan: BulkInterviewPlan;
+  team: SelectOption[];
+  emailReady: boolean;
+  calBooks: boolean;
+  /** Today in London, the earliest day offered. */
+  today: string;
+}
+
+/** Where one candidate's booking has got to while several are booked. */
+export type BulkBooking = { status: "booking" } | { status: "booked"; interviewId: string; note: string } | { status: "failed"; message: string };
+
+export interface BulkTimeRowProps {
+  candidate: BulkCandidate;
+  /** Their time, or null when the day has no room for them. */
+  time: string | null;
+  slots: InterviewSlot[];
+  /** Times given to the other candidates, by time, with whose they are. */
+  others: { slot: InterviewSlot; name: string }[];
+  minutes: number;
+  booking: BulkBooking | undefined;
+  disabled: boolean;
+  onPick: (time: string) => void;
+}
+
+/** The times of one day, as the interview forms show them. */
 export interface InterviewSlots {
   status: "idle" | "loading" | "ready" | "failed";
   slots: InterviewSlot[];
   message?: string;
 }
 
-/** A free time on the clocks of the interview's zone. */
-export interface InterviewSlot {
+/** A free time on the clocks of the interview's zone. Without a length when Cal.com didn't say. */
+export interface FreeSlot {
   time: string;
   minutes: number | null;
+}
+
+/** A time in a picker: free, or taken by whoever `taken` names, and then shown disabled. */
+export interface InterviewSlot extends FreeSlot {
+  taken: string | null;
+}
+
+/** Something already in the diary that day. */
+export interface BookedTime {
+  startsAt: Date;
+  endsAt: Date;
+  /** Who it is with, for the disabled time. */
+  label: string;
+  /** One of the interviewers is in it, so nothing else can be booked over it. */
+  busy: boolean;
 }
 
 export interface UseInterviewSlotsOptions {
   day: string;
   timeZone: string;
-  /** Asks Cal.com only while true. */
+  /** Times come from Cal.com; otherwise from the working day. */
+  cal: boolean;
+  /** Whose other interviews are taken times. For an interview being moved, its own interviewers count instead. */
+  participantIds?: string[];
+  /** The length of a time outside Cal.com, whose event sets its own. */
+  duration?: number;
+  /** Asks only while true. */
   enabled: boolean;
   /** The interview being moved, so the time it holds counts as free. */
   interviewId?: string;

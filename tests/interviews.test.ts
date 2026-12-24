@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { zonedParts, zonedTimeToUtc } from "@/lib/dates";
+import { monthDays, recentMonths, zonedParts, zonedTimeToUtc } from "@/lib/dates";
 import { fillTemplate, firstName, unknownPlaceholders } from "@/lib/hr-email-templates";
 import { addDays, durationLabel, hasStarted, interviewTemplateValues, interviewWindow, namesList, weekStart } from "@/lib/interviews";
 import { interviewSchema, rescheduleSchema } from "@/lib/validations/hiring";
@@ -25,6 +25,19 @@ describe("zonedTimeToUtc", () => {
     assert.equal(zonedTimeToUtc("2027-13-01", "10:00", "Europe/London"), null);
     assert.equal(zonedTimeToUtc("2027-01-14", "25:00", "Europe/London"), null);
     assert.equal(zonedTimeToUtc("2027-01-14", "10:00", "Mars/Olympus"), null);
+  });
+});
+
+describe("months", () => {
+  test("know their last day, leap years included", () => {
+    assert.deepEqual(monthDays("2026-12"), { from: "2026-12-01", to: "2026-12-31" });
+    assert.equal(monthDays("2028-02").to, "2028-02-29");
+    assert.equal(monthDays("2027-02").to, "2027-02-28");
+  });
+
+  test("count back across the turn of the year, newest first", () => {
+    assert.deepEqual(recentMonths("2027-02-28", 4), ["2027-02", "2027-01", "2026-12", "2026-11"]);
+    assert.deepEqual(recentMonths("2026-12-31", 2), ["2026-12", "2026-11"]);
   });
 });
 
