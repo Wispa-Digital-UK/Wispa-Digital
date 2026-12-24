@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { pageTemplate } from "@/lib/page-builder";
 import { cn } from "@/lib/utils";
-import type { EditorDevice, PreviewFrameProps } from "@/types/editor";
+import type { EditableDocument, EditorDevice, PreviewFrameProps } from "@/types/editor";
 import type { EditorMessage, PreviewMessage } from "@/types/page-builder";
 
 /** The width each device previews at. Desktop is scaled down to fit, so it always shows the desktop layout. */
@@ -11,10 +10,10 @@ const WIDTHS: Record<EditorDevice, number> = { desktop: 1440, tablet: 834, mobil
 const GUTTER = 24;
 
 /**
- * The live page in an iframe (/preview/<page>). The editor sends it every change over postMessage,
+ * The live page in an iframe (under /preview). The editor sends it every change over postMessage,
  * so typing shows up straight away, before anything is saved; clicks in the preview select sections here.
  */
-export function PreviewFrame({ pageKey, document, device, focusId, onSelect }: PreviewFrameProps) {
+export function PreviewFrame({ src, title, document, device, focusId, onSelect, onOpen }: PreviewFrameProps) {
   const box = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const [area, setArea] = useState({ width: 0, height: 0 });
@@ -31,12 +30,13 @@ export function PreviewFrame({ pageKey, document, device, focusId, onSelect }: P
       if (event.origin !== window.location.origin || event.source !== frame.current?.contentWindow) return;
       if (event.data?.type === "wispa:preview-ready") setReady((n) => n + 1);
       if (event.data?.type === "wispa:select") onSelect(event.data.id);
+      if (event.data?.type === "wispa:open") onOpen(event.data);
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [onSelect]);
+  }, [onSelect, onOpen]);
 
-  const post = (message: EditorMessage) => frame.current?.contentWindow?.postMessage(message, window.location.origin);
+  const post = (message: EditorMessage<EditableDocument>) => frame.current?.contentWindow?.postMessage(message, window.location.origin);
 
   useEffect(() => {
     if (!ready) return;
@@ -66,9 +66,9 @@ export function PreviewFrame({ pageKey, document, device, focusId, onSelect }: P
         >
           <iframe
             ref={frame}
-            key={pageKey}
-            src={`/preview/${pageKey}`}
-            title={`Preview of the ${pageTemplate(pageKey).title} page`}
+            key={src}
+            src={src}
+            title={title}
             className="origin-top-left border-0"
             style={{ width, height: height / scale, transform: `scale(${scale})` }}
           />

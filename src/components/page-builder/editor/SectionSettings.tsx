@@ -4,13 +4,12 @@ import { ArrowDown, ArrowUp, RotateCcw, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { IconButton } from "@/components/admin/IconButton";
 import { ContentFieldEditor } from "@/components/forms/ContentFieldEditor";
-import { Switch } from "@/components/ui/Switch";
-import { sectionDefinition } from "@/lib/page-builder";
 import type { SectionSettingsProps } from "@/types/editor";
 import type { SectionTone } from "@/types/page-builder";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { EditorPanel } from "./EditorPanel";
 import { SegmentedControl } from "./SegmentedControl";
+import { SettingSwitch } from "./SettingSwitch";
 
 const TONES = [
   { value: "dark", label: "Dark" },
@@ -18,8 +17,8 @@ const TONES = [
 ] as const satisfies ReadonlyArray<{ value: SectionTone; label: string }>;
 
 /** Right panel for one section: visibility, tone, order, and every field of its content. */
-export function SectionSettings({ section, index, count, onChange, onTone, onToggleHidden, onMove, onRemove, onRestore }: SectionSettingsProps) {
-  const definition = sectionDefinition(section.type);
+export function SectionSettings(props: SectionSettingsProps) {
+  const { section, definition, isFirst, isLast, tone, onChange, onTone, onToggleHidden, onMove, onRemove, onRestore } = props;
   const [confirm, setConfirm] = useState<"remove" | "restore" | null>(null);
 
   return (
@@ -28,37 +27,45 @@ export function SectionSettings({ section, index, count, onChange, onTone, onTog
       description={definition.description}
       actions={
         <>
-          <IconButton label="Move section up" disabled={index === 0} onClick={() => onMove(index - 1)}>
-            <ArrowUp />
-          </IconButton>
-          <IconButton label="Move section down" disabled={index === count - 1} onClick={() => onMove(index + 1)}>
-            <ArrowDown />
-          </IconButton>
-          <IconButton label="Restore default content" onClick={() => setConfirm("restore")}>
-            <RotateCcw />
-          </IconButton>
-          <IconButton label="Remove section" onClick={() => setConfirm("remove")} className="hover:bg-danger-50 hover:text-danger-600">
-            <Trash2 />
-          </IconButton>
+          {onMove ? (
+            <>
+              <IconButton label="Move section up" disabled={isFirst} onClick={() => onMove(-1)}>
+                <ArrowUp />
+              </IconButton>
+              <IconButton label="Move section down" disabled={isLast} onClick={() => onMove(1)}>
+                <ArrowDown />
+              </IconButton>
+            </>
+          ) : null}
+          {onRestore ? (
+            <IconButton label="Restore default content" onClick={() => setConfirm("restore")}>
+              <RotateCcw />
+            </IconButton>
+          ) : null}
+          {onRemove ? (
+            <IconButton label="Remove section" onClick={() => setConfirm("remove")} className="hover:bg-danger-50 hover:text-danger-600">
+              <Trash2 />
+            </IconButton>
+          ) : null}
         </>
       }
     >
-      <div className="mb-6 divide-y divide-ink-100 rounded-xl border border-ink-200 bg-ink-50/60">
-        <label className="flex cursor-pointer items-center justify-between gap-4 px-4 py-3">
-          <span>
-            <span className="block text-[13px] font-medium text-ink-900">Show on page</span>
-            <span className="block text-xs text-ink-500">Hidden sections keep their content.</span>
-          </span>
-          <Switch checked={!section.hidden} onChange={onToggleHidden} />
-        </label>
-        <div className="flex items-center justify-between gap-4 px-4 py-3">
-          <span>
-            <span className="block text-[13px] font-medium text-ink-900">Background</span>
-            <span className="block text-xs text-ink-500">Light sections next to each other share one band.</span>
-          </span>
-          <SegmentedControl label="Background" value={section.tone} options={TONES} onChange={onTone} />
+      {onToggleHidden || onTone ? (
+        <div className="mb-6 divide-y divide-ink-100 rounded-xl border border-ink-200 bg-ink-50/60">
+          {onToggleHidden ? (
+            <SettingSwitch label="Show on page" description="Hidden sections keep their content." checked={!section.hidden} onChange={onToggleHidden} />
+          ) : null}
+          {onTone && tone ? (
+            <div className="flex items-center justify-between gap-4 px-4 py-3">
+              <span>
+                <span className="block text-[13px] font-medium text-ink-900">Background</span>
+                <span className="block text-xs text-ink-500">Light sections next to each other share one band.</span>
+              </span>
+              <SegmentedControl label="Background" value={tone} options={TONES} onChange={onTone} />
+            </div>
+          ) : null}
         </div>
-      </div>
+      ) : null}
 
       <div className="space-y-5">
         {Object.entries(definition.fields).map(([key, spec]) => (
@@ -79,7 +86,7 @@ export function SectionSettings({ section, index, count, onChange, onTone, onTog
         body="The section and its content leave the page. You can add it back from “Add section”, or undo until you save."
         confirmLabel="Remove section"
         danger
-        onConfirm={onRemove}
+        onConfirm={() => onRemove?.()}
         onClose={() => setConfirm(null)}
       />
       <ConfirmDialog
@@ -87,7 +94,7 @@ export function SectionSettings({ section, index, count, onChange, onTone, onTog
         title="Restore default content?"
         body="Every field in this section goes back to the site's original copy. You can undo until you save."
         confirmLabel="Restore defaults"
-        onConfirm={onRestore}
+        onConfirm={() => onRestore?.()}
         onClose={() => setConfirm(null)}
       />
     </EditorPanel>

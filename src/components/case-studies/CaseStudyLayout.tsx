@@ -19,9 +19,10 @@ const toned = (tone: CaseBandTone, band: ReactNode) => (tone === "light" ? <Ligh
 /**
  * The case study page template, laid out from the case study's own content: the hero, its written story (when it
  * has one), the chapters built in the admin as alternating light and dark bands, what we made, the next case study
- * and the contact band. Numbering runs on through every band.
+ * and the contact band. Numbering runs on through every band. The customizer's preview passes a `frame` to mark each section.
  */
-export function CaseStudyLayout({ item, departments, next, contact }: CaseStudyLayoutProps) {
+export function CaseStudyLayout({ item, departments, next, contact, frame: Frame }: CaseStudyLayoutProps) {
+  const framed = (id: string, section: ReactNode) => (Frame ? <Frame id={id}>{section}</Frame> : section);
   const story = caseChapters(item);
   const hasStory = Boolean(item.metrics.length || story.length || item.gallery.length);
   const groups = groupCaseSections(item.sections, hasStory ? 2 : 1);
@@ -34,28 +35,36 @@ export function CaseStudyLayout({ item, departments, next, contact }: CaseStudyL
 
   return (
     <>
-      <CaseHero item={item} departments={departments} workHref={workHref} />
+      {framed("hero", <CaseHero item={item} departments={departments} workHref={workHref} />)}
       {hasStory
-        ? toned(
-            "light",
-            <CaseBand id="chapter-01" n="01" head={{ label: "The story", title: "The brief, the work, *the results.*", lead: "" }}>
-              <CaseExtras item={item} chapters={story} />
-            </CaseBand>,
+        ? framed(
+            "story",
+            toned(
+              "light",
+              <CaseBand id="chapter-01" n="01" head={{ label: "The story", title: "The brief, the work, *the results.*", lead: "" }}>
+                <CaseExtras item={item} chapters={story} />
+              </CaseBand>,
+            ),
           )
         : null}
       {groups.map((group) => (
         <Fragment key={group.id}>
-          {toned(
-            group.tone,
-            <CaseBand id={group.id} n={group.n} head={group.head}>
-              {group.sections.map((section) => (
-                <CaseSectionBody key={section.id} section={section} />
-              ))}
-            </CaseBand>,
+          {/* The band belongs to the chapter that opens it; the ones that continue it have their own frame inside. */}
+          {framed(
+            group.sections[0].id,
+            toned(
+              group.tone,
+              <CaseBand id={group.id} n={group.n} head={group.head}>
+                {group.sections.map((section, index) => {
+                  const body = <CaseSectionBody section={section} />;
+                  return <Fragment key={section.id}>{index ? framed(section.id, body) : body}</Fragment>;
+                })}
+              </CaseBand>,
+            ),
           )}
         </Fragment>
       ))}
-      {deliverablesN ? <CaseDeliverables n={deliverablesN} item={item} departments={departments} /> : null}
+      {deliverablesN ? framed("deliverables", <CaseDeliverables n={deliverablesN} item={item} departments={departments} />) : null}
       {next && nextN ? <CaseNext n={nextN} item={next} /> : null}
       <Contact n={contactN} content={contact} />
       <CaseMotion />

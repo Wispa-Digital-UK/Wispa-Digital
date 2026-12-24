@@ -69,7 +69,7 @@ export function defaultDocument(key: PageKey): PageDocument {
 }
 
 /** An id for a new section of `type` that no other section on the page uses. */
-export function newSectionId(type: SectionType, sections: SectionInstance[]): string {
+export function newSectionId(type: string, sections: ReadonlyArray<{ id: string }>): string {
   const base = type.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
   const taken = new Set(sections.map((s) => s.id));
   let id = base;
@@ -107,12 +107,13 @@ export function resolveDocument(key: PageKey, stored: unknown): PageDocument {
     ids.add(raw.id);
     types.add(raw.type);
     const definition = sectionDefinition(raw.type);
+    const settings = definition.upgrade && isRecord(raw.settings) ? definition.upgrade(raw.settings) : raw.settings;
     sections.push({
       id: raw.id,
       type: raw.type,
       hidden: raw.hidden === true,
       tone: TONES.includes(raw.tone as SectionTone) ? (raw.tone as SectionTone) : definition.tone,
-      settings: resolveFields(definition.fields, sectionDefaults(key, raw.type) as FieldValues<FieldMap>, raw.settings),
+      settings: resolveFields(definition.fields, sectionDefaults(key, raw.type) as FieldValues<FieldMap>, settings),
     });
   }
 

@@ -1,20 +1,21 @@
 import { Accent } from "@/components/site/Accent";
 import { RevealSection } from "@/components/site/RevealSection";
 import { SectionHead } from "@/components/site/SectionHead";
-import { caseStudyPath } from "@/lib/content-paths";
-import { caseIndexEntries } from "@/lib/case-pages";
+import { caseFeatureLayout, caseIndexEntries } from "@/lib/case-pages";
 import type { CaseIndexViewProps } from "@/types/site";
 import { CaseCard } from "./CaseCard";
 import { CaseFeature } from "./CaseFeature";
 import { CaseNote } from "./CaseNote";
 
 /**
- * The case-studies hub: one case study told in full, every other published one as a card, then a note inviting
- * visitors to ask for more examples. The featured card opens its own case study once that is published, and the
- * section's "Case link" until then; each card opens its own page.
+ * The case-studies hub: the featured case studies added in the page editor, every other published one as a card,
+ * then a note inviting visitors to ask for more examples. Each opens its own case study page.
  */
 export function CaseIndexView({ n, content, cases }: CaseIndexViewProps) {
-  const { featured, others } = caseIndexEntries(cases, content.client);
+  const { featured, others } = caseIndexEntries(
+    cases,
+    content.cases.map((item) => item.client),
+  );
   return (
     <RevealSection id="case-studies" className="relative section-y" aria-labelledby="cindex-h">
       <div className="wrap">
@@ -32,13 +33,11 @@ export function CaseIndexView({ n, content, cases }: CaseIndexViewProps) {
           ) : null}
         </SectionHead>
 
-        <CaseFeature
-          client={content.client}
-          kind={content.kind}
-          caseTitle={content.caseTitle}
-          tags={content.tags}
-          caseHref={featured ? caseStudyPath(featured.slug) : content.caseHref}
-        />
+        <div className="grid grid-cols-2 gap-[clamp(16px,2vw,28px)] max-sm:grid-cols-1">
+          {content.cases.map((item, index) => (
+            <CaseFeature key={index} item={item} study={featured[index]} layout={caseFeatureLayout(index, content.cases.length)} />
+          ))}
+        </div>
         {others.length ? (
           <div className="mt-[clamp(16px,2vw,28px)] grid grid-cols-2 gap-[clamp(16px,2vw,28px)] max-sm:grid-cols-1">
             {others.map((item) => (

@@ -70,7 +70,7 @@ export const caseStudySchema = z.object({
     .string()
     .optional()
     .transform((v) => (v ? Number(v) : null))
-    .pipe(z.number().int().min(1990).max(2100).nullable()),
+    .pipe(z.number("Enter a year, e.g. 2026").int().min(1990).max(2100).nullable()),
   projectUrl: optionalUrl(),
   isFeatured: checkbox(),
   isPublished: checkbox(),

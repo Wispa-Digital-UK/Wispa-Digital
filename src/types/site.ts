@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, ComponentType, ReactNode } from "react";
 import type { CaseKind } from "@/types/canvas";
 import type { CaseSection, CaseSectionHead, CaseSectionOf, CaseSectionType } from "@/types/case-sections";
 import type { ChildrenProps, ClassNameProps } from "@/types/common";
@@ -179,7 +179,7 @@ export interface CaseCardProps {
 
 /** A card's visual: its animated art, the Interior Shop Fitters poster or the cover image. */
 export interface CaseMediaProps {
-  item: CaseStudy;
+  item: Pick<CaseStudy, "art" | "cover">;
   /** Animate the art (while the card is hovered or focused). */
   active: boolean;
   /** Play Interior Shop Fitters' film rather than show its still: the case study's own hero. */
@@ -308,6 +308,8 @@ export interface CaseStudyLayoutProps {
   next: CaseStudy | null;
   /** The Case studies page's contact band. */
   contact: SectionContent<"contact">;
+  /** Wraps each section; the customizer's preview uses it to outline and select sections. */
+  frame?: ComponentType<{ id: string; children: ReactNode }>;
 }
 
 /** "What we made": the deliverables beside the departments and a call to action. */
@@ -342,8 +344,16 @@ export interface FilterPillsProps {
   onChange: (value: string) => void;
 }
 
-/** The case-studies hub's featured case study: its film over the client, engagement, title and departments. */
-export type CaseFeatureProps = Pick<SectionContent<"caseIndex">, "client" | "kind" | "caseTitle" | "tags" | "caseHref">;
+/** A featured card's place on the hub: the full-width first one, one of a pair, or a last one left without a pair. */
+export type CaseFeatureLayout = "lead" | "half" | "split";
+
+/** One of the case-studies hub's featured case studies: its film over the client, engagement, title and departments. */
+export interface CaseFeatureProps {
+  item: SectionContent<"caseIndex">["cases"][number];
+  /** The client's published case study, which the card opens. */
+  study: CaseStudy | null;
+  layout: CaseFeatureLayout;
+}
 
 /** The case-studies hub with the published case studies it links to. */
 export interface CaseIndexViewProps {
@@ -352,9 +362,9 @@ export interface CaseIndexViewProps {
   cases: CaseStudy[];
 }
 
-/** The hub's case studies: the one its featured card tells, if published, and the others shown as cards. */
+/** The hub's case studies: the published one behind each featured card, in card order, and the others shown as cards. */
 export interface CaseIndexEntries {
-  featured: CaseStudy | null;
+  featured: Array<CaseStudy | null>;
   others: CaseStudy[];
 }
 

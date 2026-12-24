@@ -16,6 +16,7 @@ const toDraft = (section: CaseSectionsFieldProps["defaultValue"][number]): CaseS
   id: section.id,
   type: section.type,
   settings: section.settings as unknown as ContentValues,
+  hidden: section.hidden,
 });
 
 /**
