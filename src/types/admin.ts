@@ -61,6 +61,8 @@ export interface AdminFormProps<T> {
   action: FormAction<T>;
   children: ReactNode;
   submitLabel?: string;
+  /** Sent as "intent" with the main button, e.g. "publish" beside a "Save draft" button that sends "draft". */
+  submitIntent?: string;
   /** Extra buttons next to Save (e.g. "View on site"). */
   secondary?: ReactNode;
   resetOnSuccess?: boolean;
@@ -499,6 +501,9 @@ export interface TextFieldProps extends FieldBaseProps {
   placeholder?: string;
   maxLength?: number;
   autoComplete?: string;
+  /** The id of a <datalist> of suggestions. */
+  list?: string;
+  inputMode?: "numeric" | "decimal" | "text";
 }
 
 export interface TextareaFieldProps extends FieldBaseProps {
@@ -1251,6 +1256,9 @@ export interface ApplicantsTableProps {
   /** The server's pagination. */
   footer: ReactNode;
   empty: ReactNode;
+  /** Adds a box per row for the bulk bar. */
+  selectable?: boolean;
+  canDelete?: boolean;
 }
 
 /** Hands the drag's applicant id between a card and the column it's dropped on. */
@@ -1778,6 +1786,8 @@ export interface ScreenNoticeProps {
 export interface EmailHistoryProps {
   emails: EmailLog[];
   empty?: string;
+  /** Sends a failed email again; failed emails get a Retry button when it is given. */
+  retry?: (emailId: string) => Promise<ActionResult>;
 }
 
 export interface StaffThreadListProps {

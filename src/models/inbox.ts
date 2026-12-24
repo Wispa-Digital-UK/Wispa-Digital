@@ -1,3 +1,4 @@
+import type { DepartmentColor } from "@/types/models/hiring";
 import type {
   Application,
   ApplicationRow,
@@ -57,6 +58,22 @@ export const toApplication = (row: ApplicationRow): Application => ({
   statusChangedByName: row.status_changed_by_name ?? null,
   noteCount: row.note_count ?? 0,
   createdAt: row.created_at,
+  source: row.source ?? "careers",
+  shortlistedAt: row.shortlisted_at ?? null,
+  selectedAt: row.selected_at ?? null,
+  rejectedAt: row.rejected_at ?? null,
+  rejectedFrom: row.rejected_from ?? null,
+  rejectionReason: row.rejection_reason ?? null,
+  hiringProgress: row.hiring_progress ?? null,
+  hiringProgressAt: row.hiring_progress_at ?? null,
+  hiredAt: row.hired_at ?? null,
+  departmentId: row.department_id ?? null,
+  departmentName: row.department_name ?? null,
+  departmentColor: (row.department_color as DepartmentColor | null | undefined) ?? null,
+  jobLocation: row.job_location ?? null,
+  rejectionEmailId: row.rejection_email_id ?? null,
+  rejectionEmailStatus: row.rejection_email_status ?? null,
+  rejectionEmailedAt: row.rejection_emailed_at ?? null,
 });
 
 export const toRecordNote = (row: RecordNoteRow): RecordNote => ({

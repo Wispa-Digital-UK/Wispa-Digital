@@ -1,0 +1,202 @@
+"use server";
+
+import { refresh } from "next/cache";
+import { atsStages } from "@/config/ats";
+import { formObject, runAction } from "@/lib/actions";
+import { requireAdmin } from "@/lib/session";
+import { parseId } from "@/lib/validations/actions";
+import {
+  applicantIdsSchema,
+  applicationSourceSchema,
+  candidateEmailKeySchema,
+  candidateEmailSchema,
+  hiringProgressSchema,
+  rejectionReasonSchema,
+} from "@/lib/validations/hiring";
+import { applicationNoteSchema, applicationRatingSchema, applicationStatusSchema } from "@/lib/validations/inbox";
+import { plural } from "@/lib/text";
+import {
+  addApplicationNote,
+  bulkSetApplicationStatus,
+  deleteApplicationNote,
+  deleteApplications,
+  getApplication,
+  getApplicationCvUrl,
+  listApplicationNotes,
+  noteWhatsAppMessage,
+  reopenApplication,
+  setApplicationRating,
+  setApplicationSource,
+  setApplicationStatus,
+  setHiringProgress,
+  setRejectionReason,
+} from "@/services/applicants";
+import { draftCandidateEmail, retryApplicantEmail, sendCandidateEmail } from "@/services/candidate-emails";
+import type { ActionResult, ActionState } from "@/types/actions";
+import type { ApplicantRecord } from "@/types/admin";
+import type { CandidateDraft } from "@/types/hiring";
+
+// Applications are private: no public paths to revalidate.
+
+/**
+ * The applicant drawer's data: read when the drawer opens, so opening one never re-renders the board.
+ * Null when the application is gone. The CV link is signed here and expires, so it is never cached.
+ */
+export async function loadApplicantAction(id: string): Promise<ApplicantRecord | null> {
+  const actor = await requireAdmin();
+  const applicationId = parseId(id);
+  const [application, notes] = await Promise.all([getApplication(actor, applicationId), listApplicationNotes(actor, applicationId)]);
+  if (!application) return null;
+  const cvUrl = await getApplicationCvUrl(actor, application).catch(() => null);
+  return { application, notes, cvUrl };
+}
+
+/** A fresh CV link for the profile's download button; links expire, so each click asks for one. */
+export async function applicantCvLinkAction(id: string): Promise<ActionResult<string>> {
+  return runAction(async () => {
+    const actor = await requireAdmin();
+    const application = await getApplication(actor, parseId(id));
+    const url = application ? await getApplicationCvUrl(actor, application) : null;
+    return url ? { ok: true, data: url } : { ok: false, message: "This applicant has no CV." };
+  });
+}
+
+export async function setApplicationStatusAction(id: string, status: unknown): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await requireAdmin();
+    await setApplicationStatus(actor, parseId(id), applicationStatusSchema.parse(status));
+    return { ok: true };
+  });
+}
+
+/** Turns an applicant down, with an internal reason that never reaches them. No email goes. */
+export async function rejectApplicantAction(id: string, _state: ActionState, formData: FormData): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await requireAdmin();
+    const { reason } = rejectionReasonSchema.parse(formObject(formData));
+    await setApplicationStatus(actor, parseId(id), "rejected", reason);
+    refresh();
+    return { ok: true, message: "Moved to Rejected. No email was sent." };
+  });
+}
+
+export async function bulkSetStatusAction(ids: unknown, status: unknown): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await requireAdmin();
+    const to = applicationStatusSchema.parse(status);
+    const moved = await bulkSetApplicationStatus(actor, applicantIdsSchema.parse(ids), to);
+    return { ok: true, message: moved ? `Moved ${plural(moved, "applicant")} to ${atsStages[to].label}.` : `They were already in ${atsStages[to].label}.` };
+  });
+}
+
+export async function bulkDeleteAction(ids: unknown): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await requireAdmin();
+    const deleted = await deleteApplications(actor, applicantIdsSchema.parse(ids));
+    return { ok: true, message: `Deleted ${plural(deleted, "application")}.` };
+  });
+}
+
+export async function reopenApplicantAction(id: string): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await requireAdmin();
+    const to = await reopenApplication(actor, parseId(id));
+    return { ok: true, message: `Reopened in ${atsStages[to].label}.` };
+  });
+}
+
+export async function setRejectionReasonAction(id: string, _state: ActionState, formData: FormData): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await requireAdmin();
+    const { reason } = rejectionReasonSchema.parse(formObject(formData));
+    await setRejectionReason(actor, parseId(id), reason);
+    refresh();
+    return { ok: true, message: "Reason saved. Only the team sees it." };
+  });
+}
+
+export async function setHiringProgressAction(id: string, progress: unknown): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await requireAdmin();
+    await setHiringProgress(actor, parseId(id), hiringProgressSchema.parse(progress));
+    return { ok: true };
+  });
+}
+
+export async function setApplicationSourceAction(id: string, source: unknown): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await requireAdmin();
+    await setApplicationSource(actor, parseId(id), applicationSourceSchema.parse(source));
+    return { ok: true };
+  });
+}
+
+/** Called as a WhatsApp chat opens, so the candidate's history shows who reached out. */
+export async function noteWhatsAppAction(id: string): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await requireAdmin();
+    await noteWhatsAppMessage(actor, parseId(id));
+    return { ok: true };
+  });
+}
+
+export async function setApplicationRatingAction(id: string, rating: unknown): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await requireAdmin();
+    await setApplicationRating(actor, parseId(id), applicationRatingSchema.parse(rating));
+    return { ok: true };
+  });
+}
+
+export async function addApplicationNoteAction(id: string, _state: ActionState, formData: FormData): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await requireAdmin();
+    const { body } = applicationNoteSchema.parse({ body: formData.get("body") });
+    await addApplicationNote(actor, parseId(id), body);
+    return { ok: true, message: "Note added." };
+  });
+}
+
+export async function deleteApplicationNoteAction(noteId: string): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await requireAdmin();
+    await deleteApplicationNote(actor, parseId(noteId));
+    return { ok: true };
+  });
+}
+
+export async function deleteApplicationAction(id: string): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await requireAdmin();
+    await deleteApplications(actor, [parseId(id)]);
+    return { ok: true };
+  });
+}
+
+// --- Emails to the candidate ---------------------------------------------------------
+
+/** A template filled in for one candidate, for the email dialog to show before anything is sent. */
+export async function draftCandidateEmailAction(id: string, key: unknown): Promise<ActionResult<CandidateDraft>> {
+  return runAction(async () => {
+    const actor = await requireAdmin();
+    return { ok: true, data: await draftCandidateEmail(actor, parseId(id), candidateEmailKeySchema.parse(key)) };
+  });
+}
+
+/** Sends the email exactly as HR left it. A rejection needs its approval box ticked. */
+export async function sendCandidateEmailAction(id: string, _state: ActionState, formData: FormData): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await requireAdmin();
+    const sent = await sendCandidateEmail(actor, parseId(id), candidateEmailSchema.parse(formObject(formData)));
+    refresh();
+    return sent ? { ok: true, message: "Email sent." } : { ok: false, message: "The email didn’t go. It’s in the history with a retry button." };
+  });
+}
+
+export async function retryCandidateEmailAction(emailId: string): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await requireAdmin();
+    const sent = await retryApplicantEmail(actor, parseId(emailId));
+    return sent ? { ok: true, message: "Sent again." } : { ok: false, message: "It failed again. Check the address, then retry." };
+  });
+}

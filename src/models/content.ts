@@ -1,5 +1,7 @@
 import { readCaseSections } from "@/lib/case-sections";
+import { DEPARTMENTS_TABLE } from "@/models/hiring";
 import type { EmploymentType, ServiceIcon, TechnologyCategory, WorkMode } from "@/types/config";
+import type { DepartmentColor, JobStatus } from "@/types/models/hiring";
 import type {
   BlogPost,
   BlogPostRow,
@@ -155,15 +157,31 @@ export const toTechnology = (row: TechnologyRow): Technology => ({
 
 // --- Job openings ------------------------------------------------------------
 
+/** A job's columns with its department's name and colour. Use with JOB_FROM (`j` is the job, `d` its department). */
+export const JOB_COLUMNS = `j.id, j.slug, j.title, j.department_id, d.name as department, d.color as department_color, j.location,
+  j.employment_type, j.work_mode, j.salary_range, j.salary_min, j.salary_max, j.positions_count, j.summary, j.body,
+  j.requirements, j.responsibilities, j.nice_to_have, j.benefits, j.closes_at::text as closes_at, j.status,
+  j.published_at, j.closed_at, j.sort_order, j.created_at, j.updated_at`;
+
+export const JOB_FROM = `${JOB_OPENINGS_TABLE} j join ${DEPARTMENTS_TABLE} d on d.id = j.department_id`;
+
+/** A job the Careers page lists and that takes applications: open, and its deadline not yet passed. */
+export const PUBLIC_JOB_SQL = "j.status = 'open' and (j.closes_at is null or j.closes_at >= current_date)";
+
 export const toJobOpening = (row: JobOpeningRow): JobOpening => ({
   id: row.id,
   slug: row.slug,
   title: row.title,
+  departmentId: row.department_id,
   department: row.department,
+  departmentColor: row.department_color as DepartmentColor,
   location: row.location,
   employmentType: row.employment_type as EmploymentType,
   workMode: row.work_mode as WorkMode,
   salaryRange: row.salary_range,
+  salaryMin: row.salary_min,
+  salaryMax: row.salary_max,
+  positionsCount: row.positions_count,
   summary: row.summary,
   requirements: row.requirements ?? [],
   responsibilities: row.responsibilities ?? [],
@@ -171,9 +189,14 @@ export const toJobOpening = (row: JobOpeningRow): JobOpening => ({
   benefits: row.benefits ?? [],
   body: row.body,
   closesAt: row.closes_at,
-  isOpen: row.is_open,
+  status: row.status as JobStatus,
+  isOpen: row.status === "open",
+  publishedAt: row.published_at,
+  closedAt: row.closed_at,
   sortOrder: row.sort_order,
   applicationCount: row.application_count ?? 0,
-  postedAt: row.created_at,
+  newApplicationCount: row.new_application_count ?? 0,
+  position: row.position ?? row.sort_order,
+  postedAt: row.published_at ?? row.created_at,
   updatedAt: row.updated_at,
 });

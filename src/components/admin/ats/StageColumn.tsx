@@ -71,7 +71,7 @@ export function StageColumn({
           >
             <ApplicantCard
               application={application}
-              href={openHref[application.id] ?? `/admin/applications?open=${application.id}`}
+              href={openHref[application.id] ?? `/admin/hiring/applicants?open=${application.id}`}
               received={received[application.id] ?? ""}
               dragging={draggingId === application.id}
             />

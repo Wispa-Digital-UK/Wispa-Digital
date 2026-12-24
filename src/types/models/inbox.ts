@@ -1,3 +1,5 @@
+import type { ApplicationSource, DepartmentColor, HiringProgress } from "@/types/models/hiring";
+
 export const ENQUIRY_STATUSES = ["new", "in_progress", "replied", "closed", "spam"] as const;
 
 /** Where an enquiry is: new, being worked on, answered, done, or junk. */
@@ -83,8 +85,24 @@ export interface ApplicationRow {
   rating: number | null;
   status_changed_at: Date | null;
   created_at: Date;
+  source: ApplicationSource;
+  shortlisted_at: Date | null;
+  selected_at: Date | null;
+  rejected_at: Date | null;
+  rejected_from: ApplicationStatus | null;
+  rejection_reason: string | null;
+  hiring_progress: HiringProgress | null;
+  hiring_progress_at: Date | null;
+  hired_at: Date | null;
+  rejection_email_id: string | null;
   status_changed_by_name?: string | null;
   note_count?: number;
+  department_id?: string | null;
+  department_name?: string | null;
+  department_color?: string | null;
+  job_location?: string | null;
+  rejection_email_status?: "sent" | "failed" | null;
+  rejection_emailed_at?: Date | null;
 }
 
 export interface Application {
@@ -104,6 +122,27 @@ export interface Application {
   statusChangedByName: string | null;
   noteCount: number;
   createdAt: Date;
+  source: ApplicationSource;
+  /** When the current or a past decision was made; earlier stages from before these were kept are empty. */
+  shortlistedAt: Date | null;
+  selectedAt: Date | null;
+  rejectedAt: Date | null;
+  /** The stage a rejected applicant had reached, where reopening puts them back. */
+  rejectedFrom: ApplicationStatus | null;
+  /** Internal only: never shown or sent to the candidate. */
+  rejectionReason: string | null;
+  hiringProgress: HiringProgress | null;
+  hiringProgressAt: Date | null;
+  hiredAt: Date | null;
+  departmentId: string | null;
+  departmentName: string | null;
+  departmentColor: DepartmentColor | null;
+  /** The job's location, which says which country a phone number without a code is in. */
+  jobLocation: string | null;
+  /** The rejection email, once HR has sent it: whether it went. */
+  rejectionEmailId: string | null;
+  rejectionEmailStatus: "sent" | "failed" | null;
+  rejectionEmailedAt: Date | null;
 }
 
 /** A file a visitor attached to an enquiry, kept in the private bucket. */

@@ -44,7 +44,7 @@ import { requireAdmin } from "@/lib/session";
 import { initials, plural } from "@/lib/text";
 import { formatMoney } from "@/lib/utils";
 import { recentActivity } from "@/services/activity-log";
-import { countApplicationsByStatus, listRecentApplications } from "@/services/careers";
+import { countApplicationsByStatus, listRecentApplications } from "@/services/applicants";
 import { countActiveClients } from "@/services/clients";
 import { getDashboardCounts, getDashboardTrends, getPriorityCounts, TREND_DAYS } from "@/services/dashboard";
 import { listEnquiries } from "@/services/enquiries";
@@ -66,9 +66,9 @@ const quickActions: DashboardQuickAction[] = [
   {
     label: "Review applicants",
     description: "Move people through hiring",
-    href: "/admin/applications",
+    href: "/admin/hiring/applicants",
     icon: UserRoundSearch,
-    permission: "careers:edit",
+    permission: "applicants:edit",
   },
   {
     label: "Customize pages",
@@ -87,9 +87,9 @@ const quickActions: DashboardQuickAction[] = [
   {
     label: "Post a job",
     description: "Open a new role on Careers",
-    href: "/admin/careers/new",
+    href: "/admin/hiring/jobs/new",
     icon: BriefcaseBusiness,
-    permission: "careers:create",
+    permission: "jobs:create",
   },
   {
     label: "Check SEO",
@@ -122,7 +122,7 @@ const thisWeek = (values: number[]) => sum(values.slice(-7));
 export default async function DashboardPage({ searchParams }: PageProps<"/admin">) {
   const actor = await requireAdmin();
   const canInbox = can(actor, "enquiries:view");
-  const canCareers = can(actor, "careers:view");
+  const canCareers = can(actor, "applicants:view");
   const canContent = can(actor, "content:view");
   const canSeo = can(actor, "seo:view");
   const canActivity = can(actor, "activity:view");
@@ -192,7 +192,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin"
       ? [
           {
             label: "Review applicants",
-            href: "/admin/applications",
+            href: "/admin/hiring/applicants",
             icon: UserRoundSearch,
           },
         ]
@@ -259,7 +259,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin"
     stats.push({
       label: "Total applications",
       value: pipeline.all,
-      href: "/admin/applications",
+      href: "/admin/hiring/applicants",
       icon: UserRoundSearch,
       tone: "sun",
       trend: trends.applications,
@@ -312,7 +312,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin"
       {
         label: "Open roles",
         value: counts.openJobs,
-        href: "/admin/careers",
+        href: "/admin/hiring/jobs",
         icon: BriefcaseBusiness,
         tone: "violet",
         note: "Taking applications on Careers",
@@ -320,7 +320,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin"
       {
         label: "In interviews",
         value: pipeline.interviewing,
-        href: "/admin/applications?status=interviewing",
+        href: "/admin/hiring/applicants?status=interviewing",
         icon: UserRoundSearch,
         tone: "teal",
         note: `${pipeline.shortlisted} shortlisted · ${pipeline.selected} selected`,
@@ -356,7 +356,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin"
     {
       label: "Open roles",
       value: counts.openJobs,
-      href: "/admin/careers",
+      href: "/admin/hiring/jobs",
       icon: BriefcaseBusiness,
       tone: "violet" as const,
     },
