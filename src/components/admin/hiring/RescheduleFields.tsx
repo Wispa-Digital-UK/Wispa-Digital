@@ -18,8 +18,8 @@ export function RescheduleFields({ day, time, duration, timeZone, provider, meet
   const [zone, setZone] = useState(timeZone);
   const [picked, setPicked] = useState({ day, time });
   const onCal = calBooks && place === "calcom";
-  const free = useInterviewSlots({ day: picked.day, timeZone: zone, enabled: onCal, interviewId });
-  const length = free.slots.find((slot) => slot.time === picked.time)?.minutes ?? duration;
+  const free = useInterviewSlots({ day: picked.day, timeZone: zone, cal: true, enabled: onCal, interviewId });
+  const length = free.slots.find((slot) => slot.time === picked.time && !slot.taken)?.minutes ?? duration;
   const durations = INTERVIEW_DURATIONS.includes(duration as (typeof INTERVIEW_DURATIONS)[number]) ? INTERVIEW_DURATIONS : [...INTERVIEW_DURATIONS, duration].sort((a, b) => a - b);
   const zones = (INTERVIEW_TIME_ZONES as readonly string[]).includes(timeZone) ? INTERVIEW_TIME_ZONES : [timeZone, ...INTERVIEW_TIME_ZONES];
   return (

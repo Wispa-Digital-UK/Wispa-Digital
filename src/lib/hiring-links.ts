@@ -47,5 +47,8 @@ export const documentsHref = (query: { folder?: string; q?: string; tag?: string
 /** The scheduling wizard for one candidate. */
 export const scheduleInterviewHref = (applicationId: string) => `${hiringPaths.interviews}/new?application=${applicationId}`;
 
+/** Booking several candidates at once, one time each. */
+export const bulkInterviewHref = `${hiringPaths.interviews}/several`;
+
 /** The wizard with no candidate yet: it asks who first. */
 export const newInterviewHref = `${hiringPaths.interviews}/new`;

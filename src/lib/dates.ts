@@ -111,6 +111,18 @@ export function formatShortDate(value: DateInput | null | undefined, zone?: stri
   return formatInZone(value, "shortDate", zone);
 }
 
+/** A month's (yyyy-mm) first and last days. */
+export function monthDays(month: string): { from: string; to: string } {
+  const last = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
+  return { from: `${month}-01`, to: `${month}-${String(last).padStart(2, "0")}` };
+}
+
+/** The last `count` months up to a day's own, newest first, as yyyy-mm. */
+export function recentMonths(today: string, count: number): string[] {
+  const [year, month] = [Number(today.slice(0, 4)), Number(today.slice(5, 7))];
+  return Array.from({ length: count }, (_, back) => new Date(Date.UTC(year, month - 1 - back, 1)).toISOString().slice(0, 7));
+}
+
 const isoDays = new Map<string, Intl.DateTimeFormat>();
 
 /** Today's calendar day (yyyy-mm-dd) in `zone`, e.g. to compare with a deadline. */

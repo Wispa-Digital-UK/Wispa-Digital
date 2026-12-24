@@ -1,11 +1,11 @@
-import { CalendarPlus } from "lucide-react";
+import { CalendarPlus, CalendarRange } from "lucide-react";
 import Link from "next/link";
 import { DepartmentChip } from "@/components/admin/hiring/DepartmentChip";
 import { WhatsAppButton } from "@/components/admin/hiring/WhatsAppButton";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { LocalTime } from "@/components/ui/LocalTime";
-import { applicantHref, scheduleInterviewHref } from "@/lib/hiring-links";
+import { applicantHref, bulkInterviewHref, scheduleInterviewHref } from "@/lib/hiring-links";
 import { initials } from "@/lib/text";
 import { whatsappCountryFor, whatsappMessage, whatsappValues } from "@/lib/whatsapp";
 import type { AwaitingInterviewListProps } from "@/types/hiring";
@@ -27,6 +27,13 @@ export function AwaitingInterviewList({ candidates, canSchedule, canContact, com
           </span>
         }
         description="In the Interviewing stage with no interview booked. Book their next round, or move them on."
+        actions={
+          canSchedule && candidates.length > 1 ? (
+            <LinkButton href={bulkInterviewHref} size="sm" variant="secondary">
+              <CalendarRange aria-hidden="true" /> Schedule several at once
+            </LinkButton>
+          ) : undefined
+        }
       />
       <CardBody className="p-0">
         <ul className="divide-y divide-line">

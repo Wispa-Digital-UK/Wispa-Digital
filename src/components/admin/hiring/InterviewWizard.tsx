@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { startTransition, useActionState, useEffect, useEffectEvent, useMemo, useState } from "react";
 import { checkConflictsAction, scheduleInterviewAction } from "@/app/admin/(shell)/hiring/interviews/actions";
 import { ConflictNotice } from "@/components/admin/hiring/ConflictNotice";
+import { InterviewerPicker } from "@/components/admin/hiring/InterviewerPicker";
 import { InterviewSlotPicker } from "@/components/admin/hiring/InterviewSlotPicker";
 import { WizardStepper } from "@/components/admin/hiring/WizardStepper";
 import { Button } from "@/components/ui/Button";
@@ -48,9 +49,9 @@ const fieldStep: Record<string, number> = {
 };
 
 /**
- * Books an interview in five steps: what it is, who interviews, when (with a warning when someone is already busy),
- * where (a link HR pastes, an address, or Cal.com, which books one of its free times and makes the link) and the
- * invitation, filled from the template and editable before it goes.
+ * Books an interview in five steps: what it is, who interviews, when (with a warning when someone is already busy; on
+ * Cal.com, one of its times, the booked ones disabled), where (Cal.com, which makes the link, a link HR pastes or an
+ * address) and the invitation, filled from the template and editable before it goes.
  * Every field stays in one form, so nothing is lost moving between steps; Schedule saves once.
  */
 export function InterviewWizard({ plan, team, requestKey, emailReady, calBooks, today }: InterviewWizardProps) {
@@ -82,8 +83,8 @@ export function InterviewWizard({ plan, team, requestKey, emailReady, calBooks, 
 
   // On Cal.com the time is one of its free ones, and the length is its event's rather than the one picked.
   const onCal = calBooks && provider === "calcom";
-  const free = useInterviewSlots({ day, timeZone, enabled: onCal && step >= 3, attempt });
-  const freeSlot = onCal ? free.slots.find((option) => option.time === time) : undefined;
+  const free = useInterviewSlots({ day, timeZone, cal: true, participantIds: people, enabled: onCal && step >= 2, attempt });
+  const freeSlot = onCal ? free.slots.find((option) => option.time === time && !option.taken) : undefined;
   const length = freeSlot?.minutes ? String(freeSlot.minutes) : duration;
   const lengths = [...new Set([...INTERVIEW_DURATIONS, Number(length)])].sort((a, b) => a - b);
 
@@ -140,17 +141,18 @@ export function InterviewWizard({ plan, team, requestKey, emailReady, calBooks, 
 
   /** The checks that keep Next honest; the server checks everything again. */
   const stepProblem = (index: number): string | null => {
+    if ((index === 2 || index === 3) && onCal) {
+      if (!day) return "Pick a day.";
+      if (free.status === "failed") return free.message ?? "Cal.com didn’t answer. Try again, or pick another place in the Location step.";
+      if (free.status !== "ready") return "Still checking Cal.com’s times. Try again in a moment.";
+      return freeSlot ? null : "Pick one of the free times.";
+    }
     if (index === 0 && !title.trim()) return "Give the interview a title.";
     if (index === 0 && !(Number(round) >= 1)) return "Rounds start at 1.";
     if (index === 1 && !people.length) return "Pick at least one interviewer.";
     if (index === 2 && !slot) return "Pick a date and a start time.";
     if (index === 2 && slot && slot.startsAt.getTime() < Date.now()) return "That time has already passed.";
     if (index === 3 && inPerson && !location.trim()) return "Add the address.";
-    if (index === 3 && onCal) {
-      if (free.status === "loading") return "Still checking Cal.com’s free times. Try again in a moment.";
-      if (free.status === "failed") return free.message ?? "Cal.com didn’t answer. Try again, or pick another place.";
-      return freeSlot ? null : "Pick one of Cal.com’s free times.";
-    }
     if (index === 3 && !inPerson && !/^https:\/\/\S+$/i.test(meetingUrl.trim())) return "Paste the full meeting link, starting with https://";
     return null;
   };
@@ -158,6 +160,8 @@ export function InterviewWizard({ plan, team, requestKey, emailReady, calBooks, 
   const next = () => {
     const found = stepProblem(step);
     setProblem(found);
+    // Cal.com picked after a time it doesn't have: back to its times.
+    if (found && step === 3 && onCal) setStep(2);
     if (!found) setStep((current) => Math.min(current + 1, STEPS.length - 1));
   };
 
@@ -216,49 +220,37 @@ export function InterviewWizard({ plan, team, requestKey, emailReady, calBooks, 
           </FormField>
         </div>
 
-        <fieldset hidden={step !== 1} className="grid gap-3">
-          <legend className="mb-3 text-[13px] font-medium text-ink-800">Who interviews {plan.candidateName}?</legend>
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {team.map((person) => (
-              <li key={person.value}>
-                <label className="flex cursor-pointer items-center gap-3 rounded-xl px-3.5 py-3 text-sm ring-1 ring-line ring-inset has-checked:bg-accent-500/[0.06] has-checked:ring-accent-500/40">
-                  <Checkbox
-                    name="participantIds"
-                    value={person.value}
-                    checked={people.includes(person.value)}
-                    onChange={(event) => setPeople((current) => (event.target.checked ? [...current, person.value] : current.filter((id) => id !== person.value)))}
-                  />
-                  <span className="text-ink-900">{person.label}</span>
-                </label>
-              </li>
-            ))}
-          </ul>
-          {error("participantIds") ? (
-            <p className="text-[13px] text-danger-600" role="alert">
-              {error("participantIds")}
-            </p>
-          ) : (
-            <p className="text-[13px] text-ink-500">They are told in the admin, can open the interview and leave feedback.</p>
-          )}
-        </fieldset>
+        <div hidden={step !== 1}>
+          <InterviewerPicker legend={`Who interviews ${plan.candidateName}?`} team={team} people={people} error={error("participantIds")} onChange={setPeople} />
+        </div>
 
         <div hidden={step !== 2} className="grid gap-5">
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            <FormField label="Date" htmlFor="day" error={error("day")} required>
-              <Input id="day" name="day" type="date" min={today} value={day} onChange={(event) => setDay(event.target.value)} />
-            </FormField>
-            <FormField label="Start time" htmlFor="time" error={error("time")} required>
-              <Input id="time" name="time" type="time" step={300} value={time} onChange={(event) => setTime(event.target.value)} />
-            </FormField>
-            <FormField label="Length" htmlFor="duration" error={error("duration")} required>
-              <Select id="duration" name="duration" value={length} onChange={(event) => setDuration(event.target.value)}>
-                {lengths.map((minutes) => (
-                  <option key={minutes} value={minutes}>
-                    {durationLabel(minutes)}
-                  </option>
-                ))}
-              </Select>
-            </FormField>
+            {onCal ? (
+              <>
+                <input type="hidden" name="day" value={day} />
+                <input type="hidden" name="time" value={time} />
+                <input type="hidden" name="duration" value={length} />
+              </>
+            ) : (
+              <>
+                <FormField label="Date" htmlFor="day" error={error("day")} required>
+                  <Input id="day" name="day" type="date" min={today} value={day} onChange={(event) => setDay(event.target.value)} />
+                </FormField>
+                <FormField label="Start time" htmlFor="time" error={error("time")} required>
+                  <Input id="time" name="time" type="time" step={300} value={time} onChange={(event) => setTime(event.target.value)} />
+                </FormField>
+                <FormField label="Length" htmlFor="duration" error={error("duration")} required>
+                  <Select id="duration" name="duration" value={length} onChange={(event) => setDuration(event.target.value)}>
+                    {lengths.map((minutes) => (
+                      <option key={minutes} value={minutes}>
+                        {durationLabel(minutes)}
+                      </option>
+                    ))}
+                  </Select>
+                </FormField>
+              </>
+            )}
             <FormField label="Time zone" htmlFor="timeZone" error={error("timeZone")} required>
               <Select id="timeZone" name="timeZone" value={timeZone} onChange={(event) => setTimeZone(event.target.value)}>
                 {INTERVIEW_TIME_ZONES.map((zone) => (
@@ -269,7 +261,8 @@ export function InterviewWizard({ plan, team, requestKey, emailReady, calBooks, 
               </Select>
             </FormField>
           </div>
-          {slot ? (
+          {onCal ? <InterviewSlotPicker id="cal-day" day={day} time={time} today={today} timeZone={timeZone} found={free} onDay={setDay} onTime={setTime} /> : null}
+          {slot && (!onCal || freeSlot) ? (
             <p className="rounded-xl bg-ink-950/[0.03] px-4 py-3 text-sm text-ink-700 ring-1 ring-ink-950/[0.06] ring-inset">
               {plan.candidateName} sees <strong className="text-ink-950">{formatInZone(slot.startsAt, "weekdayLongDate", timeZone)}</strong>,{" "}
               {formatInZone(slot.startsAt, "time", timeZone)} to {formatInZone(slot.endsAt, "time", timeZone)} ({zoneLabel(slot.startsAt, timeZone)})
@@ -299,14 +292,10 @@ export function InterviewWizard({ plan, team, requestKey, emailReady, calBooks, 
               <Textarea id="location" name="location" rows={3} maxLength={300} value={location} onChange={(event) => setLocation(event.target.value)} />
             </FormField>
           ) : onCal ? (
-            <>
-              <InterviewSlotPicker id="cal-day" day={day} time={time} today={today} timeZone={timeZone} found={free} onDay={setDay} onTime={setTime} />
-              <p className="rounded-xl bg-ink-950/[0.03] px-4 py-3 text-[13px] leading-5 text-ink-600 ring-1 ring-ink-950/[0.06] ring-inset">
-                Cal.com makes the meeting link when you schedule, puts it in the calendar and emails {plan.candidateName} its own invite. The link goes in your
-                invitation too.
-              </p>
-              <ConflictNotice conflicts={shownConflicts} />
-            </>
+            <p className="rounded-xl bg-ink-950/[0.03] px-4 py-3 text-[13px] leading-5 text-ink-600 ring-1 ring-ink-950/[0.06] ring-inset">
+              Cal.com makes the meeting link when you schedule, puts it in the calendar and emails {plan.candidateName} its own invite. The link goes in your
+              invitation too.
+            </p>
           ) : (
             <FormField
               label="Meeting link"

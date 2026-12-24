@@ -19,7 +19,7 @@ import { JOB_APPLICATIONS_TABLE } from "@/models/inbox";
 import { logActivity } from "@/services/activity-log";
 import { notify } from "@/services/notifications";
 import type { CalBookingChange, CalConfig, CalInterviewBooking } from "@/types/calcom";
-import type { InterviewSlot } from "@/types/hiring";
+import type { FreeSlot } from "@/types/hiring";
 import type { CalInterviewTime } from "@/types/services";
 
 /*
@@ -45,7 +45,7 @@ function refused(action: string, error: unknown): ConflictError {
 }
 
 /** The free times on one day of `timeZone`, on that zone's clocks. */
-export async function listCalInterviewTimes(day: string, timeZone: string, movingUid: string | null = null): Promise<InterviewSlot[]> {
+export async function listCalInterviewTimes(day: string, timeZone: string, movingUid: string | null = null): Promise<FreeSlot[]> {
   const config = connected();
   const from = zonedTimeToUtc(day, "00:00", timeZone);
   const to = zonedTimeToUtc(addDays(day, 1), "00:00", timeZone);
@@ -62,9 +62,9 @@ export async function listCalInterviewTimes(day: string, timeZone: string, movin
 /** Refuses a time Cal.com can't book, or a length that isn't the event's (the invitation would state the wrong one). */
 async function assertFree(time: CalInterviewTime, movingUid: string | null = null): Promise<void> {
   const free = (await listCalInterviewTimes(time.day, time.timeZone, movingUid)).find((slot) => slot.time === time.time);
-  if (!free) throw new ConflictError("That time isn’t free on Cal.com any more. Pick another.");
+  if (!free) throw new ConflictError("That time isn’t free on Cal.com any more. Pick another.", "time");
   if (free.minutes && free.minutes !== time.duration) {
-    throw new ConflictError(`Interviews on Cal.com last ${durationLabel(free.minutes)}. Pick the time again to use that length.`);
+    throw new ConflictError(`Interviews on Cal.com last ${durationLabel(free.minutes)}. Pick the time again to use that length.`, "time");
   }
 }
 

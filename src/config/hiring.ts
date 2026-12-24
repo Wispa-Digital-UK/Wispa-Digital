@@ -157,6 +157,9 @@ export const interviewViews: Record<InterviewView, { label: string; empty: strin
 /** Interview lengths the wizard offers, in minutes. */
 export const INTERVIEW_DURATIONS = [15, 30, 45, 60, 90, 120] as const;
 
+/** The hours offered when booking several interviews without Cal.com, on the clocks of the interviews' zone. */
+export const INTERVIEW_HOURS = { from: "08:00", to: "20:00" } as const;
+
 /** Zones the wizard offers first; any other IANA zone can still be typed. */
 export const INTERVIEW_TIME_ZONES = ["Europe/London", "Asia/Karachi", "Europe/Dublin", "Europe/Berlin", "America/New_York", "Asia/Dubai", "UTC"] as const;
 

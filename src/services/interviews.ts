@@ -1,19 +1,21 @@
 import "server-only";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { atsStages } from "@/config/ats";
-import { CONFIRMATION_LINK_GRACE_HOURS, recommendations, REMINDER_DAY_HOURS, REMINDER_HOUR_MINUTES } from "@/config/hiring";
+import { CONFIRMATION_LINK_GRACE_HOURS, INTERVIEW_HOURS, recommendations, REMINDER_DAY_HOURS, REMINDER_HOUR_MINUTES } from "@/config/hiring";
 import { DEFAULT_TIME_ZONE } from "@/config/time";
 import { query, queryOne, transaction } from "@/lib/db";
-import { formatWithZone, todayIn, zonedParts } from "@/lib/dates";
+import { formatWithZone, todayIn, zonedParts, zonedTimeToUtc } from "@/lib/dates";
 import { canSendEmail } from "@/lib/email";
 import { ConflictError, NotFoundError, PermissionError } from "@/lib/errors";
 import { interviewHref } from "@/lib/hiring-links";
+import { workdaySlots, withBookings } from "@/lib/interview-slots";
 import { addDays, interviewResponseLink, interviewTemplateValues, interviewWindow, weekStart } from "@/lib/interviews";
 import { assertCan, can } from "@/lib/permissions";
 import { JOB_OPENINGS_TABLE } from "@/models/content";
 import { EMAIL_LOG_TABLE } from "@/models/email";
 import { DEPARTMENTS_TABLE, INTERVIEW_FEEDBACK_TABLE, INTERVIEW_PARTICIPANTS_TABLE, INTERVIEWS_TABLE, toInterview, toInterviewFeedback } from "@/models/hiring";
 import { JOB_APPLICATIONS_TABLE } from "@/models/inbox";
+import { MEETINGS_TABLE } from "@/models/projects";
 import { ADMINS_TABLE, USERS_TABLE } from "@/models/system";
 import { logActivity } from "@/services/activity-log";
 import { bookCalInterview, cancelCalInterview, listCalInterviewTimes, moveCalInterview, releaseCalBookings } from "@/services/cal-interviews";
@@ -28,7 +30,7 @@ import type { Queryable } from "@/types/db";
 import type { EmailLog } from "@/types/models/email";
 import type { ApplicationStatus } from "@/types/models/inbox";
 import type { SelectOption } from "@/types/common";
-import type { AwaitingInterview, AwaitingInterviewRow, InterviewCounts, InterviewEmailRow, InterviewPlan, InterviewSlot, InterviewWeek, LockedInterview, PublicInterview } from "@/types/hiring";
+import type { AwaitingInterview, AwaitingInterviewRow, BookedTime, BulkInterviewPlan, InterviewCounts, InterviewEmailRow, InterviewPlan, InterviewSlot, InterviewWeek, LockedInterview, PublicInterview } from "@/types/hiring";
 import type {
   ConfirmationStatus,
   DepartmentColor,
@@ -230,6 +232,38 @@ export async function listSchedulableCandidates(actor: AdminActor): Promise<Sele
      limit 500`,
   );
   return rows.map((row) => ({ value: row.id, label: `${row.name} · ${row.job_title} · ${atsStages[row.status].label}` }));
+}
+
+/**
+ * Everyone who can be booked together: interviewing and shortlisted candidates with no interview still to come, those
+ * in Interviewing first, each with their next round. The invitation comes unfilled, since it goes to several people.
+ */
+export async function getBulkInterviewPlan(actor: AdminActor): Promise<BulkInterviewPlan> {
+  assertCan(actor, "interviews:create");
+  const [rows, template] = await Promise.all([
+    query<{ id: string; name: string; email: string; job_title: string; status: ApplicationStatus; next_round: number }>(
+      `select a.id, a.name, a.email, a.job_title, a.status,
+         (select least(coalesce(max(i.round_number), 0) + 1, 50)::int from ${INTERVIEWS_TABLE} i where i.application_id = a.id and i.status <> 'cancelled') as next_round
+       from ${JOB_APPLICATIONS_TABLE} a
+       where a.status in ('interviewing', 'shortlisted')
+         and not exists (select 1 from ${INTERVIEWS_TABLE} i where i.application_id = a.id and ${UPCOMING})
+       order by a.status = 'interviewing' desc, coalesce(a.status_changed_at, a.created_at)
+       limit 100`,
+    ),
+    readEmailTemplate("interview_invitation"),
+  ]);
+  return {
+    candidates: rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      email: row.email,
+      jobTitle: row.job_title,
+      status: row.status,
+      nextRound: row.next_round,
+      requestKey: randomUUID(),
+    })),
+    template,
+  };
 }
 
 /**
@@ -545,13 +579,50 @@ const isUpcoming = (status: string) => status === "scheduled" || status === "res
 const heldBooking = (interview: LockedInterview) =>
   isUpcoming(interview.status) && interview.starts_at.getTime() > Date.now() ? interview.cal_booking_uid : null;
 
-/** Cal.com's free times on one day, for the wizard and for moving an interview. */
+/**
+ * What is already in the diary between two moments: the interviewers' interviews and, for Cal.com, everything booked
+ * on its calendar from here (interviews and client meetings). `exceptId` leaves out the interview being moved.
+ */
+async function listBookedTimes(from: Date, to: Date, participantIds: string[], cal: boolean, exceptId: string | null): Promise<BookedTime[]> {
+  const rows = await query<{ starts_at: Date; ends_at: Date; label: string; busy: boolean }>(
+    `select * from (
+       select i.starts_at, i.ends_at, a.name as label,
+         exists (select 1 from ${INTERVIEW_PARTICIPANTS_TABLE} p where p.interview_id = i.id and p.user_id = any($3::uuid[])) as busy,
+         i.cal_booking_uid is not null as on_cal
+       from ${INTERVIEWS_TABLE} i join ${JOB_APPLICATIONS_TABLE} a on a.id = i.application_id
+       where ${UPCOMING} and ($5::uuid is null or i.id <> $5)
+       union all
+       select m.starts_at, m.ends_at, 'Client meeting', false, true from ${MEETINGS_TABLE} m
+       where m.status = 'scheduled' and m.cal_booking_uid is not null
+     ) booked
+     where starts_at < $2 and ends_at > greatest($1, now()) and (busy or ($4::boolean and on_cal))
+     order by starts_at, busy desc`,
+    [from, to, participantIds, cal, exceptId],
+  );
+  return rows.map((row) => ({ startsAt: row.starts_at, endsAt: row.ends_at, label: row.label, busy: row.busy }));
+}
+
+/**
+ * One day's times for the interview forms, the booked ones marked: Cal.com's free times, or the working day's when the
+ * interview isn't booked there. Moving an interview counts its own interviewers and leaves its own time free.
+ */
 export async function listInterviewSlots(actor: AdminActor, input: InterviewSlotsInput): Promise<InterviewSlot[]> {
   assertCan(actor, input.interviewId ? "interviews:edit" : "interviews:create");
+  const from = zonedTimeToUtc(input.day, "00:00", input.timeZone);
+  const to = zonedTimeToUtc(addDays(input.day, 1), "00:00", input.timeZone);
+  if (!from || !to) return [];
   const moving = input.interviewId
-    ? await queryOne<{ uid: string | null }>(`select cal_booking_uid as uid from ${INTERVIEWS_TABLE} where id = $1`, [input.interviewId])
+    ? await queryOne<{ uid: string | null; people: string[] }>(
+        `select i.cal_booking_uid as uid, coalesce((select array_agg(p.user_id) from ${INTERVIEW_PARTICIPANTS_TABLE} p where p.interview_id = i.id), '{}') as people
+         from ${INTERVIEWS_TABLE} i where i.id = $1`,
+        [input.interviewId],
+      )
     : null;
-  return listCalInterviewTimes(input.day, input.timeZone, moving?.uid ?? null);
+  const [free, booked] = await Promise.all([
+    input.cal ? listCalInterviewTimes(input.day, input.timeZone, moving?.uid ?? null) : workdaySlots(input.day, input.timeZone, input.duration, INTERVIEW_HOURS),
+    listBookedTimes(from, to, moving?.people ?? input.participantIds, input.cal, input.interviewId ?? null),
+  ]);
+  return withBookings(free, booked, input.day, input.timeZone, input.duration);
 }
 
 /**
