@@ -349,6 +349,17 @@ export interface FilterTab {
   active: boolean;
 }
 
+export interface FilterFormProps extends ClassNameProps, ChildrenProps {
+  /** The list's page, which the filters are added to. */
+  action: string;
+  /** What the page is showing, by field name. Must match the form's fields, hidden ones included. */
+  values: ListQuery;
+  label: string;
+  /** Something is filtered, so Reset is offered. */
+  active: boolean;
+  resetHref: string;
+}
+
 export interface FilterTabsProps extends ClassNameProps {
   tabs: FilterTab[];
   label: string;

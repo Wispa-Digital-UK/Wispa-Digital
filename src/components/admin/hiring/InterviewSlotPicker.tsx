@@ -4,9 +4,14 @@ import { durationLabel } from "@/lib/interviews";
 import { cn } from "@/lib/utils";
 import type { InterviewSlotPickerProps } from "@/types/hiring";
 
-/** A day and Cal.com's free times on it, on the clocks of the interview's zone. The form holds what is picked. */
+/**
+ * A day and its Cal.com times, on the clocks of the interview's zone. Booked times stay in view, struck through and
+ * disabled, with whose they are on hover. The form holds what is picked.
+ */
 export function InterviewSlotPicker({ id, day, time, today, timeZone, found, onDay, onTime }: InterviewSlotPickerProps) {
-  const minutes = found.slots.find((slot) => slot.minutes)?.minutes;
+  const free = found.slots.filter((slot) => !slot.taken);
+  const booked = found.slots.length - free.length;
+  const minutes = free.find((slot) => slot.minutes)?.minutes;
   return (
     <div className="grid gap-4">
       <FormField label="Day" htmlFor={id} hint={`Times are on the clocks of ${timeZone.replace("_", " ")}.`} required>
@@ -14,7 +19,12 @@ export function InterviewSlotPicker({ id, day, time, today, timeZone, found, onD
       </FormField>
       <div>
         <p className="mb-2 text-[13px] font-medium text-ink-800">
-          Free times on Cal.com{minutes ? <span className="font-normal text-ink-500"> · {durationLabel(minutes)} each</span> : null}
+          Times on Cal.com
+          {found.status === "ready" ? (
+            <span className="font-normal text-ink-500">
+              {minutes ? ` · ${durationLabel(minutes)} each` : ""} · {free.length} free{booked ? `, ${booked} booked` : ""}
+            </span>
+          ) : null}
         </p>
         {found.status === "failed" ? (
           <p className="text-[13px] text-danger-600" role="alert">
@@ -29,17 +39,24 @@ export function InterviewSlotPicker({ id, day, time, today, timeZone, found, onD
             No free times that day (outside working hours, or fully booked). Try another day.
           </p>
         ) : (
-          <div role="radiogroup" aria-label="Free times" className="grid max-h-48 grid-cols-3 gap-2 overflow-y-auto pr-1 sm:grid-cols-5 lg:grid-cols-6">
+          <div role="radiogroup" aria-label="Times" className="grid max-h-48 grid-cols-3 gap-2 overflow-y-auto pr-1 sm:grid-cols-5 lg:grid-cols-6">
             {found.slots.map((slot) => (
               <button
                 key={slot.time}
                 type="button"
                 role="radio"
-                aria-checked={time === slot.time}
+                aria-checked={!slot.taken && time === slot.time}
+                aria-label={slot.taken ? `${slot.time}, booked: ${slot.taken}` : undefined}
+                title={slot.taken ? `Booked: ${slot.taken}` : undefined}
+                disabled={Boolean(slot.taken)}
                 onClick={() => onTime(slot.time)}
                 className={cn(
                   "h-9 rounded-lg border text-[13px] font-medium tabular-nums transition-colors duration-150",
-                  time === slot.time ? "border-teal-400 bg-teal-400 text-on-accent" : "border-line bg-card text-ink-800 hover:border-ink-300",
+                  slot.taken
+                    ? "cursor-not-allowed border-line bg-ink-950/[0.04] text-ink-400 line-through"
+                    : time === slot.time
+                      ? "border-teal-400 bg-teal-400 text-on-accent"
+                      : "border-line bg-card text-ink-800 hover:border-ink-300",
                 )}
               >
                 {slot.time}

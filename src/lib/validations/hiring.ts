@@ -236,10 +236,13 @@ export const conflictCheckSchema = z.object({
   excludeId: idSchema.optional(),
 });
 
-/** Which day's free Cal.com times a form wants; `interviewId` when moving one, so its own time counts as free. */
+/** Which day's times a form wants; `interviewId` when moving one, so its own time counts as free. */
 export const interviewSlotsSchema = z.object({
   day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date"),
   timeZone: z.string().refine(isTimeZone, "Pick a time zone"),
+  cal: z.boolean(),
+  participantIds: z.array(idSchema).max(10).default([]),
+  duration: z.coerce.number().int().min(15).max(480).default(30),
   interviewId: idSchema.optional(),
 });
 

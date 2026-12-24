@@ -45,7 +45,7 @@ export async function checkConflictsAction(input: unknown): Promise<ActionResult
   });
 }
 
-/** Cal.com's free times on one day, for the slot picker. */
+/** One day's times, free and booked, for the slot pickers. */
 export async function interviewSlotsAction(input: unknown): Promise<ActionResult<InterviewSlot[]>> {
   return runAction(async () => {
     const actor = await requireAdmin();
