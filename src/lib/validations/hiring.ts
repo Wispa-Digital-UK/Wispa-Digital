@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { employmentTypes, values, workModes } from "@/config/options";
+import { DEFAULT_RECOMMENDED_SCORE, DEFAULT_SCREENING_WEIGHTS, MAX_SCREENING_QUESTIONS } from "@/config/screening";
 import { isTimeZone } from "@/lib/dates";
 import { unknownPlaceholders } from "@/lib/hr-email-templates";
 import { checkbox, idSchema, json, lineList, optionalDate, optionalPounds, optionalText, requiredText, richTextField, slugSchema } from "@/lib/validations/common";
@@ -24,11 +25,25 @@ import { APPLICATION_STATUSES } from "@/types/models/inbox";
 /** Whole pounds a year; empty is no figure. */
 const salary = () => optionalPounds(10_000_000).transform((value) => (value === null ? null : Math.round(value)));
 
+/** /careers/apply and /careers/privacy are pages of their own, so no job can live there. */
+const RESERVED_JOB_SLUGS = ["apply", "privacy"];
+
+/** A whole number from 0 to 100; `fallback` when the field isn't sent at all. */
+const percent = (fallback: number) =>
+  z.preprocess(
+    (value) => (value === undefined ? fallback : value === "" ? NaN : value),
+    z.coerce.number({ error: "Enter a number from 0 to 100" }).int("Use a whole number").min(0, "At least 0").max(100, "At most 100"),
+  );
+
+const years = z.preprocess(
+  (value) => (value === "" || value === undefined ? null : value),
+  z.coerce.number({ error: "Enter a number of years" }).int("Use whole years").min(0, "At least 0").max(40, "At most 40").nullable(),
+);
+
 export const jobOpeningSchema = z
   .object({
     title: requiredText("Job title", 120),
-    // /careers/apply is the general application page, so no job can live there.
-    slug: slugSchema.refine((slug) => slug !== "apply", "“apply” is taken by the application page."),
+    slug: slugSchema.refine((slug) => !RESERVED_JOB_SLUGS.includes(slug), "That address is taken by another Careers page."),
     departmentId: z.uuid("Pick a department"),
     location: requiredText("Location", 80),
     employmentType: z.enum(values(employmentTypes)),
@@ -47,10 +62,32 @@ export const jobOpeningSchema = z
     benefits: lineList("Benefits", 20, 200),
     body: richTextField(),
     closesAt: optionalDate(),
+    screeningQuestions: lineList("Questions", MAX_SCREENING_QUESTIONS, 200).refine((list) => new Set(list).size === list.length, "Ask each question once"),
+    screeningEnabled: checkbox(),
+    requiredSkills: lineList("Required skills", 30, 150),
+    preferredSkills: lineList("Preferred skills", 30, 150),
+    minExperienceYears: years,
+    certifications: lineList("Required certifications", 10, 150),
+    qualifications: lineList("Preferred qualifications", 10, 150),
+    portfolioCriteria: lineList("Portfolio and project experience", 10, 200),
+    recommendedScore: percent(DEFAULT_RECOMMENDED_SCORE),
+    weightRequired: percent(DEFAULT_SCREENING_WEIGHTS.required),
+    weightExperience: percent(DEFAULT_SCREENING_WEIGHTS.experience),
+    weightPreferred: percent(DEFAULT_SCREENING_WEIGHTS.preferred),
+    weightPortfolio: percent(DEFAULT_SCREENING_WEIGHTS.portfolio),
+    weightQualifications: percent(DEFAULT_SCREENING_WEIGHTS.qualifications),
   })
   .refine((job) => job.salaryMin === null || job.salaryMax === null || job.salaryMax >= job.salaryMin, {
     path: ["salaryMax"],
     message: "The top of the range can’t be below the bottom",
+  })
+  .refine((job) => job.weightRequired + job.weightExperience + job.weightPreferred + job.weightPortfolio + job.weightQualifications === 100, {
+    path: ["screeningWeights"],
+    message: "The weights have to add up to 100%",
+  })
+  .refine((job) => !job.screeningEnabled || job.requiredSkills.length > 0, {
+    path: ["requiredSkills"],
+    message: "Add at least one required skill, or switch CV screening off",
   });
 
 /** Which button saved the job form: keep its status, keep it a draft, or publish it. */

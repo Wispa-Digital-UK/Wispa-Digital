@@ -129,6 +129,60 @@ export interface HrEmailTemplate {
   updatedByName: string | null;
 }
 
+// --- CV screening ----------------------------------------------------------------
+
+export const SCREENING_PARTS = ["required", "experience", "preferred", "portfolio", "qualifications"] as const;
+
+/** A part of a CV match, each with its own weight. */
+export type ScreeningPart = (typeof SCREENING_PARTS)[number];
+
+/** How much each part counts, in percent: 100 in all. */
+export type ScreeningWeights = Record<ScreeningPart, number>;
+
+/** What CVs for a job are compared with. */
+export interface ScreeningCriteria {
+  requiredSkills: string[];
+  preferredSkills: string[];
+  minExperienceYears: number | null;
+  /** Required by the job; the qualifications are only preferred. */
+  certifications: string[];
+  qualifications: string[];
+  portfolio: string[];
+}
+
+export interface JobScreeningRow {
+  enabled: boolean;
+  weight_required: number;
+  weight_experience: number;
+  weight_preferred: number;
+  weight_portfolio: number;
+  weight_qualifications: number;
+  recommended_score: number;
+  version: number;
+  required_skills: string[];
+  preferred_skills: string[];
+  min_experience_years: number | null;
+  certifications: string[];
+  qualifications: string[];
+  portfolio: string[];
+}
+
+export interface JobScreening {
+  enabled: boolean;
+  weights: ScreeningWeights;
+  /** Candidates scoring this or more are recommended. */
+  recommendedScore: number;
+  criteria: ScreeningCriteria;
+  /** The criteria's version; 0 when nothing is saved yet. */
+  version: number;
+}
+
+/** A job's question as it was worded when someone applied, and what they answered. */
+export interface ScreeningAnswer {
+  question: string;
+  answer: string;
+}
+
 // --- Interviews ------------------------------------------------------------------
 
 export const INTERVIEW_TYPES = ["screening", "technical", "cultural", "portfolio", "final", "other"] as const;

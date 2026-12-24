@@ -10,6 +10,8 @@ import type {
   InterviewFeedback,
   InterviewFeedbackRow,
   InterviewRow,
+  JobScreening,
+  JobScreeningRow,
 } from "@/types/models/hiring";
 
 export const DEPARTMENTS_TABLE = "departments";
@@ -19,6 +21,8 @@ export const INTERVIEW_FEEDBACK_TABLE = "interview_feedback";
 export const HR_EMAIL_TEMPLATES_TABLE = "hr_email_templates";
 export const HR_FOLDERS_TABLE = "hr_document_folders";
 export const HR_DOCUMENTS_TABLE = "hr_documents";
+export const JOB_SCREENING_TABLE = "job_screening";
+export const JOB_SCREENING_CRITERIA_TABLE = "job_screening_criteria";
 
 export const toDepartment = (row: DepartmentRow): Department => ({
   id: row.id,
@@ -30,6 +34,27 @@ export const toDepartment = (row: DepartmentRow): Department => ({
   openJobCount: row.open_job_count ?? 0,
   applicantCount: row.applicant_count ?? 0,
   createdAt: row.created_at,
+});
+
+export const toJobScreening = (row: JobScreeningRow): JobScreening => ({
+  enabled: row.enabled,
+  weights: {
+    required: row.weight_required,
+    experience: row.weight_experience,
+    preferred: row.weight_preferred,
+    portfolio: row.weight_portfolio,
+    qualifications: row.weight_qualifications,
+  },
+  recommendedScore: row.recommended_score,
+  criteria: {
+    requiredSkills: row.required_skills,
+    preferredSkills: row.preferred_skills,
+    minExperienceYears: row.min_experience_years,
+    certifications: row.certifications,
+    qualifications: row.qualifications,
+    portfolio: row.portfolio,
+  },
+  version: row.version,
 });
 
 export const toInterview = (row: InterviewRow): Interview => ({

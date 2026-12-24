@@ -44,7 +44,7 @@ export function JobOverview({ job, url }: JobOverviewProps) {
           className="sticky top-30 max-h-[calc(100dvh-9.5rem)] scroll-mt-28 animate-lift overflow-y-auto overscroll-contain rounded-panel [scrollbar-width:thin] max-lg:static max-lg:max-h-none max-lg:overflow-visible"
           style={introDelay(0.2)}
         >
-          <ApplicationForm job={{ id: job.id, title: job.title }} compact />
+          <ApplicationForm job={{ id: job.id, title: job.title, questions: job.screeningQuestions, screened: job.screeningEnabled }} compact />
         </aside>
       </div>
     </RevealSection>

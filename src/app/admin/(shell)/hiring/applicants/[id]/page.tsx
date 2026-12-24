@@ -5,6 +5,7 @@ import { addApplicationNoteAction, deleteApplicationAction, deleteApplicationNot
 import { ActivityTimeline } from "@/components/admin/activity/ActivityTimeline";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { RatingStars } from "@/components/admin/ats/RatingStars";
+import { ScreeningAnswers } from "@/components/admin/ats/ScreeningAnswers";
 import { StageChip } from "@/components/admin/ats/StageChip";
 import { StagePicker } from "@/components/admin/ats/StagePicker";
 import { EmailHistory } from "@/components/admin/email/EmailHistory";
@@ -224,6 +225,12 @@ export default async function ApplicantProfilePage({ params }: PageProps<"/admin
                   </a>
                 ) : null}
               </div>
+              {application.screeningAnswers.length ? (
+                <div>
+                  <h3 className="mb-2 text-[11px] font-semibold tracking-[0.1em] text-ink-500 uppercase">Application questions</h3>
+                  <ScreeningAnswers answers={application.screeningAnswers} />
+                </div>
+              ) : null}
               <div>
                 <h3 className="mb-2 text-[11px] font-semibold tracking-[0.1em] text-ink-500 uppercase">Cover letter</h3>
                 {application.coverLetter ? (

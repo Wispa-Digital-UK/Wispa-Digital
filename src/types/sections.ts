@@ -87,12 +87,17 @@ export interface ApplyRole {
   meta: string;
   summary: string;
   requirements: string[];
+  questions: string[];
+  /** Its CVs may be compared with the role's criteria by software, which the form has to say. */
+  screened: boolean;
 }
 
 /** The role a job's own page applies for. */
-export interface ApplyJob {
-  id: string;
-  title: string;
+export type ApplyJob = Pick<ApplyRole, "id" | "title" | "questions" | "screened">;
+
+export interface ApplicationQuestionsProps {
+  questions: string[];
+  compact: boolean;
 }
 
 export interface ApplicationFormProps {

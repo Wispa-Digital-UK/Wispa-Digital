@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Download, ExternalLink, Mail, Phone, RotateCw, Trash2, UserRound } from "lucide-react";
 import { addApplicationNoteAction, deleteApplicationAction, deleteApplicationNoteAction } from "@/app/admin/(shell)/hiring/applicants/actions";
 import { RatingStars } from "@/components/admin/ats/RatingStars";
+import { ScreeningAnswers } from "@/components/admin/ats/ScreeningAnswers";
 import { StageChip } from "@/components/admin/ats/StageChip";
 import { StagePicker } from "@/components/admin/ats/StagePicker";
 import { NoteForm } from "@/components/admin/notes/NoteForm";
@@ -108,6 +109,13 @@ export function ApplicantPanel({ application, notes, cvUrl, failed, onRetry, act
           <dd className="truncate text-ink-900">{application.cvFilename ?? "—"}</dd>
         </dl>
       </div>
+
+      {application.screeningAnswers.length ? (
+        <div className={sectionClass}>
+          <h3 className={headingClass}>Application questions</h3>
+          <ScreeningAnswers answers={application.screeningAnswers} />
+        </div>
+      ) : null}
 
       <div className={sectionClass}>
         <h3 className={headingClass}>Cover letter</h3>

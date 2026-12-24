@@ -3,6 +3,7 @@ import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { JobOpeningForm } from "@/components/forms/JobOpeningForm";
 import { hiringPaths } from "@/lib/hiring-links";
 import { can } from "@/lib/permissions";
+import { blankScreening } from "@/lib/screening";
 import { requirePermission } from "@/lib/session";
 import { listJobLocations } from "@/services/careers";
 import { listDepartmentOptions } from "@/services/departments";
@@ -20,7 +21,13 @@ export default async function NewJobPage() {
         description="Save it as a draft while you work on it; it goes on the Careers page only when you publish it."
         back={{ href: hiringPaths.jobs, label: "Job openings" }}
       />
-      <JobOpeningForm action={createJobAction} departments={departments} locations={locations} canPublish={can(actor, "jobs:publish")} />
+      <JobOpeningForm
+        action={createJobAction}
+        departments={departments}
+        locations={locations}
+        screening={blankScreening()}
+        canPublish={can(actor, "jobs:publish")}
+      />
     </>
   );
 }

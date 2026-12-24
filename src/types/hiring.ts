@@ -23,6 +23,10 @@ import type {
   JobStatus,
   JobStatusChange,
   MeetingProvider,
+  JobScreening,
+  ScreeningAnswer,
+  ScreeningCriteria,
+  ScreeningWeights,
 } from "@/types/models/hiring";
 import type { Application, ApplicationRow, ApplicationStatus } from "@/types/models/inbox";
 import type { EntityOption } from "@/types/services";
@@ -183,7 +187,31 @@ export interface JobOpeningFormProps {
   departments: SelectOption[];
   /** Locations already used, offered as suggestions. */
   locations: string[];
+  screening: JobScreening;
   canPublish: boolean;
+}
+
+/** A part of a CV match as HR reads it, and the form field its weight is typed in. */
+export interface ScreeningPartConfig {
+  label: string;
+  field: string;
+}
+
+export interface ScreeningSettingsProps {
+  screening: JobScreening;
+}
+
+export interface ScreeningWeightsProps {
+  initial: ScreeningWeights;
+}
+
+export interface ScreeningCriteriaFieldsProps {
+  criteria: ScreeningCriteria;
+  questions?: string[];
+}
+
+export interface ScreeningAnswersProps {
+  answers: ScreeningAnswer[];
 }
 
 export interface DepartmentManagerProps {

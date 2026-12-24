@@ -485,6 +485,11 @@ export interface JobOverviewProps extends JobProps {
   url: string;
 }
 
+export interface PrivacySectionProps {
+  title: string;
+  paragraphs: readonly string[];
+}
+
 export interface JobListProps {
   title: string;
   items: string[];

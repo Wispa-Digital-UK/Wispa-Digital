@@ -5,6 +5,7 @@ import type { Invoice, InvoiceState, Payment, Proposal, ProposalState } from "@/
 import type { Client, ClientContact, ClientStatus, Lead, LeadPriority, LeadSource, LeadStage } from "@/types/models/crm";
 import type { ApplicationStatus, Enquiry, EnquiryAttachment, EnquirySource, EnquiryStatus, RecordNote } from "@/types/models/inbox";
 import type { EmailLog } from "@/types/models/email";
+import type { ScreeningAnswer } from "@/types/models/hiring";
 import type { ActivityAction, ActivityEntry, AdminNotification, NotificationType } from "@/types/models/system";
 import type { ProposalFormDefaults } from "@/types/forms";
 import type { PortalPermission } from "@/types/models/projects";
@@ -181,6 +182,8 @@ export interface NewApplication {
   coverLetter: string | null;
   cvPath: string;
   cvFilename: string;
+  /** To the job's own questions, checked against what it asks now. */
+  answers: ScreeningAnswer[];
 }
 
 /** Who sent a public form, for rate limiting; the IP is stored hashed. */

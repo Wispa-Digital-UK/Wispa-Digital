@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ATTACHMENT_MAX_BYTES, ATTACHMENT_MIME_TYPES, CV_MAX_BYTES, CV_MIME_TYPES, MAX_ATTACHMENTS } from "@/config/options";
+import { MAX_ANSWER_LENGTH, MAX_SCREENING_QUESTIONS } from "@/config/screening";
 import { APPLICATION_STATUSES, ENQUIRY_STATUSES } from "@/types/models/inbox";
 import { idSchema, optionalText, requiredText } from "@/lib/validations/common";
 
@@ -63,6 +64,10 @@ export const applicationSchema = z.object({
   coverLetter: optionalText(5000),
   cvPath: cvPathSchema,
   cvFilename: z.string().trim().min(1).max(200),
+  answers: z
+    .array(z.object({ question: z.string().max(200), answer: z.string().trim().max(MAX_ANSWER_LENGTH, `Keep each answer under ${MAX_ANSWER_LENGTH} characters.`) }))
+    .max(MAX_SCREENING_QUESTIONS)
+    .default([]),
   confirm_email: z.string().max(0).optional(),
 });
 
