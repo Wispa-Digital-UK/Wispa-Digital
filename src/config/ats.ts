@@ -10,11 +10,11 @@ export const atsStages: Record<ApplicationStatus, BoardStage> = {
   new: {
     label: "New",
     hint: "Just applied",
-    dot: "bg-sky-400 shadow-[0_0_10px_var(--color-sky-400)]",
-    tint: "from-sky-400/[0.09]",
-    avatar: "from-sky-300 to-blue-500 shadow-[0_8px_20px_-10px_var(--color-sky-400)]",
-    glow: "hover:border-sky-400/45 hover:shadow-[0_18px_40px_-22px_var(--color-sky-400)]",
-    chip: "bg-sky-50 text-sky-700 ring-sky-200",
+    dot: "bg-cyan-400 shadow-[0_0_10px_var(--color-cyan-400)]",
+    tint: "from-cyan-400/[0.09]",
+    avatar: "from-cyan-300 to-sky-500 shadow-[0_8px_20px_-10px_var(--color-cyan-400)]",
+    glow: "hover:border-cyan-400/45 hover:shadow-[0_18px_40px_-22px_var(--color-cyan-400)]",
+    chip: "bg-cyan-50 text-cyan-700 ring-cyan-200 dark:bg-cyan-400/10 dark:text-cyan-300 dark:ring-cyan-400/30",
   },
   shortlisted: {
     label: "Shortlisted",
@@ -36,7 +36,7 @@ export const atsStages: Record<ApplicationStatus, BoardStage> = {
   },
   selected: {
     label: "Selected",
-    hint: "Offer made or hired",
+    hint: "Decided; offer and start follow",
     dot: "bg-emerald-400 shadow-[0_0_10px_var(--color-emerald-400)]",
     tint: "from-emerald-400/[0.09]",
     avatar: "from-emerald-300 to-green-500 shadow-[0_8px_20px_-10px_var(--color-emerald-400)]",

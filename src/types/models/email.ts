@@ -1,4 +1,4 @@
-export const EMAIL_KINDS = ["reply", "proposal", "invoice", "reminder", "auto_reply", "enquiry_alert", "digest", "meeting", "deliverable", "team_alert", "message", "team_request", "meeting_reminder"] as const;
+export const EMAIL_KINDS = ["reply", "proposal", "invoice", "reminder", "auto_reply", "enquiry_alert", "digest", "meeting", "deliverable", "team_alert", "message", "team_request", "meeting_reminder", "candidate", "interview", "interview_reminder"] as const;
 
 /**
  * What an email was: a written reply, a proposal, invoice or payment reminder, the automatic answer to an enquiry, a
@@ -16,6 +16,8 @@ export interface EmailLinks {
   proposalId?: string | null;
   invoiceId?: string | null;
   projectId?: string | null;
+  applicationId?: string | null;
+  interviewId?: string | null;
 }
 
 export interface EmailLogRow {

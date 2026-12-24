@@ -2,6 +2,7 @@ import { ArrowRight, Mail, UserRoundSearch } from "lucide-react";
 import Link from "next/link";
 import { StageChip } from "@/components/admin/ats/StageChip";
 import { ExpandableRow } from "@/components/admin/dashboard/ExpandableRow";
+import { applicantsHref, hiringPaths } from "@/lib/hiring-links";
 import { dashboardRowColumns as rowColumns } from "@/lib/ui-classes";
 import type { RecentApplicantsProps } from "@/types/admin";
 import { LocalTime } from "@/components/ui/LocalTime";
@@ -17,7 +18,7 @@ export function RecentApplicants({ applications }: RecentApplicantsProps) {
           Recent applicants
         </h2>
         <Link
-          href="/admin/applications"
+          href={hiringPaths.applicants}
           className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[13px] font-medium text-accent-700 transition-colors duration-150 hover:bg-accent-50"
         >
           Open board <ArrowRight className="size-3.5" aria-hidden="true" />
@@ -55,7 +56,7 @@ export function RecentApplicants({ applications }: RecentApplicantsProps) {
                     <p className="mt-2.5 line-clamp-3 text-sm leading-6 whitespace-pre-wrap text-ink-800">{application.coverLetter}</p>
                   ) : null}
                   <div className="mt-3.5 flex flex-wrap gap-2">
-                    <Link href={`/admin/applications?open=${application.id}`} className={`${action} bg-ink-950 text-card hover:bg-ink-800`}>
+                    <Link href={applicantsHref({ open: application.id })} className={`${action} bg-ink-950 text-card hover:bg-ink-800`}>
                       Review <ArrowRight className="size-3.5" aria-hidden="true" />
                     </Link>
                     <a href={`mailto:${application.email}`} className={`${action} text-ink-700 ring-1 ring-line ring-inset hover:bg-paper`}>

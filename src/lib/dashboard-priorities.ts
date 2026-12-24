@@ -105,7 +105,7 @@ export function todayPriorities({ priorities: p, sales, newEnquiries, newApplica
     !!newApplications && {
       label: plural(newApplications, "new application", "new applications"),
       detail: "Waiting for a first look",
-      href: "/admin/applications?status=new",
+      href: "/admin/hiring/applicants?status=new",
       action: "Review",
       icon: UserRoundSearch,
       urgency: "new",

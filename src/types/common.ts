@@ -20,4 +20,4 @@ export type DateInput = Date | string;
 /** The routes that serve profile photos, each checking who asks: a client sees their own people, staff see any client login. */
 export type PhotoRoute = "/portal/photos" | "/admin/photos";
 
-export type DateStyle = "date" | "shortDate" | "longDate" | "numericDate" | "dateTime" | "weekdayDateTime" | "time";
+export type DateStyle = "date" | "shortDate" | "longDate" | "numericDate" | "dateTime" | "weekdayDateTime" | "weekdayLongDate" | "weekdayShortDate" | "time";

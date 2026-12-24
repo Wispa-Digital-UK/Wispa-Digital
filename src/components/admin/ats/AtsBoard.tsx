@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useOptimistic, useRef, useState, useTransition } from "react";
-import { setApplicationStatusAction } from "@/app/admin/(shell)/applications/actions";
+import { setApplicationStatusAction } from "@/app/admin/(shell)/hiring/applicants/actions";
 import { StageColumn } from "@/components/admin/ats/StageColumn";
 import { moveOnBoard } from "@/lib/ats";
 import type { AtsBoardProps, AtsDrag } from "@/types/admin";

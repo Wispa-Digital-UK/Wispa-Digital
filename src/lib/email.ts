@@ -7,6 +7,7 @@ import type { Invoice, LineItem, Proposal } from "@/types/models/billing";
 import { formatDate, formatInZone, formatWithZone, zoneLabel } from "@/lib/dates";
 import type {
   BillingSender,
+  CandidateEmailLinks,
   DeliverableNotice,
   EmailMessage,
   EmailSendResult,
@@ -221,6 +222,22 @@ export function replyEmail(to: string, name: string, subject: string, message: s
     replyTo: sender.email || undefined,
     text: [`Hi ${name},`, message, `Thanks,\n${signature}\n${sender.name}`].join("\n\n"),
     html: layout(sender, message.slice(0, 120), subject, paragraph(`Hi ${name},`) + message.split(/\n{2,}/).map(paragraph).join("") + signOff(`${signature}, ${sender.name}`)),
+  };
+}
+
+/**
+ * An email to a candidate in the words HR saw and approved (a template, filled in and maybe edited). The text goes out
+ * exactly as written; the HTML adds the frame and, for interviews, a button to join and one to confirm or ask to move.
+ */
+export function candidateEmail(to: string, subject: string, body: string, sender: BillingSender, links: CandidateEmailLinks = {}): EmailMessage {
+  const buttons = [links.join ? button("Join the interview", links.join) : "", links.respond ? button("Confirm or ask for another time", links.respond) : ""].join("");
+  const extra = [links.join ? `Join: ${links.join}` : "", links.respond ? `Confirm or ask for another time: ${links.respond}` : ""].filter(Boolean);
+  return {
+    to,
+    subject,
+    replyTo: sender.email || undefined,
+    text: [body, ...extra].join("\n\n"),
+    html: layout(sender, body.replace(/\s+/g, " ").slice(0, 120), subject, body.split(/\n{2,}/).map(paragraph).join("") + buttons),
   };
 }
 

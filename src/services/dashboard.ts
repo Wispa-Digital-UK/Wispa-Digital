@@ -15,7 +15,7 @@ export async function getDashboardCounts(_actor: AdminActor): Promise<DashboardC
       (select count(*)::int from blog_posts where status = 'draft') as "draftPosts",
       (select count(*)::int from case_studies where is_published) as "publishedCaseStudies",
       (select count(*)::int from services where is_published) as "publishedServices",
-      (select count(*)::int from job_openings where is_open) as "openJobs",
+      (select count(*)::int from job_openings where status = 'open') as "openJobs",
       (select count(*)::int from media) as "mediaFiles"
   `);
   if (!row) throw new Error("Dashboard query returned no row");
@@ -63,7 +63,7 @@ export const getNavCounts = cache(async (actor: AdminActor): Promise<NavCounts> 
        case when $4 then (select count(distinct t.project_id)::int from message_threads t where exists (
          select 1 from messages m where m.thread_id = t.id and m.author_type = 'client'
            and m.created_at > coalesce((select r.read_at from message_reads r where r.thread_id = t.id and r.user_id = $5), '-infinity'))) else 0 end as messages`,
-    [can(actor, "enquiries:view"), can(actor, "careers:view"), can(actor, "leads:view"), can(actor, "messages:view"), actor.userId],
+    [can(actor, "enquiries:view"), can(actor, "applicants:view"), can(actor, "leads:view"), can(actor, "messages:view"), actor.userId],
   );
   return row ?? { enquiries: 0, applications: 0, leads: 0, messages: 0 };
 });

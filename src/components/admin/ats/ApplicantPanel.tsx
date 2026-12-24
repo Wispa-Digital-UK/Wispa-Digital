@@ -1,11 +1,13 @@
-import { Download, ExternalLink, Mail, Phone, RotateCw, Trash2 } from "lucide-react";
-import { addApplicationNoteAction, deleteApplicationAction, deleteApplicationNoteAction } from "@/app/admin/(shell)/applications/actions";
+import Link from "next/link";
+import { Download, ExternalLink, Mail, Phone, RotateCw, Trash2, UserRound } from "lucide-react";
+import { addApplicationNoteAction, deleteApplicationAction, deleteApplicationNoteAction } from "@/app/admin/(shell)/hiring/applicants/actions";
 import { RatingStars } from "@/components/admin/ats/RatingStars";
 import { StageChip } from "@/components/admin/ats/StageChip";
 import { StagePicker } from "@/components/admin/ats/StagePicker";
 import { NoteForm } from "@/components/admin/notes/NoteForm";
 import { NoteList } from "@/components/admin/notes/NoteList";
 import { ActionButton } from "@/components/admin/row-actions";
+import { applicantHref } from "@/lib/hiring-links";
 import { initials } from "@/lib/text";
 import { externalHref } from "@/lib/url";
 import { cn } from "@/lib/utils";
@@ -61,6 +63,9 @@ export function ApplicantPanel({ application, notes, cvUrl, failed, onRetry, act
           ) : (
             <span className="inline-flex h-9 items-center rounded-lg bg-ink-950/[0.04] px-3 text-xs text-ink-500">No CV attached</span>
           )}
+          <Link href={applicantHref(application.id)} className={ghostAction}>
+            <UserRound aria-hidden="true" /> Full profile
+          </Link>
           <a href={`mailto:${application.email}`} className={ghostAction}>
             <Mail aria-hidden="true" /> Email
           </a>

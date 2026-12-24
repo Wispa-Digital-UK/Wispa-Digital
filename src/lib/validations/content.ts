@@ -1,14 +1,12 @@
 import { z } from "zod";
 import { caseSectionsSchema } from "@/lib/case-sections";
-import { caseVisuals, employmentTypes, OTHER_AUTHOR, serviceIcons, technologyCategories, values, workModes } from "@/config/options";
+import { caseVisuals, OTHER_AUTHOR, serviceIcons, technologyCategories, values } from "@/config/options";
 import {
   checkbox,
   idSchema,
   imageField,
   imageRefSchema,
   json,
-  lineList,
-  optionalDate,
   optionalDateTime,
   optionalText,
   optionalUrl,
@@ -137,21 +135,4 @@ export const technologySchema = z.object({
   description: optionalText(200),
   isPublished: checkbox(),
 });
-export const jobOpeningSchema = z.object({
-  title: requiredText("Title", 120),
-  // /careers/apply is the general application page, so no job can live there.
-  slug: slugSchema.refine((slug) => slug !== "apply", "“apply” is taken by the application page."),
-  department: requiredText("Department", 60),
-  location: requiredText("Location", 80),
-  employmentType: z.enum(values(employmentTypes)),
-  workMode: z.enum(values(workModes)),
-  salaryRange: optionalText(80),
-  summary: requiredText("Summary", 300),
-  responsibilities: lineList("Responsibilities", 20, 200),
-  requirements: lineList("Requirements", 20, 200),
-  niceToHave: lineList("Nice to have", 20, 200),
-  benefits: lineList("Benefits", 20, 200),
-  body: richTextField(),
-  closesAt: optionalDate(),
-  isOpen: checkbox(),
-});
+

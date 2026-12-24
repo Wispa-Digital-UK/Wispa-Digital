@@ -1,6 +1,8 @@
 import "server-only";
 import { query } from "@/lib/db";
+import { applicantsHref, jobEditHref } from "@/lib/hiring-links";
 import { can } from "@/lib/permissions";
+import { JOB_FROM } from "@/models/content";
 import { CLIENTS_TABLE, LEADS_TABLE } from "@/models/crm";
 import { CONTACT_ENQUIRIES_TABLE, JOB_APPLICATIONS_TABLE } from "@/models/inbox";
 import { PROJECTS_TABLE } from "@/models/portal";
@@ -51,12 +53,12 @@ const sources: SearchSource[] = [
     href: (id) => `/admin/enquiries/${id}`,
   },
   {
-    permission: "careers:view",
+    permission: "applicants:view",
     group: "Applicants",
     icon: "applications",
     sql: `select id, name as label, job_title as detail from ${JOB_APPLICATIONS_TABLE}
           where concat_ws(' ', name, email, job_title) ilike all ($1) order by created_at desc`,
-    href: (id) => `/admin/applications?open=${id}`,
+    href: (id) => applicantsHref({ open: id }),
   },
   {
     permission: "content:view",
@@ -73,11 +75,11 @@ const sources: SearchSource[] = [
     href: (id) => `/admin/work/${id}`,
   },
   {
-    permission: "careers:view",
+    permission: "jobs:view",
     group: "Job openings",
     icon: "careers",
-    sql: `select id, title as label, department as detail from job_openings where title ilike all ($1) order by sort_order`,
-    href: (id) => `/admin/careers/${id}`,
+    sql: `select j.id, j.title as label, d.name as detail from ${JOB_FROM} where j.title ilike all ($1) order by j.sort_order`,
+    href: jobEditHref,
   },
 ];
 

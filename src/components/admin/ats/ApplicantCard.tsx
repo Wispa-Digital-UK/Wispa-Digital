@@ -33,7 +33,7 @@ export function ApplicantCard({ application, href, received, dragging }: Applica
             <span className={cn("truncate text-sm text-ink-950", application.status === "new" ? "font-semibold" : "font-medium")}>
               {application.name}
             </span>
-            {application.status === "new" ? <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-sky-400" aria-hidden="true" /> : null}
+            {application.status === "new" ? <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-cyan-400" aria-hidden="true" /> : null}
           </p>
           <p className="truncate text-xs text-ink-500">{application.jobTitle}</p>
         </div>

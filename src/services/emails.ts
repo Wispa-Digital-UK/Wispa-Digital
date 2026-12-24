@@ -18,6 +18,7 @@ import type { AdminActor, Permission } from "@/types/auth";
 import type { Paginated } from "@/types/content";
 import type { CountRow } from "@/types/db";
 import type { EmailKind, EmailLinks, EmailLog, EmailLogFilters, EmailLogRow, EmailStats } from "@/types/models/email";
+import type { HrEmailTemplateKey } from "@/types/models/hiring";
 import type { EmailPreference } from "@/types/models/portal";
 import type { DeliverableNotice, EmailMessage, EmailOwner, EmailOwnerKind, NewEnquiry, ProjectRecipientRow, ReceivedEnquiry, TeamAlert } from "@/types/services";
 import type { ReplyInput } from "@/types/validations";
@@ -39,6 +40,8 @@ const columns: Record<keyof EmailLinks, string> = {
   proposalId: "proposal_id",
   invoiceId: "invoice_id",
   projectId: "project_id",
+  applicationId: "application_id",
+  interviewId: "interview_id",
 };
 
 /**
@@ -46,12 +49,24 @@ const columns: Record<keyof EmailLinks, string> = {
  * belongs to. Logging never fails the send. Returns whether Resend took it.
  */
 export async function sendLoggedEmail(actor: AdminActor | null, kind: EmailKind, message: EmailMessage, links: EmailLinks): Promise<boolean> {
+  return (await sendAndLogEmail(actor, kind, message, links)).sent;
+}
+
+/** Like sendLoggedEmail, but also returns the log row's id (null if it couldn't be logged), for records that point at their email. */
+export async function sendAndLogEmail(
+  actor: AdminActor | null,
+  kind: EmailKind,
+  message: EmailMessage,
+  links: EmailLinks,
+  templateKey: HrEmailTemplateKey | null = null,
+): Promise<{ sent: boolean; id: string | null; error: string | null }> {
   const result = await sendEmail(message);
-  await query(
+  const logged = await queryOne<{ id: string }>(
     `insert into ${EMAIL_LOG_TABLE}
        (kind, to_email, subject, body, status, resend_id, error, enquiry_id, lead_id, client_id, proposal_id, invoice_id, project_id, sent_by,
-        html, reply_to, last_attempt_at)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, now())`,
+        html, reply_to, last_attempt_at, application_id, interview_id, template_key)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, now(), $17, $18, $19)
+     returning id`,
     [
       kind,
       message.to,
@@ -69,9 +84,15 @@ export async function sendLoggedEmail(actor: AdminActor | null, kind: EmailKind,
       actor?.userId ?? null,
       message.html,
       message.replyTo ?? null,
+      links.applicationId ?? null,
+      links.interviewId ?? null,
+      templateKey,
     ],
-  ).catch((error) => console.error("[email] could not log the email", error));
-  return result.ok;
+  ).catch((error: unknown) => {
+    console.error("[email] could not log the email", error);
+    return null;
+  });
+  return { sent: result.ok, id: logged?.id ?? null, error: result.error };
 }
 
 /**
@@ -193,9 +214,20 @@ export async function getEmailStats(actor: AdminActor): Promise<EmailStats> {
  */
 export async function retryEmail(actor: AdminActor, id: string): Promise<boolean> {
   assertCan(actor, "integrations:edit");
+  return resendFailedEmail(actor, id, "true");
+}
+
+/** Sends a failed email to a candidate again, for whoever can manage applicants. */
+export async function retryCandidateEmail(actor: AdminActor, id: string): Promise<boolean> {
+  assertCan(actor, "applicants:edit");
+  return resendFailedEmail(actor, id, "(application_id is not null or interview_id is not null)");
+}
+
+/** The shared part of sending a failed email again; `scope` is a fixed SQL condition on which emails the caller may resend. */
+async function resendFailedEmail(actor: AdminActor, id: string, scope: string): Promise<boolean> {
   if (!canSendEmail()) throw new ConflictError("Email isn’t set up: add RESEND_API_KEY and EMAIL_FROM first.");
   const row = await queryOne<{ to_email: string; subject: string; body: string; html: string | null; reply_to: string | null; status: string }>(
-    `select to_email, subject, body, html, reply_to, status from ${EMAIL_LOG_TABLE} where id = $1`,
+    `select to_email, subject, body, html, reply_to, status from ${EMAIL_LOG_TABLE} where id = $1 and ${scope}`,
     [id],
   );
   if (!row) throw new NotFoundError();
@@ -216,6 +248,13 @@ export async function retryEmail(actor: AdminActor, id: string): Promise<boolean
     });
   });
   return result.ok;
+}
+
+/** Emails to a candidate about their application or one interview, newest first. The caller checks who may see them. */
+export async function listCandidateEmailLog(link: { applicationId: string } | { interviewId: string }, limit = 30): Promise<EmailLog[]> {
+  const [column, id] = "applicationId" in link ? ["application_id", link.applicationId] : ["interview_id", link.interviewId];
+  const rows = await query<EmailLogRow>(`${selectEmail} where e.${column} = $1 order by e.created_at desc limit ${limit}`, [id]);
+  return rows.map(toEmailLog);
 }
 
 /** A record's emails, newest first. */

@@ -170,8 +170,8 @@ export default function ApplicationForm({ roles = [], job, compact = false }: Ap
         </ContactField>
       </div>
       <div className={pair}>
-        <ContactField label="Phone">
-          <input className={control} name="phone" type="tel" maxLength={40} autoComplete="tel" />
+        <ContactField label="Phone / WhatsApp">
+          <input className={control} name="phone" type="tel" maxLength={40} autoComplete="tel" placeholder="With country code, e.g. +44 7700 900123" />
         </ContactField>
         <ContactField label={compact ? "Portfolio" : "Portfolio or LinkedIn URL"}>
           <input className={control} name="portfolioUrl" inputMode="url" maxLength={300} placeholder={compact ? "LinkedIn or site" : "yoursite.com"} autoComplete="url" />

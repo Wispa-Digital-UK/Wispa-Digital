@@ -9,6 +9,7 @@ import type {
 import type { CaseVisual, EmploymentType, ServiceIcon, TechnologyCategory, WorkMode } from "@/types/config";
 import type { CaseSection } from "@/types/case-sections";
 import type { ImageRef, Metric, RichTextDoc, VideoRef } from "@/types/content";
+import type { DepartmentColor, JobStatus } from "@/types/models/hiring";
 
 /** Tables that support manual ordering and a published flag. */
 export type OrderedTable =
@@ -282,11 +283,17 @@ export interface JobOpeningRow {
   id: string;
   slug: string;
   title: string;
+  department_id: string;
+  /** The department's name and colour, joined in (JOB_COLUMNS). */
   department: string;
+  department_color: string;
   location: string;
   employment_type: string;
   work_mode: string;
   salary_range: string | null;
+  salary_min: number | null;
+  salary_max: number | null;
+  positions_count: number;
   summary: string;
   requirements: string[];
   responsibilities: string[];
@@ -294,33 +301,52 @@ export interface JobOpeningRow {
   benefits: string[];
   body: RichTextDoc;
   closes_at: string | null;
-  is_open: boolean;
+  status: string;
+  published_at: Date | null;
+  closed_at: Date | null;
   sort_order: number;
   created_at: Date;
   updated_at: Date;
   application_count?: number;
+  new_application_count?: number;
+  position?: number;
 }
 
 export interface JobOpening {
   id: string;
   slug: string;
   title: string;
+  departmentId: string;
   department: string;
+  departmentColor: DepartmentColor;
   location: string;
   employmentType: EmploymentType;
   workMode: WorkMode;
+  /** The pay as typed for the site, e.g. "£55k–£70k + bonus". Shown instead of the range below when filled in. */
   salaryRange: string | null;
+  /** Whole pounds a year. */
+  salaryMin: number | null;
+  salaryMax: number | null;
+  positionsCount: number;
   summary: string;
   requirements: string[];
   responsibilities: string[];
   niceToHave: string[];
   benefits: string[];
   body: RichTextDoc;
-  /** yyyy-mm-dd */
+  /** The application deadline, yyyy-mm-dd. */
   closesAt: string | null;
+  status: JobStatus;
+  /** Open: listed on the Careers page (unless its deadline has passed) and taking applications. */
   isOpen: boolean;
+  publishedAt: Date | null;
+  closedAt: Date | null;
   sortOrder: number;
   applicationCount: number;
+  newApplicationCount: number;
+  /** Its place in the whole list (0-based), for moving it up or down. */
+  position: number;
+  /** When it was first published, or created for a job never published. */
   postedAt: Date;
   updatedAt: Date;
 }

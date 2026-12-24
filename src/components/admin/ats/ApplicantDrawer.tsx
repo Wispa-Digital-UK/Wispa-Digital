@@ -3,7 +3,7 @@
 import { RotateCw, X } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { loadApplicantAction } from "@/app/admin/(shell)/applications/actions";
+import { loadApplicantAction } from "@/app/admin/(shell)/hiring/applicants/actions";
 import { ApplicantPanel } from "@/components/admin/ats/ApplicantPanel";
 import { useDrawerFocus } from "@/hooks/useDrawerFocus";
 import { useIsClient } from "@/hooks/useIsClient";

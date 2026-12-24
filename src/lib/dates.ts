@@ -15,6 +15,8 @@ const styles: Record<DateStyle, Intl.DateTimeFormatOptions> = {
   numericDate: { day: "2-digit", month: "2-digit", year: "numeric" },
   dateTime: { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" },
   weekdayDateTime: { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" },
+  weekdayLongDate: { weekday: "long", day: "numeric", month: "long", year: "numeric" },
+  weekdayShortDate: { weekday: "short", day: "numeric", month: "short" },
   time: { hour: "2-digit", minute: "2-digit" },
 };
 
@@ -107,6 +109,61 @@ export function formatNumericDate(value: DateInput | null | undefined, zone?: st
 /** "9 Dec": for cards and rows where the year is obvious. */
 export function formatShortDate(value: DateInput | null | undefined, zone?: string): string {
   return formatInZone(value, "shortDate", zone);
+}
+
+const isoDays = new Map<string, Intl.DateTimeFormat>();
+
+/** Today's calendar day (yyyy-mm-dd) in `zone`, e.g. to compare with a deadline. */
+export function todayIn(zone: string = DEFAULT_TIME_ZONE, now: Date = new Date()): string {
+  let isoDay = isoDays.get(zone);
+  if (!isoDay) {
+    isoDay = new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" });
+    isoDays.set(zone, isoDay);
+  }
+  return isoDay.format(now);
+}
+
+const wallClocks = new Map<string, Intl.DateTimeFormat>();
+
+/** The wall-clock time `date` shows in `zone`, read back as if it were UTC (ms). */
+function wallClock(date: Date, zone: string): number {
+  let clock = wallClocks.get(zone);
+  if (!clock) {
+    clock = new Intl.DateTimeFormat("en-GB", {
+      timeZone: zone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    });
+    wallClocks.set(zone, clock);
+  }
+  const part = Object.fromEntries(clock.formatToParts(date).map((piece) => [piece.type, Number(piece.value)]));
+  return Date.UTC(part.year!, part.month! - 1, part.day!, part.hour!, part.minute!, part.second!);
+}
+
+/**
+ * The moment a day and time (yyyy-mm-dd, HH:MM) on the clocks of `zone` happens, e.g. 10:00 in London on 14 July is
+ * 09:00 UTC. A time skipped by a clock change lands just after it. Null for anything that isn't a real day, time and zone.
+ */
+export function zonedTimeToUtc(day: string, time: string, zone: string): Date | null {
+  if (!CALENDAR_DAY.test(day) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time) || !isTimeZone(zone)) return null;
+  const target = Date.parse(`${day}T${time}:00Z`);
+  // Date.parse rolls 30 February over into March, so the day has to come back unchanged.
+  if (Number.isNaN(target) || new Date(target).toISOString().slice(0, 10) !== day) return null;
+  let utc = target;
+  // Twice, so a guess that crossed a clock change settles on the right side of it.
+  for (let pass = 0; pass < 2; pass += 1) utc += target - wallClock(new Date(utc), zone);
+  return new Date(utc);
+}
+
+/** The day (yyyy-mm-dd) and time (HH:MM) a moment shows on the clocks of `zone`: the reverse of zonedTimeToUtc. */
+export function zonedParts(value: DateInput, zone: string = DEFAULT_TIME_ZONE): { day: string; time: string } {
+  const iso = new Date(wallClock(new Date(value), zone)).toISOString();
+  return { day: iso.slice(0, 10), time: iso.slice(11, 16) };
 }
 
 /** True when two times fall on the same calendar day in `zone`. */

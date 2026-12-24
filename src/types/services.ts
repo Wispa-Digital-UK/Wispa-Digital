@@ -81,7 +81,7 @@ export interface FlagOptions extends TableAccess {
   table: OrderedTable;
   entityType: string;
   labelColumn: string;
-  column: "is_published" | "is_open" | "is_featured";
+  column: "is_published" | "is_featured";
 }
 
 export interface DeleteOptions extends TableAccess {
@@ -232,6 +232,15 @@ export interface PublishedTestimonialsQuery {
 }
 
 /** A record as a choice in an admin select, e.g. a job or an author. */
+/** An interview's start, as HR picked it and as a moment. */
+export interface CalInterviewTime {
+  day: string;
+  time: string;
+  timeZone: string;
+  duration: number;
+  startsAt: Date;
+}
+
 export interface EntityOption {
   id: string;
   label: string;
@@ -422,6 +431,12 @@ export interface MeetingNotice {
   meetingUrl: string | null;
 }
 
+/** The buttons under a candidate email: the interview's link, and the page where they confirm or ask to move it. */
+export interface CandidateEmailLinks {
+  join?: string | null;
+  respond?: string | null;
+}
+
 /** Who client emails about a project go to: the main contact, or the client's own email. */
 export interface ProjectRecipientRow {
   name: string;
@@ -473,7 +488,8 @@ export interface NotificationOwner {
 }
 
 /** Who gets a notification: everyone whose role has a permission, or named people. Never `except`. */
-export type NotificationRecipients = ({ permission: Permission } | { userIds: string[] }) & { except?: string };
+/** Everyone with a permission (and, with `also`, these people too), or exactly these people; `except` leaves one out. */
+export type NotificationRecipients = ({ permission: Permission; also?: string[] } | { userIds: string[] }) & { except?: string };
 
 export interface NotificationQuery extends PageQuery {
   unread?: boolean;
