@@ -23,7 +23,7 @@ export const caseSectionsSchema = z
     z.discriminatedUnion(
       "type",
       caseSectionTypes.map((type) =>
-        z.object({ id: z.string().trim().min(1).max(64), type: z.literal(type), settings: fieldsSchema(caseSectionFields(type)) }),
+        z.object({ id: z.string().trim().min(1).max(64), type: z.literal(type), settings: fieldsSchema(caseSectionFields(type)), hidden: z.boolean().optional() }),
       ) as unknown as [z.ZodObject, ...z.ZodObject[]],
     ),
   )
@@ -42,7 +42,7 @@ export function readCaseSections(stored: unknown): CaseSection[] {
     const fields = caseSectionFields(raw.type);
     const settings = resolveFields(fields, blankItem(fields) as never, raw.settings);
     const id = typeof raw.id === "string" && raw.id ? raw.id : `section-${index + 1}`;
-    return [{ id, type: raw.type, settings } as CaseSection];
+    return [{ id, type: raw.type, settings, ...(raw.hidden === true && { hidden: true }) } as CaseSection];
   });
 }
 
@@ -62,11 +62,12 @@ export const padNumber = (n: number) => String(n).padStart(2, "0");
 
 /**
  * Splits the chapters into numbered bands. A chapter with a heading opens a new band; one without joins the
- * band above it. Bands alternate light and dark, starting light under the dark hero.
+ * band above it. Bands alternate light and dark, starting light under the dark hero. Hidden chapters are left out.
  */
 export function groupCaseSections(sections: CaseSection[], first = 1): CaseSectionGroup[] {
   const groups: CaseSectionGroup[] = [];
   for (const section of sections) {
+    if (section.hidden) continue;
     const current = groups.at(-1);
     if (current && !section.settings.title.trim()) {
       current.sections.push(section);

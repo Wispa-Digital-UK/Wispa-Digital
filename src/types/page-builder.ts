@@ -33,7 +33,12 @@ export type SectionIcon =
   | "departments"
   | "team"
   | "careers"
-  | "form";
+  | "form"
+  | "story"
+  | "media"
+  | "gallery"
+  | "compare"
+  | "film";
 
 export interface SectionDefinition<M extends FieldMap = FieldMap> {
   label: string;
@@ -49,6 +54,8 @@ export interface SectionDefinition<M extends FieldMap = FieldMap> {
   tone: SectionTone;
   fields: M;
   defaults: FieldValues<M>;
+  /** Moves settings saved under older fields to the current ones. Runs on every read, so it must leave current settings alone. */
+  upgrade?: (stored: Record<string, unknown>) => Record<string, unknown>;
 }
 
 export type SectionDefinitions = typeof sectionDefinitions;
@@ -158,10 +165,12 @@ export interface PageSummary {
 
 export type PreviewMessage =
   | { type: "wispa:preview-ready" }
-  | { type: "wispa:select"; id: string };
+  | { type: "wispa:select"; id: string }
+  /** A link was double-clicked: open the customizer of what it leads to. `client` is set on a case study card. */
+  | { type: "wispa:open"; path: string; client?: string };
 
-export type EditorMessage =
-  | { type: "wispa:document"; document: PageDocument }
+export type EditorMessage<D = PageDocument> =
+  | { type: "wispa:document"; document: D }
   | { type: "wispa:focus"; id: string | null };
 
 /** Published collections the sections that list them read, as the editor's preview receives them. */

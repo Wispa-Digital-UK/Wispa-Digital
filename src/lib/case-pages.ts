@@ -1,22 +1,42 @@
 import { servicePath } from "@/lib/content-paths";
 import { richTextToPlain } from "@/lib/rich-text";
+import type { VideoRef } from "@/types/content";
 import type { CaseStudy, Service } from "@/types/models/content";
-import type { CaseChapter, CaseDepartment, CaseIndexEntries } from "@/types/site";
+import type { CaseChapter, CaseDepartment, CaseFeatureLayout, CaseIndexEntries } from "@/types/site";
 
 /** The still from Interior Shop Fitters' before/after film, shown on its cards. */
 export const ISF_POSTER = "/work/isf/before-poster.jpg";
 
-/** Interior Shop Fitters' homepage scrolling on its drawing grid (1200 × 840). */
-export const ISF_HOMEPAGE_FILM = "/work/isf/homepage.mp4";
+/** Interior Shop Fitters' homepage scrolling on its drawing grid. */
+export const ISF_HOMEPAGE_VIDEO: VideoRef = {
+  src: "/work/isf/homepage.mp4",
+  title: "Interior Shop Fitters homepage, scrolling through the website design",
+  poster: null,
+  width: 1200,
+  height: 840,
+  mediaId: null,
+};
+
+/** Client names as people type them: spaces around them and capitals don't matter. */
+export const sameClient = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /**
- * Splits the published case studies for the hub: the one the featured card tells (matched on its client name,
- * so the card follows the case study whatever its slug), and the rest, in their admin order, as cards below it.
+ * Splits the published case studies for the hub: the one behind each featured card (matched on client name, so a
+ * card follows its case study whatever the slug; null until published), and the rest, in their admin order.
  */
-export function caseIndexEntries(cases: CaseStudy[], client: string): CaseIndexEntries {
-  const name = client.trim().toLowerCase();
-  const featured = (name && cases.find((c) => c.clientName.trim().toLowerCase() === name)) || null;
-  return { featured, others: featured ? cases.filter((c) => c.id !== featured.id) : cases };
+export function caseIndexEntries(cases: CaseStudy[], clients: string[]): CaseIndexEntries {
+  const others = [...cases];
+  const featured = clients.map((client) => {
+    const i = others.findIndex((c) => sameClient(c.clientName, client));
+    return i < 0 ? null : others.splice(i, 1)[0];
+  });
+  return { featured, others };
+}
+
+/** The hub's rows: the first card on its own, then two per row; a last card without a partner takes the whole row. */
+export function caseFeatureLayout(index: number, count: number): CaseFeatureLayout {
+  if (index === 0) return "lead";
+  return index === count - 1 && index % 2 === 1 ? "split" : "half";
 }
 
 /** The case study after this one, wrapping round, so every case study leads somewhere. */

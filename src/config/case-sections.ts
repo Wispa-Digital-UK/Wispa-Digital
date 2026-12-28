@@ -45,6 +45,7 @@ const frame = f.select("Frame shape", caseFrameRatios, { help: "Images are cropp
 export const caseSectionDefinitions = {
   principles: {
     label: "Numbered points",
+    icon: "principles",
     description: "Up to six short principles in columns, e.g. the rules of a design system.",
     fields: {
       items: f.list("Points", "Point", { title: f.text("Title", { max: 80 }), text: f.textarea("Text", { max: 260, rows: 2 }) }, { max: 6 }),
@@ -52,6 +53,7 @@ export const caseSectionDefinitions = {
   },
   split: {
     label: "Media and text",
+    icon: "media",
     description: "An image, film or row of screens beside a panel: heading, text, numbered list, colours or typefaces.",
     fields: {
       media: f.list("Images", "Image", { image: f.image("Image") }, { max: 3, help: "One image, or up to three shown side by side (e.g. story screens)." }),
@@ -86,6 +88,7 @@ export const caseSectionDefinitions = {
   },
   gallery: {
     label: "Image gallery",
+    icon: "gallery",
     description: "One image, a feature image with a pair below it, pairs, or a three-column grid (social posts).",
     fields: {
       layout: f.select("Layout", [
@@ -101,6 +104,7 @@ export const caseSectionDefinitions = {
   },
   compare: {
     label: "Before / after",
+    icon: "compare",
     description: "Two images with a slider between them.",
     fields: {
       before: f.image("Before"),
@@ -112,6 +116,7 @@ export const caseSectionDefinitions = {
   },
   film: {
     label: "Films",
+    icon: "film",
     description: "A showreel that plays on click, then up to four looping films in pairs.",
     fields: {
       showreel: f.video("Showreel", { help: "An upload or a YouTube link. Plays with sound controls on click." }),

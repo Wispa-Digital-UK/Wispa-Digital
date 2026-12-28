@@ -9,6 +9,7 @@ import { LinkButton } from "@/components/ui/LinkButton";
 import { Card } from "@/components/ui/card";
 import { visibilityStats } from "@/lib/admin-stats";
 import { countWhere } from "@/lib/array";
+import { caseStudyEditorPath } from "@/lib/content-paths";
 import { requirePermission } from "@/lib/session";
 import { listCaseStudies } from "@/services/case-studies";
 import { deleteCaseStudyAction, moveCaseStudyAction, setCaseStudyFeaturedAction, setCaseStudyPublishedAction } from "./actions";
@@ -48,7 +49,7 @@ export default async function CaseStudiesAdminPage() {
               cell: (item) => (
                 <RecordCell
                   title={item.title}
-                  href={`/admin/work/${item.id}`}
+                  href={caseStudyEditorPath(item.id)}
                   subtitle={`${item.clientName}${item.year ? ` · ${item.year}` : ""}`}
                   image={item.cover?.src}
                   fallback={item.title.charAt(0).toUpperCase()}

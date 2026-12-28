@@ -2,12 +2,11 @@
 
 import { Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { sectionDefinition } from "@/lib/page-builder";
 import type { AddSectionMenuProps } from "@/types/editor";
 import { sectionIcons } from "./sectionIcons";
 
-/** "Add section": the section types this page allows and doesn't hold yet. */
-export function AddSectionMenu({ types, onAdd }: AddSectionMenuProps) {
+/** "Add section": the kinds of section that can be added now. */
+export function AddSectionMenu<T extends string>({ options, onAdd }: AddSectionMenuProps<T>) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
 
@@ -29,22 +28,21 @@ export function AddSectionMenu({ types, onAdd }: AddSectionMenuProps) {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        disabled={!types.length}
+        disabled={!options.length}
         aria-expanded={open}
         className="flex h-10 w-full items-center gap-2.5 rounded-lg px-2.5 text-[13px] font-medium text-accent-700 transition-colors hover:bg-accent-50 disabled:cursor-not-allowed disabled:text-ink-400 disabled:hover:bg-transparent"
       >
         <span className="grid size-5 place-items-center rounded-full bg-accent-400 text-on-accent">
           <Plus className="size-3.5" aria-hidden="true" />
         </span>
-        {types.length ? "Add section" : "Every section is on the page"}
+        {options.length ? "Add section" : "Every section is on the page"}
       </button>
       {open ? (
         <div className="absolute inset-x-0 bottom-full z-20 mb-2 max-h-[60vh] animate-fade-in overflow-y-auto rounded-xl border border-ink-200 bg-card p-1.5 shadow-lift">
           <p className="px-2.5 pt-1.5 pb-2 text-[11px] font-semibold tracking-wider text-ink-400 uppercase">Sections</p>
           <ul>
-            {types.map((type) => {
-              const definition = sectionDefinition(type);
-              const Icon = sectionIcons[definition.icon];
+            {options.map(({ type, label, description, icon }) => {
+              const Icon = sectionIcons[icon];
               return (
                 <li key={type}>
                   <button
@@ -59,8 +57,8 @@ export function AddSectionMenu({ types, onAdd }: AddSectionMenuProps) {
                       <Icon className="size-3.5" aria-hidden="true" />
                     </span>
                     <span className="min-w-0">
-                      <span className="block text-[13px] font-medium text-ink-900">{definition.label}</span>
-                      <span className="block text-xs leading-snug text-ink-500">{definition.description}</span>
+                      <span className="block text-[13px] font-medium text-ink-900">{label}</span>
+                      <span className="block text-xs leading-snug text-ink-500">{description}</span>
                     </span>
                   </button>
                 </li>
