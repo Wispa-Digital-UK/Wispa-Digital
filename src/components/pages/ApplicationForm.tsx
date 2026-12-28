@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 import type { ApplicationFormProps } from "@/types/sections";
 import ApplicationQuestions from "./ApplicationQuestions";
 import ContactField from "./ContactField";
-import { caption, control } from "./contactFormClasses";
+import { caption, compactControl, control } from "./contactFormClasses";
 
 const noSubscribe = () => () => {};
 /** ?job=<slug> from an older link to the apply page picks that role. */
@@ -45,12 +45,13 @@ export default function ApplicationForm({ roles = [], job, compact = false }: Ap
   const [sending, startSending] = useTransition();
   const fileInput = useRef<HTMLInputElement>(null);
 
-  const padding = compact ? "p-[clamp(24px,2.2vw,32px)]" : "p-[clamp(28px,3.4vw,52px)]";
+  const padding = compact ? "p-[clamp(20px,1.8vw,26px)]" : "p-[clamp(28px,3.4vw,52px)]";
   const heading = cn(
     "font-display font-bold text-balance",
     compact ? "text-[clamp(24px,1.9vw,30px)] leading-[1.1] tracking-[-0.03em]" : "text-[clamp(30px,2.8vw,44px)] leading-[1.05] tracking-[-0.04em]",
   );
-  const pair = cn("grid grid-cols-2 max-xs:grid-cols-1", compact ? "gap-4" : "gap-5.5");
+  const pair = cn("grid grid-cols-2 max-xs:grid-cols-1", compact ? "gap-x-3.5 gap-y-5" : "gap-5.5");
+  const field = compact ? compactControl : control;
 
   const jobId = job ? job.id : (picked ?? roles.find((role) => role.slug === fromUrl)?.id ?? "");
   const role = job ?? roles.find((item) => item.id === jobId);
@@ -118,8 +119,8 @@ export default function ApplicationForm({ roles = [], job, compact = false }: Ap
   }
 
   return (
-    <form className={cn(panel, padding, "grid", compact ? "gap-5.5" : "gap-7")} onSubmit={submit} aria-labelledby="apply-form-h">
-      <div className="grid gap-3">
+    <form className={cn(panel, padding, "grid", compact ? "gap-5" : "gap-7")} onSubmit={submit} aria-labelledby="apply-form-h">
+      <div className={cn("grid", compact ? "gap-1.5" : "gap-3")}>
         <h2 className={heading} id="apply-form-h">
           {compact ? "Apply for this role" : job ? `Apply for ${job.title}` : "Apply to Wispa"}
         </h2>
@@ -171,18 +172,18 @@ export default function ApplicationForm({ roles = [], job, compact = false }: Ap
 
       <div className={pair}>
         <ContactField label={<>Full name{requiredMark}</>}>
-          <input className={control} name="name" required maxLength={120} autoComplete="name" />
+          <input className={field} name="name" required maxLength={120} autoComplete="name" />
         </ContactField>
         <ContactField label={<>Email{requiredMark}</>}>
-          <input className={control} name="email" type="email" required maxLength={200} autoComplete="email" />
+          <input className={field} name="email" type="email" required maxLength={200} autoComplete="email" />
         </ContactField>
       </div>
       <div className={pair}>
         <ContactField label="Phone / WhatsApp">
-          <input className={control} name="phone" type="tel" maxLength={40} autoComplete="tel" placeholder="With country code, e.g. +44 7700 900123" />
+          <input className={field} name="phone" type="tel" maxLength={40} autoComplete="tel" placeholder={compact ? "+44 7700 900123" : "With country code, e.g. +44 7700 900123"} />
         </ContactField>
         <ContactField label={compact ? "Portfolio" : "Portfolio or LinkedIn URL"}>
-          <input className={control} name="portfolioUrl" inputMode="url" maxLength={300} placeholder={compact ? "LinkedIn or site" : "yoursite.com"} autoComplete="url" />
+          <input className={field} name="portfolioUrl" inputMode="url" maxLength={300} placeholder={compact ? "LinkedIn or site" : "yoursite.com"} autoComplete="url" />
         </ContactField>
       </div>
 
@@ -193,7 +194,7 @@ export default function ApplicationForm({ roles = [], job, compact = false }: Ap
         <label
           className={cn(
             "grid cursor-pointer place-items-center gap-1.5 rounded-[18px] border border-dashed border-line-2 bg-canvas px-6 text-center transition-colors duration-300 hover:border-fg has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent",
-            compact ? "py-5" : "py-8",
+            compact ? "gap-0.5 rounded-[14px] py-3.5 text-[15px]" : "py-8",
             fileOk && "border-solid border-accent",
             file && !fileOk && "border-solid border-[#f87171]",
           )}
@@ -229,7 +230,7 @@ export default function ApplicationForm({ roles = [], job, compact = false }: Ap
       {questions.length ? <ApplicationQuestions key={jobId} questions={questions} compact={compact} /> : null}
 
       <ContactField label="Cover letter">
-        <textarea className={control} name="coverLetter" rows={compact ? 3 : 5} maxLength={5000} placeholder="A few lines on you, what you’ve made, and what you want to do next." />
+        <textarea className={field} name="coverLetter" rows={compact ? 3 : 5} maxLength={5000} placeholder="A few lines on you, what you’ve made, and what you want to do next." />
       </ContactField>
 
       {/* Honeypot: hidden from people and screen readers; bots that fill it in are ignored. */}
@@ -237,7 +238,7 @@ export default function ApplicationForm({ roles = [], job, compact = false }: Ap
         <input name="confirm_email" tabIndex={-1} autoComplete="off" />
       </div>
 
-      <div className="grid gap-5">
+      <div className={cn("grid", compact ? "gap-3.5" : "gap-5")}>
         {error ? (
           <p className="rounded-[14px] bg-[#f87171]/10 px-4.5 py-3.5 text-[15px] text-fg shadow-[inset_0_0_0_1px_rgb(248_113_113/0.45)]" role="alert">
             {error} You can also email{" "}
@@ -248,7 +249,12 @@ export default function ApplicationForm({ roles = [], job, compact = false }: Ap
           </p>
         ) : null}
         {role?.screened ? (
-          <p className="rounded-[14px] bg-canvas px-4.5 py-3.5 text-[14px] leading-[1.55] text-fg-2 shadow-[inset_0_0_0_1px_var(--line-2)]">
+          <p
+            className={cn(
+              "rounded-[14px] bg-canvas text-fg-2 shadow-[inset_0_0_0_1px_var(--line-2)]",
+              compact ? "px-4 py-3 text-[13px] leading-[1.5]" : "px-4.5 py-3.5 text-[14px] leading-[1.55]",
+            )}
+          >
             For this role, software may compare your CV and answers with what the job needs. It never rejects anyone: a person makes every decision. You can{" "}
             <Link href={candidatePrivacyPath} target="_blank" className="underline underline-offset-3 hover:text-fg">
               ask us to review your application without it
@@ -256,16 +262,17 @@ export default function ApplicationForm({ roles = [], job, compact = false }: Ap
             .
           </p>
         ) : null}
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+        <div className={cn("flex flex-wrap items-center gap-x-6", compact ? "gap-y-3" : "gap-y-4")}>
           <Button
             type="submit"
             label={sending ? "Sending…" : "Send application"}
             disabled={sending}
             aria-busy={sending}
+            size={compact ? "sm" : "md"}
             className={compact ? "w-full justify-between" : undefined}
             magnetic={!compact}
           />
-          <p className="max-w-[28em] text-[14px] text-muted" role="status">
+          <p className={cn("text-muted", compact ? "text-[13px]" : "max-w-[28em] text-[14px]")} role="status">
             {status || (
               <>
                 We only use your details for hiring. See our{" "}
