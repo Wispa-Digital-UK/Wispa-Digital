@@ -50,6 +50,7 @@ export const toApplication = (row: ApplicationRow): Application => ({
   phone: row.phone,
   portfolioUrl: row.portfolio_url,
   coverLetter: row.cover_letter,
+  screeningAnswers: row.screening_answers ?? [],
   cvPath: row.cv_path,
   cvFilename: row.cv_filename,
   status: row.status,

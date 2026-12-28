@@ -1,4 +1,4 @@
-import type { ApplicationSource, DepartmentColor, HiringProgress } from "@/types/models/hiring";
+import type { ApplicationSource, DepartmentColor, HiringProgress, ScreeningAnswer } from "@/types/models/hiring";
 
 export const ENQUIRY_STATUSES = ["new", "in_progress", "replied", "closed", "spam"] as const;
 
@@ -95,6 +95,7 @@ export interface ApplicationRow {
   hiring_progress_at: Date | null;
   hired_at: Date | null;
   rejection_email_id: string | null;
+  screening_answers: ScreeningAnswer[];
   status_changed_by_name?: string | null;
   note_count?: number;
   department_id?: string | null;
@@ -114,6 +115,8 @@ export interface Application {
   phone: string | null;
   portfolioUrl: string | null;
   coverLetter: string | null;
+  /** What they answered to the job's own questions. */
+  screeningAnswers: ScreeningAnswer[];
   cvPath: string | null;
   cvFilename: string | null;
   status: ApplicationStatus;

@@ -1,4 +1,6 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import ts from "typescript";
 
 const src = new URL("../../src/", import.meta.url);
 const stub = new URL("./server-only.mjs", import.meta.url);
@@ -23,4 +25,15 @@ export async function resolve(specifier, context, next) {
     if (local || error?.code !== "ERR_MODULE_NOT_FOUND" || /\.[cm]?js$/.test(aliased)) throw error;
     return next(`${aliased}.js`, context);
   }
+}
+
+/** Node runs TypeScript but not JSX, so components are compiled here. */
+export async function load(url, context, next) {
+  if (!url.startsWith("file:") || !new URL(url).pathname.endsWith(".tsx")) return next(url, context);
+  const file = fileURLToPath(new URL(url));
+  const { outputText } = ts.transpileModule(readFileSync(file, "utf8"), {
+    fileName: file,
+    compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, inlineSourceMap: true },
+  });
+  return { format: "module", source: outputText, shortCircuit: true };
 }

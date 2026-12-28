@@ -7,15 +7,15 @@ import { useFieldError } from "@/hooks/useFieldError";
 import { fieldA11y, fieldId } from "@/lib/form-fields";
 import type { TextareaFieldProps } from "@/types/admin";
 
-export function TextareaField({ name, label, hint, required, className, defaultValue, rows, maxLength, placeholder }: TextareaFieldProps) {
+export function TextareaField({ name, label, hint, required, className, defaultValue, rows = 4, grow = false, maxLength, placeholder }: TextareaFieldProps) {
   const error = useFieldError(name);
   const id = fieldId(name);
-  const [length, setLength] = useState(defaultValue?.length ?? 0);
+  const [text, setText] = useState(defaultValue ?? "");
   return (
     <FormField
       label={label}
       htmlFor={id}
-      hint={maxLength ? <>{hint ? <>{hint} · </> : null}{length}/{maxLength}</> : hint}
+      hint={maxLength ? <>{hint ? <>{hint} · </> : null}{text.length}/{maxLength}</> : hint}
       error={error}
       required={required}
       className={className}
@@ -23,12 +23,15 @@ export function TextareaField({ name, label, hint, required, className, defaultV
       <Textarea
         {...fieldA11y(id, error, hint || maxLength)}
         name={name}
-        rows={rows}
+        // Browsers that can't size a box to its text count its lines instead.
+        rows={grow ? Math.max(rows, text.split("\n").length) : rows}
+        className={grow ? "field-sizing-content" : undefined}
+        style={grow ? { minHeight: `${rows * 1.5 + 1.125}rem` } : undefined}
         defaultValue={defaultValue ?? ""}
         maxLength={maxLength}
         placeholder={placeholder}
         required={required}
-        onChange={(event) => setLength(event.target.value.length)}
+        onChange={(event) => setText(event.target.value)}
       />
     </FormField>
   );

@@ -1,19 +1,14 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useOptimistic, useState, useTransition } from "react";
-import { setApplicationStatusAction } from "@/app/admin/(shell)/hiring/applicants/actions";
 import { atsStages } from "@/config/ats";
+import { useApplicantStage } from "@/hooks/useApplicantStage";
 import { cn } from "@/lib/utils";
 import type { StagePickerProps } from "@/types/admin";
 import { APPLICATION_STATUSES } from "@/types/models/inbox";
 
 /** The applicant's hiring stage as a row of radio pills; picking one saves it. */
-export function StagePicker({ applicationId, status }: StagePickerProps) {
-  const router = useRouter();
-  const [current, setCurrent] = useOptimistic(status);
-  const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+export function StagePicker({ applicationId }: StagePickerProps) {
+  const { status, pending, error, move } = useApplicantStage();
 
   return (
     <fieldset disabled={pending}>
@@ -21,7 +16,7 @@ export function StagePicker({ applicationId, status }: StagePickerProps) {
       <div className="flex flex-wrap gap-1.5">
         {APPLICATION_STATUSES.map((value) => {
           const stage = atsStages[value];
-          const active = value === current;
+          const active = value === status;
           return (
             <label
               key={value}
@@ -36,14 +31,7 @@ export function StagePicker({ applicationId, status }: StagePickerProps) {
                 value={value}
                 checked={active}
                 className="sr-only"
-                onChange={() =>
-                  startTransition(async () => {
-                    setCurrent(value);
-                    const result = await setApplicationStatusAction(applicationId, value);
-                    setError(result.ok ? null : result.message);
-                    router.refresh();
-                  })
-                }
+                onChange={() => move(value)}
               />
               <span className={cn("size-1.5 rounded-full", active ? "bg-on-accent" : stage.dot)} aria-hidden="true" />
               {stage.label}

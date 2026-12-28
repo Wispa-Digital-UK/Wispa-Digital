@@ -12,7 +12,12 @@ const tones = {
   message: "text-accent-600",
 };
 
-/** One toast: an icon in its tone, an optional title over the message, and a close button. One with a link opens it when clicked. */
+const actionClass = "rounded-md text-[13px] font-semibold text-accent-700 hover:underline";
+
+/**
+ * One toast: an icon in its tone, an optional title over the message, what can be done about it, and a close button.
+ * One with a link opens it when clicked.
+ */
 export function ToastItem({ toast, onDismiss }: ToastItemProps) {
   const Icon = icons[toast.tone];
   const body = (
@@ -33,7 +38,32 @@ export function ToastItem({ toast, onDismiss }: ToastItemProps) {
           {body}
         </Link>
       ) : (
-        <p className="min-w-0 flex-1 leading-5">{body}</p>
+        <div className="min-w-0 flex-1 leading-5">
+          <p>{body}</p>
+          {toast.actions?.length ? (
+            <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
+              {toast.actions.map((action) =>
+                "href" in action ? (
+                  <Link key={action.label} href={action.href} onClick={() => onDismiss(toast.id)} className={actionClass}>
+                    {action.label}
+                  </Link>
+                ) : (
+                  <button
+                    key={action.label}
+                    type="button"
+                    onClick={() => {
+                      onDismiss(toast.id);
+                      action.onSelect();
+                    }}
+                    className={actionClass}
+                  >
+                    {action.label}
+                  </button>
+                ),
+              )}
+            </div>
+          ) : null}
+        </div>
       )}
       <button
         type="button"

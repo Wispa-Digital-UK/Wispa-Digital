@@ -39,6 +39,7 @@ export type AdminIcon =
   | "technologies"
   | "careers"
   | "applications"
+  | "filtered"
   | "shortlisted"
   | "interviews"
   | "selected"
@@ -76,6 +77,8 @@ export interface SectionTab {
   href: string;
   icon: AdminIcon;
   permission?: Permission;
+  /** Kept under More, so the everyday tabs fit on screen. */
+  more?: boolean;
 }
 
 export type TechnologyCategory = (typeof technologyCategories)[number]["value"];

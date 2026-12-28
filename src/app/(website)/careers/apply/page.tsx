@@ -23,6 +23,8 @@ export default async function ApplyPage() {
     meta: [job.department, job.location, jobTypeLabel(job), workModeLabel(job)].join(" · "),
     summary: job.summary,
     requirements: job.requirements,
+    questions: job.screeningQuestions,
+    screened: job.screeningEnabled,
   }));
 
   return (

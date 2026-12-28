@@ -2,7 +2,7 @@ import "server-only";
 import { postPath } from "@/lib/blog";
 import { query } from "@/lib/db";
 import { pageKeys, pageTemplate } from "@/lib/page-builder";
-import { jobPath } from "@/lib/content-paths";
+import { candidatePrivacyPath, jobPath } from "@/lib/content-paths";
 import { BLOG_POSTS_TABLE, JOB_OPENINGS_TABLE, PUBLIC_JOB_SQL } from "@/models/content";
 
 /** Every address a page answers right now, for checking redirects and internal links. Not cached: admin only. */
@@ -14,6 +14,7 @@ export async function listPublicPaths(): Promise<Set<string>> {
   return new Set([
     ...pageKeys.map((key) => pageTemplate(key).path),
     "/careers/apply",
+    candidatePrivacyPath,
     ...posts.map((post) => postPath(post.slug)),
     ...jobs.map((job) => jobPath(job.slug)),
   ]);

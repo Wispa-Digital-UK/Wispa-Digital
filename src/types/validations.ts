@@ -9,6 +9,7 @@ import type {
 import type { invoiceSchema, paymentSchema, proposalSchema } from "@/lib/validations/billing";
 import type { clientContactSchema, clientSchema, leadSchema } from "@/lib/validations/crm";
 import type { replySchema } from "@/lib/validations/email";
+import type { filteredFiltersSchema } from "@/lib/validations/screening";
 import type {
   applicantFiltersSchema,
   candidateEmailSchema,
@@ -139,3 +140,4 @@ export type DeliverableInput = z.infer<typeof deliverableSchema>;
 export type DocumentInput = z.infer<typeof documentSchema>;
 export type ProjectContactInput = z.infer<typeof projectContactSchema>;
 export type StaffThreadInput = z.infer<typeof staffThreadSchema>;
+export type FilteredFiltersInput = z.infer<typeof filteredFiltersSchema>;

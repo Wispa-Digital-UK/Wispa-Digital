@@ -51,10 +51,10 @@ export function ApplicantDrawer({ applications, actorId, canDeleteAnyNote }: App
     let live = true;
     loadApplicantAction(id).then(
       (record) => {
-        if (live) setLoaded({ id, record, failed: false });
+        if (live) setLoaded({ id, applications, record, failed: false });
       },
       () => {
-        if (live) setLoaded({ id, record: null, failed: true });
+        if (live) setLoaded({ id, applications, record: null, failed: true });
       },
     );
     return () => {
@@ -63,7 +63,9 @@ export function ApplicantDrawer({ applications, actorId, canDeleteAnyNote }: App
   }, [open, id, applications, attempt]);
 
   const current = loaded?.id === id ? loaded : null;
-  const application = applications.find((item) => item.id === id) ?? current?.record?.application ?? null;
+  // Read after the list was, the record is the newer of the two: someone shortlisted on their card is, here, too.
+  const newer = current?.applications === applications ? current.record?.application : undefined;
+  const application = newer ?? applications.find((item) => item.id === id) ?? current?.record?.application ?? null;
 
   return (
     <>
@@ -104,6 +106,10 @@ export function ApplicantDrawer({ applications, actorId, canDeleteAnyNote }: App
               application={application}
               notes={current?.record?.notes ?? null}
               cvUrl={current?.record?.cvUrl ?? null}
+              cvPreviewUrl={current?.record?.cvPreviewUrl ?? null}
+              match={current?.record?.match ?? null}
+              canEdit={current?.record?.canEdit ?? false}
+              canSchedule={current?.record?.canSchedule ?? false}
               failed={current?.failed ?? false}
               onRetry={retry}
               actorId={actorId}

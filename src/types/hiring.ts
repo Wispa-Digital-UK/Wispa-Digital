@@ -23,6 +23,9 @@ import type {
   JobStatus,
   JobStatusChange,
   MeetingProvider,
+  JobScreening,
+  ScreeningAnswer,
+  ScreeningWeights,
 } from "@/types/models/hiring";
 import type { Application, ApplicationRow, ApplicationStatus } from "@/types/models/inbox";
 import type { EntityOption } from "@/types/services";
@@ -158,7 +161,7 @@ export interface JobMenuButtonProps {
   icon: LucideIcon;
   disabled?: boolean;
   /** Runs once it has worked, e.g. to close the menu. */
-  onDone: () => void;
+  onDone?: () => void;
 }
 
 export interface JobStatusButtonsProps {
@@ -183,7 +186,27 @@ export interface JobOpeningFormProps {
   departments: SelectOption[];
   /** Locations already used, offered as suggestions. */
   locations: string[];
+  screening: JobScreening;
   canPublish: boolean;
+}
+
+/** A part of a CV match as HR reads it, and the form field its weight is typed in. */
+export interface ScreeningPartConfig {
+  label: string;
+  field: string;
+}
+
+export interface ScreeningWeightsProps {
+  initial: ScreeningWeights;
+}
+
+export interface JobScreeningFieldsProps {
+  screening: JobScreening;
+  questions?: string[];
+}
+
+export interface ScreeningAnswersProps {
+  answers: ScreeningAnswer[];
 }
 
 export interface DepartmentManagerProps {
@@ -263,6 +286,24 @@ export interface HrEmailTemplateConfig {
 
 /** The applicant lists' filters; any can be left out. */
 export type ApplicantFilters = Partial<ApplicantFiltersInput>;
+
+/** An applicant with their CV match, for the table. */
+export interface ApplicantListItem extends Application {
+  score: number | null;
+  /** Their CV is in the queue. */
+  checking: boolean;
+}
+
+export interface ApplicantListRow extends ApplicationRow {
+  score: number | null;
+  checking: boolean;
+}
+
+/** What goes with moving someone: why, when rejecting, and the stage they have to be in still. */
+export interface StageMove {
+  reason?: string | null;
+  from?: ApplicationStatus;
+}
 
 /** A shortlisted candidate's next interview, in brief. */
 export interface NextInterview {
@@ -510,6 +551,7 @@ export interface BulkCheckboxProps {
   id: string;
   /** Whose box it is, for screen readers. */
   label: string;
+  disabled?: boolean;
 }
 
 export interface ApplicantBulkBarProps {

@@ -48,6 +48,7 @@ export function ActionButton({ action, children, variant = "secondary", size = "
           title={confirm.title}
           body={confirm.body}
           confirmLabel={confirm.confirmLabel}
+          tone={confirm.tone}
           pending={pending}
           error={error}
         />
