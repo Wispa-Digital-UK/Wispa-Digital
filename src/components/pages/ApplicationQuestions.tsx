@@ -3,12 +3,12 @@ import { answerField } from "@/lib/application-answers";
 import { cn } from "@/lib/utils";
 import type { ApplicationQuestionsProps } from "@/types/sections";
 import ContactField from "./ContactField";
-import { caption, control } from "./contactFormClasses";
+import { caption, compactControl, control } from "./contactFormClasses";
 
 /** The questions a role asks its applicants, each with a required answer. */
 export default function ApplicationQuestions({ questions, compact }: ApplicationQuestionsProps) {
   return (
-    <fieldset className="grid min-w-0 gap-5.5">
+    <fieldset className={cn("grid min-w-0", compact ? "gap-5" : "gap-5.5")}>
       <legend className={cn(caption, "mb-4")}>About this role</legend>
       {questions.map((question, i) => (
         <ContactField
@@ -22,7 +22,7 @@ export default function ApplicationQuestions({ questions, compact }: Application
             </span>
           }
         >
-          <textarea className={control} name={answerField(i)} required rows={compact ? 2 : 3} maxLength={MAX_ANSWER_LENGTH} />
+          <textarea className={compact ? compactControl : control} name={answerField(i)} required rows={compact ? 2 : 3} maxLength={MAX_ANSWER_LENGTH} />
         </ContactField>
       ))}
     </fieldset>

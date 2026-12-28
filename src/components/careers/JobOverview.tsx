@@ -41,7 +41,7 @@ export function JobOverview({ job, url }: JobOverviewProps) {
         <aside
           id="apply"
           aria-label={`Apply for ${job.title}`}
-          className="sticky top-30 max-h-[calc(100dvh-9.5rem)] scroll-mt-28 animate-lift overflow-y-auto overscroll-contain rounded-panel [scrollbar-width:thin] max-lg:static max-lg:max-h-none max-lg:overflow-visible"
+          className="sticky top-30 max-h-[calc(100dvh-9.5rem)] scroll-mt-28 animate-lift overflow-y-auto overscroll-contain rounded-panel [scrollbar-width:none] [&::-webkit-scrollbar]:hidden max-lg:static max-lg:max-h-none max-lg:overflow-visible"
           style={introDelay(0.2)}
         >
           <ApplicationForm job={{ id: job.id, title: job.title, questions: job.screeningQuestions, screened: job.screeningEnabled }} compact />
