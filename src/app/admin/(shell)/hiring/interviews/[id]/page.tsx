@@ -33,7 +33,7 @@ import { applicantHref, hiringPaths, interviewsHref } from "@/lib/hiring-links";
 import { durationLabel, hasStarted, interviewTemplateValues, minutesBetween } from "@/lib/interviews";
 import { can } from "@/lib/permissions";
 import { requireAdmin } from "@/lib/session";
-import { parseId } from "@/lib/validations/actions";
+import { idSchema } from "@/lib/validations/common";
 import { whatsappCountryFor, whatsappMessage, whatsappValues } from "@/lib/whatsapp";
 import { calBooksInterviews } from "@/services/cal-interviews";
 import { listApplicantDocuments } from "@/services/hr-documents";
@@ -50,7 +50,8 @@ export const metadata: Metadata = { title: "Interview" };
  */
 export default async function InterviewPage({ params }: PageProps<"/admin/hiring/interviews/[id]">) {
   const actor = await requireAdmin();
-  const id = parseId((await params).id);
+  const { id } = await params;
+  if (!idSchema.safeParse(id).success) notFound();
   const interview = await getInterview(actor, id);
   if (!interview) notFound();
 

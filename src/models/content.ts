@@ -1,5 +1,5 @@
 import { readCaseSections } from "@/lib/case-sections";
-import { DEPARTMENTS_TABLE } from "@/models/hiring";
+import { DEPARTMENTS_TABLE, JOB_SCREENING_TABLE } from "@/models/hiring";
 import type { EmploymentType, ServiceIcon, TechnologyCategory, WorkMode } from "@/types/config";
 import type { DepartmentColor, JobStatus } from "@/types/models/hiring";
 import type {
@@ -161,7 +161,8 @@ export const toTechnology = (row: TechnologyRow): Technology => ({
 export const JOB_COLUMNS = `j.id, j.slug, j.title, j.department_id, d.name as department, d.color as department_color, j.location,
   j.employment_type, j.work_mode, j.salary_range, j.salary_min, j.salary_max, j.positions_count, j.summary, j.body,
   j.requirements, j.responsibilities, j.nice_to_have, j.benefits, j.closes_at::text as closes_at, j.status,
-  j.published_at, j.closed_at, j.sort_order, j.created_at, j.updated_at`;
+  j.published_at, j.closed_at, j.sort_order, j.created_at, j.updated_at, j.screening_questions,
+  coalesce((select s.enabled from ${JOB_SCREENING_TABLE} s where s.job_id = j.id), false) as screening_enabled`;
 
 export const JOB_FROM = `${JOB_OPENINGS_TABLE} j join ${DEPARTMENTS_TABLE} d on d.id = j.department_id`;
 
@@ -182,6 +183,8 @@ export const toJobOpening = (row: JobOpeningRow): JobOpening => ({
   salaryMin: row.salary_min,
   salaryMax: row.salary_max,
   positionsCount: row.positions_count,
+  screeningQuestions: row.screening_questions ?? [],
+  screeningEnabled: row.screening_enabled ?? false,
   summary: row.summary,
   requirements: row.requirements ?? [],
   responsibilities: row.responsibilities ?? [],

@@ -123,3 +123,15 @@ export const pageSummaryClasses = "text-[13px] text-ink-500 tabular-nums";
 /** Columns of the dashboard's row lists: who, what, when, and the open arrow. */
 export const dashboardRowColumns =
   "grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1.1fr)_minmax(0,0.9fr)_auto]";
+
+/** An item in a dropdown menu. */
+export const menuItemClass =
+  "flex h-10 w-full items-center gap-3 rounded-xl px-3 text-left text-[13px] font-medium text-ink-700 transition-colors duration-150 hover:bg-paper hover:text-ink-950 focus-visible:bg-paper focus-visible:outline-none [&_svg]:size-4 [&_svg]:text-ink-500";
+
+/** A tab across the top of a section, and the button that opens its other pages. */
+export const sectionTabClass = (active: boolean) =>
+  cn(
+    "inline-flex h-9 shrink-0 items-center gap-2 rounded-xl px-3.5 text-[13px] font-medium whitespace-nowrap transition-colors duration-150",
+    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-400",
+    active ? "bg-linear-to-r from-teal-400 to-cyan-400 font-semibold text-on-accent shadow-[0_0_16px_rgb(45_212_191/0.3)]" : "text-ink-500 hover:bg-ink-50 hover:text-ink-900",
+  );

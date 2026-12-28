@@ -12,6 +12,9 @@ const MAX_TOASTS = 4;
 /** How long each kind of toast stays: errors and news (a new message, say) longer than a plain "Saved". */
 const DURATION: Record<ToastTone, number> = { success: 4000, info: 4000, error: 7000, message: 9000 };
 
+/** Long enough to reach a button in the toast, by keyboard too. */
+const WITH_ACTIONS = 12_000;
+
 /**
  * Gives `useToast()` to the admin and the portal and shows the toasts in the top-right corner (top-centre on phones),
  * the newest on top.
@@ -26,7 +29,7 @@ export function ToastProvider({ children }: ChildrenProps) {
     (message: string, tone: ToastTone = "success", extra: ToastExtra = {}) => {
       const id = ++nextId.current;
       setToasts((current) => [...current.slice(1 - MAX_TOASTS), { id, tone, message, ...extra }]);
-      window.setTimeout(() => dismiss(id), DURATION[tone]);
+      window.setTimeout(() => dismiss(id), extra.actions?.length ? WITH_ACTIONS : DURATION[tone]);
     },
     [dismiss],
   );

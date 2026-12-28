@@ -31,6 +31,8 @@ const nextConfig: NextConfig = {
       // notifications and emails (e.g. /admin/applications?open=…) keep working, as the query string is carried over.
       { source: "/admin/careers/:path*", destination: "/admin/hiring/jobs/:path*", permanent: true },
       { source: "/admin/applications/:path*", destination: "/admin/hiring/applicants/:path*", permanent: true },
+      // Shortlisted has a page of its own; people look for it under Applicants.
+      { source: "/admin/hiring/applicants/shortlisted", destination: "/admin/hiring/shortlisted", permanent: false },
       { source: "/admin/hiring-pipeline", destination: "/admin/hiring/pipeline", permanent: true },
     ];
   },

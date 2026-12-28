@@ -17,7 +17,7 @@ export default function AdminError({ error, retry }: AdminErrorProps) {
       <p className="mt-2 text-sm leading-6 text-ink-600">
         {stale
           ? "Reloading the page so you have the new version. If it doesn’t, press Try again."
-          : "This page couldn’t load. If it keeps happening, check that the database and environment variables are set up (see docs/architecture.md)."}
+          : "This page couldn’t load. Try again. If it keeps happening, tell the person who looks after the site."}
       </p>
       {error.digest ? <p className="mt-3 font-mono text-xs text-ink-400">Reference: {error.digest}</p> : null}
       <Button className="mt-6" onClick={() => (stale ? window.location.reload() : retry())}>

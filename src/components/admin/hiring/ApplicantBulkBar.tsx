@@ -2,21 +2,18 @@
 
 import { Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { bulkDeleteAction, bulkSetStatusAction } from "@/app/admin/(shell)/hiring/applicants/actions";
 import { DeleteConfirmationDialog } from "@/components/admin/data-table/DeleteConfirmationDialog";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Select } from "@/components/ui/Select";
 import { atsStages } from "@/config/ats";
+import { useBulkSelection } from "@/hooks/useBulkSelection";
 import { useToast } from "@/hooks/useToast";
 import { plural } from "@/lib/text";
 import type { ApplicantBulkBarProps } from "@/types/hiring";
 import { APPLICATION_STATUSES } from "@/types/models/inbox";
-
-const GROUP = "applicants";
-
-const boxes = () => [...document.querySelectorAll<HTMLInputElement>(`input[data-bulk="${GROUP}"]`)];
 
 /**
  * Acts on the applicants ticked in the table: move them all to one stage, or delete them. Selecting or rejecting
@@ -25,31 +22,11 @@ const boxes = () => [...document.querySelectorAll<HTMLInputElement>(`input[data-
 export function ApplicantBulkBar({ canDecide, canDelete }: ApplicantBulkBarProps) {
   const router = useRouter();
   const toast = useToast();
-  const [ids, setIds] = useState<string[]>([]);
-  const [total, setTotal] = useState(0);
+  const { ids, total, setAll } = useBulkSelection("applicants");
   const [stage, setStage] = useState("");
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-
-  useEffect(() => {
-    const read = () => {
-      const all = boxes();
-      setTotal(all.length);
-      setIds(all.filter((box) => box.checked).map((box) => box.value));
-    };
-    read();
-    const onChange = (event: Event) => {
-      if (event.target instanceof HTMLInputElement && event.target.dataset.bulk === GROUP) read();
-    };
-    document.addEventListener("change", onChange);
-    return () => document.removeEventListener("change", onChange);
-  }, []);
-
-  const setAll = (checked: boolean) => {
-    for (const box of boxes()) box.checked = checked;
-    setIds(checked ? boxes().map((box) => box.value) : []);
-  };
 
   const run = (work: () => Promise<{ ok: boolean; message?: string }>) =>
     startTransition(async () => {

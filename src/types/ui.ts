@@ -164,9 +164,13 @@ export type TDProps = ComponentProps<"td">;
 export type ToastTone = "success" | "error" | "info" | "message";
 
 /** A toast's optional heading and where clicking it goes. */
+/** Something to do about a toast: a link to open, or a function to run. */
+export type ToastAction = { label: string; href: string } | { label: string; onSelect: () => void };
+
 export interface ToastExtra {
   title?: string;
   href?: string;
+  actions?: ToastAction[];
 }
 
 export interface Toast extends ToastExtra {

@@ -6,6 +6,7 @@ import { GENERAL_APPLICATION } from "@/config/options";
 import { formatDate, todayIn } from "@/lib/dates";
 import { query, queryOne, transaction } from "@/lib/db";
 import { ConflictError, NotFoundError, rethrowUnique } from "@/lib/errors";
+import { answersFor } from "@/lib/screening";
 import { copySlug, deadlinePassed, nextJobStatus } from "@/lib/hiring";
 import { applicantHref } from "@/lib/hiring-links";
 import { assertCan } from "@/lib/permissions";
@@ -16,6 +17,8 @@ import { JOB_COLUMNS, JOB_FROM, JOB_OPENINGS_TABLE, PUBLIC_JOB_SQL, toJobOpening
 import { DEPARTMENTS_TABLE } from "@/models/hiring";
 import { JOB_APPLICATIONS_TABLE } from "@/models/inbox";
 import { logActivity } from "@/services/activity-log";
+import { queueApplication } from "@/services/cv-screening-queue";
+import { copyJobScreening, saveJobScreening } from "@/services/job-screening";
 import { notify } from "@/services/notifications";
 import { searchPatterns } from "@/services/search";
 import { jsonb, moveItem, nextSortOrder } from "@/services/shared";
@@ -23,7 +26,7 @@ import type { AdminActor } from "@/types/auth";
 import type { CountRow, Queryable, SlugRow } from "@/types/db";
 import type { JobFilters, JobList, JobStatusResult } from "@/types/hiring";
 import type { JobOpening, JobOpeningRow } from "@/types/models/content";
-import { JOB_STATUSES, type JobStatus, type JobStatusChange } from "@/types/models/hiring";
+import { JOB_STATUSES, type JobScreening, type JobStatus, type JobStatusChange, type ScreeningAnswer } from "@/types/models/hiring";
 import type { EnquirySender, EntityOption, NewApplication, SavedJob, SignedUpload } from "@/types/services";
 import type { JobOpeningInput } from "@/types/validations";
 
@@ -81,13 +84,17 @@ export async function createApplication(input: NewApplication, sender: EnquirySe
   }
 
   let jobTitle = GENERAL_APPLICATION;
+  let answers: ScreeningAnswer[] = [];
   if (input.jobId) {
-    const job = await queryOne<{ title: string }>(
-      `select j.title from ${JOB_OPENINGS_TABLE} j where j.id = $1 and ${PUBLIC_JOB_SQL}`,
+    const job = await queryOne<{ title: string; screening_questions: string[] }>(
+      `select j.title, j.screening_questions from ${JOB_OPENINGS_TABLE} j where j.id = $1 and ${PUBLIC_JOB_SQL}`,
       [input.jobId],
     );
     if (!job) throw new ConflictError("This role is no longer open. Pick another, or send a general application.", "jobId");
     jobTitle = job.title;
+    const complete = answersFor(job.screening_questions, input.answers);
+    if (!complete) throw new ConflictError("Please answer every question for this role. If you did, reload the page: the questions have changed.", "answers");
+    answers = complete;
   }
 
   if (!(await objectExists(privateBucket(), input.cvPath))) {
@@ -97,12 +104,27 @@ export async function createApplication(input: NewApplication, sender: EnquirySe
   return transaction(async (client) => {
     const row = await queryOne<{ id: string }>(
       `insert into ${JOB_APPLICATIONS_TABLE}
-         (job_id, job_title, name, email, phone, portfolio_url, cover_letter, cv_path, cv_filename, ip_hash)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) returning id`,
-      [input.jobId, jobTitle, input.name, input.email.toLowerCase(), input.phone, input.portfolioUrl, input.coverLetter, input.cvPath, input.cvFilename, sender.ipHash],
+         (job_id, job_title, name, email, phone, portfolio_url, cover_letter, cv_path, cv_filename, ip_hash, screening_answers, screening_allowed)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) returning id`,
+      [
+        input.jobId,
+        jobTitle,
+        input.name,
+        input.email.toLowerCase(),
+        input.phone,
+        input.portfolioUrl,
+        input.coverLetter,
+        input.cvPath,
+        input.cvFilename,
+        sender.ipHash,
+        jsonb(answers),
+        input.jobId !== null && input.screeningNotice,
+      ],
       client,
     );
     if (!row) throw new Error("Insert returned no row");
+    // Only takes a place in the queue: the CV is read later, in the background.
+    await queueApplication(client, row.id);
     await notify(
       client,
       { permission: "applicants:view" },
@@ -233,7 +255,28 @@ const values = (input: JobOpeningInput) => [
   input.responsibilities,
   input.niceToHave,
   input.benefits,
+  input.screeningQuestions,
 ];
+
+const screeningOf = (input: JobOpeningInput): Omit<JobScreening, "version"> => ({
+  enabled: input.screeningEnabled,
+  weights: {
+    required: input.weightRequired,
+    experience: input.weightExperience,
+    preferred: input.weightPreferred,
+    portfolio: input.weightPortfolio,
+    qualifications: input.weightQualifications,
+  },
+  recommendedScore: input.recommendedScore,
+  criteria: {
+    requiredSkills: input.requiredSkills,
+    preferredSkills: input.preferredSkills,
+    minExperienceYears: input.minExperienceYears,
+    certifications: input.certifications,
+    qualifications: input.qualifications,
+    portfolio: input.portfolioCriteria,
+  },
+});
 
 /** Saves a new job as a draft, or publishes it straight away (which needs the publish permission). */
 export async function createJob(actor: AdminActor, input: JobOpeningInput, publish: boolean): Promise<JobOpening> {
@@ -249,9 +292,9 @@ export async function createJob(actor: AdminActor, input: JobOpeningInput, publi
       const row = await queryOne<{ id: string }>(
         `insert into ${JOB_OPENINGS_TABLE}
            (slug, title, department_id, location, employment_type, work_mode, positions_count, salary_min, salary_max, salary_range,
-            summary, body, closes_at, requirements, responsibilities, nice_to_have, benefits, sort_order, status, published_at, created_by)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19::text,
-                 case when $19::text = 'open' then now() end, $20)
+            summary, body, closes_at, requirements, responsibilities, nice_to_have, benefits, screening_questions, sort_order, status, published_at, created_by)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20::text,
+                 case when $20::text = 'open' then now() end, $21)
          returning id`,
         [...values(input), sortOrder, publish ? "open" : "draft", actor.userId],
         client,
@@ -263,6 +306,7 @@ export async function createJob(actor: AdminActor, input: JobOpeningInput, publi
         entityId: row.id,
         summary: publish ? `Created and published job opening “${input.title}”` : `Created job opening “${input.title}” as a draft`,
       });
+      await saveJobScreening(client, actor, { id: row.id, title: input.title }, screeningOf(input));
       const job = await readJob(row.id, client);
       if (!job) throw new Error("The new job couldn't be read back");
       return job;
@@ -271,6 +315,13 @@ export async function createJob(actor: AdminActor, input: JobOpeningInput, publi
     rethrowUnique(error, "slug", SLUG_TAKEN);
   }
 }
+
+/** What the site shows of a job, to tell whether a save changed it. */
+const publicDetails = (job: JobOpening): string =>
+  JSON.stringify([
+    job.slug, job.title, job.departmentId, job.location, job.employmentType, job.workMode, job.positionsCount, job.salaryMin, job.salaryMax, job.salaryRange,
+    job.summary, job.body, job.closesAt, job.requirements, job.responsibilities, job.niceToHave, job.benefits, job.screeningQuestions, job.screeningEnabled,
+  ]);
 
 /** Saves a job's details. `publish` also publishes a draft; any other job keeps its status. */
 export async function updateJob(actor: AdminActor, id: string, input: JobOpeningInput, publish: boolean): Promise<SavedJob> {
@@ -282,7 +333,8 @@ export async function updateJob(actor: AdminActor, id: string, input: JobOpening
         [id],
         client,
       );
-      if (!previous) throw new NotFoundError();
+      const before = await readJob(id, client);
+      if (!previous || !before) throw new NotFoundError();
       const publishing = publish && previous.status === "draft";
       if (publishing) {
         assertCan(actor, "jobs:publish");
@@ -293,12 +345,13 @@ export async function updateJob(actor: AdminActor, id: string, input: JobOpening
         `update ${JOB_OPENINGS_TABLE} set
            slug = $1, title = $2, department_id = $3, location = $4, employment_type = $5, work_mode = $6, positions_count = $7,
            salary_min = $8, salary_max = $9, salary_range = $10, summary = $11, body = $12, closes_at = $13, requirements = $14,
-           responsibilities = $15, nice_to_have = $16, benefits = $17,
-           status = case when $18 then 'open' else status end,
-           published_at = case when $18 then coalesce(published_at, now()) else published_at end
-         where id = $19`,
+           responsibilities = $15, nice_to_have = $16, benefits = $17, screening_questions = $18,
+           status = case when $19 then 'open' else status end,
+           published_at = case when $19 then coalesce(published_at, now()) else published_at end
+         where id = $20`,
         [...values(input), publishing, id],
       );
+      const cvsQueued = await saveJobScreening(client, actor, { id, title: input.title }, screeningOf(input));
       await logActivity(client, actor, {
         action: publishing ? "publish" : "update",
         entityType: ENTITY,
@@ -307,7 +360,7 @@ export async function updateJob(actor: AdminActor, id: string, input: JobOpening
       });
       const job = await readJob(id, client);
       if (!job) throw new NotFoundError();
-      return { job, previousSlug: previous.slug };
+      return { job, previousSlug: previous.slug, publicChanged: publicDetails(before) !== publicDetails(job), cvsQueued };
     });
   } catch (error) {
     rethrowUnique(error, "slug", SLUG_TAKEN);
@@ -365,15 +418,16 @@ export async function duplicateJob(actor: AdminActor, id: string): Promise<strin
     const row = await queryOne<{ id: string }>(
       `insert into ${JOB_OPENINGS_TABLE}
          (slug, title, department_id, location, employment_type, work_mode, positions_count, salary_min, salary_max, salary_range,
-          summary, body, requirements, responsibilities, nice_to_have, benefits, sort_order, status, created_by)
+          summary, body, requirements, responsibilities, nice_to_have, benefits, screening_questions, sort_order, status, created_by)
        select $2, $3, department_id, location, employment_type, work_mode, positions_count, salary_min, salary_max, salary_range,
-          summary, body, requirements, responsibilities, nice_to_have, benefits, $4, 'draft', $5
+          summary, body, requirements, responsibilities, nice_to_have, benefits, screening_questions, $4, 'draft', $5
        from ${JOB_OPENINGS_TABLE} where id = $1
        returning id`,
       [id, slug, title, sortOrder, actor.userId],
       client,
     );
     if (!row) throw new NotFoundError();
+    await copyJobScreening(client, actor, id, row.id);
     await logActivity(client, actor, {
       action: "duplicate",
       entityType: ENTITY,

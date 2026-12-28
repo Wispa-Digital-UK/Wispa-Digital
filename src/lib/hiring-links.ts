@@ -1,5 +1,6 @@
 import { listHref } from "@/lib/url";
 import type { ApplicantFilters, JobFilters } from "@/types/hiring";
+import type { FilteredQuery } from "@/types/screening";
 import type { InterviewFiltersInput } from "@/types/validations";
 
 /** The Hiring section's pages. The old /admin/careers, /admin/applications and /admin/hiring-pipeline redirect here. */
@@ -8,6 +9,7 @@ export const hiringPaths = {
   jobs: "/admin/hiring/jobs",
   newJob: "/admin/hiring/jobs/new",
   applicants: "/admin/hiring/applicants",
+  filtered: "/admin/hiring/filtered",
   pipeline: "/admin/hiring/pipeline",
   shortlisted: "/admin/hiring/shortlisted",
   interviews: "/admin/hiring/interviews",
@@ -24,6 +26,9 @@ export const jobsHref = (filters: JobFilters = {}) => listHref(hiringPaths.jobs,
 
 /** The applicant list, optionally filtered and with one applicant's drawer open. */
 export const applicantsHref = (query: ApplicantFilters & { open?: string; page?: number } = {}) => listHref(hiringPaths.applicants, { ...query });
+
+/** Filtered Candidates, on one of its tabs and with its filters. */
+export const filteredHref = (query: FilteredQuery = {}) => listHref(hiringPaths.filtered, { ...query, view: query.view === "recommended" ? undefined : query.view });
 
 /** A candidate's full profile. */
 export const applicantHref = (id: string) => `${hiringPaths.applicants}/${id}`;

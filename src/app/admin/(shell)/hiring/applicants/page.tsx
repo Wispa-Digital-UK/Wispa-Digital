@@ -75,6 +75,11 @@ export default async function ApplicantsPage({ searchParams }: PageProps<"/admin
             <ApplicantsTable
               applications={list.items}
               openHref={openHref}
+              matchSort={{
+                // Highest first, then lowest first, then back to the newest.
+                href: applicantsHref({ ...filters, sort: filters.sort ? (filters.sort === "match" ? "match-low" : undefined) : "match" }),
+                direction: filters.sort && (filters.sort === "match" ? "descending" : "ascending"),
+              }}
               selectable
               canDelete={canDelete}
               title={

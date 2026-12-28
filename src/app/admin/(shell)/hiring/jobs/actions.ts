@@ -6,6 +6,7 @@ import { jobStatusChanges } from "@/config/hiring";
 import { formObject, runAction } from "@/lib/actions";
 import { jobEditHref } from "@/lib/hiring-links";
 import { revalidateEntity } from "@/lib/revalidate";
+import { screenSoon } from "@/lib/screen-soon";
 import { requireAdmin } from "@/lib/session";
 import { parseId, parsePosition } from "@/lib/validations/actions";
 import { jobIntentSchema, jobOpeningSchema, jobStatusChangeSchema } from "@/lib/validations/hiring";
@@ -27,13 +28,16 @@ export async function updateJobAction(id: string, _prev: ActionState, formData: 
   return runAction(async () => {
     const actor = await requireAdmin();
     const publish = jobIntentSchema.parse(formData.get("intent")) === "publish";
-    const { job, previousSlug } = await updateJob(actor, parseId(id), jobOpeningSchema.parse(formObject(formData)), publish);
+    const { job, previousSlug, publicChanged, cvsQueued } = await updateJob(actor, parseId(id), jobOpeningSchema.parse(formObject(formData)), publish);
     revalidateEntity("jobs", [job.slug, previousSlug]);
+    screenSoon();
     // The header shows the status, which "Publish" changes.
     refresh();
-    if (job.status === "open") return { ok: true, message: publish ? jobStatusChanges.publish.done : "Saved. The Careers page is updated." };
+    const cvs = cvsQueued ? `CVs for this job are being ${cvsQueued === "again" ? "rechecked" : "checked"}.` : null;
+    if (job.status === "open" && publish) return { ok: true, message: jobStatusChanges.publish.done };
     if (job.status === "draft") return { ok: true, message: "Draft saved. It goes on the Careers page when you publish it." };
-    return { ok: true, message: `Saved. It stays off the Careers page while it’s ${job.status}.` };
+    if (job.status === "open") return { ok: true, message: ["Saved.", publicChanged ? "The Careers page is updated." : null, cvs].filter(Boolean).join(" ") };
+    return { ok: true, message: `Saved. ${cvs ?? `It stays off the Careers page while it’s ${job.status}.`}` };
   });
 }
 

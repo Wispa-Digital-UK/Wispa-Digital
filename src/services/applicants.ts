@@ -7,12 +7,13 @@ import { getPool, query, queryOne, transaction } from "@/lib/db";
 import { ConflictError, NotFoundError, PermissionError } from "@/lib/errors";
 import { applicantHref, applicantsHref, hiringPaths } from "@/lib/hiring-links";
 import { assertCan, can } from "@/lib/permissions";
-import { privateBucket, removeObjects, signedDownloadUrl } from "@/lib/storage";
+import { privateBucket, removeObjects, signedDownloadUrl, signedViewUrl } from "@/lib/storage";
 import { plural } from "@/lib/text";
 import { JOB_OPENINGS_TABLE } from "@/models/content";
 import { EMAIL_LOG_TABLE } from "@/models/email";
 import { DEPARTMENTS_TABLE, HR_DOCUMENTS_TABLE, INTERVIEW_FEEDBACK_TABLE, INTERVIEWS_TABLE } from "@/models/hiring";
 import { APPLICATION_NOTES_TABLE, JOB_APPLICATIONS_TABLE, toApplication, toRecordNote } from "@/models/inbox";
+import { CV_SCREENING_TASKS_TABLE, CV_SCREENINGS_TABLE } from "@/models/screening";
 import { ACTIVITY_LOG_TABLE, toActivityEntry, USERS_TABLE } from "@/models/system";
 import { logActivity } from "@/services/activity-log";
 import { releaseCalBookings } from "@/services/cal-interviews";
@@ -21,8 +22,8 @@ import { searchPatterns } from "@/services/search";
 import type { AdminActor, Permission } from "@/types/auth";
 import type { Paginated } from "@/types/content";
 import type { CountRow, Queryable } from "@/types/db";
-import type { ApplicantFilters, CurrentApplication, SelectedApplicant, SelectedApplicantRow, ShortlistedApplicant, ShortlistedApplicantRow } from "@/types/hiring";
-import type { ApplicationSource, HiringProgress } from "@/types/models/hiring";
+import type { ApplicantFilters, ApplicantListItem, ApplicantListRow, CurrentApplication, SelectedApplicant, SelectedApplicantRow, ShortlistedApplicant, ShortlistedApplicantRow, StageMove } from "@/types/hiring";
+import type { ApplicantSort, ApplicationSource, HiringProgress } from "@/types/models/hiring";
 import { APPLICATION_STATUSES, type Application, type ApplicationRow, type ApplicationStatus, type RecordNote, type RecordNoteRow } from "@/types/models/inbox";
 import type { ActivityEntry, ActivityRow } from "@/types/models/system";
 import type { ApplicationCounts, EntityOption } from "@/types/services";
@@ -39,7 +40,7 @@ const DECISIONS: readonly ApplicationStatus[] = ["selected", "rejected"];
  * Every applicant read: the application, who moved it last, its notes, its job's department and the rejection email,
  * if one went. The job is joined by id, so a general application (no job) still shows.
  */
-const selectApplication = `
+export const selectApplication = `
   select a.*, u.name as status_changed_by_name,
     (select count(*)::int from ${APPLICATION_NOTES_TABLE} n where n.application_id = a.id) as note_count,
     d.id as department_id, d.name as department_name, d.color as department_color, j.location as job_location,
@@ -51,7 +52,7 @@ const selectApplication = `
   left join ${EMAIL_LOG_TABLE} re on re.id = a.rejection_email_id`;
 
 /** The filters as where clauses on `a` (applications) and `j` (their job). Days are calendar days in London. */
-function applicantWhere(filters: ApplicantFilters, params: unknown[], withStatus = true): string {
+export function applicantWhere(filters: ApplicantFilters, params: unknown[], withStatus = true): string {
   const where: string[] = [];
   const add = (sql: (n: number) => string, value: unknown) => {
     params.push(value);
@@ -72,17 +73,37 @@ const emptyCounts = (): ApplicationCounts =>
 
 // --- Reads -------------------------------------------------------------------------
 
-/** One page of applicants under the filters, newest first. */
-export async function listApplications(actor: AdminActor, filters: ApplicantFilters, page: number): Promise<Paginated<Application>> {
+/** Best or lowest CV match first; people without a score go last either way. */
+const SORT_SQL: Record<ApplicantSort, string> = {
+  match: "r.score desc nulls last, a.created_at desc",
+  "match-low": "r.score asc nulls last, a.created_at desc",
+};
+
+/** One page of applicants under the filters with their CV match, newest first unless sorted by it. */
+export async function listApplications(actor: AdminActor, filters: ApplicantFilters, page: number): Promise<Paginated<ApplicantListItem>> {
   assertCan(actor, "applicants:view");
   const params: unknown[] = [];
   const where = applicantWhere(filters, params);
   const offset = (page - 1) * ADMIN_PAGE_SIZE;
   const [rows, count] = await Promise.all([
-    query<ApplicationRow>(`${selectApplication} ${where} order by a.created_at desc limit ${ADMIN_PAGE_SIZE} offset ${offset}`, params),
+    query<ApplicantListRow>(
+      `with page as (
+         select a.id, r.score, row_number() over (order by ${filters.sort ? SORT_SQL[filters.sort] : "a.created_at desc"}, a.id) as place
+         from ${JOB_APPLICATIONS_TABLE} a
+         left join ${JOB_OPENINGS_TABLE} j on j.id = a.job_id
+         left join ${CV_SCREENINGS_TABLE} r on r.application_id = a.id and r.latest
+         ${where} order by place limit ${ADMIN_PAGE_SIZE} offset ${offset}
+       )
+       select base.*, page.score, coalesce(t.status in ('queued', 'checking'), false) as checking
+       from (${selectApplication} where a.id in (select id from page)) base
+       join page on page.id = base.id
+       left join ${CV_SCREENING_TASKS_TABLE} t on t.application_id = base.id
+       order by page.place`,
+      params,
+    ),
     queryOne<CountRow>(`select count(*)::int as total from ${JOB_APPLICATIONS_TABLE} a left join ${JOB_OPENINGS_TABLE} j on j.id = a.job_id ${where}`, params),
   ]);
-  return { items: rows.map(toApplication), total: count?.total ?? 0, page, pageSize: ADMIN_PAGE_SIZE };
+  return { items: rows.map((row) => ({ ...toApplication(row), score: row.score, checking: row.checking })), total: count?.total ?? 0, page, pageSize: ADMIN_PAGE_SIZE };
 }
 
 /** Applicants per stage under the filters other than the stage, for the stage tiles. */
@@ -229,6 +250,13 @@ export async function listApplicationNotes(actor: AdminActor, applicationId: str
   return rows.map(toRecordNote);
 }
 
+/** Signed, 5-minute link that opens a PDF CV in the browser; null for Word files, which only download. */
+export async function getApplicationCvPreviewUrl(actor: AdminActor, application: Pick<Application, "cvPath">): Promise<string | null> {
+  assertCan(actor, "applicants:view");
+  if (!application.cvPath || !/\.pdf$/i.test(application.cvPath)) return null;
+  return signedViewUrl(privateBucket(), application.cvPath);
+}
+
 /** Signed, 10-minute download link for the applicant's CV. */
 export async function getApplicationCvUrl(actor: AdminActor, application: Pick<Application, "cvPath" | "cvFilename">): Promise<string | null> {
   assertCan(actor, "applicants:view");
@@ -292,13 +320,17 @@ const lockApplications = (client: Queryable, ids: string[]) =>
 
 /**
  * Moves an applicant to another stage. Selecting or rejecting (and undoing either) needs `applicants:decide`; a
- * reason can be given when rejecting. Everyone who can see applicants is told, except whoever did it.
+ * reason can be given when rejecting. With `from`, someone who has left that stage since the page was opened stays
+ * where they are. Everyone who can see applicants is told, except whoever did it.
  */
-export async function setApplicationStatus(actor: AdminActor, id: string, to: ApplicationStatus, reason: string | null = null): Promise<void> {
+export async function setApplicationStatus(actor: AdminActor, id: string, to: ApplicationStatus, { reason = null, from }: StageMove = {}): Promise<void> {
   assertCan(actor, "applicants:edit");
   await transaction(async (client) => {
     const [current] = await lockApplications(client, [id]);
     if (!current) throw new NotFoundError();
+    if (from && current.status !== from && current.status !== to) {
+      throw new ConflictError(`${current.name} is in ${atsStages[current.status].label} now, so nothing was changed. Reload the page.`);
+    }
     assertCan(actor, permissionFor(current.status, to));
     if (!(await applyStage(client, actor, current, to, reason, "status"))) return;
     await notify(
@@ -322,12 +354,16 @@ export async function markInterviewing(client: Queryable, actor: AdminActor, id:
 const stageListHref = (status: ApplicationStatus): string =>
   status === "shortlisted" || status === "selected" || status === "rejected" ? hiringPaths[status] : applicantsHref({ status });
 
-/** Moves several applicants to one stage in one go; those already there are left alone. Returns how many moved. */
-export async function bulkSetApplicationStatus(actor: AdminActor, ids: string[], to: ApplicationStatus): Promise<number> {
+/**
+ * Moves several applicants to one stage in one go; those already there are left alone. With `from`, only people in that
+ * stage move, so shortlisting a page never pulls someone back from their interviews. Returns how many moved.
+ */
+export async function bulkSetApplicationStatus(actor: AdminActor, ids: string[], to: ApplicationStatus, from?: ApplicationStatus): Promise<number> {
   assertCan(actor, "applicants:edit");
   return transaction(async (client) => {
-    const rows = await lockApplications(client, ids);
-    if (rows.length === 0) throw new NotFoundError();
+    const locked = await lockApplications(client, ids);
+    if (locked.length === 0) throw new NotFoundError();
+    const rows = from ? locked.filter((row) => row.status === from) : locked;
     for (const row of rows) assertCan(actor, permissionFor(row.status, to));
     let moved = 0;
     for (const row of rows) if (await applyStage(client, actor, row, to, null, "status")) moved += 1;

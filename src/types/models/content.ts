@@ -294,6 +294,8 @@ export interface JobOpeningRow {
   salary_min: number | null;
   salary_max: number | null;
   positions_count: number;
+  screening_questions: string[];
+  screening_enabled: boolean;
   summary: string;
   requirements: string[];
   responsibilities: string[];
@@ -328,6 +330,10 @@ export interface JobOpening {
   salaryMin: number | null;
   salaryMax: number | null;
   positionsCount: number;
+  /** Asked on the job's application form. */
+  screeningQuestions: string[];
+  /** Its CVs are compared with HR's criteria, so its form says so. */
+  screeningEnabled: boolean;
   summary: string;
   requirements: string[];
   responsibilities: string[];

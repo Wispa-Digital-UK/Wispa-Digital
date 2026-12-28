@@ -1,14 +1,18 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState, useSyncExternalStore, useTransition, type FormEvent } from "react";
 import { submitApplicationAction } from "@/app/(website)/careers/apply/actions";
 import { Check } from "@/components/icons";
 import { Button } from "@/components/site/Button";
 import { GENERAL_APPLICATION } from "@/config/options";
+import { readAnswers } from "@/lib/application-answers";
 import { CONTACT_EMAIL } from "@/lib/contact";
+import { candidatePrivacyPath } from "@/lib/content-paths";
 import { cvProblem, uploadCv } from "@/lib/cv-upload";
 import { cn } from "@/lib/utils";
 import type { ApplicationFormProps } from "@/types/sections";
+import ApplicationQuestions from "./ApplicationQuestions";
 import ContactField from "./ContactField";
 import { caption, control } from "./contactFormClasses";
 
@@ -49,6 +53,8 @@ export default function ApplicationForm({ roles = [], job, compact = false }: Ap
   const pair = cn("grid grid-cols-2 max-xs:grid-cols-1", compact ? "gap-4" : "gap-5.5");
 
   const jobId = job ? job.id : (picked ?? roles.find((role) => role.slug === fromUrl)?.id ?? "");
+  const role = job ?? roles.find((item) => item.id === jobId);
+  const questions = role?.questions ?? [];
   const fileOk = file && !cvProblem(file);
 
   const pickFile = (next: File | null) => {
@@ -69,14 +75,16 @@ export default function ApplicationForm({ roles = [], job, compact = false }: Ap
       setError(problem);
       return;
     }
-    const fields = Object.fromEntries(new FormData(form));
+    const formData = new FormData(form);
+    const fields = Object.fromEntries(formData);
+    const answers = readAnswers(questions, formData);
     setError("");
     startSending(async () => {
       try {
         setStatus("Uploading your CV…");
         const cvPath = await uploadCv(file);
         setStatus("Sending your application…");
-        const result = await submitApplicationAction({ ...fields, cvPath, cvFilename: file.name, cv: undefined });
+        const result = await submitApplicationAction({ ...fields, answers, screeningNotice: Boolean(role?.screened), cvPath, cvFilename: file.name, cv: undefined });
         if (!result.ok) {
           setError(result.message);
           return;
@@ -218,6 +226,8 @@ export default function ApplicationForm({ roles = [], job, compact = false }: Ap
         </label>
       </div>
 
+      {questions.length ? <ApplicationQuestions key={jobId} questions={questions} compact={compact} /> : null}
+
       <ContactField label="Cover letter">
         <textarea className={control} name="coverLetter" rows={compact ? 3 : 5} maxLength={5000} placeholder="A few lines on you, what you’ve made, and what you want to do next." />
       </ContactField>
@@ -237,6 +247,15 @@ export default function ApplicationForm({ roles = [], job, compact = false }: Ap
             .
           </p>
         ) : null}
+        {role?.screened ? (
+          <p className="rounded-[14px] bg-canvas px-4.5 py-3.5 text-[14px] leading-[1.55] text-fg-2 shadow-[inset_0_0_0_1px_var(--line-2)]">
+            For this role, software may compare your CV and answers with what the job needs. It never rejects anyone: a person makes every decision. You can{" "}
+            <Link href={candidatePrivacyPath} target="_blank" className="underline underline-offset-3 hover:text-fg">
+              ask us to review your application without it
+            </Link>
+            .
+          </p>
+        ) : null}
         <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
           <Button
             type="submit"
@@ -247,7 +266,15 @@ export default function ApplicationForm({ roles = [], job, compact = false }: Ap
             magnetic={!compact}
           />
           <p className="max-w-[28em] text-[14px] text-muted" role="status">
-            {status || "Your details are only seen by our hiring team."}
+            {status || (
+              <>
+                We only use your details for hiring. See our{" "}
+                <Link href={candidatePrivacyPath} target="_blank" className="underline underline-offset-3 hover:text-fg">
+                  candidate privacy notice
+                </Link>
+                .
+              </>
+            )}
           </p>
         </div>
       </div>

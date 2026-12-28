@@ -5,18 +5,20 @@ import { ApplicantDetails } from "@/components/admin/details";
 import { StageChip } from "@/components/admin/ats/StageChip";
 import { BulkCheckbox } from "@/components/admin/hiring/BulkCheckbox";
 import { DepartmentChip } from "@/components/admin/hiring/DepartmentChip";
+import { scoreBand } from "@/lib/cv-match";
 import { applicantHref } from "@/lib/hiring-links";
 import { initials } from "@/lib/text";
 import { formatShortDate } from "@/lib/dates";
+import { cn } from "@/lib/utils";
 import type { ApplicantsTableProps, DataTableColumn } from "@/types/admin";
-import type { Application } from "@/types/models/inbox";
+import type { ApplicantListItem } from "@/types/hiring";
 
 /**
  * Applicants as table rows. The name and Manage open the applicant's drawer, Profile their full page; View shows a
  * read-only summary. With `selectable`, each row has a box for the bulk bar.
  */
-export function ApplicantsTable({ applications, openHref, title, serverPage, footer, empty, selectable = false, canDelete = true }: ApplicantsTableProps) {
-  const columns: DataTableColumn<Application>[] = [
+export function ApplicantsTable({ applications, openHref, matchSort, title, serverPage, footer, empty, selectable = false, canDelete = true }: ApplicantsTableProps) {
+  const columns: DataTableColumn<ApplicantListItem>[] = [
     {
       key: "applicant",
       header: "Applicant",
@@ -52,6 +54,19 @@ export function ApplicantsTable({ applications, openHref, title, serverPage, foo
       hideBelow: "sm",
       sortValue: (application) => application.status,
       cell: (application) => <StageChip status={application.status} />,
+    },
+    {
+      key: "match",
+      header: "CV match",
+      hideBelow: "md",
+      cellClassName: "whitespace-nowrap",
+      serverSort: matchSort,
+      cell: ({ score, checking }) =>
+        score === null ? (
+          <span className="text-xs text-ink-500">{checking ? "Waiting" : "Not checked"}</span>
+        ) : (
+          <span className={cn("font-semibold tabular-nums", scoreBand(score).className)}>{score}%</span>
+        ),
     },
     {
       key: "review",
@@ -100,7 +115,6 @@ export function ApplicantsTable({ applications, openHref, title, serverPage, foo
       title={title}
       rows={applications}
       rowKey={(application) => application.id}
-      searchText={(application) => `${application.name} ${application.email} ${application.phone ?? ""} ${application.jobTitle}`}
       serverPage={serverPage}
       footer={footer}
       empty={empty}
