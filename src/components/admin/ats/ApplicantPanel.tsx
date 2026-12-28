@@ -1,13 +1,15 @@
 import Link from "next/link";
-import { Download, ExternalLink, Mail, Phone, RotateCw, Trash2, UserRound } from "lucide-react";
+import { Download, ExternalLink, Eye, Mail, Phone, RotateCw, Trash2, UserRound } from "lucide-react";
 import { addApplicationNoteAction, deleteApplicationAction, deleteApplicationNoteAction } from "@/app/admin/(shell)/hiring/applicants/actions";
+import { ApplicantStageProvider } from "@/components/admin/ats/ApplicantStageProvider";
+import { LastMove } from "@/components/admin/ats/LastMove";
 import { RatingStars } from "@/components/admin/ats/RatingStars";
 import { ScreeningAnswers } from "@/components/admin/ats/ScreeningAnswers";
-import { StageChip } from "@/components/admin/ats/StageChip";
 import { StagePicker } from "@/components/admin/ats/StagePicker";
 import { NoteForm } from "@/components/admin/notes/NoteForm";
 import { NoteList } from "@/components/admin/notes/NoteList";
 import { ActionButton } from "@/components/admin/row-actions";
+import { CvMatchPanel } from "@/components/admin/screening/CvMatchPanel";
 import { applicantHref } from "@/lib/hiring-links";
 import { initials } from "@/lib/text";
 import { externalHref } from "@/lib/url";
@@ -26,13 +28,13 @@ const primaryAction = cn(
 const ghostAction = cn(action, "bg-ink-950/[0.04] text-ink-800 ring-1 ring-ink-950/10 ring-inset hover:bg-ink-950/[0.08] hover:text-ink-950");
 
 /**
- * Everything about one applicant, for the drawer: quick actions, stage, rating, contact, cover letter and
- * team notes. `notes` is null while they load; the rest shows straight away.
+ * Everything about one applicant, for the drawer: quick actions, the CV match with the decision, stage, rating,
+ * contact, cover letter and team notes. `notes` is null while they load; the rest shows straight away.
  */
-export function ApplicantPanel({ application, notes, cvUrl, failed, onRetry, actorId, canDeleteAnyNote, closeHref }: ApplicantPanelProps) {
+export function ApplicantPanel({ application, notes, cvUrl, cvPreviewUrl, match, canEdit, canSchedule, failed, onRetry, actorId, canDeleteAnyNote, closeHref }: ApplicantPanelProps) {
   const loading = notes === null && !failed;
   return (
-    <>
+    <ApplicantStageProvider applicationId={application.id} name={application.name} status={application.status} changedAt={application.statusChangedAt} canSchedule={canSchedule}>
       <div className="relative overflow-hidden px-6 pt-6 pb-5">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_80%_at_100%_0%,rgb(45_212_191/0.16),transparent_70%)]" aria-hidden="true" />
         <div className="relative flex items-center gap-4">
@@ -64,6 +66,11 @@ export function ApplicantPanel({ application, notes, cvUrl, failed, onRetry, act
           ) : (
             <span className="inline-flex h-9 items-center rounded-lg bg-ink-950/[0.04] px-3 text-xs text-ink-500">No CV attached</span>
           )}
+          {cvPreviewUrl ? (
+            <a href={cvPreviewUrl} target="_blank" rel="noopener noreferrer" className={ghostAction}>
+              <Eye aria-hidden="true" /> View CV
+            </a>
+          ) : null}
           <Link href={applicantHref(application.id)} className={ghostAction}>
             <UserRound aria-hidden="true" /> Full profile
           </Link>
@@ -83,15 +90,21 @@ export function ApplicantPanel({ application, notes, cvUrl, failed, onRetry, act
         </div>
       </div>
 
+      <div className={sectionClass}>
+        <h3 className={headingClass}>CV Match</h3>
+        {match ? (
+          <CvMatchPanel applicationId={application.id} match={match} canEdit={canEdit} />
+        ) : loading ? (
+          <div className="h-20 animate-pulse rounded-xl bg-ink-950/[0.04]" aria-busy="true" aria-label="Loading the CV match" />
+        ) : (
+          <p className="text-sm text-ink-500">The CV match couldn’t be loaded.</p>
+        )}
+      </div>
+
       <div className={cn(sectionClass, "grid gap-5")}>
-        <StagePicker applicationId={application.id} status={application.status} />
+        <StagePicker applicationId={application.id} />
         <RatingStars applicationId={application.id} rating={application.rating} />
-        {application.statusChangedAt ? (
-          <p className="text-xs text-ink-500">
-            Moved to <StageChip status={application.status} className="mx-0.5 h-5 px-2 text-[11px]" /> <LocalTime value={application.statusChangedAt} />
-            {application.statusChangedByName ? ` by ${application.statusChangedByName}` : ""}
-          </p>
-        ) : null}
+        <LastMove application={application} />
       </div>
 
       <div className={sectionClass}>
@@ -156,6 +169,6 @@ export function ApplicantPanel({ application, notes, cvUrl, failed, onRetry, act
           <Trash2 aria-hidden="true" /> Delete
         </ActionButton>
       </div>
-    </>
+    </ApplicantStageProvider>
   );
 }

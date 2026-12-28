@@ -3,6 +3,7 @@
 import { after } from "next/server";
 import { runAction } from "@/lib/actions";
 import { clientIp, hashIp, takeToken } from "@/lib/rate-limit";
+import { screenSoon } from "@/lib/screen-soon";
 import { applicationSchema, cvUploadSchema } from "@/lib/validations/inbox";
 import { sendApplicationReceived } from "@/services/candidate-emails";
 import { createApplication, createCvUpload } from "@/services/careers";
@@ -33,6 +34,7 @@ export async function submitApplicationAction(input: unknown): Promise<ActionRes
     const id = await createApplication(application, { ipHash, userAgent: null });
     // After the response: the "application received" email never slows or fails the form.
     after(() => sendApplicationReceived(id));
+    screenSoon();
     return { ok: true };
   });
 }

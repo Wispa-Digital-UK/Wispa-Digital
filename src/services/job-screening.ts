@@ -4,9 +4,11 @@ import { assertCan } from "@/lib/permissions";
 import { blankScreening, sameCriteria, sameScreening } from "@/lib/screening";
 import { JOB_SCREENING_CRITERIA_TABLE, JOB_SCREENING_TABLE, toJobScreening } from "@/models/hiring";
 import { logActivity } from "@/services/activity-log";
+import { countChecking, queueOutdated, queueUnscreened, rescoreJob } from "@/services/cv-screening-queue";
 import type { AdminActor } from "@/types/auth";
 import type { Queryable } from "@/types/db";
 import type { JobScreening, JobScreeningRow } from "@/types/models/hiring";
+import type { CvsQueued } from "@/types/screening";
 
 async function readScreening(jobId: string, client?: Queryable): Promise<JobScreening | null> {
   const row = await queryOne<JobScreeningRow>(
@@ -33,12 +35,14 @@ export async function getJobScreening(actor: AdminActor, jobId: string): Promise
 /**
  * Saves a job's screening settings inside the transaction that saves the job, which holds the job's row. Changed
  * criteria become the next version and earlier ones are kept; changed weights or score don't need a new version.
+ * Scores follow new weights at once. While screening is on, applicants nobody has checked yet are queued, and after a
+ * change to the criteria so are those checked against the old ones. Says whether CVs are being checked because of it.
  */
-export async function saveJobScreening(client: Queryable, actor: AdminActor, job: { id: string; title: string }, next: Omit<JobScreening, "version">): Promise<void> {
+export async function saveJobScreening(client: Queryable, actor: AdminActor, job: { id: string; title: string }, next: Omit<JobScreening, "version">): Promise<CvsQueued> {
   const saved = await readScreening(job.id, client);
   const current = saved ?? blankScreening();
   const wanted: JobScreening = { ...next, version: current.version };
-  if (sameScreening(current, wanted)) return;
+  if (sameScreening(current, wanted)) return null;
 
   const { weights, criteria } = wanted;
   const newCriteria = !saved || !sameCriteria(current.criteria, criteria);
@@ -82,6 +86,15 @@ export async function saveJobScreening(client: Queryable, actor: AdminActor, job
     ],
     client,
   );
+  await rescoreJob(client, job.id);
+  let queued: CvsQueued = null;
+  if (wanted.enabled) {
+    const first = await queueUnscreened(client, job.id);
+    const again = newCriteria ? await queueOutdated(client, job.id) : 0;
+    // CVs still in the queue from before are compared with the new criteria too.
+    if (again || (newCriteria && saved?.enabled && (await countChecking(client, job.id)))) queued = "again";
+    else if (first) queued = "first";
+  }
   await logActivity(client, actor, {
     action: "update",
     entityType: "job_opening",
@@ -92,6 +105,7 @@ export async function saveJobScreening(client: Queryable, actor: AdminActor, job
         : `Switched CV screening ${wanted.enabled ? "on" : "off"} for “${job.title}”`,
     metadata: { enabled: wanted.enabled, criteriaVersion: newCriteria ? current.version + 1 : current.version, recommendedScore: wanted.recommendedScore, weights },
   });
+  return queued;
 }
 
 /** Gives a duplicated job the same screening settings, starting its criteria again at version 1. */

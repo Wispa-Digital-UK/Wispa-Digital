@@ -17,6 +17,7 @@ import { JOB_COLUMNS, JOB_FROM, JOB_OPENINGS_TABLE, PUBLIC_JOB_SQL, toJobOpening
 import { DEPARTMENTS_TABLE } from "@/models/hiring";
 import { JOB_APPLICATIONS_TABLE } from "@/models/inbox";
 import { logActivity } from "@/services/activity-log";
+import { queueApplication } from "@/services/cv-screening-queue";
 import { copyJobScreening, saveJobScreening } from "@/services/job-screening";
 import { notify } from "@/services/notifications";
 import { searchPatterns } from "@/services/search";
@@ -103,12 +104,27 @@ export async function createApplication(input: NewApplication, sender: EnquirySe
   return transaction(async (client) => {
     const row = await queryOne<{ id: string }>(
       `insert into ${JOB_APPLICATIONS_TABLE}
-         (job_id, job_title, name, email, phone, portfolio_url, cover_letter, cv_path, cv_filename, ip_hash, screening_answers)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) returning id`,
-      [input.jobId, jobTitle, input.name, input.email.toLowerCase(), input.phone, input.portfolioUrl, input.coverLetter, input.cvPath, input.cvFilename, sender.ipHash, jsonb(answers)],
+         (job_id, job_title, name, email, phone, portfolio_url, cover_letter, cv_path, cv_filename, ip_hash, screening_answers, screening_allowed)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) returning id`,
+      [
+        input.jobId,
+        jobTitle,
+        input.name,
+        input.email.toLowerCase(),
+        input.phone,
+        input.portfolioUrl,
+        input.coverLetter,
+        input.cvPath,
+        input.cvFilename,
+        sender.ipHash,
+        jsonb(answers),
+        input.jobId !== null && input.screeningNotice,
+      ],
       client,
     );
     if (!row) throw new Error("Insert returned no row");
+    // Only takes a place in the queue: the CV is read later, in the background.
+    await queueApplication(client, row.id);
     await notify(
       client,
       { permission: "applicants:view" },
@@ -300,6 +316,13 @@ export async function createJob(actor: AdminActor, input: JobOpeningInput, publi
   }
 }
 
+/** What the site shows of a job, to tell whether a save changed it. */
+const publicDetails = (job: JobOpening): string =>
+  JSON.stringify([
+    job.slug, job.title, job.departmentId, job.location, job.employmentType, job.workMode, job.positionsCount, job.salaryMin, job.salaryMax, job.salaryRange,
+    job.summary, job.body, job.closesAt, job.requirements, job.responsibilities, job.niceToHave, job.benefits, job.screeningQuestions, job.screeningEnabled,
+  ]);
+
 /** Saves a job's details. `publish` also publishes a draft; any other job keeps its status. */
 export async function updateJob(actor: AdminActor, id: string, input: JobOpeningInput, publish: boolean): Promise<SavedJob> {
   assertCan(actor, "jobs:edit");
@@ -310,7 +333,8 @@ export async function updateJob(actor: AdminActor, id: string, input: JobOpening
         [id],
         client,
       );
-      if (!previous) throw new NotFoundError();
+      const before = await readJob(id, client);
+      if (!previous || !before) throw new NotFoundError();
       const publishing = publish && previous.status === "draft";
       if (publishing) {
         assertCan(actor, "jobs:publish");
@@ -327,7 +351,7 @@ export async function updateJob(actor: AdminActor, id: string, input: JobOpening
          where id = $20`,
         [...values(input), publishing, id],
       );
-      await saveJobScreening(client, actor, { id, title: input.title }, screeningOf(input));
+      const cvsQueued = await saveJobScreening(client, actor, { id, title: input.title }, screeningOf(input));
       await logActivity(client, actor, {
         action: publishing ? "publish" : "update",
         entityType: ENTITY,
@@ -336,7 +360,7 @@ export async function updateJob(actor: AdminActor, id: string, input: JobOpening
       });
       const job = await readJob(id, client);
       if (!job) throw new NotFoundError();
-      return { job, previousSlug: previous.slug };
+      return { job, previousSlug: previous.slug, publicChanged: publicDetails(before) !== publicDetails(job), cvsQueued };
     });
   } catch (error) {
     rethrowUnique(error, "slug", SLUG_TAKEN);

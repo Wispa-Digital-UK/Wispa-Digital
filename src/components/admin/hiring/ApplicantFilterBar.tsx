@@ -26,6 +26,7 @@ export function ApplicantFilterBar({ action, filters, departments, jobs, showSta
       className="sm:grid-cols-2 lg:grid-cols-4"
     >
       {!showStatus && filters.status ? <input type="hidden" name="status" value={filters.status} /> : null}
+      {filters.sort ? <input type="hidden" name="sort" value={filters.sort} /> : null}
       <div className="sm:col-span-2 lg:col-span-1">
         <label htmlFor="applicant-search" className={labelClass}>
           Search

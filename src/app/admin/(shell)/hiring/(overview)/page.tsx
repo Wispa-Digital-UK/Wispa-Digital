@@ -7,6 +7,7 @@ import { StatCard } from "@/components/admin/dashboard/StatCard";
 import { DeadlineList } from "@/components/admin/hiring/DeadlineList";
 import { DepartmentBreakdown } from "@/components/admin/hiring/DepartmentBreakdown";
 import { HiringAttention } from "@/components/admin/hiring/HiringAttention";
+import { ScreeningSummary } from "@/components/admin/screening/ScreeningSummary";
 import { SectionTabs } from "@/components/admin/shell/SectionTabs";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { APPLICATION_WAITING_DAYS, DEADLINE_SOON_DAYS, OVERVIEW_LIST_SIZE } from "@/config/hiring";
@@ -17,6 +18,7 @@ import { can } from "@/lib/permissions";
 import { requirePermission } from "@/lib/session";
 import { plural } from "@/lib/text";
 import { listRecentApplications } from "@/services/applicants";
+import { getScreeningOverview, listScreeningProgress } from "@/services/filtered-candidates";
 import { getApplicantOverview, getDepartmentHiring, getJobOverview, listUpcomingDeadlines } from "@/services/hiring";
 import type { StatCardProps } from "@/types/admin";
 
@@ -25,12 +27,14 @@ export const metadata: Metadata = { title: "Hiring" };
 export default async function HiringOverviewPage() {
   const actor = await requirePermission("jobs:view");
   const canApplicants = can(actor, "applicants:view");
-  const [jobs, applicants, departments, deadlines, recent] = await Promise.all([
+  const [jobs, applicants, departments, deadlines, recent, screening, screeningJobs] = await Promise.all([
     getJobOverview(actor),
     canApplicants ? getApplicantOverview(actor) : null,
     canApplicants ? getDepartmentHiring(actor) : null,
     listUpcomingDeadlines(actor),
     canApplicants ? listRecentApplications(actor, OVERVIEW_LIST_SIZE) : null,
+    canApplicants ? getScreeningOverview(actor) : null,
+    canApplicants ? listScreeningProgress(actor) : null,
   ]);
   const today = todayIn();
 
@@ -112,6 +116,7 @@ export default async function HiringOverviewPage() {
       <div className="mt-6 grid gap-6 motion-safe:animate-rise motion-safe:[animation-delay:80ms] xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-6">
           <HiringAttention items={hiringAttention(jobs, applicants)} />
+          {screening && screeningJobs ? <ScreeningSummary overview={screening} jobs={screeningJobs} /> : null}
           {recent ? <RecentApplicants applications={recent} /> : null}
         </div>
         <div className="min-w-0 space-y-6">

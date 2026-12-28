@@ -81,6 +81,11 @@ export interface ApplicantOverview {
 
 // --- Recruitment -----------------------------------------------------------------
 
+/** By CV match, from the highest or the lowest score. */
+export const APPLICANT_SORTS = ["match", "match-low"] as const;
+
+export type ApplicantSort = (typeof APPLICANT_SORTS)[number];
+
 export const APPLICATION_SOURCES = ["careers", "referral", "linkedin", "job_board", "agency", "direct", "other"] as const;
 
 /** Where a candidate came from. Careers page applications start as "careers"; HR can correct it. */

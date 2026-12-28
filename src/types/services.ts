@@ -6,6 +6,7 @@ import type { Client, ClientContact, ClientStatus, Lead, LeadPriority, LeadSourc
 import type { ApplicationStatus, Enquiry, EnquiryAttachment, EnquirySource, EnquiryStatus, RecordNote } from "@/types/models/inbox";
 import type { EmailLog } from "@/types/models/email";
 import type { ScreeningAnswer } from "@/types/models/hiring";
+import type { CvsQueued } from "@/types/screening";
 import type { ActivityAction, ActivityEntry, AdminNotification, NotificationType } from "@/types/models/system";
 import type { ProposalFormDefaults } from "@/types/forms";
 import type { PortalPermission } from "@/types/models/projects";
@@ -184,6 +185,8 @@ export interface NewApplication {
   cvFilename: string;
   /** To the job's own questions, checked against what it asks now. */
   answers: ScreeningAnswer[];
+  /** They were told their CV may be compared with the job automatically; without that it never is. */
+  screeningNotice: boolean;
 }
 
 /** Who sent a public form, for rate limiting; the IP is stored hashed. */
@@ -254,7 +257,11 @@ export type SavedWithSlug<K extends string, T> = { [P in K]: T } & { previousSlu
 
 export type SavedPost = SavedWithSlug<"post", BlogPost>;
 
-export type SavedJob = SavedWithSlug<"job", JobOpening>;
+export type SavedJob = SavedWithSlug<"job", JobOpening> & {
+  /** Something visitors can see on the site changed. */
+  publicChanged: boolean;
+  cvsQueued: CvsQueued;
+};
 
 export type SavedCaseStudy = SavedWithSlug<"caseStudy", CaseStudy>;
 

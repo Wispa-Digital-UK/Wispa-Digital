@@ -7,10 +7,12 @@ import type { AdminActor, AdminRole, EditableRole, Permission } from "@/types/au
 import type { ProjectBooking } from "@/types/calcom";
 import type { ChildrenProps, ClassNameProps, SelectOption } from "@/types/common";
 import type { CaseSection, CaseSectionDraft, CaseSectionType } from "@/types/case-sections";
-import type { AdminIcon, AdminNavGroup, AdminNavItem, AdminSection, MediaKind } from "@/types/config";
+import type { AdminIcon, AdminNavGroup, AdminNavItem, AdminSection, MediaKind, SectionTab } from "@/types/config";
 import type { ImageRef, RichTextDoc, VideoRef } from "@/types/content";
 import type { BlogPost, CaseStudy, JobOpening, Service, TeamMember, Technology, Testimonial } from "@/types/models/content";
 import type { Application, ApplicationStatus, Enquiry, EnquiryAttachment, EnquiryStatus, RecordNote } from "@/types/models/inbox";
+import type { ApplicantListItem } from "@/types/hiring";
+import type { CvMatch } from "@/types/screening";
 import type { RedirectStatus, SchemaData, SeoSchema } from "@/types/models/seo";
 import type { ClientContact, Lead, LeadStage } from "@/types/models/crm";
 import type { EmailLog } from "@/types/models/email";
@@ -284,6 +286,20 @@ export interface NavFilterProps {
   onSubmit: () => void;
 }
 
+/** A section's tabs that are under More. */
+export interface MoreTabsProps {
+  tabs: SectionTab[];
+  current: string;
+}
+
+export interface MoreMenuProps extends ChildrenProps {
+  /** Names the menu for screen readers. */
+  label: string;
+  /** What the button says. */
+  button: ReactNode;
+  buttonClassName: string;
+}
+
 export interface SectionTabsProps {
   section: AdminSection;
   /** The tab of the page being shown. */
@@ -376,6 +392,15 @@ export interface StatusBadgeProps {
 export interface FormSectionProps extends ClassNameProps, ChildrenProps {
   title: string;
   description?: string;
+}
+
+export interface MoreOptionsProps extends ClassNameProps, ChildrenProps {
+  label: string;
+  hint?: string;
+  /** Something inside is already in use. */
+  open?: boolean;
+  /** The form fields inside, so an error in one opens it. */
+  fields?: readonly string[];
 }
 
 export interface EditorLayoutProps {
@@ -520,6 +545,8 @@ export interface TextFieldProps extends FieldBaseProps {
 export interface TextareaFieldProps extends FieldBaseProps {
   defaultValue?: string | null;
   rows?: number;
+  /** Grows with what is typed, from `rows` up, so every line stays visible. */
+  grow?: boolean;
   maxLength?: number;
   placeholder?: string;
 }
@@ -621,13 +648,21 @@ export interface FlagToggleProps {
   label: string;
 }
 
+export interface ActionConfirm {
+  title: string;
+  body: ReactNode;
+  confirmLabel?: string;
+  /** Primary when nothing is lost. Red otherwise. */
+  tone?: "danger" | "primary";
+}
+
 export interface RowActionButtonProps {
   action: () => Promise<ActionResult>;
   children: ReactNode;
   variant?: ButtonVariant;
   size?: ButtonSize;
-  /** Ask before running (for destructive actions). */
-  confirm?: { title: string; body: ReactNode; confirmLabel?: string };
+  /** Ask before running. */
+  confirm?: ActionConfirm;
   /** Navigate here after success (e.g. back to the list after delete). */
   redirectTo?: string;
   ariaLabel?: string;
@@ -657,6 +692,8 @@ export interface DataTableColumnBase {
   /** Classes for the header and every cell of the column, e.g. a width. */
   className?: string;
   hideBelow?: ColumnBreakpoint;
+  /** Sorts the whole list on the server, across its pages: where the header leads next, and the order it is in now. */
+  serverSort?: { href: string; direction?: SortDirection };
 }
 
 /** What a column sorts by: text, a number (dates as timestamps), or nothing (sorted last). */
@@ -1005,6 +1042,7 @@ export interface DeleteConfirmationDialogProps {
   title: string;
   body: ReactNode;
   confirmLabel?: string;
+  tone?: ActionConfirm["tone"];
   pending?: boolean;
   error?: string | null;
 }
@@ -1199,11 +1237,18 @@ export interface ApplicantRecord {
   application: Application;
   notes: RecordNote[];
   cvUrl: string | null;
+  /** Opens a PDF CV in the browser; null for Word files. */
+  cvPreviewUrl: string | null;
+  match: CvMatch | null;
+  canEdit: boolean;
+  canSchedule: boolean;
 }
 
 /** The drawer's last load: whose it was, and the record (null when the application is gone or the load failed). */
 export interface ApplicantLoad {
   id: string;
+  /** The applicants on screen when it was read, so the newer of the two is shown. */
+  applications: Application[];
   record: ApplicantRecord | null;
   failed: boolean;
 }
@@ -1229,15 +1274,61 @@ export interface ApplicantPanelProps extends ApplicantViewer {
   /** Null while the notes and CV link are still loading. */
   notes: RecordNote[] | null;
   cvUrl: string | null;
+  cvPreviewUrl: string | null;
+  /** Null while it loads. */
+  match: CvMatch | null;
+  canEdit: boolean;
+  canSchedule: boolean;
   /** The notes and CV link couldn't be loaded. */
   failed: boolean;
   onRetry: () => void;
   closeHref: string;
 }
 
+/** An applicant's stage as shown, and how to move them. */
+export interface ApplicantStage {
+  status: ApplicationStatus;
+  /** A move is being saved. */
+  pending: boolean;
+  /** Why the last move wasn't saved. */
+  error: string | null;
+  /** With `from`, only someone still in that stage is moved. */
+  move: (to: ApplicationStatus, from?: ApplicationStatus) => void;
+}
+
+export interface ApplicantStageProviderProps extends ChildrenProps {
+  applicationId: string;
+  name: string;
+  status: ApplicationStatus;
+  /** When the stage last changed, which tells a newer read from an older one. */
+  changedAt: Date | null;
+  canSchedule?: boolean;
+  /** Leave the page as it is after a move, instead of reading it again. */
+  stay?: boolean;
+}
+
+export interface StageOnlyProps extends ChildrenProps {
+  except: readonly ApplicationStatus[];
+}
+
+export interface LastMoveProps {
+  application: Pick<Application, "status" | "statusChangedAt" | "statusChangedByName">;
+}
+
+export interface ScheduleLinkProps {
+  applicationId: string;
+  /** An interview is already coming up. */
+  booked: boolean;
+}
+
 export interface StagePickerProps {
   applicationId: string;
-  status: ApplicationStatus;
+}
+
+export interface RecordNotFoundProps {
+  title: string;
+  backHref: string;
+  backLabel: string;
 }
 
 export interface RatingStarsProps {
@@ -1259,8 +1350,9 @@ export interface NoteListProps {
 }
 
 export interface ApplicantsTableProps {
-  applications: Application[];
+  applications: ApplicantListItem[];
   openHref: Record<string, string>;
+  matchSort: DataTableColumnBase["serverSort"];
   /** Toolbar heading (the stage). */
   title: ReactNode;
   serverPage: ServerPage;

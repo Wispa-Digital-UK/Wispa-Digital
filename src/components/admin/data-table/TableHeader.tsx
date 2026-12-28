@@ -1,12 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { SortIndicator } from "@/components/admin/data-table/SortIndicator";
 import { TH, THead } from "@/components/ui/table";
 import { columnClasses, stickyActionsClasses } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import type { TableHeaderProps } from "@/types/admin";
 
-/** The header row: "No.", the drag handles' column, one cell per column (sortable ones are buttons), then Actions. */
+const sortClass = "-mx-1.5 inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 font-semibold uppercase transition-colors duration-150 hover:bg-ink-100 hover:text-ink-950";
+
+/** The header row: "No.", the drag handles' column, one cell per column (sortable ones are buttons, or links when the server sorts), then Actions. */
 export function TableHeader({ columns, hasActions, numbered, reorderable, sort, onSort }: TableHeaderProps) {
   return (
     <THead>
@@ -18,18 +21,20 @@ export function TableHeader({ columns, hasActions, numbered, reorderable, sort, 
           </TH>
         ) : null}
         {columns.map((column, index) => {
-          const direction = sort?.column === index ? sort.direction : undefined;
+          // Sorting this page by another column takes over from the server's order.
+          const direction = sort ? (sort.column === index ? sort.direction : undefined) : column.serverSort?.direction;
           return (
-            <TH key={column.key} className={columnClasses(column)} aria-sort={column.sortable ? (direction ?? "none") : undefined}>
-              {column.sortable ? (
+            <TH key={column.key} className={columnClasses(column)} aria-sort={column.sortable || column.serverSort ? (direction ?? "none") : undefined}>
+              {column.serverSort ? (
+                <Link href={column.serverSort.href} scroll={false} className={cn(sortClass, direction && "text-ink-900")}>
+                  {column.header}
+                  <SortIndicator direction={direction} />
+                </Link>
+              ) : column.sortable ? (
                 <button
                   type="button"
                   onClick={() => onSort(index)}
-                  className={cn(
-                    "-mx-1.5 inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 font-semibold uppercase transition-colors duration-150 hover:bg-ink-100 hover:text-ink-950",
-                    direction && "text-ink-900",
-                    column.align === "right" && "flex-row-reverse",
-                  )}
+                  className={cn(sortClass, direction && "text-ink-900", column.align === "right" && "flex-row-reverse")}
                 >
                   {column.header}
                   <SortIndicator direction={direction} />

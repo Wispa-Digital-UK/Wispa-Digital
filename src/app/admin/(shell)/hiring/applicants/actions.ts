@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { atsStages } from "@/config/ats";
 import { formObject, runAction } from "@/lib/actions";
+import { can } from "@/lib/permissions";
 import { requireAdmin } from "@/lib/session";
 import { parseId } from "@/lib/validations/actions";
 import {
@@ -21,6 +22,7 @@ import {
   deleteApplicationNote,
   deleteApplications,
   getApplication,
+  getApplicationCvPreviewUrl,
   getApplicationCvUrl,
   listApplicationNotes,
   noteWhatsAppMessage,
@@ -31,6 +33,7 @@ import {
   setHiringProgress,
   setRejectionReason,
 } from "@/services/applicants";
+import { getCvMatch } from "@/services/cv-match";
 import { draftCandidateEmail, retryApplicantEmail, sendCandidateEmail } from "@/services/candidate-emails";
 import type { ActionResult, ActionState } from "@/types/actions";
 import type { ApplicantRecord } from "@/types/admin";
@@ -45,10 +48,17 @@ import type { CandidateDraft } from "@/types/hiring";
 export async function loadApplicantAction(id: string): Promise<ApplicantRecord | null> {
   const actor = await requireAdmin();
   const applicationId = parseId(id);
-  const [application, notes] = await Promise.all([getApplication(actor, applicationId), listApplicationNotes(actor, applicationId)]);
+  const [application, notes, match] = await Promise.all([
+    getApplication(actor, applicationId),
+    listApplicationNotes(actor, applicationId),
+    getCvMatch(actor, applicationId),
+  ]);
   if (!application) return null;
-  const cvUrl = await getApplicationCvUrl(actor, application).catch(() => null);
-  return { application, notes, cvUrl };
+  const [cvUrl, cvPreviewUrl] = await Promise.all([
+    getApplicationCvUrl(actor, application).catch(() => null),
+    getApplicationCvPreviewUrl(actor, application).catch(() => null),
+  ]);
+  return { application, notes, cvUrl, cvPreviewUrl, match, canEdit: can(actor, "applicants:edit"), canSchedule: can(actor, "interviews:create") };
 }
 
 /** A fresh CV link for the profile's download button; links expire, so each click asks for one. */
@@ -61,10 +71,11 @@ export async function applicantCvLinkAction(id: string): Promise<ActionResult<st
   });
 }
 
-export async function setApplicationStatusAction(id: string, status: unknown): Promise<ActionResult> {
+/** With `from`, only someone still in that stage is moved. */
+export async function setApplicationStatusAction(id: string, status: unknown, from?: unknown): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await requireAdmin();
-    await setApplicationStatus(actor, parseId(id), applicationStatusSchema.parse(status));
+    await setApplicationStatus(actor, parseId(id), applicationStatusSchema.parse(status), { from: applicationStatusSchema.optional().parse(from) });
     return { ok: true };
   });
 }
@@ -74,7 +85,7 @@ export async function rejectApplicantAction(id: string, _state: ActionState, for
   return runAction(async () => {
     const actor = await requireAdmin();
     const { reason } = rejectionReasonSchema.parse(formObject(formData));
-    await setApplicationStatus(actor, parseId(id), "rejected", reason);
+    await setApplicationStatus(actor, parseId(id), "rejected", { reason });
     refresh();
     return { ok: true, message: "Moved to Rejected. No email was sent." };
   });

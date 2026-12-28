@@ -20,8 +20,8 @@ export const candidatePrivacy = [
   {
     title: "How software helps us read CVs",
     paragraphs: [
-      "For some roles we may use artificial intelligence to compare your CV and answers with the role’s requirements. Its result helps our team decide what to read first. The application form tells you when a role may use it.",
-      "It never rejects anyone. A person makes every decision, and can see and overrule the result. Your name and contact details are removed from the text of your CV before it is compared, as far as we can detect them, and your CV isn’t used to train the software.",
+      "For some roles our own software may compare the words in your CV and answers with the role’s requirements, and give a score. Its result helps our team decide what to read first. The application form tells you when a role may use it.",
+      "It never rejects anyone. A person makes every decision, and can see and overrule the result. Your name and contact details are removed from the text before it is compared, as far as we can detect them. This happens on our own systems: your CV isn’t sent to an artificial intelligence company or used to train software.",
       `You can ask us to review your application without it, ask how a result was reached, or question it. It won’t count against you. Email ${CONTACT_EMAIL}.`,
     ],
   },
@@ -29,7 +29,7 @@ export const candidatePrivacy = [
     title: "Who sees it",
     paragraphs: [
       "Our hiring team and the people who interview you. We don’t sell your details.",
-      "Companies that run our systems handle it for us: website hosting (Vercel), database and file storage (Supabase), email (Resend), interview booking (Cal.com) and, for roles that use it, CV comparison (Anthropic). Some of them hold or handle data outside the UK, including in Japan and the United States.",
+      "Companies that run our systems handle it for us: website hosting (Vercel), database and file storage (Supabase), email (Resend) and interview booking (Cal.com). Some of them hold or handle data outside the UK, including in Japan and the United States.",
     ],
   },
   {

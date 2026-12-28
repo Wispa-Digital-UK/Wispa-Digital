@@ -5,6 +5,7 @@ import { isTimeZone } from "@/lib/dates";
 import { unknownPlaceholders } from "@/lib/hr-email-templates";
 import { checkbox, idSchema, json, lineList, optionalDate, optionalPounds, optionalText, requiredText, richTextField, slugSchema } from "@/lib/validations/common";
 import {
+  APPLICANT_SORTS,
   APPLICATION_SOURCES,
   CANDIDATE_EMAIL_KEYS,
   CONFIRMATION_STATUSES,
@@ -134,6 +135,7 @@ export const applicantFiltersSchema = z.object({
   from: dayFilter,
   to: dayFilter,
   rating: z.coerce.number().int().min(1).max(5).optional().catch(undefined),
+  sort: z.enum(APPLICANT_SORTS).optional().catch(undefined),
 });
 
 /** The applicants picked for a bulk action. */

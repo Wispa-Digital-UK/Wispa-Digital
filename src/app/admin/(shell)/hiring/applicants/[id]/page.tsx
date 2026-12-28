@@ -4,9 +4,13 @@ import { notFound } from "next/navigation";
 import { addApplicationNoteAction, deleteApplicationAction, deleteApplicationNoteAction, reopenApplicantAction, retryCandidateEmailAction } from "@/app/admin/(shell)/hiring/applicants/actions";
 import { ActivityTimeline } from "@/components/admin/activity/ActivityTimeline";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { ApplicantStageProvider } from "@/components/admin/ats/ApplicantStageProvider";
 import { RatingStars } from "@/components/admin/ats/RatingStars";
+import { ScheduleLink } from "@/components/admin/ats/ScheduleLink";
 import { ScreeningAnswers } from "@/components/admin/ats/ScreeningAnswers";
 import { StageChip } from "@/components/admin/ats/StageChip";
+import { StageLabel } from "@/components/admin/ats/StageLabel";
+import { StageOnly } from "@/components/admin/ats/StageOnly";
 import { StagePicker } from "@/components/admin/ats/StagePicker";
 import { EmailHistory } from "@/components/admin/email/EmailHistory";
 import { CandidateEmailDialog } from "@/components/admin/hiring/CandidateEmailDialog";
@@ -23,6 +27,7 @@ import { WhatsAppButton } from "@/components/admin/hiring/WhatsAppButton";
 import { NoteForm } from "@/components/admin/notes/NoteForm";
 import { NoteList } from "@/components/admin/notes/NoteList";
 import { ActionButton } from "@/components/admin/row-actions";
+import { CvMatchPanel } from "@/components/admin/screening/CvMatchPanel";
 import { SectionTabs } from "@/components/admin/shell/SectionTabs";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -36,21 +41,26 @@ import { can } from "@/lib/permissions";
 import { requirePermission } from "@/lib/session";
 import { externalHref } from "@/lib/url";
 import { whatsappCountryFor, whatsappMessage, whatsappValues } from "@/lib/whatsapp";
-import { parseId } from "@/lib/validations/actions";
+import { idSchema } from "@/lib/validations/common";
 import { getApplicantHistory, getApplication, listApplicationNotes } from "@/services/applicants";
 import { listApplicantEmails } from "@/services/candidate-emails";
+import { getCvMatch } from "@/services/cv-match";
 import { listApplicantDocuments } from "@/services/hr-documents";
 import { listApplicantFeedback, listApplicantInterviews } from "@/services/interviews";
 import { getBillingSender } from "@/services/site-settings";
 
 export const metadata: Metadata = { title: "Applicant" };
 
-/** One candidate, everything in one place: stage and decision, interviews and feedback, files, emails, notes and history. */
+/**
+ * One candidate, everything in one place: the CV match and the decision first, then interviews and feedback, files,
+ * emails, notes and history.
+ */
 export default async function ApplicantProfilePage({ params }: PageProps<"/admin/hiring/applicants/[id]">) {
   const actor = await requirePermission("applicants:view");
-  const id = parseId((await params).id);
+  const { id } = await params;
+  if (!idSchema.safeParse(id).success) notFound();
   const canSeeFeedback = can(actor, "interviews:view");
-  const [application, notes, history, emails, interviews, feedback, documents, sender] = await Promise.all([
+  const [application, notes, history, emails, interviews, feedback, documents, sender, match] = await Promise.all([
     getApplication(actor, id),
     listApplicationNotes(actor, id),
     getApplicantHistory(actor, id),
@@ -59,6 +69,7 @@ export default async function ApplicantProfilePage({ params }: PageProps<"/admin
     canSeeFeedback ? listApplicantFeedback(actor, id) : Promise.resolve([]),
     listApplicantDocuments(actor, id),
     getBillingSender(),
+    getCvMatch(actor, id),
   ]);
   if (!application) notFound();
 
@@ -68,7 +79,7 @@ export default async function ApplicantProfilePage({ params }: PageProps<"/admin
   const status = application.status;
   const upcoming = interviews.filter((interview) => interview.status === "scheduled" || interview.status === "rescheduled").length;
   const emailProps = { applicationId: id, name: application.name, email: application.email, jobTitle: application.jobTitle, emailReady };
-  const canSchedule = can(actor, "interviews:create") && status !== "rejected";
+  const canSchedule = can(actor, "interviews:create");
   // Moved to Interviewing with nothing booked: ask for a time over WhatsApp first, else just say hello.
   const waitingForInterview = status === "interviewing" && upcoming === 0;
   const whatsapp = application.phone ? (
@@ -81,15 +92,42 @@ export default async function ApplicantProfilePage({ params }: PageProps<"/admin
     />
   ) : null;
 
+  const interviewsCard = (
+    <Card>
+      <CardHeader
+        title="Interviews"
+        description={upcoming ? `${upcoming} coming up` : waitingForInterview ? "In Interviewing, but nothing is booked yet." : undefined}
+        actions={
+          waitingForInterview && canSchedule ? (
+            <LinkButton href={scheduleInterviewHref(id)} size="sm">
+              <CalendarPlus aria-hidden="true" /> Book the interview
+            </LinkButton>
+          ) : null
+        }
+      />
+      <CardBody>
+        <InterviewList interviews={interviews} empty={status === "rejected" ? "No interviews." : "No interviews yet. Schedule one when they’re shortlisted."} />
+      </CardBody>
+    </Card>
+  );
+  const feedbackCard = canSeeFeedback ? (
+    <Card>
+      <CardHeader title="Interview feedback" description={feedback.length ? `${feedback.length} from the interviewers` : undefined} />
+      <CardBody>
+        <FeedbackList feedback={feedback} empty="No feedback yet. Interviewers leave it on the interview." showInterview />
+      </CardBody>
+    </Card>
+  ) : null;
+
   return (
-    <>
+    <ApplicantStageProvider applicationId={id} name={application.name} status={status} changedAt={application.statusChangedAt} canSchedule={canSchedule}>
       <SectionTabs section="hiring" current={hiringPaths.applicants} />
       <AdminPageHeader
         title={application.name}
         back={{ href: applicantsHref(), label: "Applicants" }}
         description={
           <span className="flex flex-wrap items-center gap-2">
-            <StageChip status={status} />
+            <StageLabel />
             <span>{application.jobTitle}</span>
             {application.departmentName ? <DepartmentChip name={application.departmentName} color={application.departmentColor ?? "slate"} /> : null}
             <span className="text-ink-400">·</span>
@@ -101,19 +139,32 @@ export default async function ApplicantProfilePage({ params }: PageProps<"/admin
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {canSchedule ? (
-              <LinkButton href={scheduleInterviewHref(id)} size="sm" variant={status === "shortlisted" || waitingForInterview ? "primary" : "secondary"}>
-                <CalendarPlus aria-hidden="true" /> Schedule interview
-              </LinkButton>
+              <StageOnly except={["rejected"]}>
+                <ScheduleLink applicationId={id} booked={upcoming > 0} />
+              </StageOnly>
             ) : null}
             {canEdit ? <CandidateEmailDialog {...emailProps} label="Email" /> : null}
             {canEdit ? whatsapp : null}
-            {canDecide && status !== "rejected" ? <RejectDialog applicationId={id} name={application.name} /> : null}
+            {canDecide ? (
+              <StageOnly except={["rejected"]}>
+                <RejectDialog applicationId={id} name={application.name} />
+              </StageOnly>
+            ) : null}
           </div>
         }
       />
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="grid min-w-0 content-start gap-5">
+          {match ? (
+            <Card>
+              <CardHeader title="CV Match" description="How the CV compares with the job. It advises; your team decides." />
+              <CardBody>
+                <CvMatchPanel applicationId={id} match={match} canEdit={canEdit} />
+              </CardBody>
+            </Card>
+          ) : null}
+
           {status === "selected" ? (
             <Card>
               <CardHeader title="Hiring progress" description={atsStages.selected.hint} />
@@ -175,31 +226,8 @@ export default async function ApplicantProfilePage({ params }: PageProps<"/admin
             </Card>
           ) : null}
 
-          <Card>
-            <CardHeader
-              title="Interviews"
-              description={upcoming ? `${upcoming} coming up` : waitingForInterview ? "In Interviewing, but nothing is booked yet." : undefined}
-              actions={
-                waitingForInterview && canSchedule ? (
-                  <LinkButton href={scheduleInterviewHref(id)} size="sm">
-                    <CalendarPlus aria-hidden="true" /> Book the interview
-                  </LinkButton>
-                ) : null
-              }
-            />
-            <CardBody>
-              <InterviewList interviews={interviews} empty={status === "rejected" ? "No interviews." : "No interviews yet. Schedule one when they’re shortlisted."} />
-            </CardBody>
-          </Card>
-
-          {canSeeFeedback ? (
-            <Card>
-              <CardHeader title="Interview feedback" description={feedback.length ? `${feedback.length} from the interviewers` : undefined} />
-              <CardBody>
-                <FeedbackList feedback={feedback} empty="No feedback yet. Interviewers leave it on the interview." showInterview />
-              </CardBody>
-            </Card>
-          ) : null}
+          {interviews.length ? interviewsCard : <StageOnly except={["new"]}>{interviewsCard}</StageOnly>}
+          {feedback.length ? feedbackCard : <StageOnly except={["new"]}>{feedbackCard}</StageOnly>}
 
           <Card>
             <CardHeader title="Application" />
@@ -265,7 +293,7 @@ export default async function ApplicantProfilePage({ params }: PageProps<"/admin
           <Card>
             <CardHeader title="Stage" />
             <CardBody className="grid gap-5">
-              {canEdit ? <StagePicker applicationId={id} status={status} /> : <StageChip status={status} />}
+              {canEdit ? <StagePicker applicationId={id} /> : <StageLabel />}
               {canEdit ? <RatingStars applicationId={id} rating={application.rating} /> : null}
               <SourceSelect applicationId={id} source={application.source} disabled={!canEdit} />
               {canEdit && !canDecide ? <p className="text-xs text-ink-500">Selecting or rejecting needs the Decide permission.</p> : null}
@@ -305,6 +333,6 @@ export default async function ApplicantProfilePage({ params }: PageProps<"/admin
           ) : null}
         </aside>
       </div>
-    </>
+    </ApplicantStageProvider>
   );
 }

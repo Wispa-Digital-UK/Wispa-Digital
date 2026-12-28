@@ -29,13 +29,14 @@ export function DataTable<T>({
   empty,
   footer,
 }: DataTableProps<T>) {
-  const meta: TableColumnMeta[] = columns.map(({ key, header, align, className, hideBelow, cellClassName, sortValue }) => ({
+  const meta: TableColumnMeta[] = columns.map(({ key, header, align, className, hideBelow, cellClassName, sortValue, serverSort }) => ({
     key,
     header,
     align,
     className,
     hideBelow,
     cellClassName,
+    serverSort,
     sortable: Boolean(sortValue),
   }));
 

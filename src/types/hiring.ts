@@ -25,7 +25,6 @@ import type {
   MeetingProvider,
   JobScreening,
   ScreeningAnswer,
-  ScreeningCriteria,
   ScreeningWeights,
 } from "@/types/models/hiring";
 import type { Application, ApplicationRow, ApplicationStatus } from "@/types/models/inbox";
@@ -162,7 +161,7 @@ export interface JobMenuButtonProps {
   icon: LucideIcon;
   disabled?: boolean;
   /** Runs once it has worked, e.g. to close the menu. */
-  onDone: () => void;
+  onDone?: () => void;
 }
 
 export interface JobStatusButtonsProps {
@@ -197,16 +196,12 @@ export interface ScreeningPartConfig {
   field: string;
 }
 
-export interface ScreeningSettingsProps {
-  screening: JobScreening;
-}
-
 export interface ScreeningWeightsProps {
   initial: ScreeningWeights;
 }
 
-export interface ScreeningCriteriaFieldsProps {
-  criteria: ScreeningCriteria;
+export interface JobScreeningFieldsProps {
+  screening: JobScreening;
   questions?: string[];
 }
 
@@ -291,6 +286,24 @@ export interface HrEmailTemplateConfig {
 
 /** The applicant lists' filters; any can be left out. */
 export type ApplicantFilters = Partial<ApplicantFiltersInput>;
+
+/** An applicant with their CV match, for the table. */
+export interface ApplicantListItem extends Application {
+  score: number | null;
+  /** Their CV is in the queue. */
+  checking: boolean;
+}
+
+export interface ApplicantListRow extends ApplicationRow {
+  score: number | null;
+  checking: boolean;
+}
+
+/** What goes with moving someone: why, when rejecting, and the stage they have to be in still. */
+export interface StageMove {
+  reason?: string | null;
+  from?: ApplicationStatus;
+}
 
 /** A shortlisted candidate's next interview, in brief. */
 export interface NextInterview {
@@ -538,6 +551,7 @@ export interface BulkCheckboxProps {
   id: string;
   /** Whose box it is, for screen readers. */
   label: string;
+  disabled?: boolean;
 }
 
 export interface ApplicantBulkBarProps {

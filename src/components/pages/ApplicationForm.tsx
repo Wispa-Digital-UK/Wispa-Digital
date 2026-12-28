@@ -84,7 +84,7 @@ export default function ApplicationForm({ roles = [], job, compact = false }: Ap
         setStatus("Uploading your CV…");
         const cvPath = await uploadCv(file);
         setStatus("Sending your application…");
-        const result = await submitApplicationAction({ ...fields, answers, cvPath, cvFilename: file.name, cv: undefined });
+        const result = await submitApplicationAction({ ...fields, answers, screeningNotice: Boolean(role?.screened), cvPath, cvFilename: file.name, cv: undefined });
         if (!result.ok) {
           setError(result.message);
           return;
@@ -249,7 +249,7 @@ export default function ApplicationForm({ roles = [], job, compact = false }: Ap
         ) : null}
         {role?.screened ? (
           <p className="rounded-[14px] bg-canvas px-4.5 py-3.5 text-[14px] leading-[1.55] text-fg-2 shadow-[inset_0_0_0_1px_var(--line-2)]">
-            For this role, we may use AI to compare your CV and answers with what the job needs. It never rejects anyone: a person makes every decision. You can{" "}
+            For this role, software may compare your CV and answers with what the job needs. It never rejects anyone: a person makes every decision. You can{" "}
             <Link href={candidatePrivacyPath} target="_blank" className="underline underline-offset-3 hover:text-fg">
               ask us to review your application without it
             </Link>

@@ -68,6 +68,8 @@ export const applicationSchema = z.object({
     .array(z.object({ question: z.string().max(200), answer: z.string().trim().max(MAX_ANSWER_LENGTH, `Keep each answer under ${MAX_ANSWER_LENGTH} characters.`) }))
     .max(MAX_SCREENING_QUESTIONS)
     .default([]),
+  /** The form told them AI may be used for this role. */
+  screeningNotice: z.boolean().default(false),
   confirm_email: z.string().max(0).optional(),
 });
 
