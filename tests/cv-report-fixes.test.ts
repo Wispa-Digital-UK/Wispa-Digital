@@ -109,7 +109,7 @@ describe("4. the order of the categories", () => {
     const moved = changeSetup(aiTraineeSetup, { type: "move-category", key: last.key, by: -1 });
     const { total, suggestion, result } = scoreCv(aiTraineeSetup, cv, cv, "", {}, TODAY);
     assert.equal(scoreCv(moved, cv, cv, "", {}, TODAY).total, total);
-    const person = { id: "1", name: "Maya Khan", email: "maya@example.invalid", phone: null, location: null, linkedinUrl: null, githubUrl: null, portfolioUrl: null, cvFilename: "cv.pdf", status: "new" as const, progress: null, createdAt: new Date(0), total, suggestion, result, otherFiles: [] };
+    const person = { id: "1", name: "Maya Khan", email: "maya@example.invalid", phone: null, location: null, linkedinUrl: null, githubUrl: null, portfolioUrl: null, cvFilename: "cv.pdf", status: "new" as const, progress: null, secondCheck: null, createdAt: new Date(0), total, suggestion, result, otherFiles: [] };
     const { evaluation, rubric } = buildReport({ job: { title: "T", slug: "t", positions: 1, setup: moved }, people: [person] }, "today");
     const columns = moved.categories.map((category) => `${category.reportName || category.name} (/${category.points})`);
     assert.deepEqual(evaluation.columns.slice(4, 4 + columns.length).map((column) => column.label), columns);

@@ -20,6 +20,8 @@ interface Person {
   sections: [string, string][];
   facts: CvFacts;
   total: number;
+  match: number;
+  rank: number;
 }
 
 const fixture = JSON.parse(readFileSync(new URL("./fixtures/ai-trainee-workbook.json", import.meta.url), "utf8")) as {
@@ -33,7 +35,7 @@ const fixture = JSON.parse(readFileSync(new URL("./fixtures/ai-trainee-workbook.
 const scored = (person: Person, index: number, setup: ScoringSetup = aiTraineeSetup): ReportPerson => {
   const cv = person.sections.map(([heading, text]) => `${heading}\n${text}`).join("\n\n");
   const { total, suggestion, result } = person.readable ? scoreCv(setup, cv, cv, "", person.facts, "2026-12-29") : scoreUnreadable(setup, "It is a scan.");
-  return { id: person.id, name: person.name, email: person.email, phone: person.phone, location: null, linkedinUrl: null, githubUrl: null, portfolioUrl: null, cvFilename: "cv.pdf", status: "new", progress: null, createdAt: new Date(Date.UTC(2026, 11, 1, 0, index)), total, suggestion, result, otherFiles: [] };
+  return { id: person.id, name: person.name, email: person.email, phone: person.phone, location: null, linkedinUrl: null, githubUrl: null, portfolioUrl: null, cvFilename: "cv.pdf", status: "new", progress: null, secondCheck: person.match, createdAt: new Date(Date.UTC(2026, 11, 1, 0, index)), total, suggestion, result, otherFiles: [] };
 };
 const people = fixture.candidates.map((person, index) => scored(person, index));
 const job = { title: "AI Trainee", slug: "ai-trainee", positions: 5, setup: aiTraineeSetup };
@@ -53,15 +55,19 @@ describe("the AI trainee's report", () => {
     assert.deepEqual(labels(report.duplicates), fixture.duplicateHeaders);
   });
 
-  test("ranks everyone best first, and equal scores by who applied first", () => {
+  test("ranks everyone best first, and equal scores by the second check and then by who applied first", () => {
     const totals = report.evaluation.rows.map((row) => row[3] as number);
     assert.deepEqual(totals, [...totals].sort((a, b) => b - a));
     assert.deepEqual(report.evaluation.rows.map((row) => row[0]), Array.from({ length: 12 }, (_, index) => index + 1));
+    for (const person of fixture.candidates) assert.equal(names(report.evaluation)[person.rank - 1], person.name, "as in the workbook");
     const order = (list: ReportPerson[]) => names(buildReport({ job, people: list }, "").evaluation);
     assert.deepEqual(order([...people].reverse()), names(report.evaluation), "the order they are read in doesn't matter");
     const [second, third] = ["APP-002", "APP-003"].map((id) => people.find((person) => person.id === id)!);
     assert.equal(second.total, third.total);
-    assert.deepEqual(order([second, { ...third, createdAt: new Date(0) }]), [third.name, second.name]);
+    assert.deepEqual(order([second, third]), [third.name, second.name], "applied later, but closer to the job");
+    const alike = { ...third, secondCheck: second.secondCheck };
+    assert.deepEqual(order([alike, second]), [second.name, third.name]);
+    assert.deepEqual(order([{ ...third, secondCheck: null }, second]), [second.name, third.name]);
   });
 
   test("the summary counts what the rows show", () => {

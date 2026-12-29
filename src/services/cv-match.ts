@@ -9,7 +9,7 @@ import { ConflictError, NotFoundError } from "@/lib/errors";
 import { assertCan } from "@/lib/permissions";
 import { JOB_SCORING_TABLE, JOB_SCREENING_CRITERIA_TABLE, JOB_SCREENING_TABLE } from "@/models/hiring";
 import { JOB_APPLICATIONS_TABLE } from "@/models/inbox";
-import { CURRENT_SCORING_SQL, CV_FACT_CORRECTIONS_TABLE, CV_SCREENING_TASKS_TABLE, CV_SCREENINGS_TABLE, OUTDATED_SQL, toCvScreening } from "@/models/screening";
+import { BETTER_JOB_SQL, CURRENT_SCORING_SQL, CV_FACT_CORRECTIONS_TABLE, CV_JOB_MATCHES_TABLE, CV_SCREENING_TASKS_TABLE, CV_SCREENINGS_TABLE, CV_SKILL_COUNTS_TABLE, DISAGREES_SQL, OUTDATED_SQL, secondCheckSql, toCvScreening } from "@/models/screening";
 import { USERS_TABLE } from "@/models/system";
 import { logActivity } from "@/services/activity-log";
 import { CORRECTIONS_SQL, saveScored } from "@/services/cv-results";
@@ -33,6 +33,7 @@ export async function getCvMatch(actor: AdminActor, applicationId: string): Prom
     `select a.job_id, s.enabled, a.screening_allowed, s.weight_required, s.weight_experience, s.weight_preferred,
        s.weight_portfolio, s.weight_qualifications, a.screening_override, u.name as override_by_name, a.screening_override_at,
        t.status as task_status, t.error as task_error, ${CURRENT_SCORING_SQL} is not null as approved, ${OUTDATED_SQL} as outdated,
+       ${DISAGREES_SQL} as disagrees, ${BETTER_JOB_SQL} as better_job,
        (select json_agg(x order by x.latest desc, x.created_at desc) from (
           select e.id, e.score, e.part_required, e.part_experience, e.part_preferred, e.part_portfolio, e.part_qualifications, e.assessments,
             e.matched_skills, e.experience_years, e.experience_summary, e.summary, e.needs_review, e.review_reasons, e.created_at, e.latest,
@@ -47,7 +48,7 @@ export async function getCvMatch(actor: AdminActor, applicationId: string): Prom
        (select json_build_object('id', o.id, 'name', o.name)
         from ${JOB_APPLICATIONS_TABLE} o left join ${CV_SCREENINGS_TABLE} n on n.application_id = o.id and n.latest
         where o.job_id = a.job_id and o.status = 'new' and o.id <> a.id and o.joined_to is null
-        order by coalesce(n.total, n.score) desc nulls last, o.created_at limit 1) as next
+        order by coalesce(n.total, n.score) desc nulls last, ${secondCheckSql("o")} desc nulls last, o.created_at limit 1) as next
      from ${JOB_APPLICATIONS_TABLE} a
      left join ${JOB_SCREENING_TABLE} s on s.job_id = a.job_id
      left join ${CV_SCREENINGS_TABLE} r on r.application_id = a.id and r.latest
@@ -77,6 +78,8 @@ export async function getCvMatch(actor: AdminActor, applicationId: string): Prom
     task: row.task_status ? { status: row.task_status, error: row.task_error } : null,
     screenings,
     outdated: screenings.length > 0 && row.outdated === true,
+    disagrees: row.disagrees,
+    betterJob: row.better_job,
     next: row.next,
   };
 }
@@ -237,8 +240,9 @@ export async function setScreeningAllowed(actor: AdminActor, id: string, allowed
     if (allowed) {
       for (const member of ids) await queueApplication(client, member, actor.userId);
     } else {
-      await query(`delete from ${CV_SCREENING_TASKS_TABLE} where application_id = any($1::uuid[])`, [ids], client);
-      await query(`delete from ${CV_SCREENINGS_TABLE} where application_id = any($1::uuid[])`, [ids], client);
+      for (const table of [CV_SCREENING_TASKS_TABLE, CV_SCREENINGS_TABLE, CV_SKILL_COUNTS_TABLE, CV_JOB_MATCHES_TABLE]) {
+        await query(`delete from ${table} where application_id = any($1::uuid[])`, [ids], client);
+      }
     }
     await logActivity(client, actor, {
       action: "update",

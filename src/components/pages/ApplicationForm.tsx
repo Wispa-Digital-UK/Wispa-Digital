@@ -267,7 +267,7 @@ export default function ApplicationForm({ roles = [], job, compact = false }: Ap
               compact ? "px-4 py-3 text-[13px] leading-[1.5]" : "px-4.5 py-3.5 text-[14px] leading-[1.55]",
             )}
           >
-            For this role, software may compare your CV and answers with what the job needs. It never rejects anyone: a person makes every decision. You can{" "}
+            For this role, software may compare your CV and answers with what the job needs, and see if another of our open roles may fit you better. It never rejects anyone: a person makes every decision. You can{" "}
             <Link href={candidatePrivacyPath} target="_blank" className="underline underline-offset-3 hover:text-fg">
               ask us to review your application without it
             </Link>

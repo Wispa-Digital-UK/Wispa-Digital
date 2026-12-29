@@ -10,7 +10,7 @@ import { reportSheets, workbook } from "@/lib/xlsx";
 import { JOB_OPENINGS_TABLE } from "@/models/content";
 import { JOB_SCORING_TABLE } from "@/models/hiring";
 import { JOB_APPLICATIONS_TABLE } from "@/models/inbox";
-import { CV_SCREENING_TASKS_TABLE, CV_SCREENINGS_TABLE, SUGGESTION_SQL } from "@/models/screening";
+import { CV_SCREENING_TASKS_TABLE, CV_SCREENINGS_TABLE, secondCheckSql, SUGGESTION_SQL } from "@/models/screening";
 import { logActivity } from "@/services/activity-log";
 import type { AdminActor } from "@/types/auth";
 import type { ScoringSetup } from "@/types/models/scoring";
@@ -39,7 +39,7 @@ async function readPeople(where: string, value: string | string[]): Promise<Repo
     `select a.id, a.name, a.email, a.phone, a.location, a.linkedin_url, a.github_url, a.portfolio_url, coalesce(r.cv_filename, a.cv_filename) as cv_filename,
        array(select f.cv_filename from ${JOB_APPLICATIONS_TABLE} f left join ${CV_SCREENINGS_TABLE} src on src.id = r.source_id
          where (f.id = a.id or f.joined_to = a.id) and f.cv_filename is not null and f.id <> coalesce(src.application_id, a.id) order by f.created_at) as other_files,
-       a.status, a.hiring_progress, a.created_at, r.total::float8 as total, ${SUGGESTION_SQL} as suggestion, r.result
+       a.status, a.hiring_progress, a.created_at, r.total::float8 as total, ${SUGGESTION_SQL} as suggestion, r.result, ${secondCheckSql("a")}::float8 as second_check
      from ${JOB_APPLICATIONS_TABLE} a
      left join ${CV_SCREENINGS_TABLE} r on r.application_id = a.id and r.latest
      left join ${CV_SCREENING_TASKS_TABLE} t on t.application_id = a.id
@@ -63,6 +63,7 @@ async function readPeople(where: string, value: string | string[]): Promise<Repo
     total: row.total,
     suggestion: row.suggestion,
     result: row.result,
+    secondCheck: row.second_check,
   }));
 }
 

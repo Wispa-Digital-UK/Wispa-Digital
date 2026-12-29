@@ -53,6 +53,8 @@ export interface ReportPerson extends GivenLinks {
   total: number | null;
   suggestion: Suggestion | null;
   result: ScoreResult | null;
+  /** How close the CV is to the job by the second check; it only orders equal scores. */
+  secondCheck: number | null;
 }
 
 export type ReportPersonRow = {
@@ -72,6 +74,7 @@ export type ReportPersonRow = {
   total: number | null;
   suggestion: Suggestion | null;
   result: ScoreResult | null;
+  second_check: number | null;
 };
 
 export type ScoredPerson = ReportPerson & { total: number; suggestion: Suggestion; result: ScoreResult };

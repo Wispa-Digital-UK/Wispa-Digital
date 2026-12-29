@@ -1,4 +1,5 @@
 import "server-only";
+import { secondCheckLimits } from "@/config/scoring";
 import { query, queryOne, transaction } from "@/lib/db";
 import { ConflictError, NotFoundError } from "@/lib/errors";
 import { assertCan } from "@/lib/permissions";
@@ -37,8 +38,13 @@ async function readState(jobId: string, client?: Queryable): Promise<ScoringStat
   );
 }
 
-const setupOf = (state: ScoringStateRow): ScoringSetup =>
-  state.draft?.setup ?? state.approved?.setup ?? setupFromCriteria({ requiredSkills: state.required ?? [], preferredSkills: state.preferred ?? [] });
+/** A stored setup with the limits it was saved without. */
+const complete = (setup: ScoringSetup): ScoringSetup => ({ ...secondCheckLimits, ...setup });
+
+const setupOf = (state: ScoringStateRow): ScoringSetup => {
+  const saved = state.draft?.setup ?? state.approved?.setup;
+  return saved ? complete(saved) : setupFromCriteria({ requiredSkills: state.required ?? [], preferredSkills: state.preferred ?? [] });
+};
 
 /**
  * What HR sees of a job's setup: the draft, or what is in use. A job from before setups existed starts from its
@@ -62,12 +68,13 @@ export async function getJobScoring(actor: AdminActor, jobId: string): Promise<J
 /** Other jobs with a setup, to copy from: their approved one, or else their draft. */
 export async function listSetupsToCopy(actor: AdminActor, jobId: string): Promise<SetupChoice[]> {
   assertCan(actor, "jobs:view");
-  return query<SetupChoice>(
+  const rows = await query<SetupChoice>(
     `select distinct on (j.id) j.id, j.title as label, s.setup
      from ${JOB_SCORING_TABLE} s join ${JOB_OPENINGS_TABLE} j on j.id = s.job_id
      where j.id <> $1 order by j.id, s.version desc nulls last`,
     [jobId],
   );
+  return rows.map((row) => ({ ...row, setup: complete(row.setup) }));
 }
 
 /** Locks the job, so two people can't approve at once. */
@@ -110,7 +117,7 @@ export async function approveScoring(actor: AdminActor, jobId: string, setup: Sc
   return transaction(async (client) => {
     const state = await lockedState(client, jobId);
     await query(`delete from ${JOB_SCORING_TABLE} where job_id = $1 and version is null`, [jobId], client);
-    if (state.approved && sameSetup(state.approved.setup, setup)) return { slug: state.slug, queued: 0, changed: false, checking: state.checking };
+    if (state.approved && sameSetup(complete(state.approved.setup), setup)) return { slug: state.slug, queued: 0, changed: false, checking: state.checking };
     const version = (state.approved?.version ?? 0) + 1;
     await query(
       `insert into ${JOB_SCORING_TABLE} (job_id, version, setup, updated_by, approved_by, approved_at) values ($1, $2, $3, $4, $4, now())`,

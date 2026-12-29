@@ -1,17 +1,19 @@
 import "server-only";
-import { MAX_SCREENING_ATTEMPTS } from "@/config/screening";
+import { CV_READERS, MAX_SCREENING_ATTEMPTS } from "@/config/screening";
 import { compareCv } from "@/lib/cv-compare";
 import { redact } from "@/lib/cv-redact";
 import { scoreCv, scoreUnreadable } from "@/lib/cv-score";
 import { readCv } from "@/lib/cv-text";
 import { todayIn } from "@/lib/dates";
 import { query, queryOne, transaction } from "@/lib/db";
+import { inParallel } from "@/lib/parallel";
 import { downloadObject, privateBucket } from "@/lib/storage";
 import { JOB_OPENINGS_TABLE } from "@/models/content";
 import { JOB_SCORING_TABLE, JOB_SCREENING_CRITERIA_TABLE, JOB_SCREENING_TABLE } from "@/models/hiring";
 import { JOB_APPLICATIONS_TABLE } from "@/models/inbox";
 import { CV_SCREENING_TASKS_TABLE, CV_SCREENING_WORKER_TABLE, CV_SCREENINGS_TABLE, CURRENT_SCORING_SQL, OLD_SCORE_SQL } from "@/models/screening";
 import { CORRECTIONS_SQL, saveScored } from "@/services/cv-results";
+import { runSecondCheck } from "@/services/second-check";
 import type { Queryable } from "@/types/db";
 import type { ClaimedTaskRow, CvOutcome, ScreeningRun } from "@/types/screening";
 
@@ -19,13 +21,12 @@ import type { ClaimedTaskRow, CvOutcome, ScreeningRun } from "@/types/screening"
  * The background worker. It takes the waiting CVs a few at a time, reads them, scores them with their job's setup
  * (lib/cv-score.ts, on this server) and saves the results. A job without an approved setup keeps the way it was scored
  * before (lib/cv-compare.ts). A run stops at its time budget and the next one carries
- * on, so thousands of CVs never depend on one request. Saving a result takes its CV out of the queue.
+ * on, so thousands of CVs never depend on one request. Saving a result takes its CV out of the queue. The time that is
+ * left goes to the second check (services/second-check.ts).
  */
 
 /** CVs taken and saved together. */
 const BATCH_SIZE = 40;
-/** CVs downloaded and read at the same time. */
-export const READERS = 4;
 /** Longer than a run can last, so only a crashed run ever holds it to the end. */
 const LEASE = "interval '6 minutes'";
 
@@ -108,22 +109,6 @@ export async function checkCv(row: ClaimedTaskRow, today: string): Promise<CvOut
     portfolio: clean(row.portfolio_url && `Portfolio: ${row.portfolio_url}`),
   };
   return { id, kind: "done", assessment: compareCv(criteria, material, today) };
-}
-
-/** Runs `work` over the items, a few at a time. */
-export async function inParallel<T, R>(items: T[], width: number, work: (item: T) => Promise<R>): Promise<R[]> {
-  const results: R[] = [];
-  let next = 0;
-  await Promise.all(
-    Array.from({ length: Math.min(width, items.length) }, async () => {
-      while (next < items.length) {
-        const index = next;
-        next += 1;
-        results[index] = await work(items[index]);
-      }
-    }),
-  );
-  return results;
 }
 
 /** Saves results and takes their CVs out of the queue, together or not at all. Returns how many were saved. */
@@ -211,13 +196,19 @@ export async function runScreening(budgetMs: number): Promise<ScreeningRun> {
     while (Date.now() < deadline) {
       const claimed = await claim();
       if (claimed.length === 0) break;
-      const outcomes = await inParallel(claimed, READERS, (row) => checkCv(row, today));
+      const outcomes = await inParallel(claimed, CV_READERS, (row) => checkCv(row, today));
       run.saved += await save(outcomes);
       run.review += await setAside(outcomes.flatMap((item) => (item.kind === "review" || item.kind === "retry" ? [item] : [])));
     }
   } catch (error) {
     console.error("[cv-screening] run stopped", error);
     run.problem = "The last run stopped on an unexpected error. It carries on by itself on the next one.";
+  }
+  try {
+    if (Date.now() < deadline) await runSecondCheck(deadline);
+  } catch (error) {
+    // The scores don't depend on it, so it is no reason to worry HR: the next run tries again.
+    console.error("[second-check] run stopped", error);
   } finally {
     await query(`update ${CV_SCREENING_WORKER_TABLE} set running_until = now(), last_run_at = now(), problem = $1 where id`, [run.problem]);
   }

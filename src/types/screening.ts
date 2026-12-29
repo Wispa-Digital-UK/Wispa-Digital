@@ -16,6 +16,7 @@ import type { CvFacts, ScoringSetup, Suggestion } from "@/types/models/scoring";
 import type { Scored } from "@/types/scoring";
 import type { EntityOption } from "@/types/services";
 import type { SelectOption } from "@/types/common";
+import type { BetterJob } from "@/types/second-check";
 import type { FilteredFiltersInput } from "@/types/validations";
 
 // --- Reading and comparing a CV ----------------------------------------------------
@@ -119,6 +120,8 @@ export type FilteredFilters = Partial<FilteredFiltersInput>;
 export type FilteredCounts = Record<FilteredView, number>;
 
 export interface FilteredCandidateRow extends ApplicationRow {
+  disagrees: boolean;
+  better_job: BetterJob | null;
   missing_skills: string[] | null;
   facts_to_check: number | null;
   matched_skills: string[] | null;
@@ -144,6 +147,9 @@ export interface FilteredCandidate extends Application {
   factsToCheck: number;
   task: ScreeningTask | null;
   override: ScreeningOverride | null;
+  /** The second check goes against the suggestion. */
+  disagrees: boolean;
+  betterJob: BetterJob | null;
 }
 
 export interface FilteredList {
@@ -204,6 +210,9 @@ export interface CvMatch {
   screenings: CvScreening[];
   /** The job's setup changed after the current result. */
   outdated: boolean;
+  /** The second check goes against the suggestion. */
+  disagrees: boolean;
+  betterJob: BetterJob | null;
   /** The best-scoring other person of this job still in New. */
   next: { id: string; name: string } | null;
 }
@@ -214,6 +223,8 @@ export interface CvMatchRow {
   screening_allowed: boolean;
   approved: boolean;
   outdated: boolean | null;
+  disagrees: boolean;
+  better_job: BetterJob | null;
   next: { id: string; name: string } | null;
   weight_required: number | null;
   weight_experience: number | null;
@@ -287,11 +298,13 @@ export interface ScreeningSummaryProps {
 
 export interface CvMatchPanelProps {
   applicationId: string;
+  name: string;
   match: CvMatch;
   canEdit: boolean;
+  canDecide: boolean;
 }
 
-export type MatchDecisionProps = Omit<CvMatchPanelProps, "canEdit">;
+export type MatchDecisionProps = Pick<CvMatchPanelProps, "applicationId" | "match">;
 
 export interface ApplicationIdProps {
   applicationId: string;

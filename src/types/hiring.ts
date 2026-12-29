@@ -900,6 +900,8 @@ export type JobNumbers = Record<Suggestion, number> & {
   files: number;
   people: number;
   unscored: number;
+  /** CVs whose two checks disagree. */
+  disagree: number;
   average: number | null;
   /** Still in New. */
   waiting: number;

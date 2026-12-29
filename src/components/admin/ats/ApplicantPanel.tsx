@@ -98,7 +98,7 @@ export function ApplicantPanel({ application, notes, cvUrl, cvPreviewUrl, match,
       <div className={sectionClass}>
         <h3 className={headingClass}>What the CV shows</h3>
         {match ? (
-          <CvMatchPanel applicationId={application.id} match={match} canEdit={canEdit} />
+          <CvMatchPanel applicationId={application.id} name={application.name} match={match} canEdit={canEdit} canDecide={canDecide} />
         ) : loading ? (
           <div className="h-20 animate-pulse rounded-xl bg-ink-950/[0.04]" aria-busy="true" aria-label="Loading the score" />
         ) : (

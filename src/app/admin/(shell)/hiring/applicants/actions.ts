@@ -40,7 +40,7 @@ import {
 } from "@/services/applicants";
 import { getCvMatch, setCandidateLinks } from "@/services/cv-match";
 import { draftCandidateEmail, retryApplicantEmail, sendCandidateEmail } from "@/services/candidate-emails";
-import { applyAgain, setKeepUntil } from "@/services/talent-pool";
+import { applyAgain, setKeepUntil, suggestForJob } from "@/services/talent-pool";
 import type { ActionResult, ActionState } from "@/types/actions";
 import type { ApplicantRecord } from "@/types/admin";
 import type { CandidateDraft } from "@/types/hiring";
@@ -82,6 +82,16 @@ export async function applyAgainAction(id: string, _state: ActionState, formData
   return runAction(async () => {
     const actor = await requireAdmin();
     const created = await applyAgain(actor, parseId(id), applyAgainSchema.parse(formObject(formData)).jobId);
+    screenSoon();
+    redirect(applicantHref(created));
+  });
+}
+
+/** Makes an application for the job someone may fit better, and opens it. */
+export async function suggestForJobAction(id: string, jobId: string): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await requireAdmin();
+    const created = await suggestForJob(actor, parseId(id), parseId(jobId));
     screenSoon();
     redirect(applicantHref(created));
   });

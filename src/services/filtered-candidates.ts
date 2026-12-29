@@ -7,7 +7,7 @@ import { JOB_OPENINGS_TABLE } from "@/models/content";
 import { COMING_UP_SQL } from "@/lib/interviews";
 import { INTERVIEWS_TABLE, JOB_SCREENING_TABLE } from "@/models/hiring";
 import { JOB_APPLICATIONS_TABLE } from "@/models/inbox";
-import { CURRENT_SCORING_SQL, CV_SCREENING_TASKS_TABLE, CV_SCREENING_WORKER_TABLE, CV_SCREENINGS_TABLE, OUTDATED_SQL, SUGGESTION_SQL, toFilteredCandidate } from "@/models/screening";
+import { BEST_FIRST_SQL, BETTER_JOB_SQL, CURRENT_SCORING_SQL, CV_SCREENING_TASKS_TABLE, CV_SCREENING_WORKER_TABLE, CV_SCREENINGS_TABLE, DISAGREES_SQL, OUTDATED_SQL, SUGGESTION_SQL, toFilteredCandidate } from "@/models/screening";
 import { logActivity } from "@/services/activity-log";
 import { applicantWhere, selectApplication } from "@/services/applicants";
 import { queueOutdated } from "@/services/cv-screening-queue";
@@ -39,10 +39,7 @@ const VIEW_SQL = {
   all: `(a.joined_to is null and (r.id is not null or t.application_id is not null or a.screening_override is not null))`,
 } as Record<FilteredView, string>;
 
-/** Best first, then whoever applied first. The stage doesn't count: shortlisting someone never moves them down. */
-const ORDER_SQL = "coalesce(r.total, r.score) desc nulls last, a.created_at";
-
-/** One page of a tab, best score first, and how many are on each tab under the same filters. */
+/** One page of a tab, best score first whatever stage they are in, and how many are on each tab under the same filters. */
 export async function listFilteredCandidates(actor: AdminActor, filters: FilteredFilters, page: number): Promise<FilteredList> {
   assertCan(actor, "applicants:view");
   const view = filters.view ?? "accept";
@@ -55,15 +52,24 @@ export async function listFilteredCandidates(actor: AdminActor, filters: Filtere
   if (filters.years !== undefined) add((n) => `r.experience_years >= $${n}`, filters.years);
   if (filters.skill) add((n) => `exists (select 1 from unnest(r.matched_skills) skill where skill ilike all ($${n}))`, searchPatterns(filters.skill));
 
+  if (filters.disagree) where += ` and ${DISAGREES_SQL}`;
+
   const [rows, counts] = await Promise.all([
     query<FilteredCandidateRow>(
       `with page as (
-         select a.id, row_number() over (order by ${ORDER_SQL}, a.id) as place
-         from ${FROM} ${where} and ${VIEW_SQL[view]}
-         order by place limit ${ADMIN_PAGE_SIZE} offset ${(page - 1) * ADMIN_PAGE_SIZE}
+         select a.id, x.place, ${DISAGREES_SQL} as disagrees, ${BETTER_JOB_SQL} as better_job
+         from (
+           select a.id, row_number() over (order by ${BEST_FIRST_SQL}, a.id) as place
+           from ${FROM} ${where} and ${VIEW_SQL[view]}
+           order by place limit ${ADMIN_PAGE_SIZE} offset ${(page - 1) * ADMIN_PAGE_SIZE}
+         ) x
+         join ${JOB_APPLICATIONS_TABLE} a on a.id = x.id
+         left join ${CV_SCREENINGS_TABLE} r on r.application_id = a.id and r.latest
+         left join ${CV_SCREENING_TASKS_TABLE} t on t.application_id = a.id
        )
        select base.*, r.facts_to_check, case when r.result is not null then array(select jsonb_array_elements_text(r.result -> 'missing')) end as missing_skills, r.matched_skills, r.assessments, r.experience_years, r.summary as match_summary, r.needs_review, r.review_reasons,
-         r.created_at as analysed_at, t.status as task_status, t.error as task_error
+         r.created_at as analysed_at, t.status as task_status, t.error as task_error,
+         page.disagrees, page.better_job
        from (${selectApplication} where a.id in (select id from page)) base
        join page on page.id = base.id
        left join ${CV_SCREENINGS_TABLE} r on r.application_id = base.id and r.latest

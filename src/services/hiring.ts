@@ -6,7 +6,7 @@ import { JOB_COLUMNS, JOB_FROM, JOB_OPENINGS_TABLE, toJobOpening } from "@/model
 import { COMING_UP_SQL } from "@/lib/interviews";
 import { DEPARTMENTS_TABLE, INTERVIEWS_TABLE, OFFERS_TABLE } from "@/models/hiring";
 import { JOB_APPLICATIONS_TABLE } from "@/models/inbox";
-import { CV_SCREENING_TASKS_TABLE, CV_SCREENINGS_TABLE, SUGGESTION_SQL } from "@/models/screening";
+import { CV_SCREENING_TASKS_TABLE, CV_SCREENINGS_TABLE, DISAGREES_SQL, SUGGESTION_SQL } from "@/models/screening";
 import { LATE_SQL, OFFER_ENDING_SQL } from "@/models/waiting";
 import type { AdminActor } from "@/types/auth";
 import type { JobNumbers } from "@/types/hiring";
@@ -83,7 +83,7 @@ export async function getJobNumbers(actor: AdminActor, jobId: string | null): Pr
        select j.id, j.positions_count from ${JOB_OPENINGS_TABLE} j where $1::uuid is null or j.id = $1
        order by j.status = 'open' desc, (select count(*) from ${JOB_APPLICATIONS_TABLE} a where a.job_id = j.id) desc limit 1
      ), people as (
-       select a.status, a.hiring_progress, r.total, ${SUGGESTION_SQL} as suggestion
+       select a.status, a.hiring_progress, r.total, ${SUGGESTION_SQL} as suggestion, ${DISAGREES_SQL} as disagrees
        from job join ${JOB_APPLICATIONS_TABLE} a on a.job_id = job.id and a.joined_to is null
        left join ${CV_SCREENINGS_TABLE} r on r.application_id = a.id and r.latest
        left join ${CV_SCREENING_TASKS_TABLE} t on t.application_id = a.id
@@ -91,7 +91,7 @@ export async function getJobNumbers(actor: AdminActor, jobId: string | null): Pr
      select (select id from job) as "jobId",
        (select count(*)::int from ${JOB_APPLICATIONS_TABLE} a where a.job_id = (select id from job) and a.cv_path is not null) as files,
        count(*)::int as people, ${SUGGESTIONS.map(scored).join(", ")},
-       count(*) filter (where total is null)::int as unscored, round(avg(total), 1)::float8 as average,
+       count(*) filter (where disagrees)::int as disagree, count(*) filter (where total is null)::int as unscored, round(avg(total), 1)::float8 as average,
        count(*) filter (where status = 'new')::int as waiting,
        count(*) filter (where status = 'interviewing')::int as interviewing,
        count(*) filter (where hiring_progress in ('offer_pending', 'offer_sent', 'offer_accepted'))::int as "atOffer",

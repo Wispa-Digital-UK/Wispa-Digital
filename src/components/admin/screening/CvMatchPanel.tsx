@@ -1,4 +1,5 @@
 import { AllowCheckButton } from "@/components/admin/screening/AllowCheckButton";
+import { BetterJobNotice } from "@/components/admin/screening/BetterJobNotice";
 import { CvResult } from "@/components/admin/screening/CvResult";
 import { MatchDecision } from "@/components/admin/screening/MatchDecision";
 import { MatchHistory } from "@/components/admin/screening/MatchHistory";
@@ -6,6 +7,7 @@ import { MatchNotice } from "@/components/admin/screening/MatchNotice";
 import { ScoreWatch } from "@/components/admin/screening/ScoreWatch";
 import { ScorePanel } from "@/components/admin/scoring/ScorePanel";
 import { LocalTime } from "@/components/ui/LocalTime";
+import { CHECKS_DISAGREE } from "@/config/screening";
 import { isChecking } from "@/lib/cv-match";
 import type { CvMatchPanelProps } from "@/types/screening";
 
@@ -18,7 +20,7 @@ const emptyReason = ({ match }: Pick<CvMatchPanelProps, "match">) => {
 };
 
 /** What the check found in a CV, for the drawer and the profile. The decision has its own box. */
-export function CvMatchPanel({ applicationId, match, canEdit }: CvMatchPanelProps) {
+export function CvMatchPanel({ applicationId, name, match, canEdit, canDecide }: CvMatchPanelProps) {
   const [current] = match.screenings;
   const { task } = match;
   const checking = isChecking(task);
@@ -53,6 +55,8 @@ export function CvMatchPanel({ applicationId, match, canEdit }: CvMatchPanelProp
       ) : null}
       {task && !checking ? <MatchNotice tone="warning">Please check. {task.error}</MatchNotice> : null}
       {current?.needsReview ? <MatchNotice tone="warning">Please check. {current.reviewReasons.join(" ")}</MatchNotice> : null}
+      {match.disagrees && !checking ? <MatchNotice tone="warning">{CHECKS_DISAGREE}</MatchNotice> : null}
+      {match.betterJob ? <BetterJobNotice applicationId={applicationId} name={name} job={match.betterJob} canSuggest={canDecide} /> : null}
       {match.outdated && !checking ? <MatchNotice tone="info">The job’s scoring changed after this check. Recheck the CV under More to score it the new way.</MatchNotice> : null}
       {current && !current.scored ? <MatchNotice tone="info">Old scoring. This result is from before the job had a scoring setup.</MatchNotice> : null}
 

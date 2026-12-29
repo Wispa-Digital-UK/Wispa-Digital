@@ -53,7 +53,9 @@
         "education": 5.0
       },
       "total": 100.0,
-      "suggestion": "accept"
+      "suggestion": "accept",
+      "match": 90.7,
+      "rank": 1
     },
     {
       "id": "APP-002",
@@ -107,7 +109,9 @@
         "education": 5.0
       },
       "total": 96.0,
-      "suggestion": "accept"
+      "suggestion": "accept",
+      "match": 85.0,
+      "rank": 4
     },
     {
       "id": "APP-003",
@@ -161,7 +165,9 @@
         "education": 5.0
       },
       "total": 96.0,
-      "suggestion": "accept"
+      "suggestion": "accept",
+      "match": 88.6,
+      "rank": 3
     },
     {
       "id": "APP-004",
@@ -215,7 +221,9 @@
         "education": 5.0
       },
       "total": 81.1,
-      "suggestion": "waitlist"
+      "suggestion": "waitlist",
+      "match": 75.4,
+      "rank": 5
     },
     {
       "id": "APP-005",
@@ -269,7 +277,9 @@
         "education": 5.0
       },
       "total": 79.0,
-      "suggestion": "waitlist"
+      "suggestion": "waitlist",
+      "match": 84.2,
+      "rank": 6
     },
     {
       "id": "APP-006",
@@ -323,7 +333,9 @@
         "education": 5.0
       },
       "total": 75.5,
-      "suggestion": "waitlist"
+      "suggestion": "waitlist",
+      "match": 74.8,
+      "rank": 7
     },
     {
       "id": "APP-007",
@@ -377,7 +389,9 @@
         "education": 3.0
       },
       "total": 97.0,
-      "suggestion": "over_experienced"
+      "suggestion": "over_experienced",
+      "match": 89.0,
+      "rank": 2
     },
     {
       "id": "APP-008",
@@ -431,7 +445,9 @@
         "education": 5.0
       },
       "total": 51.2,
-      "suggestion": "reject"
+      "suggestion": "reject",
+      "match": 51.1,
+      "rank": 8
     },
     {
       "id": "APP-009",
@@ -485,7 +501,9 @@
         "education": 4.0
       },
       "total": 24.5,
-      "suggestion": "reject"
+      "suggestion": "reject",
+      "match": 28.0,
+      "rank": 9
     },
     {
       "id": "APP-010",
@@ -539,7 +557,9 @@
         "education": 5.0
       },
       "total": 21.0,
-      "suggestion": "reject"
+      "suggestion": "reject",
+      "match": 27.2,
+      "rank": 10
     },
     {
       "id": "APP-011",
@@ -593,7 +613,9 @@
         "education": 2.0
       },
       "total": 2.0,
-      "suggestion": "reject"
+      "suggestion": "reject",
+      "match": 0,
+      "rank": 11
     },
     {
       "id": "APP-012",
@@ -647,7 +669,9 @@
         "education": 0.0
       },
       "total": 0.0,
-      "suggestion": "reject"
+      "suggestion": "reject",
+      "match": 0,
+      "rank": 12
     }
   ],
   "evaluationHeaders": [
@@ -722,5 +746,89 @@
     "Email",
     "File Kept (highest score)",
     "Duplicate / Other Files Submitted"
-  ]
+  ],
+  "jobs": {
+    "JD-001": {
+      "title": "AI Engineering Trainee Executive",
+      "text": "AI Engineering Trainee Executive. Fresh graduates and final-year students can apply. Python is required, with OOP, data structures, Git, REST APIs, JSON and SQL. You will learn machine learning with NumPy, Pandas, Scikit-learn and PyTorch, and NLP. You will build LLM and generative AI features with OpenAI or Gemini APIs, prompt engineering, LangChain and AI agents. You will build RAG systems with embeddings, vector databases such as Chroma or Pinecone, and semantic search. FastAPI, Docker, cloud and deployment skills are a plus."
+    },
+    "JD-002": {
+      "title": "Digital Marketing Executive",
+      "text": "Digital Marketing Executive. You will own SEO, keyword research and content marketing. You will run Google Ads and Meta Ads campaigns, manage budgets and report in Google Analytics. Email marketing, Canva and WordPress are a plus.",
+      "skills": [
+        {
+          "name": "SEO",
+          "points": 12,
+          "words": [
+            "seo",
+            "search engine optimisation",
+            "search engine optimization"
+          ]
+        },
+        {
+          "name": "Keyword Research",
+          "points": 8,
+          "words": [
+            "keyword research"
+          ]
+        },
+        {
+          "name": "Content Marketing",
+          "points": 10,
+          "words": [
+            "content marketing",
+            "content strategy"
+          ]
+        },
+        {
+          "name": "Google Ads",
+          "points": 15,
+          "words": [
+            "google ads",
+            "ppc",
+            "adwords"
+          ]
+        },
+        {
+          "name": "Meta Ads",
+          "points": 15,
+          "words": [
+            "meta ads",
+            "facebook ads",
+            "instagram ads"
+          ]
+        },
+        {
+          "name": "Google Analytics",
+          "points": 8,
+          "words": [
+            "google analytics",
+            "ga4"
+          ]
+        },
+        {
+          "name": "Email Marketing",
+          "points": 5,
+          "words": [
+            "email marketing",
+            "mailchimp"
+          ]
+        },
+        {
+          "name": "Canva",
+          "points": 3,
+          "words": [
+            "canva"
+          ]
+        },
+        {
+          "name": "WordPress",
+          "points": 4,
+          "words": [
+            "wordpress"
+          ]
+        }
+      ]
+    }
+  }
 }

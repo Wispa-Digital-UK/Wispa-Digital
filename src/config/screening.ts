@@ -27,6 +27,12 @@ export const screeningVerdicts: Record<ScreeningVerdict, { label: string; tone: 
   not_found: { label: "Not in the CV", tone: "neutral" },
 };
 
+/** What HR reads when the second check goes against the score's suggestion. */
+export const CHECKS_DISAGREE = "Please read this CV yourself: our two checks disagree.";
+
+/** CVs downloaded and read at the same time. */
+export const CV_READERS = 4;
+
 /** Tries before a CV is handed to a person. */
 export const MAX_SCREENING_ATTEMPTS = 3;
 
