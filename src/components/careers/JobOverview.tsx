@@ -13,7 +13,8 @@ import { JobShare } from "./JobShare";
 
 /**
  * A job's page in one piece: the title, summary and badges, then the role in full, with the application form beside it.
- * The form stays in view while the role scrolls past (and scrolls itself on short screens); on narrow screens it follows the text.
+ * The form stays in view while the role scrolls past; on narrow screens it follows the text. It sticks by its bottom edge, so a form
+ * taller than the screen scrolls with the page to its end instead of being cut off; the min height keeps a short one below the header.
  */
 export function JobOverview({ job, url }: JobOverviewProps) {
   const hasDescription = richTextToPlain(job.body).trim() !== "";
@@ -41,7 +42,7 @@ export function JobOverview({ job, url }: JobOverviewProps) {
         <aside
           id="apply"
           aria-label={`Apply for ${job.title}`}
-          className="sticky top-30 max-h-[calc(100dvh-9.5rem)] scroll-mt-28 animate-lift overflow-y-auto overscroll-contain rounded-panel [scrollbar-width:none] [&::-webkit-scrollbar]:hidden max-lg:static max-lg:max-h-none max-lg:overflow-visible"
+          className="sticky bottom-8 min-h-[calc(100dvh-9.5rem)] scroll-mt-28 animate-lift self-end max-lg:static max-lg:min-h-0"
           style={introDelay(0.2)}
         >
           <ApplicationForm job={{ id: job.id, title: job.title, questions: job.screeningQuestions, screened: job.screeningEnabled }} compact />
