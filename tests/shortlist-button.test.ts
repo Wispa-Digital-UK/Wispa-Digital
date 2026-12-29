@@ -47,7 +47,12 @@ describe("shortlisting from a card", () => {
       const cards = ["Ada", "Grace"].map((name) =>
         createElement(
           Provider,
-          { key: name, applicationId: name.toLowerCase(), name, status: "new", changedAt: null, canSchedule: true, stay: true },
+          {
+            key: name,
+            application: { id: name.toLowerCase(), name, status: "new", suggestion: null, statusChangedAt: null, rejectedFrom: null, withdrawnFrom: null, hiringProgress: null },
+            canSchedule: true,
+            stay: true,
+          },
           createElement("div", { "data-name": name }, createElement(StageLabel), createElement(ShortlistButton)),
         ),
       );

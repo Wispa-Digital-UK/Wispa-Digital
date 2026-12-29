@@ -1,4 +1,4 @@
-import { CheckCircle2, MapPin, Send, Trash2, Video } from "lucide-react";
+import { CheckCircle2, Send, Trash2, UserX } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -6,6 +6,7 @@ import { retryCandidateEmailAction } from "@/app/admin/(shell)/hiring/applicants
 import {
   completeInterviewAction,
   deleteInterviewAction,
+  markNoShowAction,
   resendInterviewEmailAction,
   setInterviewConfirmationAction,
   setInterviewNotesAction,
@@ -18,6 +19,7 @@ import { CancelInterviewDialog } from "@/components/admin/hiring/CancelInterview
 import { DocumentList } from "@/components/admin/hiring/DocumentList";
 import { FeedbackForm } from "@/components/admin/hiring/FeedbackForm";
 import { FeedbackList } from "@/components/admin/hiring/FeedbackList";
+import { InterviewPlaceIcon } from "@/components/admin/hiring/InterviewPlaceIcon";
 import { InterviewStatusBadges } from "@/components/admin/hiring/InterviewStatusBadges";
 import { RescheduleDialog } from "@/components/admin/hiring/RescheduleDialog";
 import { WhatsAppButton } from "@/components/admin/hiring/WhatsAppButton";
@@ -27,10 +29,11 @@ import { Badge } from "@/components/ui/Badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { confirmationStatuses, interviewTypes, meetingProviders } from "@/config/hiring";
 import { DEFAULT_TIME_ZONE } from "@/config/time";
+import { CLOSED_STAGES } from "@/lib/decisions";
 import { formatInZone, todayIn, zoneLabel } from "@/lib/dates";
 import { canSendEmail } from "@/lib/email";
 import { applicantHref, hiringPaths, interviewsHref } from "@/lib/hiring-links";
-import { durationLabel, hasStarted, interviewTemplateValues, isComingUp, minutesBetween } from "@/lib/interviews";
+import { durationLabel, hasStarted, interviewTemplateValues, isComingUp, isVideo, minutesBetween, placeText } from "@/lib/interviews";
 import { can } from "@/lib/permissions";
 import { requireAdmin } from "@/lib/session";
 import { idSchema } from "@/lib/validations/common";
@@ -74,8 +77,9 @@ export default async function InterviewPage({ params }: PageProps<"/admin/hiring
   const started = hasStarted(interview.startsAt, new Date());
   const zone = interview.timeZone;
   const ownFeedback = feedback.find((entry) => entry.interviewerId === actor.userId) ?? null;
-  const decided = interview.applicationStatus === "selected" || interview.applicationStatus === "rejected";
-  const canGiveFeedback = mine && started && interview.status !== "cancelled" && !(ownFeedback && decided);
+  const decided = interview.applicationStatus === "selected" || CLOSED_STAGES.includes(interview.applicationStatus);
+  const held = interview.status !== "cancelled" && interview.status !== "no_show";
+  const canGiveFeedback = mine && started && held && !(ownFeedback && decided);
 
   return (
     <>
@@ -98,6 +102,14 @@ export default async function InterviewPage({ params }: PageProps<"/admin/hiring
               {upcoming && started ? (
                 <ActionButton action={completeInterviewAction.bind(null, id)} variant="primary">
                   <CheckCircle2 aria-hidden="true" /> Mark as done
+                </ActionButton>
+              ) : null}
+              {started && held && !feedback.length ? (
+                <ActionButton
+                  action={markNoShowAction.bind(null, id)}
+                  confirm={{ title: "They didn’t turn up?", body: "The interview is marked as a no show and nobody is asked for feedback. You can book the round again. Nothing is emailed." }}
+                >
+                  <UserX aria-hidden="true" /> No show
                 </ActionButton>
               ) : null}
               {comingUp && emailReady ? (
@@ -150,11 +162,11 @@ export default async function InterviewPage({ params }: PageProps<"/admin/hiring
                 <dt className="text-ink-500">Where</dt>
                 <dd className="min-w-0 text-ink-900">
                   <span className="inline-flex items-center gap-1.5 font-medium [&_svg]:size-4">
-                    {interview.provider === "in_person" ? <MapPin aria-hidden="true" /> : <Video aria-hidden="true" />}
+                    <InterviewPlaceIcon provider={interview.provider} />
                     {meetingProviders[interview.provider].label}
                   </span>
-                  {interview.provider === "in_person" ? (
-                    <span className="block whitespace-pre-line">{interview.location}</span>
+                  {!isVideo(interview.provider) ? (
+                    <span className="block whitespace-pre-line">{placeText(interview)}</span>
                   ) : interview.meetingUrl ? (
                     <a href={interview.meetingUrl} target="_blank" rel="noopener noreferrer" className="block break-all text-accent-700 hover:underline">
                       {interview.meetingUrl}
@@ -192,6 +204,12 @@ export default async function InterviewPage({ params }: PageProps<"/admin/hiring
                     <dd className="whitespace-pre-line text-ink-800">{interview.candidateInstructions}</dd>
                   </>
                 ) : null}
+                {interview.roundReason ? (
+                  <>
+                    <dt className="text-ink-500">Booked anyway</dt>
+                    <dd className="whitespace-pre-line text-ink-800">{interview.roundReason}</dd>
+                  </>
+                ) : null}
                 {interview.status === "cancelled" ? (
                   <>
                     <dt className="text-ink-500">Cancelled</dt>
@@ -213,7 +231,7 @@ export default async function InterviewPage({ params }: PageProps<"/admin/hiring
                   <h3 className="mb-3 text-sm font-semibold text-ink-950">{ownFeedback ? "Your feedback" : "Leave your feedback"}</h3>
                   <FeedbackForm interviewId={id} feedback={ownFeedback} />
                 </div>
-              ) : mine && !started && interview.status !== "cancelled" ? (
+              ) : mine && !started && held ? (
                 <p className="text-sm text-ink-500">Your feedback form opens once the interview starts.</p>
               ) : null}
               {everyone || !canGiveFeedback ? <FeedbackList feedback={feedback} empty="No feedback yet." /> : null}

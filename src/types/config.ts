@@ -40,6 +40,8 @@ export type AdminIcon =
   | "careers"
   | "applications"
   | "filtered"
+  | "offers"
+  | "duplicates"
   | "shortlisted"
   | "interviews"
   | "selected"

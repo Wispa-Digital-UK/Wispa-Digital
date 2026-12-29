@@ -17,7 +17,7 @@ import type { DecisionBoxProps } from "@/types/scoring";
  * changes size with the stage. A person decides: pressing against the suggestion is fine, it only asks why.
  */
 export function DecisionBox({ application, match, canEdit, canDecide, nextHref }: DecisionBoxProps) {
-  const { status, suggestion, pending, move } = useApplicantStage();
+  const { status, suggestion, next, pending, move } = useApplicantStage();
   const { score, oldScoring } = application;
   const scored = match?.screenings[0]?.scored ?? null;
   const unclear = scored?.result.unclear.length ?? 0;
@@ -52,10 +52,10 @@ export function DecisionBox({ application, match, canEdit, canDecide, nextHref }
       </div>
       {canEdit ? (
         <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" variant={open && suggestion === "accept" ? "primary" : "secondary"} disabled={status === "shortlisted" || pending} onClick={() => move("shortlisted")} className="min-w-32">
+          <Button size="sm" variant={open && suggestion === "accept" ? "primary" : "secondary"} disabled={!next.includes("shortlisted") || pending} onClick={() => move("shortlisted")} className="min-w-32">
             <BookmarkCheck aria-hidden="true" /> {status === "shortlisted" ? "Shortlisted" : "Shortlist"}
           </Button>
-          <Button size="sm" variant={status === "new" && suggestion === "waitlist" ? "primary" : "secondary"} disabled={status === "waitlist" || pending} onClick={() => move("waitlist")} className="min-w-36">
+          <Button size="sm" variant={status === "new" && suggestion === "waitlist" ? "primary" : "secondary"} disabled={!next.includes("waitlist") || pending} onClick={() => move("waitlist")} className="min-w-36">
             <Hourglass aria-hidden="true" /> {status === "waitlist" ? "On the waitlist" : "Waitlist"}
           </Button>
           {canDecide ? <RejectButton /> : null}

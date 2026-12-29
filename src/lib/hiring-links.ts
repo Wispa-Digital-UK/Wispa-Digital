@@ -1,5 +1,6 @@
 import { listHref } from "@/lib/url";
 import type { ApplicantFilters, JobFilters } from "@/types/hiring";
+import type { CandidateEmailKey } from "@/types/models/hiring";
 import type { FilteredQuery } from "@/types/screening";
 import type { InterviewFiltersInput } from "@/types/validations";
 
@@ -14,6 +15,8 @@ export const hiringPaths = {
   shortlisted: "/admin/hiring/shortlisted",
   interviews: "/admin/hiring/interviews",
   selected: "/admin/hiring/selected",
+  offers: "/admin/hiring/offers",
+  duplicates: "/admin/hiring/duplicates",
   rejected: "/admin/hiring/rejected",
   documents: "/admin/hiring/documents",
   compare: "/admin/hiring/compare",
@@ -47,8 +50,8 @@ export const filteredHref = (query: FilteredQuery = {}) => listHref(hiringPaths.
 /** A candidate's full profile. */
 export const applicantHref = (id: string) => `${hiringPaths.applicants}/${id}`;
 
-/** Their profile with the rejection email open, to read and send. */
-export const rejectionEmailHref = (id: string) => `${applicantHref(id)}?email=rejection`;
+/** Their profile with an email open, to read, change and send. */
+export const emailCandidateHref = (id: string, template: CandidateEmailKey) => `${applicantHref(id)}?email=${template}`;
 
 /** The pipeline board, filtered. */
 export const pipelineHref = (query: ApplicantFilters & { open?: string } = {}) => listHref(hiringPaths.pipeline, { ...query });

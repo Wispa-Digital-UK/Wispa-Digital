@@ -33,7 +33,7 @@ export async function queueApplication(client: Queryable, applicationId: string,
 export async function queueUnscreened(client: Queryable, jobId: string): Promise<number> {
   const rows = await query(
     `insert into ${CV_SCREENING_TASKS_TABLE} (application_id, job_id)
-     select a.id, a.job_id ${screenable} and a.job_id = $1 and a.status not in ('selected', 'rejected')
+     select a.id, a.job_id ${screenable} and a.job_id = $1 and a.status not in ('selected', 'rejected', 'talent_pool', 'withdrawn')
        and not exists (select 1 from ${CV_SCREENINGS_TABLE} r where r.application_id = a.id and r.latest)
      on conflict (application_id) do nothing
      returning application_id`,
@@ -50,7 +50,7 @@ export async function queueUnscreened(client: Queryable, jobId: string): Promise
 export async function queueOutdated(client: Queryable, jobId: string, requestedBy: string | null = null): Promise<number> {
   const rows = await query(
     `insert into ${CV_SCREENING_TASKS_TABLE} as t (application_id, job_id, requested_by)
-     select a.id, a.job_id, $2 ${screenable} and a.job_id = $1 and a.status not in ('selected', 'rejected')
+     select a.id, a.job_id, $2 ${screenable} and a.job_id = $1 and a.status not in ('selected', 'rejected', 'talent_pool', 'withdrawn')
        and (exists (select 1 from ${CV_SCREENING_TASKS_TABLE} f where f.application_id = a.id and f.status = 'failed')
          or exists (select 1 from ${CV_SCREENINGS_TABLE} r where r.application_id = a.id and r.latest and ${OUTDATED_SQL}))
      on conflict (application_id) do update set

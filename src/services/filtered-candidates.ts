@@ -24,16 +24,19 @@ const FROM = `${JOB_APPLICATIONS_TABLE} a
   left join ${CV_SCREENING_TASKS_TABLE} t on t.application_id = a.id
   left join ${JOB_SCREENING_TABLE} s on s.job_id = a.job_id`;
 
+/** Not turned down, kept for later, withdrawn, or joined to another application. */
+const ACTIVE_SQL = "a.joined_to is null and a.status not in ('rejected', 'talent_pool', 'withdrawn')";
+
 /** Everyone with one suggestion who isn't rejected yet. HR's own say puts people on the Accept tab or keeps them off it. */
 const suggested = (suggestion: Suggestion): string =>
   suggestion === "accept"
-    ? `(a.status <> 'rejected' and (a.screening_override = 'include' or (a.screening_override is null and (${SUGGESTION_SQL}) = 'accept')))`
-    : `(a.status <> 'rejected' and a.screening_override is distinct from 'include' and (${SUGGESTION_SQL}) = '${suggestion}')`;
+    ? `(${ACTIVE_SQL} and (a.screening_override = 'include' or (a.screening_override is null and (${SUGGESTION_SQL}) = 'accept')))`
+    : `(${ACTIVE_SQL} and a.screening_override is distinct from 'include' and (${SUGGESTION_SQL}) = '${suggestion}')`;
 
 /** What puts someone on each tab. It is worked out from their result every time; it isn't a stage they are moved to. */
 const VIEW_SQL = {
   ...Object.fromEntries(SUGGESTIONS.map((suggestion) => [suggestion, suggested(suggestion)])),
-  all: `(r.id is not null or t.application_id is not null or a.screening_override is not null)`,
+  all: `(a.joined_to is null and (r.id is not null or t.application_id is not null or a.screening_override is not null))`,
 } as Record<FilteredView, string>;
 
 /** Best first, then whoever applied first. The stage doesn't count: shortlisting someone never moves them down. */
@@ -44,7 +47,7 @@ export async function listFilteredCandidates(actor: AdminActor, filters: Filtere
   assertCan(actor, "applicants:view");
   const view = filters.view ?? "accept";
   const params: unknown[] = [];
-  let where = applicantWhere(filters, params) || "where true";
+  let where = applicantWhere(filters, params);
   const add = (sql: (n: number) => string, value: unknown) => {
     params.push(value);
     where += ` and ${sql(params.length)}`;
@@ -90,7 +93,7 @@ export async function listScreeningProgress(actor: AdminActor): Promise<JobScree
        count(*) filter (where t.status = 'checking')::int as running,
        count(*) filter (where ${VIEW_SQL.check})::int as review,
        bool_or(${CURRENT_SCORING_SQL.replace("a.job_id", "j.id")} is not null) as approved,
-       count(*) filter (where a.status not in ('selected', 'rejected') and (t.application_id is null or t.status = 'failed')
+       count(*) filter (where a.status not in ('selected', 'rejected', 'talent_pool', 'withdrawn') and (t.application_id is null or t.status = 'failed')
          and (t.status = 'failed' or (r.id is not null and ${OUTDATED_SQL})))::int as outdated,
        count(a.id) filter (where not a.screening_allowed)::int as "notAllowed"
      from ${JOB_SCREENING_TABLE} s
@@ -108,13 +111,13 @@ export async function listScreeningProgress(actor: AdminActor): Promise<JobScree
 export async function getScreeningOverview(actor: AdminActor): Promise<ScreeningOverview> {
   assertCan(actor, "applicants:view");
   const row = await queryOne<ScreeningOverview>(
-    `select count(*)::int as applicants,
+    `select count(*) filter (where a.joined_to is null)::int as applicants,
        count(*) filter (where t.status = 'queued')::int as waiting,
        count(*) filter (where t.status = 'checking')::int as running,
        count(r.id)::int as analysed,
        count(*) filter (where ${VIEW_SQL.accept})::int as accept,
        count(*) filter (where ${VIEW_SQL.check})::int as check,
-       count(*) filter (where a.status = 'shortlisted')::int as shortlisted,
+       count(*) filter (where a.status = 'shortlisted' and a.joined_to is null)::int as shortlisted,
        (select count(*)::int from ${INTERVIEWS_TABLE} i where ${COMING_UP_SQL}) as "upcomingInterviews"
      from ${FROM}`,
   );

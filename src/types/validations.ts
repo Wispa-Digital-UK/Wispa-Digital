@@ -27,6 +27,7 @@ import type {
   jobFiltersSchema,
   jobIntentSchema,
   jobOpeningSchema,
+  offerSchema,
   rescheduleSchema,
 } from "@/lib/validations/hiring";
 import type {
@@ -74,6 +75,7 @@ export type JobOpeningInput = z.infer<typeof jobOpeningSchema>;
 export type JobIntent = z.infer<typeof jobIntentSchema>;
 
 export type ApplicantFiltersInput = z.infer<typeof applicantFiltersSchema>;
+export type OfferInput = z.infer<typeof offerSchema>;
 export type InterviewInput = z.infer<typeof interviewSchema>;
 export type RescheduleInput = z.infer<typeof rescheduleSchema>;
 export type FeedbackInput = z.infer<typeof feedbackSchema>;

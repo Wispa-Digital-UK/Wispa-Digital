@@ -1,17 +1,21 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
 import { atsStages } from "@/config/ats";
 import { formObject, runAction } from "@/lib/actions";
+import { applicantHref } from "@/lib/hiring-links";
 import { can } from "@/lib/permissions";
+import { screenSoon } from "@/lib/screen-soon";
 import { requireAdmin } from "@/lib/session";
 import { parseId } from "@/lib/validations/actions";
 import {
   applicantIdsSchema,
   applicationSourceSchema,
+  applyAgainSchema,
   candidateEmailKeySchema,
   candidateEmailSchema,
-  hiringProgressSchema,
+  keepUntilSchema,
   rejectionReasonSchema,
 } from "@/lib/validations/hiring";
 import { applicationNoteSchema, applicationRatingSchema, applicationStatusSchema, candidateLinksSchema } from "@/lib/validations/inbox";
@@ -31,12 +35,12 @@ import {
   setApplicationRating,
   setApplicationSource,
   setApplicationStatus,
-  setHiringProgress,
   setRejectionReason,
   undoLastMove,
 } from "@/services/applicants";
 import { getCvMatch, setCandidateLinks } from "@/services/cv-match";
 import { draftCandidateEmail, retryApplicantEmail, sendCandidateEmail } from "@/services/candidate-emails";
+import { applyAgain, setKeepUntil } from "@/services/talent-pool";
 import type { ActionResult, ActionState } from "@/types/actions";
 import type { ApplicantRecord } from "@/types/admin";
 import type { CandidateDraft } from "@/types/hiring";
@@ -61,6 +65,26 @@ export async function loadApplicantAction(id: string): Promise<ApplicantRecord |
     getApplicationCvPreviewUrl(actor, application).catch(() => null),
   ]);
   return { application, notes, cvUrl, cvPreviewUrl, match, canEdit: can(actor, "applicants:edit"), canDecide: can(actor, "applicants:decide"), canSchedule: can(actor, "interviews:create") };
+}
+
+/** Until when someone in the Talent Pool agreed to be kept; empty clears it. */
+export async function setKeepUntilAction(id: string, _state: ActionState, formData: FormData): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await requireAdmin();
+    await setKeepUntil(actor, parseId(id), keepUntilSchema.parse(formObject(formData)).keepUntil);
+    refresh();
+    return { ok: true, message: "Saved." };
+  });
+}
+
+/** Makes a Talent Pool person's application for another job, and opens it. */
+export async function applyAgainAction(id: string, _state: ActionState, formData: FormData): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await requireAdmin();
+    const created = await applyAgain(actor, parseId(id), applyAgainSchema.parse(formObject(formData)).jobId);
+    screenSoon();
+    redirect(applicantHref(created));
+  });
 }
 
 /** A fresh CV link for the profile's download button; links expire, so each click asks for one. */
@@ -111,10 +135,12 @@ export async function bulkDeleteAction(ids: unknown): Promise<ActionResult> {
   });
 }
 
-export async function reopenApplicantAction(id: string): Promise<ActionResult> {
+/** Back to the stage they were in, with why. */
+export async function reopenApplicantAction(id: string, _state: ActionState, formData: FormData): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await requireAdmin();
-    const to = await reopenApplication(actor, parseId(id));
+    const to = await reopenApplication(actor, parseId(id), rejectionReasonSchema.parse(formObject(formData)).reason);
+    refresh();
     return { ok: true, message: `Reopened in ${atsStages[to].label}.` };
   });
 }
@@ -136,14 +162,6 @@ export async function setCandidateLinksAction(id: string, _state: ActionState, f
     const { rescored } = await setCandidateLinks(actor, parseId(id), candidateLinksSchema.parse(formObject(formData)));
     refresh();
     return { ok: true, message: rescored ? "Saved. The score is updated too." : "Saved." };
-  });
-}
-
-export async function setHiringProgressAction(id: string, progress: unknown): Promise<ActionResult> {
-  return runAction(async () => {
-    const actor = await requireAdmin();
-    await setHiringProgress(actor, parseId(id), hiringProgressSchema.parse(progress));
-    return { ok: true };
   });
 }
 

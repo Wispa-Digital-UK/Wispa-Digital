@@ -33,7 +33,7 @@ const fixture = JSON.parse(readFileSync(new URL("./fixtures/ai-trainee-workbook.
 const scored = (person: Person, index: number, setup: ScoringSetup = aiTraineeSetup): ReportPerson => {
   const cv = person.sections.map(([heading, text]) => `${heading}\n${text}`).join("\n\n");
   const { total, suggestion, result } = person.readable ? scoreCv(setup, cv, cv, "", person.facts, "2026-12-29") : scoreUnreadable(setup, "It is a scan.");
-  return { id: person.id, name: person.name, email: person.email, phone: person.phone, location: null, linkedinUrl: null, githubUrl: null, portfolioUrl: null, cvFilename: "cv.pdf", status: "new", progress: null, createdAt: new Date(Date.UTC(2026, 11, 1, 0, index)), total, suggestion, result };
+  return { id: person.id, name: person.name, email: person.email, phone: person.phone, location: null, linkedinUrl: null, githubUrl: null, portfolioUrl: null, cvFilename: "cv.pdf", status: "new", progress: null, createdAt: new Date(Date.UTC(2026, 11, 1, 0, index)), total, suggestion, result, otherFiles: [] };
 };
 const people = fixture.candidates.map((person, index) => scored(person, index));
 const job = { title: "AI Trainee", slug: "ai-trainee", positions: 5, setup: aiTraineeSetup };
@@ -112,7 +112,7 @@ describe("the Excel file", () => {
     assert.deepEqual([...parts["xl/workbook.xml"].matchAll(/<sheet name="([^"]+)"/g)].map((match) => match[1]), ["Summary", "Candidate Evaluation", "JD Skill Matrix", "Scoring Rubric", "Duplicates Log"]);
     assert.match(parts["xl/worksheets/sheet2.xml"], /<pane xSplit="2" ySplit="1" topLeftCell="C2"/);
     assert.match(parts["xl/worksheets/sheet3.xml"], /✓/);
-    assert.match(parts["xl/worksheets/sheet5.xml"], /Not available yet/);
+    assert.match(parts["xl/worksheets/sheet5.xml"], /Nobody sent more than one CV/);
   });
 
   test("a name, phone or CV line that looks like a formula stays text", () => {

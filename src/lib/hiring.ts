@@ -71,11 +71,13 @@ const phrase = (count: number, one: string, many: string) => (count === 1 ? one 
  * The Overview’s "To do" list: one line per kind of waiting work, the most pressing first, each with how many and
  * where to deal with it. Parts the person can’t see are passed as null and left out.
  */
-export function hiringAttention({ jobs, applicants, toCheck, feedbackDue }: HiringTodo): HiringAttentionItem[] {
+export function hiringAttention({ jobs, applicants, toCheck, interviews, duplicates }: HiringTodo): HiringAttentionItem[] {
   const items: HiringAttentionItem[] = [];
   if (applicants) {
-    const { ready, unread, toBook, waiting } = applicants;
+    const { ready, unread, toBook, waiting, late, offersEnding } = applicants;
     items.push(
+      { key: "late", tone: "danger", count: late, label: phrase(late, "person waiting too long", "people waiting too long"), href: applicantsHref({ late: "yes" }) },
+      { key: "offers", tone: "danger", count: offersEnding, label: phrase(offersEnding, "offer about to run out", "offers about to run out"), href: hiringPaths.offers },
       {
         key: "ready",
         tone: waiting ? "danger" : "accent",
@@ -86,13 +88,20 @@ export function hiringAttention({ jobs, applicants, toCheck, feedbackDue }: Hiri
       { key: "check", tone: "warning", count: toCheck, label: phrase(toCheck, "CV with facts to check", "CVs with facts to check"), href: filteredHref({ view: "check" }) },
       { key: "unread", tone: "accent", count: unread, label: phrase(unread, "new application without a score to read", "new applications without a score to read"), href: applicantsHref({ status: "new" }) },
       { key: "book", tone: "warning", count: toBook, label: phrase(toBook, "interview to book", "interviews to book"), href: hiringPaths.shortlisted },
+      { key: "duplicates", tone: "warning", count: duplicates, label: phrase(duplicates, "possible duplicate", "possible duplicates"), href: hiringPaths.duplicates },
     );
   }
-  if (feedbackDue !== null) {
-    items.push({ key: "feedback", tone: "warning", count: feedbackDue, label: phrase(feedbackDue, "interview waiting for feedback", "interviews waiting for feedback"), href: interviewsHref({ view: "feedback" }) });
+  if (interviews) {
+    const { feedback, awaiting } = interviews;
+    items.push(
+      { key: "awaiting", tone: "warning", count: awaiting, label: phrase(awaiting, "person in Interviewing needs a next step", "people in Interviewing need a next step"), href: interviewsHref({ view: "awaiting" }) },
+      { key: "feedback", tone: "warning", count: feedback, label: phrase(feedback, "interview waiting for feedback", "interviews waiting for feedback"), href: interviewsHref({ view: "feedback" }) },
+    );
   }
   if (jobs) {
     items.push(
+      { key: "approve", tone: "warning", count: jobs.toApprove, label: phrase(jobs.toApprove, "job waiting for approval", "jobs waiting for approval"), href: hiringPaths.offers },
+      { key: "filled", tone: "accent", count: jobs.filled, label: phrase(jobs.filled, "open job has every position filled: close it?", "open jobs have every position filled: close them?"), href: jobsHref({ status: "open" }) },
       {
         key: "passed",
         tone: "warning",

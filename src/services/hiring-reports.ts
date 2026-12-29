@@ -36,11 +36,14 @@ const readJob = (where: string, value: string) =>
 /** Applications with their current score. One from before the job had a scoring setup has none here. */
 async function readPeople(where: string, value: string | string[]): Promise<ReportPerson[]> {
   const rows = await query<ReportPersonRow>(
-    `select a.id, a.name, a.email, a.phone, a.location, a.linkedin_url, a.github_url, a.portfolio_url, a.cv_filename, a.status, a.hiring_progress, a.created_at, r.total::float8 as total, ${SUGGESTION_SQL} as suggestion, r.result
+    `select a.id, a.name, a.email, a.phone, a.location, a.linkedin_url, a.github_url, a.portfolio_url, coalesce(r.cv_filename, a.cv_filename) as cv_filename,
+       array(select f.cv_filename from ${JOB_APPLICATIONS_TABLE} f left join ${CV_SCREENINGS_TABLE} src on src.id = r.source_id
+         where (f.id = a.id or f.joined_to = a.id) and f.cv_filename is not null and f.id <> coalesce(src.application_id, a.id) order by f.created_at) as other_files,
+       a.status, a.hiring_progress, a.created_at, r.total::float8 as total, ${SUGGESTION_SQL} as suggestion, r.result
      from ${JOB_APPLICATIONS_TABLE} a
      left join ${CV_SCREENINGS_TABLE} r on r.application_id = a.id and r.latest
      left join ${CV_SCREENING_TASKS_TABLE} t on t.application_id = a.id
-     where ${where} order by a.created_at`,
+     where a.joined_to is null and ${where} order by a.created_at`,
     [value],
   );
   return rows.map((row) => ({
@@ -53,6 +56,7 @@ async function readPeople(where: string, value: string | string[]): Promise<Repo
     githubUrl: row.github_url,
     portfolioUrl: row.portfolio_url,
     cvFilename: row.cv_filename,
+    otherFiles: row.other_files,
     status: row.status,
     progress: row.hiring_progress,
     createdAt: row.created_at,

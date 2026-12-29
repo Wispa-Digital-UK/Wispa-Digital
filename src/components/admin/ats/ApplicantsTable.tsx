@@ -6,18 +6,19 @@ import { StageChip } from "@/components/admin/ats/StageChip";
 import { BulkCheckbox } from "@/components/admin/hiring/BulkCheckbox";
 import { DepartmentChip } from "@/components/admin/hiring/DepartmentChip";
 import { SuggestionBadge } from "@/components/admin/scoring/SuggestionBadge";
+import { stageNote } from "@/lib/ats";
 import { applicantHref } from "@/lib/hiring-links";
 import { initials } from "@/lib/text";
 import { formatShortDate } from "@/lib/dates";
 import type { ApplicantsTableProps, DataTableColumn } from "@/types/admin";
-import type { ApplicantListItem } from "@/types/hiring";
+import type { Application } from "@/types/models/inbox";
 
 /**
  * Applicants as table rows. The name and Manage open the applicant's drawer, Profile their full page; View shows a
  * read-only summary. With `selectable`, each row has a box for the bulk bar.
  */
 export function ApplicantsTable({ applications, openHref, matchSort, title, serverPage, footer, empty, selectable = false, canDelete = true }: ApplicantsTableProps) {
-  const columns: DataTableColumn<ApplicantListItem>[] = [
+  const columns: DataTableColumn<Application>[] = [
     {
       key: "applicant",
       header: "Applicant",
@@ -52,7 +53,15 @@ export function ApplicantsTable({ applications, openHref, matchSort, title, serv
       header: "Stage",
       hideBelow: "sm",
       sortValue: (application) => application.status,
-      cell: (application) => <StageChip status={application.status} />,
+      cell: (application) => {
+        const note = stageNote(application);
+        return (
+          <span className="grid justify-items-start gap-1">
+            <StageChip status={application.status} />
+            {note ? <span className="text-xs text-ink-500">{note}</span> : null}
+          </span>
+        );
+      },
     },
     {
       key: "match",

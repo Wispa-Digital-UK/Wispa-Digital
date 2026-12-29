@@ -230,7 +230,7 @@ describe("a job's scoring", { skip: !local && "set TEST_DATABASE_URL to a throwa
   });
 
   test("going back a stage asks why on the server too", async () => {
-    await assert.rejects(applicants.setApplicationStatus(hr, id("APP-002"), "shortlisted"), /takes back a stage/);
+    await assert.rejects(applicants.setApplicationStatus(hr, id("APP-002"), "shortlisted"), /moves back/);
     assert.equal(await status("APP-002"), "interviewing");
   });
 

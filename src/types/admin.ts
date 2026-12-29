@@ -11,7 +11,6 @@ import type { AdminIcon, AdminNavGroup, AdminNavItem, AdminSection, MediaKind, S
 import type { ImageRef, RichTextDoc, VideoRef } from "@/types/content";
 import type { BlogPost, CaseStudy, JobOpening, Service, TeamMember, Technology, Testimonial } from "@/types/models/content";
 import type { Application, ApplicationStatus, Enquiry, EnquiryAttachment, EnquiryStatus, RecordNote } from "@/types/models/inbox";
-import type { ApplicantListItem } from "@/types/hiring";
 import type { Suggestion } from "@/types/models/scoring";
 import type { ReasonAsked } from "@/types/scoring";
 import type { CvMatch } from "@/types/screening";
@@ -374,8 +373,8 @@ export interface FilterFormProps extends ClassNameProps, ChildrenProps {
   values: ListQuery;
   label: string;
   /** Something is filtered, so Reset is offered. */
-  active: boolean;
-  resetHref: string;
+  active?: boolean;
+  resetHref?: string;
 }
 
 export interface FilterTabsProps extends ClassNameProps {
@@ -1208,6 +1207,12 @@ export interface StageColumnProps {
   total: number;
   /** A card is being dragged over this column. */
   over: boolean;
+  /** Whether the card being dragged can be dropped here; null while none is. */
+  allowed: boolean | null;
+  /** Folded to its name and count. */
+  folded: boolean;
+  /** Folds or opens it; left out for a column that is always open. */
+  onFold?: () => void;
   draggingId: string | null;
   openHref: Record<string, string>;
   received: Record<string, string>;
@@ -1297,6 +1302,9 @@ export interface ApplicantStage {
   pending: boolean;
   /** Why the last move wasn't saved. */
   error: string | null;
+  /** The stages they can go to next, and those a mistake can be put right to. */
+  next: readonly ApplicationStatus[];
+  back: readonly ApplicationStatus[];
   /** With `from`, only someone still in that stage is moved. */
   move: (to: ApplicationStatus, from?: ApplicationStatus) => void;
 }
@@ -1305,16 +1313,17 @@ export interface ApplicantStage {
 export type AskedMove = ReasonAsked & { from?: ApplicationStatus };
 
 export interface ApplicantStageProviderProps extends ChildrenProps {
-  applicationId: string;
-  name: string;
-  status: ApplicationStatus;
-  /** What the score suggests, so a move against it asks why. */
-  suggestion?: Suggestion | null;
-  /** When the stage last changed, which tells a newer read from an older one. */
-  changedAt: Date | null;
+  /** Their stage, what is suggested for them, so a move against it asks why, and when they last moved. */
+  application: Pick<Application, "id" | "name" | "status" | "suggestion" | "statusChangedAt" | "rejectedFrom" | "withdrawnFrom" | "hiringProgress">;
   canSchedule?: boolean;
   /** Leave the page as it is after a move, instead of reading it again. */
   stay?: boolean;
+}
+
+export interface StagePillsProps {
+  /** Names the group of radio buttons. */
+  name: string;
+  stages: readonly ApplicationStatus[];
 }
 
 export interface StageOnlyProps extends ChildrenProps {
@@ -1360,7 +1369,7 @@ export interface NoteListProps {
 }
 
 export interface ApplicantsTableProps {
-  applications: ApplicantListItem[];
+  applications: Application[];
   openHref: Record<string, string>;
   matchSort: DataTableColumnBase["serverSort"];
   /** Toolbar heading (the stage). */

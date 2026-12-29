@@ -93,7 +93,7 @@ function evaluation(setup: ScoringSetup, people: ScoredPerson[]): ReportTable {
         matched(result)
           .map((skill) => skill.name)
           .join(", "),
-        person.cvFilename,
+        [person.cvFilename, ...person.otherFiles].filter(Boolean).join(", "),
       ];
     }),
   };
@@ -171,7 +171,7 @@ function summary({ job, people }: ReportSource, best: ScoredPerson[]): HiringRep
     metrics: {
       columns: [text("Metric"), number("Value"), { label: "% of pool", kind: "percent" }],
       rows: [
-        ["Files received", inStage((person) => person.cvFilename !== null), null],
+        ["Files received", people.reduce((sum, person) => sum + (person.cvFilename === null ? 0 : 1) + person.otherFiles.length, 0), null],
         ["Unique candidates evaluated", best.length, null],
         ...suggested,
         ["Average score", scores.length ? toTenth(scores.reduce((sum, score) => sum + score, 0) / scores.length) : null, null],
@@ -190,6 +190,10 @@ function summary({ job, people }: ReportSource, best: ScoredPerson[]): HiringRep
   };
 }
 
+/** People who sent more than one file for the job: which one their score is from, and the others. All are kept. */
+const duplicates = (people: ReportPerson[]): ReportCell[][] =>
+  people.filter((person) => person.otherFiles.length > 0).map((person) => [person.name, person.email, person.cvFilename, person.otherFiles.join(", ")]);
+
 /** Everything the report shows, from a job and its applications. `made` is when, in words. */
 export function buildReport(source: ReportSource, made: string): HiringReport {
   const best = ranked(source.people);
@@ -201,6 +205,6 @@ export function buildReport(source: ReportSource, made: string): HiringReport {
     evaluation: evaluation(setup, best),
     matrix: matrix(setup, best),
     rubric: rubric(setup),
-    duplicates: { columns: [text("Candidate Name"), text("Email"), text("File Kept (highest score)"), text("Duplicate / Other Files Submitted", true)], rows: [] },
+    duplicates: { columns: [text("Candidate Name"), text("Email"), text("File Kept (highest score)"), text("Duplicate / Other Files Submitted", true)], rows: duplicates(source.people) },
   };
 }

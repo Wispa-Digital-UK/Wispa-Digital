@@ -71,6 +71,8 @@ export interface CurrentResultRow {
   setup: ScoringSetup;
   result: ScoreResult;
   review_reasons: string[];
+  /** The score of a joined application that this one repeats. */
+  source_id: string | null;
 }
 
 /** A result on its way to the history. */
@@ -79,6 +81,8 @@ export interface ScoredToSave {
   jobId: string;
   scoringId: string;
   requestedBy: string | null;
+  /** The score of a joined application that this one is about, when it isn’t the application’s own CV. */
+  sourceId?: string | null;
   scored: Scored;
 }
 
@@ -301,6 +305,14 @@ export interface Decision {
 
 /** Someone about to be moved. */
 export type MovedPerson = Pick<Application, "name" | "status" | "suggestion">;
+
+/** Where someone is, as the rule for moving them needs it. */
+export interface StagePlace {
+  status: ApplicationStatus;
+  /** For someone rejected or withdrawn: the stage they were in before. */
+  cameFrom: ApplicationStatus | null;
+  hired: boolean;
+}
 
 /** A move waiting for its reason. */
 export interface ReasonAsked {

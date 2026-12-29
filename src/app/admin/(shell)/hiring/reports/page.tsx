@@ -63,8 +63,10 @@ export default async function HiringReportsPage({ searchParams }: PageProps<"/ad
                   <ReportTableView caption="Recommendation rules" table={report.rubric.rules} />
                   <p className="px-5 text-[13px] leading-5 text-ink-600">{report.rubric.notes}</p>
                 </div>
+              ) : view === "duplicates" && !report.duplicates.rows.length ? (
+                <EmptyState title="No duplicates" description="People who sent more than one CV for this job are listed here." />
               ) : view === "duplicates" ? (
-                <EmptyState title="Not available yet" description="People who applied more than once will be listed here." />
+                <ReportTableView caption={reportViews.duplicates.label} table={report.duplicates} />
               ) : report.evaluation.rows.length ? (
                 <ReportTableView key={`${job.id}-${view}`} caption={reportViews[view].label} table={report[view]} sticky={2} sortable />
               ) : (

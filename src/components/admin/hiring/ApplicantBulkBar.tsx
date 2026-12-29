@@ -14,6 +14,7 @@ import { atsStages } from "@/config/ats";
 import { useBulkMove } from "@/hooks/useBulkMove";
 import { useBulkSelection } from "@/hooks/useBulkSelection";
 import { useToast } from "@/hooks/useToast";
+import { nextStages } from "@/lib/decisions";
 import { plural } from "@/lib/text";
 import type { ApplicantBulkBarProps } from "@/types/hiring";
 import { APPLICATION_STATUSES, type ApplicationStatus } from "@/types/models/inbox";
@@ -54,7 +55,11 @@ export function ApplicantBulkBar({ people, canDecide, canDelete }: ApplicantBulk
       router.refresh();
     });
 
-  const options = APPLICATION_STATUSES.filter((status) => status !== "rejected" && (canDecide || status !== "selected"));
+  // Only stages that everyone ticked can go to next.
+  const ticked = people.filter((person) => ids.includes(person.id));
+  const options = APPLICATION_STATUSES.filter(
+    (status) => status !== "rejected" && (canDecide || (status !== "selected" && status !== "talent_pool")) && ticked.every((person) => nextStages({ status: person.status, hired: false }).includes(status)),
+  );
   if (total === 0) return null;
 
   return (
@@ -69,19 +74,19 @@ export function ApplicantBulkBar({ people, canDecide, canDelete }: ApplicantBulk
             <label htmlFor="bulk-stage" className="sr-only">
               Move to stage
             </label>
-            <Select id="bulk-stage" value={stage} onChange={(event) => setStage(event.target.value as ApplicationStatus | "")} className="h-9 w-44">
-              <option value="">Move to…</option>
+            <Select id="bulk-stage" value={stage && options.includes(stage) ? stage : ""} disabled={!options.length} onChange={(event) => setStage(event.target.value as ApplicationStatus | "")} className="h-9 w-44">
+              <option value="">{options.length ? "Move to…" : "No shared next stage"}</option>
               {options.map((status) => (
                 <option key={status} value={status}>
                   {atsStages[status].label}
                 </option>
               ))}
             </Select>
-            <Button size="sm" variant="secondary" disabled={!stage || pending} onClick={() => stage && ask(ids, stage)}>
+            <Button size="sm" variant="secondary" disabled={!stage || !options.includes(stage) || pending} onClick={() => stage && ask(ids, stage)}>
               Move
             </Button>
           </div>
-          <CompareButton people={people.filter((person) => ids.includes(person.id))} />
+          <CompareButton people={ticked} />
           {canDelete ? (
             <Button size="sm" variant="ghost" className="text-danger-600 hover:bg-danger-50" disabled={pending} onClick={() => setConfirming(true)}>
               <Trash2 aria-hidden="true" /> Delete

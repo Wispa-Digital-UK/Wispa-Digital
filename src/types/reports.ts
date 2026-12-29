@@ -43,7 +43,10 @@ export interface ReportPerson extends GivenLinks {
   name: string;
   email: string;
   phone: string | null;
+  /** The file their score is from. */
   cvFilename: string | null;
+  /** The other files they sent for this job. */
+  otherFiles: string[];
   status: ApplicationStatus;
   progress: HiringProgress | null;
   createdAt: Date;
@@ -62,6 +65,7 @@ export type ReportPersonRow = {
   github_url: string | null;
   portfolio_url: string | null;
   cv_filename: string | null;
+  other_files: string[];
   status: ApplicationStatus;
   hiring_progress: HiringProgress | null;
   created_at: Date;

@@ -25,7 +25,7 @@ export async function previewScoring(actor: AdminActor, jobId: string, setup: Sc
   const rows = await query<ClaimedTaskRow & { total: number }>(
     `select a.id as application_id, ${CORRECTIONS_SQL} as corrections, a.name, a.email, a.phone, a.cover_letter, a.portfolio_url, a.screening_answers, a.cv_path,
        count(*) over ()::int as total
-     from ${JOB_APPLICATIONS_TABLE} a where a.job_id = $1 and a.screening_allowed
+     from ${JOB_APPLICATIONS_TABLE} a where a.job_id = $1 and a.screening_allowed and a.joined_to is null
      order by a.created_at desc limit ${PREVIEW_CVS}`,
     [jobId],
   );

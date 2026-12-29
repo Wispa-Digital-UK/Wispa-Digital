@@ -36,10 +36,10 @@ export function JobCard({ job, today, access, last }: JobCardProps) {
           <div className="flex flex-wrap items-center gap-2">
             <DepartmentChip name={job.department} color={job.departmentColor} />
             <JobStatusBadge status={job.status} />
-            {job.positionsCount > 1 ? (
+            {job.positionsCount > 1 || job.hiredCount ? (
               <span className="inline-flex h-6 items-center gap-1 rounded-md bg-ink-950/[0.04] px-2 text-xs font-medium text-ink-600 ring-1 ring-ink-950/[0.06] ring-inset">
                 <UsersRound className="size-3" aria-hidden="true" />
-                {plural(job.positionsCount, "position")}
+                {job.hiredCount ? `${job.hiredCount} of ${job.positionsCount} filled` : plural(job.positionsCount, "position")}
               </span>
             ) : null}
           </div>

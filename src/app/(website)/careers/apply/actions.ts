@@ -7,6 +7,7 @@ import { screenSoon } from "@/lib/screen-soon";
 import { applicationSchema, cvUploadSchema } from "@/lib/validations/inbox";
 import { sendApplicationReceived } from "@/services/candidate-emails";
 import { createApplication, createCvUpload } from "@/services/careers";
+import { rememberCvFile } from "@/services/duplicates";
 import type { ActionResult } from "@/types/actions";
 import type { SignedUpload } from "@/types/services";
 
@@ -34,6 +35,7 @@ export async function submitApplicationAction(input: unknown): Promise<ActionRes
     const id = await createApplication(application, { ipHash, userAgent: null });
     // After the response: the "application received" email never slows or fails the form.
     after(() => sendApplicationReceived(id));
+    after(() => rememberCvFile(id));
     screenSoon();
     return { ok: true };
   });

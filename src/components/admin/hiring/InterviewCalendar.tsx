@@ -10,6 +10,7 @@ const tone: Record<string, string> = {
   scheduled: "bg-amber-400/10 ring-amber-400/30 hover:bg-amber-400/20",
   rescheduled: "bg-amber-400/10 ring-amber-500/40 hover:bg-amber-400/20",
   completed: "bg-emerald-400/10 ring-emerald-400/30 hover:bg-emerald-400/20",
+  no_show: "bg-rose-400/10 ring-rose-400/30 hover:bg-rose-400/20",
   cancelled: "bg-ink-950/[0.03] text-ink-400 line-through ring-ink-950/10 hover:bg-ink-950/[0.06]",
 };
 

@@ -7,6 +7,7 @@ import { FormSection } from "@/components/admin/FormSection";
 import { RichTextField } from "@/components/admin/RichTextField";
 import { SelectField, SlugField, TextareaField, TextField } from "@/components/admin/fields";
 import { ScoringLinkCard } from "@/components/admin/scoring/ScoringLinkCard";
+import { JobPeopleFields } from "@/components/admin/hiring/JobPeopleFields";
 import { JobStatusBadge } from "@/components/admin/hiring/JobStatusBadge";
 import { SaveDraftButton } from "@/components/admin/hiring/SaveDraftButton";
 import { jobLists } from "@/config/careers";
@@ -27,7 +28,7 @@ const LOCATIONS_LIST = "job-location-suggestions";
  * A draft is saved with "Save draft" and goes on the Careers page with "Publish"; any other job just saves, and its
  * status changes from the buttons at the top of its page.
  */
-export function JobOpeningForm({ action, initial, departments, locations, scoring, canPublish }: JobOpeningFormProps) {
+export function JobOpeningForm({ action, initial, departments, locations, scoring, staff, team = null, canPublish }: JobOpeningFormProps) {
   const status = initial?.status ?? "draft";
   const offersPublish = status === "draft" && canPublish;
   const submitLabel = offersPublish ? (initial ? "Publish" : "Publish job") : status === "draft" ? "Save draft" : "Save changes";
@@ -148,6 +149,8 @@ export function JobOpeningForm({ action, initial, departments, locations, scorin
                 hint="Optional. The job leaves the Careers page after this day and stops taking applications."
               />
             </FormSection>
+
+            <JobPeopleFields staff={staff} team={team} />
 
             <ScoringLinkCard jobId={initial?.id ?? null} scoring={scoring} />
 

@@ -6,10 +6,10 @@ import { useApplicantStage } from "@/hooks/useApplicantStage";
 
 /** Turns down the applicant around it, after asking why. */
 export function RejectButton() {
-  const { status, pending, move } = useApplicantStage();
+  const { status, next, pending, move } = useApplicantStage();
   const done = status === "rejected";
   return (
-    <Button size="sm" variant="secondary" disabled={done || pending} onClick={() => move("rejected")} className="min-w-28 disabled:opacity-60">
+    <Button size="sm" variant="secondary" disabled={!next.includes("rejected") || pending} onClick={() => move("rejected")} className="min-w-28 disabled:opacity-60">
       <UserRoundX aria-hidden="true" /> {done ? "Rejected" : "Reject"}
     </Button>
   );

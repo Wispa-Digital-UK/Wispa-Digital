@@ -162,7 +162,7 @@ export interface JobScoringRow {
   approved_by_name: string | null;
 }
 
-export const DECISION_KINDS = ["move", "undo", "reopen", "interview"] as const;
+export const DECISION_KINDS = ["move", "undo", "reopen", "interview", "back"] as const;
 
-/** A move someone chose, one they took back, a rejection reopened, or the move a booked interview makes. */
+/** A move someone chose, one they took back, a closed application reopened, the move a booked interview makes, or a mistake put right. */
 export type DecisionKind = (typeof DECISION_KINDS)[number];

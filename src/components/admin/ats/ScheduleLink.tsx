@@ -3,7 +3,7 @@
 import { CalendarPlus } from "lucide-react";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { useApplicantStage } from "@/hooks/useApplicantStage";
-import { goesAgainst } from "@/lib/decisions";
+import { CLOSED_STAGES, goesAgainst } from "@/lib/decisions";
 import { scheduleInterviewHref } from "@/lib/hiring-links";
 import { buttonClasses } from "@/lib/ui-classes";
 import type { ScheduleLinkProps } from "@/types/admin";
@@ -15,7 +15,7 @@ import type { ScheduleLinkProps } from "@/types/admin";
 export function ScheduleLink({ applicationId, booked }: ScheduleLinkProps) {
   const { status, suggestion } = useApplicantStage();
   // Booking would move them past the suggestion without a reason: shortlist them first.
-  const why = status === "rejected" ? "They are rejected. Reopen them first." : goesAgainst(suggestion, status, "interviewing") ? "Shortlist them first." : null;
+  const why = CLOSED_STAGES.includes(status) ? "They are out. Move them back first." : goesAgainst(suggestion, status, "interviewing") ? "Shortlist them first." : null;
   if (why) {
     return (
       <span role="link" aria-disabled="true" title={why} className={buttonClasses("secondary", "sm", "min-w-40 cursor-not-allowed opacity-50")}>

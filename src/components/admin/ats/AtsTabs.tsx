@@ -9,7 +9,7 @@ import { APPLICATION_STATUSES } from "@/types/models/inbox";
 export function AtsTabs({ status, counts, hrefs }: AtsTabsProps) {
   const share = (count: number) => (counts.all ? Math.round((count / counts.all) * 100) : 0);
   return (
-    <nav aria-label="Hiring stages" className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
+    <nav aria-label="Hiring stages" className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
       <StageTile href={hrefs.all} label="All" count={counts.all} active={!status} marker={<LayoutGrid className="size-3.5 text-teal-400" aria-hidden="true" />}>
         {APPLICATION_STATUSES.map((value) =>
           counts[value] ? <span key={value} className={cn("h-full", atsStages[value].dot)} style={{ flexGrow: counts[value] }} /> : null,

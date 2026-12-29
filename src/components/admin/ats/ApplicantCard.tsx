@@ -1,6 +1,7 @@
 import { CalendarDays, FileText, MessageSquareText, Star } from "lucide-react";
 import Link from "next/link";
 import { atsStages } from "@/config/ats";
+import { stageNote } from "@/lib/ats";
 import { initials } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import type { ApplicantCardProps } from "@/types/admin";
@@ -10,6 +11,7 @@ const tag = "board-tag";
 /** One applicant on the board: who, for which role, when, and their rating, notes and CV at a glance. Clicking opens the drawer. */
 export function ApplicantCard({ application, href, received, dragging }: ApplicantCardProps) {
   const stage = atsStages[application.status];
+  const note = stageNote(application);
   return (
     <Link
       href={href}
@@ -43,6 +45,7 @@ export function ApplicantCard({ application, href, received, dragging }: Applica
           <CalendarDays aria-hidden="true" />
           {received}
         </span>
+        {note ? <span className={cn(tag, "bg-ink-950/[0.03] text-ink-700 ring-ink-950/[0.06]")}>{note}</span> : null}
         {application.rating ? (
           <span className={cn(tag, "bg-amber-400/10 text-amber-700 ring-amber-400/25 dark:text-amber-300")}>
             <Star className="fill-current" aria-hidden="true" />

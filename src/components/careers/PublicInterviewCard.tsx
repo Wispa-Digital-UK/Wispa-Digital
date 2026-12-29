@@ -1,10 +1,11 @@
-import { CalendarClock, MapPin, Video } from "lucide-react";
+import { CalendarClock } from "lucide-react";
 import { notFound } from "next/navigation";
 import { RateLimited } from "@/components/billing/RateLimited";
+import { InterviewPlaceIcon } from "@/components/admin/hiring/InterviewPlaceIcon";
 import { InterviewAnswer } from "@/components/careers/InterviewAnswer";
 import { meetingProviders } from "@/config/hiring";
 import { formatInZone, zoneLabel } from "@/lib/dates";
-import { durationLabel, minutesBetween } from "@/lib/interviews";
+import { durationLabel, isVideo, minutesBetween, placeText } from "@/lib/interviews";
 import { clientIp, hashIp, takeToken } from "@/lib/rate-limit";
 import { publicTokenSchema } from "@/lib/validations/billing";
 import { getPublicInterview } from "@/services/interviews";
@@ -23,7 +24,6 @@ export async function PublicInterviewCard({ params }: PublicDocumentProps) {
   if (!interview) notFound();
 
   const zone = interview.timeZone;
-  const inPerson = interview.provider === "in_person";
   const cancelled = interview.status === "cancelled";
 
   return (
@@ -52,11 +52,11 @@ export async function PublicInterviewCard({ params }: PublicDocumentProps) {
         </div>
         <div className="flex gap-3">
           <dt className="sr-only">Where</dt>
-          {inPerson ? <MapPin className="mt-0.5 size-5 shrink-0 text-cyan-700" aria-hidden="true" /> : <Video className="mt-0.5 size-5 shrink-0 text-cyan-700" aria-hidden="true" />}
+          <InterviewPlaceIcon provider={interview.provider} className="mt-0.5 size-5 shrink-0 text-cyan-700" />
           <dd className="min-w-0">
             <span className="block font-semibold text-slate-950">{meetingProviders[interview.provider].label}</span>
-            {inPerson ? (
-              <span className="whitespace-pre-line text-slate-700">{interview.location}</span>
+            {!isVideo(interview.provider) ? (
+              <span className="whitespace-pre-line text-slate-700">{placeText(interview)}</span>
             ) : !cancelled && interview.meetingUrl ? (
               <a href={interview.meetingUrl} target="_blank" rel="noopener noreferrer" className="break-all text-cyan-800 underline underline-offset-2">
                 {interview.meetingUrl}

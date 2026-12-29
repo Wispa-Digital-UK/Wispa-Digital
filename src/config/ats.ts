@@ -1,4 +1,5 @@
 import type { BoardStage } from "@/types/admin";
+import type { CandidateEmailKey } from "@/types/models/hiring";
 import type { ApplicationStatus } from "@/types/models/inbox";
 
 /**
@@ -61,4 +62,30 @@ export const atsStages: Record<ApplicationStatus, BoardStage> = {
     glow: "hover:border-slate-400/45 hover:shadow-[0_18px_40px_-22px_var(--color-slate-400)]",
     chip: "bg-ink-50 text-ink-600 ring-ink-200",
   },
+  talent_pool: {
+    label: "Talent Pool",
+    hint: "Kept on file for another job",
+    dot: "bg-sky-400 shadow-[0_0_10px_var(--color-sky-400)]",
+    tint: "from-sky-400/[0.09]",
+    avatar: "from-sky-300 to-blue-500 shadow-[0_8px_20px_-10px_var(--color-sky-400)]",
+    glow: "hover:border-sky-400/45 hover:shadow-[0_18px_40px_-22px_var(--color-sky-400)]",
+    chip: "bg-sky-400/10 text-sky-700 ring-sky-400/30 dark:text-sky-300",
+  },
+  withdrawn: {
+    label: "Withdrawn",
+    hint: "They pulled out",
+    dot: "bg-stone-400 shadow-[0_0_10px_var(--color-stone-400)]",
+    tint: "from-stone-400/[0.09]",
+    avatar: "from-stone-300 to-stone-500 shadow-[0_8px_20px_-10px_var(--color-stone-400)]",
+    glow: "hover:border-stone-400/45 hover:shadow-[0_18px_40px_-22px_var(--color-stone-400)]",
+    chip: "bg-stone-400/10 text-stone-700 ring-stone-400/30 dark:text-stone-300",
+  },
+};
+
+/** The email HR may want to write after a move, and what the link to it says. None goes by itself. */
+export const stageEmails: Partial<Record<ApplicationStatus, { template: CandidateEmailKey; offer: string }>> = {
+  waitlist: { template: "waitlist", offer: "Write “still under review” email" },
+  rejected: { template: "rejection", offer: "Write a rejection email" },
+  talent_pool: { template: "talent_pool", offer: "Write “kept on file” email" },
+  withdrawn: { template: "withdrawn", offer: "Write a confirmation email" },
 };

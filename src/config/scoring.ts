@@ -56,7 +56,7 @@ export const reportViews: Record<ReportView, { label: string; hint: string }> = 
   duplicates: { label: "Duplicates Log", hint: "People who sent more than one CV." },
 };
 
-export const decisionKinds: Record<DecisionKind, string> = { move: "Moved", undo: "Taken back", reopen: "Reopened", interview: "Interview booked" };
+export const decisionKinds: Record<DecisionKind, string> = { move: "Moved", undo: "Taken back", reopen: "Reopened", interview: "Interview booked", back: "Moved back" };
 
 /** Reasons offered with one press; anything else is typed. */
 export const quickReasons = {
@@ -71,7 +71,7 @@ export const STRONG_SHARE = 0.75;
 export const SOME_SHARE = 0.4;
 
 /** The rule for changing a stage (lib/decisions.ts), as HR reads it. */
-export const MOVE_RULE = "You can choose any stage. Rejecting, going back a stage or going against the suggestion asks for a reason.";
+export const MOVE_RULE = "Rejecting, moving back or going against the suggestion asks for a reason.";
 
 /** How long after a move it can be taken back without giving a reason. */
 export const UNDO_MINUTES = 10;

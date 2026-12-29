@@ -77,7 +77,7 @@ describe("hiring order", { skip: !local && "set TEST_DATABASE_URL to a throwaway
     await applicants.setApplicationStatus(actor, someone.id, "shortlisted", { from: "new" });
     assert.deepEqual(await order(), before);
     await assert.rejects(applicants.setApplicationStatus(actor, someone.id, "interviewing", { from: "new" }), /is in Shortlisted now/);
-    await assert.rejects(applicants.setApplicationStatus(actor, someone.id, "new", { from: "shortlisted" }), /takes back a stage/);
+    await assert.rejects(applicants.setApplicationStatus(actor, someone.id, "new", { from: "shortlisted" }), /moves back/);
     await applicants.setApplicationStatus(actor, someone.id, "new", { from: "shortlisted", reason: "Moved there by mistake" });
     assert.equal((await applicants.getApplication(actor, someone.id))?.status, "new");
   });

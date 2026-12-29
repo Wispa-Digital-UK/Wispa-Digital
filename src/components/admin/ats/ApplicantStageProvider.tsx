@@ -5,10 +5,11 @@ import { useEffect, useOptimistic, useRef, useState, useTransition } from "react
 import { setApplicationStatusAction, undoStageAction } from "@/app/admin/(shell)/hiring/applicants/actions";
 import { StageContext } from "@/components/admin/ats/stage-context";
 import { ReasonDialog } from "@/components/admin/hiring/ReasonDialog";
-import { atsStages } from "@/config/ats";
+import { atsStages, stageEmails } from "@/config/ats";
 import { useToast } from "@/hooks/useToast";
-import { askWhy, needsReason } from "@/lib/decisions";
-import { rejectionEmailHref, scheduleInterviewHref } from "@/lib/hiring-links";
+import { placeOf } from "@/lib/ats";
+import { askWhy, backStages, needsReason, nextStages } from "@/lib/decisions";
+import { emailCandidateHref, scheduleInterviewHref } from "@/lib/hiring-links";
 import type { AskedMove, ApplicantStageProviderProps } from "@/types/admin";
 import type { ActionResult } from "@/types/actions";
 import type { ApplicationStatus } from "@/types/models/inbox";
@@ -21,14 +22,15 @@ const NOT_SAVED: ActionResult<never> = { ok: false, message: "That wasn’t save
  * the moment one is pressed, and all go back if it isn't saved. A move that needs a reason asks for it first. `stay`
  * leaves the page as it is after a move, for lists: nobody moves under the mouse until the list is next loaded.
  */
-export function ApplicantStageProvider({ applicationId, name, status, suggestion = null, changedAt, canSchedule = false, stay = false, children }: ApplicantStageProviderProps) {
+export function ApplicantStageProvider({ application, canSchedule = false, stay = false, children }: ApplicantStageProviderProps) {
+  const { id: applicationId, name, status, suggestion, statusChangedAt: changedAt } = application;
   const router = useRouter();
   const toast = useToast();
   // The stage as last saved: from the server, or from a move made here since.
   const version = `${status} ${changedAt?.getTime() ?? ""}`;
-  const [saved, setSaved] = useState({ version, status });
-  if (saved.version !== version) setSaved({ version, status });
-  const [shown, setShown] = useOptimistic(saved.status);
+  const [saved, setSaved] = useState({ version, place: placeOf(application) });
+  if (saved.version !== version) setSaved({ version, place: placeOf(application) });
+  const [shown, setShown] = useOptimistic(saved.place.status);
   const [error, setError] = useState<string | null>(null);
   const [asked, setAsked] = useState<AskedMove | null>(null);
   const [pending, startTransition] = useTransition();
@@ -53,7 +55,7 @@ export function ApplicantStageProvider({ applicationId, name, status, suggestion
       startTransition(() => {
         setError(result.ok ? null : result.message);
         if (result.ok) {
-          setSaved((current) => ({ ...current, status: to }));
+          setSaved((current) => ({ ...current, place: { status: to, cameFrom: current.place.status, hired: false } }));
           setAsked(null);
         }
       });
@@ -67,7 +69,7 @@ export function ApplicantStageProvider({ applicationId, name, status, suggestion
     });
   };
 
-  const ask = (to: ApplicationStatus) => askWhy([{ name, status: saved.status, suggestion }], to);
+  const ask = (to: ApplicationStatus) => askWhy([{ name, status: saved.place.status, suggestion }], to);
 
   const undo = (to: ApplicationStatus) =>
     save(
@@ -77,7 +79,7 @@ export function ApplicantStageProvider({ applicationId, name, status, suggestion
     );
 
   const decide = (to: ApplicationStatus, from?: ApplicationStatus, reason?: string) => {
-    const before = saved.status;
+    const before = saved.place.status;
     save(
       to,
       () => setApplicationStatusAction(applicationId, to, from, reason),
@@ -85,7 +87,8 @@ export function ApplicantStageProvider({ applicationId, name, status, suggestion
         if (before === to) return;
         const actions: ToastAction[] = before === "rejected" ? [] : [{ label: "Undo", onSelect: () => undo(before) }];
         if (to === "shortlisted" && canSchedule) actions.push({ label: "Schedule interview", href: scheduleInterviewHref(applicationId) });
-        if (to === "rejected") actions.push({ label: "Write a rejection email", href: rejectionEmailHref(applicationId) });
+        const email = stageEmails[to];
+        if (email) actions.push({ label: email.offer, href: emailCandidateHref(applicationId, email.template) });
         toast(to === "rejected" ? `${name} rejected. No email was sent.` : `${name} moved to ${atsStages[to].label}`, "success", { actions });
       },
       (result) => {
@@ -98,14 +101,15 @@ export function ApplicantStageProvider({ applicationId, name, status, suggestion
   };
 
   const move = (to: ApplicationStatus, from?: ApplicationStatus) => {
-    if (busy.current || saved.status === to) return;
+    if (busy.current || saved.place.status === to) return;
     setError(null);
-    if (needsReason(suggestion, saved.status, to)) setAsked({ ...ask(to), from });
+    if (needsReason(suggestion, saved.place.status, to)) setAsked({ ...ask(to), from });
     else decide(to, from);
   };
 
+  const place = shown === saved.place.status ? saved.place : { status: shown, cameFrom: saved.place.status, hired: false };
   return (
-    <StageContext value={{ status: shown, suggestion, pending, error, move }}>
+    <StageContext value={{ status: shown, suggestion, pending, error, next: nextStages(place), back: backStages(place), move }}>
       {children}
       <ReasonDialog asked={asked} pending={pending} error={error} onCancel={() => setAsked(null)} onConfirm={(reason) => asked && decide(asked.to, asked.from, reason)} />
     </StageContext>

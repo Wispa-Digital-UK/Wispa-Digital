@@ -15,7 +15,7 @@ const labelClass = "filter-label";
  * the day the application arrived, in London.
  */
 export function ApplicantFilterBar({ action, filters, departments, jobs, showStatus = false, resetHref }: ApplicantFilterBarProps) {
-  const active = Boolean(filters.q || filters.department || filters.job || filters.from || filters.to || filters.rating || (showStatus && filters.status));
+  const active = Boolean(filters.q || filters.department || filters.job || filters.from || filters.to || filters.rating || filters.late || (showStatus && filters.status));
   return (
     <FilterForm
       action={action}
@@ -23,7 +23,7 @@ export function ApplicantFilterBar({ action, filters, departments, jobs, showSta
       label="Filter applicants"
       active={active}
       resetHref={resetHref}
-      className="sm:grid-cols-2 lg:grid-cols-4"
+      className="sm:grid-cols-2 lg:grid-cols-5"
     >
       {!showStatus && filters.status ? <input type="hidden" name="status" value={filters.status} /> : null}
       {filters.sort ? <input type="hidden" name="sort" value={filters.sort} /> : null}
@@ -88,6 +88,15 @@ export function ApplicantFilterBar({ action, filters, departments, jobs, showSta
               {stars === 5 ? "5 stars" : `${stars}+ stars`}
             </option>
           ))}
+        </Select>
+      </div>
+      <div>
+        <label htmlFor="applicant-late" className={labelClass}>
+          Waiting
+        </label>
+        <Select id="applicant-late" name="late" defaultValue={filters.late ?? ""}>
+          <option value="">Any time</option>
+          <option value="yes">Too long</option>
         </Select>
       </div>
       <AppliedDates from={filters.from} to={filters.to} today={todayIn()} labelClass={labelClass} />

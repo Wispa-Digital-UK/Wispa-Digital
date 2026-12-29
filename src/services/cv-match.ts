@@ -33,20 +33,20 @@ export async function getCvMatch(actor: AdminActor, applicationId: string): Prom
     `select a.job_id, s.enabled, a.screening_allowed, s.weight_required, s.weight_experience, s.weight_preferred,
        s.weight_portfolio, s.weight_qualifications, a.screening_override, u.name as override_by_name, a.screening_override_at,
        t.status as task_status, t.error as task_error, ${CURRENT_SCORING_SQL} is not null as approved, ${OUTDATED_SQL} as outdated,
-       (select json_agg(x order by x.created_at desc) from (
+       (select json_agg(x order by x.latest desc, x.created_at desc) from (
           select e.id, e.score, e.part_required, e.part_experience, e.part_preferred, e.part_portfolio, e.part_qualifications, e.assessments,
-            e.matched_skills, e.experience_years, e.experience_summary, e.summary, e.needs_review, e.review_reasons, e.created_at,
+            e.matched_skills, e.experience_years, e.experience_summary, e.summary, e.needs_review, e.review_reasons, e.created_at, e.latest,
             c.version as criteria_version, c.min_experience_years, ru.name as requested_by_name,
             e.scoring_id, v.version as scoring_version, e.total, e.total_high, e.suggestion, e.result, v.setup
           from ${CV_SCREENINGS_TABLE} e
           left join ${JOB_SCREENING_CRITERIA_TABLE} c on c.id = e.criteria_id
           left join ${JOB_SCORING_TABLE} v on v.id = e.scoring_id
           left join ${USERS_TABLE} ru on ru.id = e.requested_by
-          where e.application_id = a.id order by e.created_at desc limit ${HISTORY}
+          where e.application_id = a.id order by e.latest desc, e.created_at desc limit ${HISTORY}
         ) x) as screenings,
        (select json_build_object('id', o.id, 'name', o.name)
         from ${JOB_APPLICATIONS_TABLE} o left join ${CV_SCREENINGS_TABLE} n on n.application_id = o.id and n.latest
-        where o.job_id = a.job_id and o.status = 'new' and o.id <> a.id
+        where o.job_id = a.job_id and o.status = 'new' and o.id <> a.id and o.joined_to is null
         order by coalesce(n.total, n.score) desc nulls last, o.created_at limit 1) as next
      from ${JOB_APPLICATIONS_TABLE} a
      left join ${JOB_SCREENING_TABLE} s on s.job_id = a.job_id
@@ -84,7 +84,7 @@ export async function getCvMatch(actor: AdminActor, applicationId: string): Prom
 /** Someone's current score with the setup it came from; null for one without, or from before jobs had a setup. */
 const currentResult = (client: Queryable, id: string) =>
   queryOne<CurrentResultRow>(
-    `select r.job_id, r.scoring_id, v.setup, r.result, r.review_reasons
+    `select r.job_id, r.scoring_id, v.setup, r.result, r.review_reasons, r.source_id
      from ${CV_SCREENINGS_TABLE} r join ${JOB_SCORING_TABLE} v on v.id = r.scoring_id
      where r.application_id = $1 and r.latest and r.result is not null`,
     [id],
@@ -101,7 +101,14 @@ async function saveCorrections(client: Queryable, actor: AdminActor, id: string,
   );
   const kept = await queryOne<{ corrections: Partial<CvFacts> }>(`select ${CORRECTIONS_SQL} as corrections from ${JOB_APPLICATIONS_TABLE} a where a.id = $1`, [id], client);
   const scored = scoreFound(row.setup, { ...row.result, corrected: true }, kept?.corrections ?? {}, reviewReasons);
-  await saveScored(client, [{ applicationId: id, jobId: row.job_id, scoringId: row.scoring_id, requestedBy: actor.userId, scored }]);
+  await saveScored(client, [{ applicationId: id, jobId: row.job_id, scoringId: row.scoring_id, requestedBy: actor.userId, sourceId: row.source_id, scored }]);
+  // Their other CVs for this job are checked again with the correction, so the highest score is still a fair one.
+  const others = await query<{ id: string }>(
+    `select a.id from ${JOB_APPLICATIONS_TABLE} a where (a.id = $1 or a.joined_to = $1) and exists (select 1 from ${JOB_APPLICATIONS_TABLE} j where j.joined_to = $1)`,
+    [id],
+    client,
+  );
+  for (const other of others) await queueApplication(client, other.id, actor.userId);
   // A check going on right now started without this correction, so it starts again.
   await query(`update ${CV_SCREENING_TASKS_TABLE} set status = 'queued' where application_id = $1 and status = 'checking'`, [id], client);
   return scored;
@@ -224,12 +231,14 @@ export async function setScreeningAllowed(actor: AdminActor, id: string, allowed
     const current = await lockApplicant(client, id);
     const enabled = current.enabled ?? false;
     if (current.screening_allowed === allowed) return enabled;
-    await query(`update ${JOB_APPLICATIONS_TABLE} set screening_allowed = $2 where id = $1`, [id, allowed], client);
+    // It is the person who says yes or no, so it covers every CV they sent for this job.
+    const members = await query<{ id: string }>(`update ${JOB_APPLICATIONS_TABLE} set screening_allowed = $2 where id = $1 or joined_to = $1 returning id`, [id, allowed], client);
+    const ids = members.map((member) => member.id);
     if (allowed) {
-      await queueApplication(client, id, actor.userId);
+      for (const member of ids) await queueApplication(client, member, actor.userId);
     } else {
-      await query(`delete from ${CV_SCREENING_TASKS_TABLE} where application_id = $1`, [id], client);
-      await query(`delete from ${CV_SCREENINGS_TABLE} where application_id = $1`, [id], client);
+      await query(`delete from ${CV_SCREENING_TASKS_TABLE} where application_id = any($1::uuid[])`, [ids], client);
+      await query(`delete from ${CV_SCREENINGS_TABLE} where application_id = any($1::uuid[])`, [ids], client);
     }
     await logActivity(client, actor, {
       action: "update",
@@ -255,7 +264,10 @@ export async function recheckCv(actor: AdminActor, id: string): Promise<void> {
     const current = await lockApplicant(client, id);
     if (!current.enabled) throw new ConflictError("CV screening is switched off for this job. Switch it on in the job’s scoring setup first.");
     if (!current.screening_allowed) throw new ConflictError(`${current.name} hasn’t been told about the automatic CV check, so their CV isn’t checked.`);
-    if (!(await queueApplication(client, id, actor.userId))) throw new ConflictError("This CV is already being checked.");
+    const members = await query<{ id: string }>(`select id from ${JOB_APPLICATIONS_TABLE} where id = $1 or joined_to = $1`, [id], client);
+    let queued = 0;
+    for (const member of members) if (await queueApplication(client, member.id, actor.userId)) queued += 1;
+    if (!queued) throw new ConflictError("This CV is already being checked.");
     await logActivity(client, actor, { action: "update", entityType: ENTITY, entityId: id, summary: `Asked for ${current.name}’s CV to be checked again` });
   });
 }

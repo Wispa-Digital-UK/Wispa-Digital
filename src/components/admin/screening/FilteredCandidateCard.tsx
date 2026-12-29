@@ -22,7 +22,7 @@ export function FilteredCandidateCard({ candidate, openHref, canEdit, canSchedul
   const review = task && !checking ? (task.error ?? "Read this CV yourself.") : candidate.reviewReasons.join(" ");
   const unchecked = uncheckedLabel(candidate);
   return (
-    <ApplicantStageProvider applicationId={candidate.id} name={candidate.name} status={candidate.status} suggestion={suggestion} changedAt={candidate.statusChangedAt} canSchedule={canSchedule} stay>
+    <ApplicantStageProvider application={candidate} canSchedule={canSchedule} stay>
       <li className="flex gap-4 px-5 py-5 max-sm:flex-wrap">
         {canEdit ? (
           <span className="pt-4">

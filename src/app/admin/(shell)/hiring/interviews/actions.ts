@@ -20,6 +20,7 @@ import {
   completeInterview,
   deleteInterview,
   listInterviewSlots,
+  markNoShow,
   rescheduleInterview,
   resendInterviewEmail,
   scheduleInterview,
@@ -87,6 +88,14 @@ export async function completeInterviewAction(id: string): Promise<ActionResult>
     const actor = await requireAdmin();
     await completeInterview(actor, parseId(id));
     return { ok: true, message: "Marked as done. Interviewers still to give feedback have been asked." };
+  });
+}
+
+export async function markNoShowAction(id: string): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await requireAdmin();
+    await markNoShow(actor, parseId(id));
+    return { ok: true, message: "Marked as a no show. You can book the round again." };
   });
 }
 

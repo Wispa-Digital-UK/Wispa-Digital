@@ -3,7 +3,7 @@ import { after, before, beforeEach, describe, mock, test } from "node:test";
 import { Window } from "happy-dom";
 import { act, createElement, type ComponentProps, type FunctionComponent } from "react";
 import type { Root } from "react-dom/client";
-import { goesAgainst, goesBack, needsReason } from "@/lib/decisions";
+import { backStages, goesAgainst, goesBack, moveProblem, needsReason, nextStages } from "@/lib/decisions";
 import type { ActionResult } from "@/types/actions";
 import { APPLICATION_STATUSES, type ApplicationStatus } from "@/types/models/inbox";
 import { SUGGESTIONS, type Suggestion } from "@/types/models/scoring";
@@ -37,15 +37,44 @@ describe("when a move needs a reason", () => {
   test("going back to an earlier stage always does, whatever is suggested", () => {
     for (const suggestion of [...SUGGESTIONS, null]) for (const to of ["shortlisted", "waitlist", "new"] as const) assert.ok(needsReason(suggestion, "interviewing", to), `${suggestion} to ${to}`);
     assert.equal(goesBack("waitlist", "shortlisted"), false);
-    assert.equal(goesBack("rejected", "new"), false, "leaving Rejected is reopening");
+    assert.equal(goesBack("rejected", "new"), true, "reopening needs a reason");
     assert.equal(needsReason("accept", "interviewing", "selected"), false);
+  });
+});
+
+describe("where someone can go", () => {
+  test("each stage leads only where the workbook says", () => {
+    const next = Object.fromEntries(APPLICATION_STATUSES.map((status) => [status, [...nextStages({ status, hired: false })]]));
+    assert.deepEqual(next, {
+      new: ["shortlisted", "waitlist", "rejected", "withdrawn"],
+      shortlisted: ["interviewing", "rejected", "withdrawn"],
+      waitlist: ["shortlisted", "rejected", "withdrawn"],
+      interviewing: ["selected", "rejected", "withdrawn"],
+      selected: ["rejected", "withdrawn"],
+      rejected: ["talent_pool"],
+      talent_pool: ["shortlisted"],
+      withdrawn: [],
+    });
+  });
+
+  test("moving back goes to earlier stages, or to where a closed application was", () => {
+    assert.deepEqual(backStages({ status: "interviewing", cameFrom: null, hired: false }), ["new", "waitlist", "shortlisted"]);
+    assert.deepEqual(backStages({ status: "withdrawn", cameFrom: "interviewing", hired: false }), ["interviewing"]);
+    assert.deepEqual(backStages({ status: "rejected", cameFrom: null, hired: false }), ["new"]);
+  });
+
+  test("a move that isn't allowed is explained, and nobody moves once hired", () => {
+    const place = { status: "new" as const, cameFrom: null, hired: false };
+    assert.equal(moveProblem("Ada", place, "shortlisted"), null);
+    assert.equal(moveProblem("Ada", place, "selected"), "Ada can’t go from New to Selected. From here they can go to Shortlisted, Waitlist, Rejected or Withdrawn.");
+    assert.equal(moveProblem("Ada", { ...place, status: "selected", hired: true }, "withdrawn"), "Ada is hired, so their stage can’t change.");
   });
 });
 
 describe("deciding on the profile", () => {
   let root: Root | undefined;
   let host: HTMLElement;
-  let render: (suggestion: Suggestion | null, status?: ApplicationStatus) => Promise<void>;
+  let render: (suggestion: Suggestion | null, status?: ApplicationStatus, hired?: boolean) => Promise<void>;
 
   const dialog = () => document.querySelector("dialog");
   const press = (label: string, within: ParentNode = document) =>
@@ -73,7 +102,7 @@ describe("deciding on the profile", () => {
     const { StagePicker } = await import("@/components/admin/ats/StagePicker");
     const { DecisionBox } = await import("@/components/admin/scoring/DecisionBox");
     const Provider = ApplicantStageProvider as FunctionComponent<Omit<ComponentProps<typeof ApplicantStageProvider>, "children">>;
-    render = async (suggestion, status = "new") => {
+    render = async (suggestion, status = "new", hired = false) => {
       if (root) await act(async () => root!.unmount());
       host = document.createElement("div");
       document.body.replaceChildren(host);
@@ -82,7 +111,10 @@ describe("deciding on the profile", () => {
         root!.render(
           createElement(
             Provider,
-            { applicationId: "ada", name: "Ada", status, suggestion, changedAt: null, canSchedule: true },
+            {
+              application: { id: "ada", name: "Ada", status, suggestion, statusChangedAt: null, rejectedFrom: null, withdrawnFrom: null, hiringProgress: hired ? "hired" : null },
+              canSchedule: true,
+            },
             createElement(DecisionBox, { application: { score: 96, oldScoring: false }, match: null, canEdit: true, canDecide: true, nextHref: null }),
             createElement(StagePicker, { applicationId: "ada" }),
             createElement(ScheduleLink, { applicationId: "ada", booked: false }),
@@ -213,34 +245,37 @@ describe("deciding on the profile", () => {
     for (const status of APPLICATION_STATUSES) {
       await render("reject", status);
       assert.match(schedule()?.className ?? "", /min-w-40/, status);
-      assert.equal(schedule()?.getAttribute("aria-disabled") ?? null, ["new", "waitlist", "rejected"].includes(status) ? "true" : null, status);
+      assert.equal(schedule()?.getAttribute("aria-disabled") ?? null, ["new", "waitlist", "rejected", "talent_pool", "withdrawn"].includes(status) ? "true" : null, status);
     }
     await render("reject", "rejected");
-    assert.match(schedule()?.textContent ?? "", /Reopen them first/);
+    assert.match(schedule()?.textContent ?? "", /Move them back first/);
   });
 
-  test("the decision box and the Stage card allow the same moves in every stage, and say the rule", async () => {
+  test("the decision box offers only next steps in every stage, and the Stage card says the rule", async () => {
     for (const status of APPLICATION_STATUSES) {
       await render(null, status);
       const box = (label: RegExp) => [...host.querySelectorAll("button")].find((button) => label.test(button.textContent?.trim() ?? ""))!.disabled;
-      assert.equal(box(/^Shortlist/), status === "shortlisted", `Shortlist in ${status}`);
-      assert.equal(box(/waitlist$/i), status === "waitlist", `Waitlist in ${status}`);
-      assert.equal(box(/^Reject/), status === "rejected", `Reject in ${status}`);
-      assert.match(host.querySelector("fieldset")!.textContent ?? "", /going back a stage .* asks for a reason/);
+      assert.equal(box(/^Shortlist/), !nextStages({ status, hired: false }).includes("shortlisted"), `Shortlist in ${status}`);
+      assert.equal(box(/waitlist$/i), !nextStages({ status, hired: false }).includes("waitlist"), `Waitlist in ${status}`);
+      assert.equal(box(/^Reject/), !nextStages({ status, hired: false }).includes("rejected"), `Reject in ${status}`);
+      assert.match(host.querySelector("fieldset")!.textContent ?? "", /moving back or going against the suggestion asks for a reason/);
     }
   });
 
-  test("going back from Interviewing asks why, from the box and from the Stage card alike", async () => {
-    for (const go of [() => press("Waitlist", host), () => pick("waitlist")]) {
-      saves.length = 0;
-      await render("waitlist", "interviewing");
-      await go();
-      assert.match(dialog()?.textContent ?? "", /back to an earlier stage/);
-      await press("Need to ask them something first", dialog()!);
-      await press("Move to Waitlist", dialog()!);
-      assert.deepEqual(saves.map(({ to, reason }) => [to, reason]), [["waitlist", "Need to ask them something first"]]);
-      await answer(0, { ok: true });
-    }
+  test("moving back from Interviewing asks why", async () => {
+    await render("waitlist", "interviewing");
+    await pick("waitlist");
+    assert.match(dialog()?.textContent ?? "", /back to an earlier stage/);
+    await press("Need to ask them something first", dialog()!);
+    await press("Move to Waitlist", dialog()!);
+    assert.deepEqual(saves.map(({ to, reason }) => [to, reason]), [["waitlist", "Need to ask them something first"]]);
+    await answer(0, { ok: true });
+  });
+
+  test("someone hired has nowhere to go", async () => {
+    await render("accept", "selected", true);
+    assert.deepEqual([...host.querySelectorAll("fieldset input")].map((input) => input.getAttribute("value")), ["selected"]);
+    assert.match(host.querySelector("fieldset")!.textContent ?? "", /They are hired/);
   });
 
   test("the box says it is only a suggestion", async () => {

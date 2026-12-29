@@ -35,7 +35,7 @@ const ghostAction = cn(action, "bg-ink-950/[0.04] text-ink-800 ring-1 ring-ink-9
 export function ApplicantPanel({ application, notes, cvUrl, cvPreviewUrl, match, canEdit, canDecide, canSchedule, failed, onRetry, actorId, canDeleteAnyNote, closeHref }: ApplicantPanelProps) {
   const loading = notes === null && !failed;
   return (
-    <ApplicantStageProvider applicationId={application.id} name={application.name} status={application.status} suggestion={application.suggestion} changedAt={application.statusChangedAt} canSchedule={canSchedule}>
+    <ApplicantStageProvider application={application} canSchedule={canSchedule}>
       <div className="relative overflow-hidden px-6 pt-6 pb-5">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_80%_at_100%_0%,rgb(45_212_191/0.16),transparent_70%)]" aria-hidden="true" />
         <div className="relative flex items-center gap-4">

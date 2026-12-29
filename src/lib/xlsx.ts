@@ -103,7 +103,7 @@ export function reportSheets({ title, subtitle, summary, evaluation, matrix, rub
     {
       name: "Duplicates Log",
       widths: [28, 32, 36, 48],
-      rows: [headerOf(duplicates), ...(duplicates.rows.length ? bodyOf(duplicates) : [[{ value: "Not available yet", style: "text" } satisfies SheetCell]])],
+      rows: [headerOf(duplicates), ...(duplicates.rows.length ? bodyOf(duplicates) : [[{ value: "Nobody sent more than one CV", style: "text" } satisfies SheetCell]])],
       freeze: { rows: 1, columns: 0 },
     },
   ];

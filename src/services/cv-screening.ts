@@ -7,6 +7,7 @@ import { readCv } from "@/lib/cv-text";
 import { todayIn } from "@/lib/dates";
 import { query, queryOne, transaction } from "@/lib/db";
 import { downloadObject, privateBucket } from "@/lib/storage";
+import { JOB_OPENINGS_TABLE } from "@/models/content";
 import { JOB_SCORING_TABLE, JOB_SCREENING_CRITERIA_TABLE, JOB_SCREENING_TABLE } from "@/models/hiring";
 import { JOB_APPLICATIONS_TABLE } from "@/models/inbox";
 import { CV_SCREENING_TASKS_TABLE, CV_SCREENING_WORKER_TABLE, CV_SCREENINGS_TABLE, CURRENT_SCORING_SQL, OLD_SCORE_SQL } from "@/models/screening";
@@ -28,7 +29,7 @@ export const READERS = 4;
 /** Longer than a run can last, so only a crashed run ever holds it to the end. */
 const LEASE = "interval '6 minutes'";
 
-/** Takes the next CVs in line, with what their job uses now: its approved setup, or else its earlier criteria. */
+/** Takes the next CVs in line, leaving those of paused jobs where they are, with what their job uses now: its approved setup, or else its earlier criteria. */
 async function claim(): Promise<ClaimedTaskRow[]> {
   return query<ClaimedTaskRow>(
     `with picked as (
@@ -37,6 +38,7 @@ async function claim(): Promise<ClaimedTaskRow[]> {
        from ${CV_SCREENING_TASKS_TABLE} t
        join ${JOB_SCREENING_TABLE} s on s.job_id = t.job_id and s.enabled
        join ${JOB_APPLICATIONS_TABLE} a on a.id = t.application_id and a.screening_allowed
+       join ${JOB_OPENINGS_TABLE} j on j.id = t.job_id and j.status <> 'paused'
        where t.status = 'queued' and t.run_after <= now()
        order by t.created_at limit ${BATCH_SIZE} for update of t skip locked
      ), claimed as (
@@ -45,7 +47,7 @@ async function claim(): Promise<ClaimedTaskRow[]> {
        returning t.application_id, t.criteria_id, t.scoring_id
      )
      select q.application_id, v.setup, ${CORRECTIONS_SQL} as corrections, c.required_skills, c.preferred_skills, c.min_experience_years, c.certifications, c.qualifications, c.portfolio,
-       a.name, a.email, a.phone, a.cover_letter, a.portfolio_url, a.screening_answers, a.cv_path
+       a.name, a.email, a.phone, a.cover_letter, a.portfolio_url, a.screening_answers, a.cv_path, a.cv_hash
      from claimed q
      join ${JOB_APPLICATIONS_TABLE} a on a.id = q.application_id
      left join ${JOB_SCORING_TABLE} v on v.id = q.scoring_id
@@ -173,15 +175,16 @@ async function saveOld(client: Queryable, outcomes: CvOutcome[]): Promise<void> 
   await query(
     `insert into ${CV_SCREENINGS_TABLE}
          (application_id, job_id, criteria_id, score, part_required, part_experience, part_preferred, part_portfolio, part_qualifications,
-          assessments, matched_skills, experience_years, experience_summary, summary, needs_review, review_reasons, requested_by)
+          assessments, matched_skills, experience_years, experience_summary, summary, needs_review, review_reasons, requested_by, cv_path, cv_filename)
        select t.application_id, t.job_id, t.criteria_id, ${OLD_SCORE_SQL}, r.part_required, r.part_experience, r.part_preferred, r.part_portfolio,
          r.part_qualifications, r.assessments, r.matched_skills, r.experience_years, r.experience_summary, r.summary,
-         cardinality(r.review_reasons) > 0 or ${OLD_SCORE_SQL} is null, r.review_reasons, t.requested_by
+         cardinality(r.review_reasons) > 0 or ${OLD_SCORE_SQL} is null, r.review_reasons, t.requested_by, a.cv_path, a.cv_filename
        from jsonb_to_recordset($1::jsonb) as r(id uuid, part_required real, part_experience real, part_preferred real, part_portfolio real,
          part_qualifications real, assessments jsonb, matched_skills text[], experience_years real, experience_summary text, summary text,
          review_reasons text[])
        join ${CV_SCREENING_TASKS_TABLE} t on t.application_id = r.id
-       join ${JOB_SCREENING_TABLE} s on s.job_id = t.job_id`,
+       join ${JOB_SCREENING_TABLE} s on s.job_id = t.job_id
+       join ${JOB_APPLICATIONS_TABLE} a on a.id = r.id`,
     [JSON.stringify(rows)],
     client,
   );

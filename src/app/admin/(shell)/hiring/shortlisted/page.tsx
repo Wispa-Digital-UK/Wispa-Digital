@@ -127,7 +127,7 @@ export default async function ShortlistedPage({ searchParams }: PageProps<"/admi
                   />
                 ) : null}
                 {canDecide ? (
-                  <ApplicantStageProvider applicationId={candidate.id} name={candidate.name} status={candidate.status} suggestion={candidate.suggestion} changedAt={candidate.statusChangedAt}>
+                  <ApplicantStageProvider application={candidate}>
                     <RejectButton />
                   </ApplicantStageProvider>
                 ) : null}

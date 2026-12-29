@@ -1,7 +1,7 @@
 import { ExternalLink, Mail, Phone } from "lucide-react";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-import { addApplicationNoteAction, deleteApplicationAction, deleteApplicationNoteAction, reopenApplicantAction, retryCandidateEmailAction } from "@/app/admin/(shell)/hiring/applicants/actions";
+import { notFound, redirect } from "next/navigation";
+import { addApplicationNoteAction, deleteApplicationAction, deleteApplicationNoteAction, retryCandidateEmailAction } from "@/app/admin/(shell)/hiring/applicants/actions";
 import { ActivityTimeline } from "@/components/admin/activity/ActivityTimeline";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { ApplicantStageProvider } from "@/components/admin/ats/ApplicantStageProvider";
@@ -20,12 +20,15 @@ import { CvDownloadButton } from "@/components/admin/hiring/CvDownloadButton";
 import { DepartmentChip } from "@/components/admin/hiring/DepartmentChip";
 import { DocumentList } from "@/components/admin/hiring/DocumentList";
 import { FeedbackList } from "@/components/admin/hiring/FeedbackList";
-import { HiringProgressSelect } from "@/components/admin/hiring/HiringProgressSelect";
 import { RejectionReasonDialog } from "@/components/admin/hiring/RejectionReasonDialog";
+import { ReopenDialog } from "@/components/admin/hiring/ReopenDialog";
 import { SourceSelect } from "@/components/admin/hiring/SourceSelect";
 import { WhatsAppButton } from "@/components/admin/hiring/WhatsAppButton";
 import { NoteForm } from "@/components/admin/notes/NoteForm";
 import { NoteList } from "@/components/admin/notes/NoteList";
+import { OfferCard } from "@/components/admin/offers/OfferCard";
+import { SamePersonCard } from "@/components/admin/people/SamePersonCard";
+import { TalentPoolCard } from "@/components/admin/people/TalentPoolCard";
 import { ActionButton } from "@/components/admin/row-actions";
 import { DecisionBox } from "@/components/admin/scoring/DecisionBox";
 import { DecisionList } from "@/components/admin/scoring/DecisionList";
@@ -34,22 +37,28 @@ import { SectionTabs } from "@/components/admin/shell/SectionTabs";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { LocalTime } from "@/components/ui/LocalTime";
-import { atsStages } from "@/config/ats";
+import { stageEmails } from "@/config/ats";
 import { applicationSources } from "@/config/hiring";
 import { linksOf } from "@/lib/candidate-links";
+import { todayIn } from "@/lib/dates";
 import { canSendEmail } from "@/lib/email";
 import { applicantHref, applicantsHref, hiringPaths } from "@/lib/hiring-links";
 import { interviewStep } from "@/lib/interviews";
 import { can } from "@/lib/permissions";
 import { requirePermission } from "@/lib/session";
 import { externalHref } from "@/lib/url";
+import { firstParam } from "@/lib/utils";
 import { whatsappCountryFor, whatsappMessage, whatsappValues } from "@/lib/whatsapp";
 import { idSchema } from "@/lib/validations/common";
 import { getApplicantHistory, getApplication, listApplicationNotes, listDecisions } from "@/services/applicants";
 import { listApplicantEmails } from "@/services/candidate-emails";
 import { getCvMatch } from "@/services/cv-match";
+import { getSamePerson } from "@/services/duplicates";
+import { getHiringSettings } from "@/services/hiring-settings";
 import { listApplicantDocuments } from "@/services/hr-documents";
 import { listApplicantFeedback, listApplicantInterviews } from "@/services/interviews";
+import { getOfferPanel } from "@/services/offers";
+import { listJobsFor } from "@/services/talent-pool";
 import { getBillingSender } from "@/services/site-settings";
 
 export const metadata: Metadata = { title: "Applicant" };
@@ -63,7 +72,7 @@ export default async function ApplicantProfilePage({ params, searchParams }: Pag
   const [{ id }, query] = await Promise.all([params, searchParams]);
   if (!idSchema.safeParse(id).success) notFound();
   const canSeeFeedback = can(actor, "interviews:view");
-  const [application, notes, history, emails, interviews, feedback, documents, sender, match, decisions] = await Promise.all([
+  const [application, notes, history, emails, interviews, feedback, documents, sender, match, decisions, samePerson, offers, settings] = await Promise.all([
     getApplication(actor, id),
     listApplicationNotes(actor, id),
     getApplicantHistory(actor, id),
@@ -74,8 +83,12 @@ export default async function ApplicantProfilePage({ params, searchParams }: Pag
     getBillingSender(),
     getCvMatch(actor, id),
     listDecisions(actor, id),
+    getSamePerson(actor, id),
+    getOfferPanel(actor, id),
+    getHiringSettings(),
   ]);
   if (!application) notFound();
+  if (application.joinedTo) redirect(applicantHref(application.joinedTo));
 
   const canEdit = can(actor, "applicants:edit");
   const canDecide = can(actor, "applicants:decide");
@@ -83,6 +96,10 @@ export default async function ApplicantProfilePage({ params, searchParams }: Pag
   const status = application.status;
   const step = interviewStep(interviews, new Date());
   const emailProps = { applicationId: id, name: application.name, email: application.email, jobTitle: application.jobTitle, emailReady };
+  // The email HR came to write, from the message after a move.
+  const opens = firstParam(query.email);
+  const stageEmail = status === "rejected" ? undefined : stageEmails[status];
+  const poolJobs = status === "talent_pool" && canDecide ? await listJobsFor(actor, id) : [];
   const canSchedule = can(actor, "interviews:create");
   // Moved to Interviewing with nothing booked: ask for a time over WhatsApp first, else just say hello.
   const whatsapp = application.phone ? (
@@ -106,7 +123,7 @@ export default async function ApplicantProfilePage({ params, searchParams }: Pag
   ) : null;
 
   return (
-    <ApplicantStageProvider applicationId={id} name={application.name} status={status} suggestion={application.suggestion} changedAt={application.statusChangedAt} canSchedule={canSchedule}>
+    <ApplicantStageProvider application={application} canSchedule={canSchedule}>
       <SectionTabs section="hiring" current={hiringPaths.applicants} />
       <AdminPageHeader
         title={application.name}
@@ -142,16 +159,36 @@ export default async function ApplicantProfilePage({ params, searchParams }: Pag
           </Card>
 
           {status === "selected" ? (
+            <OfferCard
+              {...emailProps}
+              progress={application.hiringProgress}
+              hiredAt={application.hiredAt}
+              panel={offers}
+              offerDays={settings.limits.offer}
+              canDecide={canDecide}
+            />
+          ) : null}
+
+          {status === "talent_pool" ? (
+            <TalentPoolCard applicationId={id} name={application.name} keepUntil={application.keepUntil} today={todayIn()} jobs={poolJobs} canDecide={canDecide} />
+          ) : null}
+
+          {stageEmail && canEdit ? (
             <Card>
-              <CardHeader title="Hiring progress" description={atsStages.selected.hint} />
-              <CardBody className="flex flex-wrap items-center gap-3">
-                {canDecide ? <HiringProgressSelect applicationId={id} progress={application.hiringProgress} /> : null}
-                {canDecide ? <CandidateEmailDialog {...emailProps} template="offer" label="Offer email" /> : null}
-                {application.hiredAt ? (
-                  <Badge tone="success">
-                    Hired <LocalTime value={application.hiredAt} format="date" />
-                  </Badge>
-                ) : null}
+              <CardBody className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-ink-600">
+                  {status === "withdrawn" ? (
+                    <>
+                      They withdrew{application.withdrawnAt ? <> <LocalTime value={application.withdrawnAt} format="date" /></> : null}. Nothing was emailed.
+                    </>
+                  ) : (
+                    "Moving them here sent no email."
+                  )}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <CandidateEmailDialog {...emailProps} template={stageEmail.template} label={stageEmail.offer} startOpen={opens === stageEmail.template} />
+                  {status === "withdrawn" && canDecide ? <ReopenDialog applicationId={id} name={application.name} cameFrom={application.withdrawnFrom} /> : null}
+                </div>
               </CardBody>
             </Card>
           ) : null}
@@ -162,15 +199,7 @@ export default async function ApplicantProfilePage({ params, searchParams }: Pag
                 title="Rejected"
                 description={application.rejectedAt ? undefined : "Turned down."}
                 actions={
-                  canDecide ? (
-                    <ActionButton
-                      action={reopenApplicantAction.bind(null, id)}
-                      variant="ghost"
-                      confirm={{ title: `Reopen ${application.name}?`, body: "They go back to the stage they had reached. The rejection is cleared; the history keeps it.", confirmLabel: "Reopen" }}
-                    >
-                      Reopen
-                    </ActionButton>
-                  ) : null
+                  canDecide ? <ReopenDialog applicationId={id} name={application.name} cameFrom={application.rejectedFrom} /> : null
                 }
               />
               <CardBody className="grid gap-4 text-sm">
@@ -195,7 +224,7 @@ export default async function ApplicantProfilePage({ params, searchParams }: Pag
                 {canDecide ? (
                   <div className="flex flex-wrap gap-2">
                     <RejectionReasonDialog applicationId={id} reason={application.rejectionReason} />
-                    {application.rejectionEmailStatus !== "sent" ? <CandidateEmailDialog {...emailProps} template="rejection" label="Write rejection email" startOpen={query.email === "rejection"} /> : null}
+                    {application.rejectionEmailStatus !== "sent" ? <CandidateEmailDialog {...emailProps} template="rejection" label="Write rejection email" startOpen={opens === "rejection"} /> : null}
                   </div>
                 ) : null}
               </CardBody>
@@ -276,6 +305,8 @@ export default async function ApplicantProfilePage({ params, searchParams }: Pag
               {canEdit && !canDecide ? <p className="text-xs text-ink-500">Selecting or rejecting needs the Decide permission.</p> : null}
             </CardBody>
           </Card>
+
+          <SamePersonCard person={samePerson} canEdit={canEdit} />
 
           {decisions.length ? (
             <Card>

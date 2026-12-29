@@ -9,6 +9,8 @@ import { revalidateEntity } from "@/lib/revalidate";
 import { requireAdmin } from "@/lib/session";
 import { parseId, parsePosition } from "@/lib/validations/actions";
 import { jobIntentSchema, jobOpeningSchema, jobStatusChangeSchema } from "@/lib/validations/hiring";
+import { screenSoon } from "@/lib/screen-soon";
+import { askJobApproval, approveJob } from "@/services/job-approval";
 import { createJob, deleteJob, duplicateJob, moveJob, setJobStatus, updateJob } from "@/services/careers";
 import type { ActionResult, ActionState } from "@/types/actions";
 
@@ -44,7 +46,25 @@ export async function setJobStatusAction(id: string, change: unknown): Promise<A
     const parsed = jobStatusChangeSchema.parse(change);
     const { slug } = await setJobStatus(actor, parseId(id), parsed);
     revalidateEntity("jobs", [slug]);
+    // The CVs that waited while it was paused are checked now.
+    if (parsed === "reopen") screenSoon();
     return { ok: true, message: jobStatusChanges[parsed].done };
+  });
+}
+
+export async function askJobApprovalAction(id: string): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await requireAdmin();
+    const manager = await askJobApproval(actor, parseId(id));
+    return { ok: true, message: `${manager} has been asked.` };
+  });
+}
+
+export async function approveJobAction(id: string): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await requireAdmin();
+    await approveJob(actor, parseId(id));
+    return { ok: true, message: "Job approved. It can be published now." };
   });
 }
 

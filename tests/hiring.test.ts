@@ -8,7 +8,7 @@ import type { HiringTodo } from "@/types/hiring";
 import type { JobOpening } from "@/types/models/content";
 import type { ApplicantOverview, JobOverview, SalaryCurrency, SalaryPeriod } from "@/types/models/hiring";
 
-const quietJobs: JobOverview = { open: 0, draft: 0, paused: 0, closed: 0, openPositions: 0, closingSoon: 0, deadlinePassed: 0, quiet: 0 };
+const quietJobs: JobOverview = { open: 0, draft: 0, paused: 0, closed: 0, openPositions: 0, closingSoon: 0, deadlinePassed: 0, quiet: 0, filled: 0, toApprove: 0 };
 const quietApplicants: ApplicantOverview = {
   total: 0,
   new: 0,
@@ -17,6 +17,10 @@ const quietApplicants: ApplicantOverview = {
   interviewing: 0,
   selected: 0,
   rejected: 0,
+  talent_pool: 0,
+  withdrawn: 0,
+  late: 0,
+  offersEnding: 0,
   waiting: 0,
   ready: 0,
   unread: 0,
@@ -24,7 +28,7 @@ const quietApplicants: ApplicantOverview = {
   thisWeek: 0,
   lastWeek: 0,
 };
-const quiet: HiringTodo = { jobs: quietJobs, applicants: quietApplicants, toCheck: 0, feedbackDue: 0 };
+const quiet: HiringTodo = { jobs: quietJobs, applicants: quietApplicants, toCheck: 0, interviews: { feedback: 0, awaiting: 0 }, duplicates: 0 };
 
 describe("job status changes", () => {
   test("each status offers only the changes that apply to it", () => {
@@ -123,15 +127,37 @@ describe("the To do list", () => {
   test("lists nothing when nothing is waiting", () => assert.deepEqual(keys({}), []));
 
   test("candidates first, then interviews, then jobs", () => {
-    const applicants = { ...quietApplicants, ready: 5, unread: 1, toBook: 2 };
-    assert.deepEqual(keys({ applicants, jobs: { ...quietJobs, draft: 1 }, toCheck: 3, feedbackDue: 4 }), [["ready", 5], ["check", 3], ["unread", 1], ["book", 2], ["feedback", 4], ["draft", 1]]);
+    const applicants = { ...quietApplicants, late: 6, offersEnding: 7, ready: 5, unread: 1, toBook: 2 };
+    const jobs = { ...quietJobs, draft: 1, toApprove: 2, filled: 3 };
+    assert.deepEqual(keys({ applicants, jobs, toCheck: 3, duplicates: 8, interviews: { feedback: 4, awaiting: 9 } }), [
+      ["late", 6],
+      ["offers", 7],
+      ["ready", 5],
+      ["check", 3],
+      ["unread", 1],
+      ["book", 2],
+      ["duplicates", 8],
+      ["awaiting", 9],
+      ["feedback", 4],
+      ["approve", 2],
+      ["filled", 3],
+      ["draft", 1],
+    ]);
   });
 
   test("each line opens the list it counts", () => {
-    const items = hiringAttention({ ...quiet, applicants: { ...quietApplicants, ready: 1, toBook: 1 }, toCheck: 1, feedbackDue: 1 });
+    const items = hiringAttention({ ...quiet, applicants: { ...quietApplicants, late: 1, ready: 1, toBook: 1 }, toCheck: 1, duplicates: 1, interviews: { feedback: 1, awaiting: 1 } });
     assert.deepEqual(
       items.map((item) => item.href),
-      ["/admin/hiring/filtered?view=all&status=new", "/admin/hiring/filtered?view=check", "/admin/hiring/shortlisted", "/admin/hiring/interviews?view=feedback"],
+      [
+        "/admin/hiring/applicants?late=yes",
+        "/admin/hiring/filtered?view=all&status=new",
+        "/admin/hiring/filtered?view=check",
+        "/admin/hiring/shortlisted",
+        "/admin/hiring/duplicates",
+        "/admin/hiring/interviews?view=awaiting",
+        "/admin/hiring/interviews?view=feedback",
+      ],
     );
   });
 
@@ -141,8 +167,8 @@ describe("the To do list", () => {
   });
 
   test("leaves out what the person can't see", () => {
-    assert.deepEqual(keys({ jobs: null, feedbackDue: null, applicants: { ...quietApplicants, ready: 1 } }), [["ready", 1]]);
-    assert.deepEqual(keys({ applicants: null, toCheck: 9, feedbackDue: 1 }), [["feedback", 1]]);
+    assert.deepEqual(keys({ jobs: null, interviews: null, applicants: { ...quietApplicants, ready: 1 } }), [["ready", 1]]);
+    assert.deepEqual(keys({ applicants: null, toCheck: 9, duplicates: 9, interviews: { feedback: 1, awaiting: 0 } }), [["feedback", 1]]);
   });
 });
 

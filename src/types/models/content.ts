@@ -313,6 +313,7 @@ export interface JobOpeningRow {
   updated_at: Date;
   application_count?: number;
   new_application_count?: number;
+  hired_count?: number;
   position?: number;
 }
 
@@ -354,6 +355,7 @@ export interface JobOpening {
   sortOrder: number;
   applicationCount: number;
   newApplicationCount: number;
+  hiredCount: number;
   /** Its place in the whole list (0-based), for moving it up or down. */
   position: number;
   /** When it was first published, or created for a job never published. */

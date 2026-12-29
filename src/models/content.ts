@@ -201,6 +201,7 @@ export const toJobOpening = (row: JobOpeningRow): JobOpening => ({
   sortOrder: row.sort_order,
   applicationCount: row.application_count ?? 0,
   newApplicationCount: row.new_application_count ?? 0,
+  hiredCount: row.hired_count ?? 0,
   position: row.position ?? row.sort_order,
   postedAt: row.published_at ?? row.created_at,
   updatedAt: row.updated_at,

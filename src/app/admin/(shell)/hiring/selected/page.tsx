@@ -3,15 +3,13 @@ import type { Metadata } from "next";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { DataTable, RecordCell, TableActions } from "@/components/admin/data-table";
 import { ApplicantFilterBar } from "@/components/admin/hiring/ApplicantFilterBar";
-import { CandidateEmailDialog } from "@/components/admin/hiring/CandidateEmailDialog";
 import { DepartmentChip } from "@/components/admin/hiring/DepartmentChip";
-import { HiringProgressSelect } from "@/components/admin/hiring/HiringProgressSelect";
 import { SectionTabs } from "@/components/admin/shell/SectionTabs";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { LinkButton } from "@/components/ui/LinkButton";
 import { LocalTime } from "@/components/ui/LocalTime";
 import { hiringProgressSteps } from "@/config/hiring";
-import { canSendEmail } from "@/lib/email";
 import { applicantHref, hiringPaths } from "@/lib/hiring-links";
 import { can } from "@/lib/permissions";
 import { requirePermission } from "@/lib/session";
@@ -29,7 +27,6 @@ export default async function SelectedPage({ searchParams }: PageProps<"/admin/h
   const filters = { ...applicantFiltersSchema.parse(singleParams(await searchParams)), status: undefined };
   const [candidates, jobs, departments] = await Promise.all([listSelected(actor, filters), listJobOptions(actor), listDepartmentFilterOptions()]);
   const canDecide = can(actor, "applicants:decide");
-  const emailReady = canSendEmail();
   const hired = candidates.filter((candidate) => candidate.hiringProgress === "hired").length;
   const offersOut = candidates.filter((candidate) => candidate.hiringProgress === "offer_sent").length;
 
@@ -122,33 +119,21 @@ export default async function SelectedPage({ searchParams }: PageProps<"/admin/h
                 key: "progress",
                 header: "Progress",
                 sortValue: (candidate) => candidate.hiringProgress,
-                cell: (candidate) =>
-                  canDecide ? (
-                    <HiringProgressSelect applicationId={candidate.id} progress={candidate.hiringProgress} />
-                  ) : (
-                    <Badge tone={hiringProgressSteps[candidate.hiringProgress ?? "selected"].tone}>{hiringProgressSteps[candidate.hiringProgress ?? "selected"].label}</Badge>
-                  ),
+                cell: (candidate) => <Badge tone={hiringProgressSteps[candidate.hiringProgress ?? "selected"].tone}>{hiringProgressSteps[candidate.hiringProgress ?? "selected"].label}</Badge>,
               },
             ]}
             actions={(candidate) =>
-              canDecide ? (
+              canDecide && candidate.hiringProgress !== "hired" ? (
                 <TableActions label={candidate.name}>
-                  <CandidateEmailDialog
-                    applicationId={candidate.id}
-                    name={candidate.name}
-                    email={candidate.email}
-                    jobTitle={candidate.jobTitle}
-                    template="offer"
-                    label="Offer email"
-                    variant={candidate.offerEmail?.status === "sent" ? "ghost" : "secondary"}
-                    emailReady={emailReady}
-                  />
+                  <LinkButton href={applicantHref(candidate.id)} variant="secondary" size="sm">
+                    Open offer
+                  </LinkButton>
                 </TableActions>
               ) : null
             }
           />
         </section>
-        <p className="text-xs text-ink-500">Sending the offer email moves a candidate to “Offer sent”. Share the offer letter itself from Documents.</p>
+        <p className="text-xs text-ink-500">Write, approve and send an offer from the candidate’s profile. Share the offer letter itself from Documents.</p>
       </div>
     </>
   );
