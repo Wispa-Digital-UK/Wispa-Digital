@@ -5,7 +5,7 @@ import { initials } from "@/lib/text";
 import { cn, formatMoney } from "@/lib/utils";
 import type { LeadCardProps } from "@/types/admin";
 
-const tag = "inline-flex h-6 items-center gap-1 rounded-md px-1.25 font-medium ring-1 ring-inset [&_svg]:size-3";
+const tag = "board-tag";
 
 const quickButton =
   "grid size-7 place-items-center rounded-md text-ink-600 transition-colors duration-150 hover:bg-ink-950/[0.06] hover:text-ink-950 [&_svg]:size-3.5";

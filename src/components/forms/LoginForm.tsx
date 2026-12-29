@@ -27,7 +27,7 @@ export function LoginForm({ next, email: initialEmail = "", action = signInActio
       }}
     >
       {state && !state.ok ? (
-        <div className="flex gap-2.5 rounded-2xl border border-danger-600/20 bg-danger-50 px-4 py-3 text-sm text-danger-700" role="alert">
+        <div className="form-alert" role="alert">
           <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           {state.message}
         </div>

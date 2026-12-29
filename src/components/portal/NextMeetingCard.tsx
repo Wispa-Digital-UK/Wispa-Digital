@@ -17,7 +17,7 @@ export function NextMeetingCard({ meeting, showProject = false }: NextMeetingCar
       {meeting ? (
         <div className="space-y-4 px-5 py-4">
           <div className="flex items-start gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-500/10 text-accent-600" aria-hidden="true">
+            <span className="icon-tile" aria-hidden="true">
               <Video className="size-4.5" />
             </span>
             <div className="min-w-0 flex-1">

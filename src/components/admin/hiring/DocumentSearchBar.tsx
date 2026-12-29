@@ -20,7 +20,7 @@ export function DocumentSearchBar({ q, tag, tags, resetHref }: DocumentSearchBar
         <label htmlFor="document-search" className="sr-only">
           Search
         </label>
-        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-400" aria-hidden="true" />
+        <Search className="search-icon" aria-hidden="true" />
         <Input id="document-search" name="q" type="search" maxLength={100} defaultValue={q} placeholder="File, candidate, job or tag" className="pl-9" />
       </div>
       <div>

@@ -2,7 +2,7 @@
 export function SeoTabSkeleton() {
   return (
     <div className="grid animate-pulse gap-6 lg:grid-cols-[minmax(0,1fr)_380px]" role="status" aria-label="Loading">
-      <div className="overflow-hidden rounded-3xl bg-card shadow-soft ring-1 ring-line">
+      <div className="flush-card">
         <div className="flex items-center gap-4 border-b border-line px-5 py-5">
           <div className="size-14 rounded-full bg-ink-100" />
           <div className="space-y-2">

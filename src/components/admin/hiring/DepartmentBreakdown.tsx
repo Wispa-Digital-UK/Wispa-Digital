@@ -9,7 +9,7 @@ import type { DepartmentBreakdownProps } from "@/types/hiring";
 export function DepartmentBreakdown({ rows }: DepartmentBreakdownProps) {
   const most = Math.max(1, ...rows.map((row) => row.applicants));
   return (
-    <section aria-labelledby="hiring-departments" className="rounded-panel bg-card p-6 shadow-soft ring-1 ring-line ring-inset">
+    <section aria-labelledby="hiring-departments" className="panel-card">
       <h2 id="hiring-departments" className="text-lg">
         By department
       </h2>

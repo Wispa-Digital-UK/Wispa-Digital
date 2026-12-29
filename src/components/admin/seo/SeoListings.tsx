@@ -30,7 +30,7 @@ export function SeoListings({ entries, titleTemplate }: SeoListingsProps) {
       <div className="flex flex-wrap items-center gap-3 border-b border-line px-5 py-3">
         <label className="relative min-w-52 flex-1">
           <span className="sr-only">Search pages and posts</span>
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-400" aria-hidden="true" />
+          <Search className="search-icon" aria-hidden="true" />
           <Input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name or address" className="h-9 pl-9" />
         </label>
         <label className="inline-flex items-center gap-2 text-[13px] text-ink-700">

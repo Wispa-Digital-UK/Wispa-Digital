@@ -15,7 +15,7 @@ export function SearchConsoleCard({ summary }: SearchConsoleCardProps) {
   ];
 
   return (
-    <section aria-labelledby="search-console" className="overflow-hidden rounded-3xl bg-card shadow-soft ring-1 ring-line">
+    <section aria-labelledby="search-console" className="flush-card">
       <div className="flex flex-wrap items-center gap-3 border-b border-line px-5 py-4">
         <h2 id="search-console" className="flex items-center gap-2 text-sm font-semibold text-ink-950">
           <span className="grid size-5 place-items-center rounded-md bg-linear-to-br from-sky-400 to-emerald-400 text-[10px] font-bold text-white" aria-hidden="true">
