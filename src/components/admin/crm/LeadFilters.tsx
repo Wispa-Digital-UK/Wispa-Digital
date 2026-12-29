@@ -7,7 +7,7 @@ import { buttonClasses } from "@/lib/ui-classes";
 import type { LeadFiltersProps } from "@/types/admin";
 import { LEAD_PRIORITIES, LEAD_SOURCES } from "@/types/models/crm";
 
-const labelClass = "mb-1 block text-[11px] font-medium text-ink-500";
+const labelClass = "filter-label";
 
 /** Search and filters for the pipeline, as a plain GET form so every filtered view has its own link. */
 export function LeadFilters({ filters, view, team, resetHref }: LeadFiltersProps) {
@@ -21,7 +21,7 @@ export function LeadFilters({ filters, view, team, resetHref }: LeadFiltersProps
           Search
         </label>
         <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-400" aria-hidden="true" />
+          <Search className="search-icon" aria-hidden="true" />
           <Input id="lead-search" name="search" type="search" defaultValue={filters.search} placeholder="Name, email or company" className="pl-9" />
         </div>
       </div>

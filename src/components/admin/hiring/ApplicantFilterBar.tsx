@@ -8,7 +8,7 @@ import { todayIn } from "@/lib/dates";
 import type { ApplicantFilterBarProps } from "@/types/hiring";
 import { APPLICATION_STATUSES } from "@/types/models/inbox";
 
-const labelClass = "mb-1 block text-[11px] font-medium text-ink-500";
+const labelClass = "filter-label";
 
 /**
  * Search and filters for every applicant list, applied as they change; each filtered view has its own link. Dates are
@@ -32,7 +32,7 @@ export function ApplicantFilterBar({ action, filters, departments, jobs, showSta
           Search
         </label>
         <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-400" aria-hidden="true" />
+          <Search className="search-icon" aria-hidden="true" />
           <Input id="applicant-search" name="q" type="search" maxLength={100} defaultValue={filters.q} placeholder="Name or email" className="pl-9" />
         </div>
       </div>

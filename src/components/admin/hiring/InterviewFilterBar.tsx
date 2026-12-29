@@ -5,7 +5,7 @@ import { hiringPaths } from "@/lib/hiring-links";
 import type { InterviewFilterBarProps } from "@/types/hiring";
 import { INTERVIEW_STATUSES } from "@/types/models/hiring";
 
-const labelClass = "mb-1 block text-[11px] font-medium text-ink-500";
+const labelClass = "filter-label";
 
 /** Department, interviewer and status filters for the Interviews workspace, applied as they change; the tab and layout are kept. */
 export function InterviewFilterBar({ filters, departments, interviewers, resetHref }: InterviewFilterBarProps) {

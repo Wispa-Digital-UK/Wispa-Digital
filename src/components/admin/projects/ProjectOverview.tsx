@@ -10,7 +10,7 @@ import type { ProjectOverviewProps } from "@/types/admin";
 import { ProgressBar } from "./ProgressBar";
 import { LocalTime } from "@/components/ui/LocalTime";
 
-const linkClasses = "inline-flex items-center gap-1 text-[13px] font-medium text-accent-700 hover:underline";
+const linkClasses = "card-link";
 
 /** The workspace's first tab: four figures, what needs attention, milestones, the next meetings and the latest changes. */
 export function ProjectOverview({ project, summary, milestones, meetings, activity }: ProjectOverviewProps) {

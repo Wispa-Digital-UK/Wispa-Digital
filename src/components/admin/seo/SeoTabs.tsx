@@ -36,7 +36,7 @@ export function SeoTabs() {
             onClick={() => setClicked(tab.href)}
             className={cn(
               "inline-flex h-8 items-center rounded-lg px-3.5 text-[13px] font-medium whitespace-nowrap transition-colors duration-150",
-              active ? "bg-card text-ink-950 shadow-[0_1px_2px_rgb(10_15_29/0.08),0_0_0_1px_rgb(10_15_29/0.04)]" : "text-ink-500 hover:text-ink-900",
+              active ? "segment-active" : "text-ink-500 hover:text-ink-900",
             )}
           >
             {tab.label}

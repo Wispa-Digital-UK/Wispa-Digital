@@ -5,7 +5,7 @@ import { initials } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import type { ApplicantCardProps } from "@/types/admin";
 
-const tag = "inline-flex h-6 items-center gap-1 rounded-md px-1.25 font-medium ring-1 ring-inset [&_svg]:size-3";
+const tag = "board-tag";
 
 /** One applicant on the board: who, for which role, when, and their rating, notes and CV at a glance. Clicking opens the drawer. */
 export function ApplicantCard({ application, href, received, dragging }: ApplicantCardProps) {

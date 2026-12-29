@@ -6,7 +6,7 @@ import { employmentTypes } from "@/config/options";
 import { hiringPaths } from "@/lib/hiring-links";
 import type { JobFilterBarProps } from "@/types/hiring";
 
-const labelClass = "mb-1 block text-[11px] font-medium text-ink-500";
+const labelClass = "filter-label";
 
 /** Search and filters for the job list, applied as they change; every filtered view has its own link. */
 export function JobFilterBar({ filters, departments, locations, resetHref }: JobFilterBarProps) {
@@ -26,7 +26,7 @@ export function JobFilterBar({ filters, departments, locations, resetHref }: Job
           Search
         </label>
         <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-400" aria-hidden="true" />
+          <Search className="search-icon" aria-hidden="true" />
           <Input id="job-search" name="search" type="search" maxLength={100} defaultValue={filters.search} placeholder="Title, department or location" className="pl-9" />
         </div>
       </div>

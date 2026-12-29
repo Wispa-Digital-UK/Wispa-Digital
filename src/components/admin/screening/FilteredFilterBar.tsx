@@ -11,7 +11,7 @@ import { hiringPaths } from "@/lib/hiring-links";
 import type { FilteredFilterBarProps } from "@/types/screening";
 import { APPLICATION_STATUSES } from "@/types/models/inbox";
 
-const labelClass = "mb-1 block text-[11px] font-medium text-ink-500";
+const labelClass = "filter-label";
 const YEARS = [1, 2, 3, 5, 7, 10];
 
 /** Search, job and score for Filtered Candidates, with the rest folded away. Applied as they change; the tab stays. */
@@ -34,7 +34,7 @@ export function FilteredFilterBar({ filters, departments, jobs, resetHref }: Fil
           Search
         </label>
         <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-400" aria-hidden="true" />
+          <Search className="search-icon" aria-hidden="true" />
           <Input id="filtered-search" name="q" type="search" maxLength={100} defaultValue={filters.q} placeholder="Name or email" className="pl-9" />
         </div>
       </div>

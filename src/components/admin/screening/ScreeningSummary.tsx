@@ -16,7 +16,7 @@ export function ScreeningSummary({ overview, jobs }: ScreeningSummaryProps) {
     { label: "Upcoming interviews", value: overview.upcomingInterviews, href: hiringPaths.interviews },
   ];
   return (
-    <section aria-labelledby="hiring-screening" className="rounded-panel bg-card p-6 shadow-soft ring-1 ring-line ring-inset">
+    <section aria-labelledby="hiring-screening" className="panel-card">
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="hiring-screening" className="text-lg">
           CV screening

@@ -7,7 +7,7 @@ import type { DeadlineListProps } from "@/types/hiring";
 /** Open jobs with a deadline coming up, soonest first. Past it, a job drops off the Careers page on its own. */
 export function DeadlineList({ jobs, today }: DeadlineListProps) {
   return (
-    <section aria-labelledby="hiring-deadlines" className="rounded-panel bg-card p-6 shadow-soft ring-1 ring-line ring-inset">
+    <section aria-labelledby="hiring-deadlines" className="panel-card">
       <h2 id="hiring-deadlines" className="text-lg">
         Upcoming deadlines
       </h2>

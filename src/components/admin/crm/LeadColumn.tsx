@@ -42,15 +42,15 @@ export function LeadColumn({
         onDrop();
       }}
       className={cn(
-        "relative isolate flex max-h-[calc(100dvh-17rem)] min-h-[440px] flex-col overflow-hidden rounded-2xl border border-ink-950/[0.07] bg-ink-950/[0.02] transition-[border-color,background-color,box-shadow] duration-200",
-        over && "border-teal-400/60 bg-teal-400/[0.05] shadow-[0_0_0_4px_rgb(45_212_191/0.12)]",
+        "board-column max-h-[calc(100dvh-17rem)] min-h-[440px]",
+        over && "board-column-over",
       )}
     >
-      <div className={cn("pointer-events-none absolute inset-x-0 top-0 -z-10 h-32 bg-linear-to-b to-transparent", config.tint)} aria-hidden="true" />
-      <span className={cn("pointer-events-none absolute inset-x-8 top-0 h-px", config.dot)} aria-hidden="true" />
-      <header className="flex items-start gap-3 px-4 pt-4 pb-3">
+      <div className={cn("board-tint", config.tint)} aria-hidden="true" />
+      <span className={cn("board-line", config.dot)} aria-hidden="true" />
+      <header className="board-header">
         <div className="min-w-0 flex-1">
-          <h2 id={`lead-stage-${stage}`} className="flex items-center gap-2 text-sm font-semibold text-ink-950">
+          <h2 id={`lead-stage-${stage}`} className="board-title">
             <span className={cn("size-2 shrink-0 rounded-full", config.dot)} aria-hidden="true" />
             {config.label}
           </h2>
@@ -58,11 +58,11 @@ export function LeadColumn({
             {value ? <span className="font-semibold text-ink-700 tabular-nums">{formatMoney(value)}</span> : config.hint}
           </p>
         </div>
-        <span className="grid h-6 min-w-6 place-items-center rounded-lg bg-ink-950/[0.06] px-1.5 text-xs font-semibold text-ink-800 tabular-nums ring-1 ring-ink-950/[0.06] ring-inset">
+        <span className="board-count">
           {total}
         </span>
       </header>
-      <ul className="flex flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain px-2.5 pb-2.5">
+      <ul className="board-list">
         {items.map((lead) => (
           <li
             key={lead.id}
