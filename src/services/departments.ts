@@ -22,7 +22,7 @@ export async function listDepartments(actor: AdminActor): Promise<Department[]> 
     `select d.id, d.name, d.slug, d.color, d.active, d.created_at,
        count(j.id)::int as job_count,
        count(j.id) filter (where j.status = 'open')::int as open_job_count,
-       (select count(*)::int from ${JOB_APPLICATIONS_TABLE} a join ${JOB_OPENINGS_TABLE} aj on aj.id = a.job_id where aj.department_id = d.id)
+       (select count(*)::int from ${JOB_APPLICATIONS_TABLE} a join ${JOB_OPENINGS_TABLE} aj on aj.id = a.job_id where aj.department_id = d.id and a.joined_to is null)
          as applicant_count
      from ${DEPARTMENTS_TABLE} d left join ${JOB_OPENINGS_TABLE} j on j.department_id = d.id
      group by d.id order by lower(d.name)`,

@@ -1,29 +1,42 @@
 "use server";
 
 import { z } from "zod";
-import { runAction } from "@/lib/actions";
+import { atsStages } from "@/config/ats";
+import { TOTAL_POINTS } from "@/config/scoring";
+import { formObject, runAction } from "@/lib/actions";
+import { suggestionText } from "@/lib/cv-match";
 import { assertCan } from "@/lib/permissions";
 import { screenSoon } from "@/lib/screen-soon";
 import { requireAdmin } from "@/lib/session";
 import { plural } from "@/lib/text";
 import { parseId } from "@/lib/validations/actions";
 import { applicantIdsSchema } from "@/lib/validations/hiring";
+import { decisionReasonSchema, factsSchema } from "@/lib/validations/scoring";
 import { screeningOverrideSchema } from "@/lib/validations/screening";
 import { bulkSetApplicationStatus } from "@/services/applicants";
-import { isCvChecked, recheckCv, setScreeningAllowed, setScreeningOverride } from "@/services/cv-match";
+import { correctFacts, isCvChecked, recheckCv, setScreeningAllowed, setScreeningOverride } from "@/services/cv-match";
 import { runScreening } from "@/services/cv-screening";
 import { cancelWaiting, recheckJob } from "@/services/filtered-candidates";
-import type { ActionResult } from "@/types/actions";
+import type { ActionResult, ActionState } from "@/types/actions";
 
 /** How long "Check now" works before it answers; the schedule does the rest. */
 const CHECK_NOW_MS = 40_000;
 
-/** Shortlists new applicants. Anyone already past New keeps their stage. */
-export async function shortlistAction(ids: unknown): Promise<ActionResult> {
+/** Shortlists or waitlists new applicants. Anyone already past New keeps their stage. */
+export async function sortNewAction(ids: unknown, to: unknown, reason?: unknown): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await requireAdmin();
-    const moved = await bulkSetApplicationStatus(actor, applicantIdsSchema.parse(ids), "shortlisted", "new");
-    return { ok: true, message: moved ? `Shortlisted ${plural(moved, "candidate")}.` : "They had already moved on from New." };
+    const stage = z.enum(["shortlisted", "waitlist"]).parse(to);
+    const moved = await bulkSetApplicationStatus(actor, applicantIdsSchema.parse(ids), stage, { from: "new", reason: decisionReasonSchema.optional().parse(reason) });
+    return { ok: true, message: moved ? `Moved ${plural(moved, "candidate")} to ${atsStages[stage].label}.` : "They had already moved on from New." };
+  });
+}
+
+/** Saves what HR read in the CV themselves; the score follows at once. */
+export async function correctFactsAction(id: string, _state: ActionState, formData: FormData): Promise<ActionResult> {
+  return runAction(async () => {
+    const { total, suggestion } = await correctFacts(await requireAdmin(), parseId(id), factsSchema.parse(formObject(formData)));
+    return { ok: true, message: `Saved. ${suggestionText(suggestion)} (${total} of ${TOTAL_POINTS}).` };
   });
 }
 
@@ -32,7 +45,7 @@ export async function setOverrideAction(id: string, override: unknown): Promise<
     const actor = await requireAdmin();
     const parsed = screeningOverrideSchema.parse(override);
     await setScreeningOverride(actor, parseId(id), parsed);
-    return { ok: true, message: parsed === "include" ? "Added to Recommended." : parsed === "exclude" ? "Kept out of Recommended. They stay in Applicants." : "The CV match decides again." };
+    return { ok: true, message: parsed === "include" ? "Added to the Accept tab." : parsed === "exclude" ? "Kept off the Accept tab. They stay in Applicants." : "The score decides again." };
   });
 }
 
@@ -42,7 +55,7 @@ export async function setAllowedAction(id: string, allowed: unknown): Promise<Ac
     const parsed = z.boolean().parse(allowed);
     const screening = await setScreeningAllowed(actor, parseId(id), parsed);
     if (!parsed) return { ok: true, message: "Stopped, and the results are deleted." };
-    if (!screening) return { ok: true, message: "Allowed. Turn on CV screening for this job to get a score." };
+    if (!screening) return { ok: true, message: "Allowed. Approve this job’s scoring setup to get a score." };
     screenSoon();
     return { ok: true, message: "Allowed. The score will appear shortly." };
   });

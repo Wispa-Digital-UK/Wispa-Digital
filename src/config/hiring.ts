@@ -1,4 +1,4 @@
-import type { DepartmentColorClasses, HiringProgressConfig, JobStatusChangeConfig, JobStatusConfig, MeetingProviderConfig, WhatsAppMessageKey } from "@/types/hiring";
+import type { InterviewMode, DepartmentColorClasses, HiringProgressConfig, JobStatusChangeConfig, JobStatusConfig, MeetingProviderConfig, WhatsAppMessageKey } from "@/types/hiring";
 import type {
   ApplicationSource,
   ConfirmationStatus,
@@ -11,7 +11,13 @@ import type {
   JobStatus,
   JobStatusChange,
   MeetingProvider,
+  FeedbackRating,
+  OfferStatus,
   Recommendation,
+  RECOMMENDATION_CHOICES,
+  StageLimit,
+  SalaryCurrency,
+  SalaryPeriod,
 } from "@/types/models/hiring";
 import type { UploadRules } from "@/types/services";
 import type { BadgeTone } from "@/types/ui";
@@ -68,14 +74,37 @@ export const departmentColors: Record<DepartmentColor, DepartmentColorClasses> =
 /** An open job's deadline counts as close within this many days. */
 export const DEADLINE_SOON_DAYS = 7;
 
-/** A new application counts as waiting once nobody has moved it for this many days. */
-export const APPLICATION_WAITING_DAYS = 3;
+/** How long someone may wait at each step, in days, until HR saves other limits in Settings. */
+export const defaultLimits: Record<StageLimit, number> = { review: 2, shortlisted: 2, waitlist: 14, interview: 5, offer: 3, feedback: 1 };
+
+export const stageLimits: Record<StageLimit, { label: string; hint: string; max: number }> = {
+  review: { label: "New", hint: "Until someone decides on a new application", max: 90 },
+  shortlisted: { label: "Shortlisted", hint: "Until an interview is booked", max: 90 },
+  waitlist: { label: "Waitlist", hint: "Until they are looked at again", max: 365 },
+  interview: { label: "Each interview round", hint: "Until the next step after an interview", max: 90 },
+  offer: { label: "Offer", hint: "Until they answer", max: 90 },
+  feedback: { label: "Interview feedback", hint: "After the interview ends", max: 30 },
+};
+
+/** A sent offer is shown as ending soon within this many days. */
+export const OFFER_ENDING_DAYS = 2;
 
 /** An open job nobody has applied to for this many days is flagged as quiet. */
 export const QUIET_JOB_DAYS = 14;
 
 /** How many recent applicants and upcoming deadlines the Overview lists. */
 export const OVERVIEW_LIST_SIZE = 5;
+
+/** What pay is typed in. */
+export const salaryCurrencies: Record<SalaryCurrency, string> = {
+  GBP: "British pounds (£)",
+  PKR: "Pakistani rupees (Rs)",
+  USD: "US dollars ($)",
+  EUR: "Euros (€)",
+  AED: "UAE dirhams (AED)",
+};
+
+export const salaryPeriods: Record<SalaryPeriod, string> = { month: "per month", year: "per year" };
 
 // --- Recruitment -----------------------------------------------------------------
 
@@ -87,7 +116,17 @@ export const applicationSources: Record<ApplicationSource, string> = {
   job_board: "Job board",
   agency: "Agency",
   direct: "Direct approach",
+  email: "Email",
   other: "Other",
+};
+
+export const offerStatuses: Record<OfferStatus, { label: string; hint: string; tone: BadgeTone }> = {
+  draft: { label: "Waiting for approval", hint: "It can be sent once it is approved.", tone: "warning" },
+  approved: { label: "Approved", hint: "Ready to send.", tone: "accent" },
+  sent: { label: "Sent", hint: "Waiting for their answer.", tone: "accent" },
+  accepted: { label: "Accepted", hint: "They said yes.", tone: "success" },
+  declined: { label: "Declined", hint: "They said no.", tone: "danger" },
+  expired: { label: "Expired", hint: "Its last day has passed.", tone: "neutral" },
 };
 
 /** A selected candidate's road to starting, in order. Declined sits last, off the main road. */
@@ -111,8 +150,14 @@ export const interviewTypes: Record<InterviewType, string> = {
   other: "Other",
 };
 
+/** What a form starts on when someone picks a way to meet. */
+export const modeProviders: Record<InterviewMode, MeetingProvider> = { video: "google_meet", phone: "phone", on_site: "in_person" };
+
+/** The three ways to meet. Video asks which service; the others are a place of their own. */
+export const interviewModes: Record<InterviewMode, string> = { video: "Video", phone: "Phone", on_site: "On-site" };
+
 /**
- * Where an interview happens: a link HR pastes, or an address. Cal.com makes its own link when its API is set up; no
+ * Where an interview happens: a link HR pastes, a call or an address. Cal.com makes its own link when its API is set up; no
  * other provider has a meeting created for it.
  */
 export const meetingProviders: Record<MeetingProvider, MeetingProviderConfig> = {
@@ -121,13 +166,15 @@ export const meetingProviders: Record<MeetingProvider, MeetingProviderConfig> = 
   microsoft_teams: { label: "Microsoft Teams", placeholder: "https://teams.microsoft.com/l/meetup-join/…" },
   calcom: { label: "Cal.com", placeholder: "https://cal.com/…/your-video-link" },
   manual: { label: "Other link", placeholder: "https://…" },
-  in_person: { label: "In person", placeholder: "" },
+  phone: { label: "Phone call", placeholder: "" },
+  in_person: { label: "On-site", placeholder: "" },
 };
 
 export const interviewStatuses: Record<InterviewStatus, { label: string; tone: BadgeTone }> = {
   scheduled: { label: "Scheduled", tone: "accent" },
   rescheduled: { label: "Rescheduled", tone: "warning" },
   completed: { label: "Completed", tone: "success" },
+  no_show: { label: "No show", tone: "danger" },
   cancelled: { label: "Cancelled", tone: "neutral" },
 };
 
@@ -138,18 +185,29 @@ export const confirmationStatuses: Record<ConfirmationStatus, { label: string; t
 };
 
 export const recommendations: Record<Recommendation, { label: string; tone: BadgeTone }> = {
-  strong_hire: { label: "Strong hire", tone: "success" },
+  proceed: { label: "Proceed", tone: "success" },
   hire: { label: "Hire", tone: "success" },
+  reject: { label: "Reject", tone: "danger" },
+  strong_hire: { label: "Strong hire", tone: "success" },
   consider: { label: "Consider", tone: "warning" },
   no_hire: { label: "No hire", tone: "danger" },
 };
+
+/** What each choice means, beside it on the form. */
+export const recommendationHints: Record<(typeof RECOMMENDATION_CHOICES)[number], string> = {
+  proceed: "Book the next round",
+  hire: "Ready for an offer",
+  reject: "Not for this role",
+};
+
+export const feedbackRatings: Record<FeedbackRating, string> = { technical: "Technical", communication: "Communication", roleFit: "Fit for the role" };
 
 /** The Interviews workspace's tabs, with what each lists. */
 export const interviewViews: Record<InterviewView, { label: string; empty: string }> = {
   upcoming: { label: "Upcoming", empty: "No interviews coming up. Schedule one from a shortlisted candidate." },
   today: { label: "Today", empty: "No interviews today." },
   awaiting: { label: "Awaiting confirmation", empty: "Every upcoming interview is confirmed." },
-  feedback: { label: "Feedback pending", empty: "All feedback is in." },
+  feedback: { label: "Feedback pending", empty: "All feedback is in, and every finished interview is marked as done." },
   completed: { label: "Completed", empty: "No completed interviews yet." },
   cancelled: { label: "Cancelled", empty: "No cancelled interviews." },
 };
@@ -207,10 +265,10 @@ export const HR_DOCUMENT_ACCEPT = ".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.w
 /** The country code for a number typed without one, when the job's location doesn't name a country below. */
 export const DEFAULT_WHATSAPP_COUNTRY = "44";
 
-/** Locations that name a country, and its calling code. The first match wins. */
-export const whatsappCountries: readonly { pattern: RegExp; code: string }[] = [
-  { pattern: /pakistan|karachi|lahore|islamabad|rawalpindi|faisalabad|peshawar|multan/i, code: "92" },
-  { pattern: /united kingdom|\buk\b|england|scotland|wales|london|manchester|birmingham/i, code: "44" },
+/** Places that name a country, with its calling code and its two letters. The first match wins. */
+export const locationCountries: readonly { pattern: RegExp; code: string; country: string }[] = [
+  { pattern: /pakistan|karachi|lahore|islamabad|rawalpindi|faisalabad|peshawar|multan/i, code: "92", country: "PK" },
+  { pattern: /united kingdom|\buk\b|england|scotland|wales|london|manchester|birmingham|coventry/i, code: "44", country: "GB" },
 ];
 
 /**
@@ -224,3 +282,5 @@ export const whatsappMessages: Record<WhatsAppMessageKey, string> = {
   interview:
     "Hi {{first_name}}, this is {{sender_name}} from {{company}}.\n\nYour {{interview_title}} for {{job_title}} is on {{interview_date}}, {{interview_time}} ({{time_zone}}).\nWhere: {{meeting_link}}",
 };
+
+export const candidateLinkLabels = { location: "location", linkedin: "LinkedIn link", github: "GitHub link" } as const;

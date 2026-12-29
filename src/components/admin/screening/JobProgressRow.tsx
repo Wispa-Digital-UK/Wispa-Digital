@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { cancelWaitingAction, recheckJobAction } from "@/app/admin/(shell)/hiring/filtered/actions";
 import { ActionButton } from "@/components/admin/row-actions";
-import { filteredHref } from "@/lib/hiring-links";
+import { filteredHref, jobScoringHref } from "@/lib/hiring-links";
 import { plural } from "@/lib/text";
 import type { JobProgressRowProps } from "@/types/screening";
 
@@ -10,7 +10,8 @@ const count = (value: number) => value.toLocaleString("en-GB");
 /** One job's screening: how many CVs are done, and what can be done about the rest. */
 export function JobProgressRow({ job, canRun }: JobProgressRowProps) {
   const details = [
-    job.enabled ? null : "Screening is off, so waiting CVs are paused",
+    job.approved ? null : "Old scoring: this job’s scoring setup isn’t approved yet",
+    job.enabled ? null : "The check is off, so waiting CVs are paused",
     job.running ? `${count(job.running)} being checked` : null,
     job.waiting ? `${count(job.waiting)} waiting` : null,
     job.notAllowed ? `${count(job.notAllowed)} left out: applied without being told about the check` : null,
@@ -22,13 +23,13 @@ export function JobProgressRow({ job, canRun }: JobProgressRowProps) {
           {job.title}
         </Link>
         <span className="text-[13px] text-ink-600 tabular-nums">
-          {count(job.analysed)} of {count(job.total)} CVs analysed
+          {count(job.analysed)} of {count(job.total)} CVs checked
         </span>
       </div>
       <div
         className="h-1.5 overflow-hidden rounded-full bg-ink-950/[0.06]"
         role="progressbar"
-        aria-label={`CVs analysed for ${job.title}`}
+        aria-label={`CVs checked for ${job.title}`}
         aria-valuemin={0}
         aria-valuemax={job.total}
         aria-valuenow={job.analysed}
@@ -38,8 +39,13 @@ export function JobProgressRow({ job, canRun }: JobProgressRowProps) {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-ink-500">
         {details.length ? <span>{details.join(" · ")}</span> : null}
         {job.review ? (
-          <Link href={filteredHref({ view: "review", job: job.jobId })} className="font-medium text-warning-700 hover:underline">
-            {count(job.review)} to read by hand
+          <Link href={filteredHref({ view: "check", job: job.jobId })} className="font-medium text-warning-700 hover:underline">
+            {count(job.review)} to check
+          </Link>
+        ) : null}
+        {canRun && !job.approved ? (
+          <Link href={jobScoringHref(job.jobId)} className="font-medium text-accent-700 hover:underline">
+            Set up scoring
           </Link>
         ) : null}
         {canRun && job.enabled && job.outdated ? (
@@ -48,7 +54,7 @@ export function JobProgressRow({ job, canRun }: JobProgressRowProps) {
             variant="ghost"
             confirm={{
               title: `Check ${plural(job.outdated, "CV")} again?`,
-              body: "The criteria changed since these were checked, or the check failed. Current results stay until the new ones are in.",
+              body: "The scoring changed since these were checked, or the check failed. Current results stay until the new ones are in.",
               confirmLabel: "Check again",
             }}
           >

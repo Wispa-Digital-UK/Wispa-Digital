@@ -1,4 +1,5 @@
 import type { ScreeningPart } from "@/types/models/hiring";
+import { SUGGESTIONS, type ScoreResult, type ScoringSetup, type Suggestion } from "@/types/models/scoring";
 
 export const SCREENING_TASK_STATUSES = ["queued", "checking", "review", "failed"] as const;
 
@@ -7,7 +8,7 @@ export type ScreeningTaskStatus = (typeof SCREENING_TASK_STATUSES)[number];
 
 export const SCREENING_OVERRIDES = ["include", "exclude"] as const;
 
-/** HR's own say: always recommended, or never, whatever the score. */
+/** HR's own say: always on the Accept tab, or never, whatever the score. */
 export type ScreeningOverride = (typeof SCREENING_OVERRIDES)[number];
 
 export const SCREENING_VERDICTS = ["met", "partial", "not_found"] as const;
@@ -15,7 +16,7 @@ export const SCREENING_VERDICTS = ["met", "partial", "not_found"] as const;
 /** "Not found" means the CV doesn't show it, never that the person lacks it. */
 export type ScreeningVerdict = (typeof SCREENING_VERDICTS)[number];
 
-export const FILTERED_VIEWS = ["recommended", "review", "progress", "all"] as const;
+export const FILTERED_VIEWS = [...SUGGESTIONS, "all"] as const;
 
 export type FilteredView = (typeof FILTERED_VIEWS)[number];
 
@@ -48,11 +49,31 @@ export interface CvScreeningRow {
   needs_review: boolean;
   review_reasons: string[];
   created_at: Date;
-  criteria_version: number;
+  criteria_version: number | null;
   min_experience_years: number | null;
   requested_by_name: string | null;
+  scoring_id: string | null;
+  scoring_version: number | null;
+  total: number | null;
+  total_high: number | null;
+  suggestion: Suggestion | null;
+  result: ScoreResult | null;
+  /** Only for the current result. */
+  setup: ScoringSetup | null;
 }
 
+/** A result from the job's scoring setup. */
+export interface ScoredCv {
+  total: number;
+  /** The most it could be once the unclear facts are known. */
+  high: number;
+  suggestion: Suggestion;
+  result: ScoreResult;
+  setup: ScoringSetup;
+  version: number;
+}
+
+/** One check of a CV. The parts and assessments belong to checks from before the job had a scoring setup. */
 export interface CvScreening {
   id: string;
   score: number | null;
@@ -65,10 +86,13 @@ export interface CvScreening {
   summary: string;
   needsReview: boolean;
   reviewReasons: string[];
-  criteriaVersion: number;
+  /** The version of what it was compared with, in its own way of scoring. */
+  criteriaVersion: number | null;
   /** Who asked for a recheck; null when it ran by itself. */
   requestedByName: string | null;
   createdAt: Date;
+  /** Null for a check from before the job had a scoring setup. */
+  scored: ScoredCv | null;
 }
 
 export interface ScreeningTask {

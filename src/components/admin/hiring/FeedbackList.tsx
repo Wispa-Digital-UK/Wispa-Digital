@@ -1,11 +1,11 @@
-import { Star } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { LocalTime } from "@/components/ui/LocalTime";
-import { recommendations } from "@/config/hiring";
-import { cn } from "@/lib/utils";
+import { feedbackRatings, recommendations } from "@/config/hiring";
+import { feedbackComments } from "@/lib/feedback";
 import type { FeedbackListProps } from "@/types/hiring";
+import { FEEDBACK_RATINGS } from "@/types/models/hiring";
 
-/** Interviewers' feedback: who, which round, their rating and recommendation, and what they saw. */
+/** Interviewers' feedback: who, which round, their ratings and recommendation, and what they wrote. */
 export function FeedbackList({ feedback, empty, showInterview = false }: FeedbackListProps) {
   if (!feedback.length) return <p className="text-sm text-ink-500">{empty}</p>;
   return (
@@ -19,25 +19,22 @@ export function FeedbackList({ feedback, empty, showInterview = false }: Feedbac
                 {entry.interviewTitle} · round {entry.round}
               </span>
             ) : null}
-            <span className="ml-auto inline-flex items-center gap-0.5" role="img" aria-label={`${entry.rating} out of 5`}>
-              {[1, 2, 3, 4, 5].map((star) => (
-                <Star key={star} className={cn("size-3.5", star <= entry.rating ? "fill-current text-sun-600" : "text-ink-300")} aria-hidden="true" />
-              ))}
+            <span className="ml-auto text-sm font-semibold text-ink-900 tabular-nums">
+              {entry.rating} <span className="font-normal text-ink-500">out of 5</span>
             </span>
             <Badge tone={recommendations[entry.recommendation].tone}>{recommendations[entry.recommendation].label}</Badge>
           </div>
-          {entry.strengths ? (
-            <div className="mt-3">
-              <p className="text-[11px] font-semibold tracking-wide text-ink-500 uppercase">Strengths</p>
-              <p className="mt-1 text-sm leading-6 whitespace-pre-line text-ink-800">{entry.strengths}</p>
-            </div>
+          {entry.ratings ? (
+            <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[13px]">
+              {FEEDBACK_RATINGS.map((name) => (
+                <div key={name} className="flex gap-1.5">
+                  <dt className="text-ink-500">{feedbackRatings[name]}</dt>
+                  <dd className="font-medium text-ink-900 tabular-nums">{entry.ratings?.[name]}</dd>
+                </div>
+              ))}
+            </dl>
           ) : null}
-          {entry.concerns ? (
-            <div className="mt-3">
-              <p className="text-[11px] font-semibold tracking-wide text-ink-500 uppercase">Concerns</p>
-              <p className="mt-1 text-sm leading-6 whitespace-pre-line text-ink-800">{entry.concerns}</p>
-            </div>
-          ) : null}
+          {feedbackComments(entry) ? <p className="mt-3 text-sm leading-6 whitespace-pre-line text-ink-800">{feedbackComments(entry)}</p> : null}
           <p className="mt-3 text-xs text-ink-400">
             <LocalTime value={entry.updatedAt} format="relative" />
           </p>

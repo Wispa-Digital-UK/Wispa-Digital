@@ -2,7 +2,7 @@ import { jobLists } from "@/config/careers";
 import { employmentTypes, labelFor, workModes } from "@/config/options";
 import { siteUrl } from "@/config/site";
 import { jobPath } from "@/lib/content-paths";
-import { salaryLabel } from "@/lib/hiring";
+import { countryOf, salaryLabel } from "@/lib/hiring";
 import { escapeHtml } from "@/lib/text";
 import type { EmploymentType } from "@/types/config";
 import type { JobOpening } from "@/types/models/content";
@@ -121,6 +121,8 @@ export function jobPostingJsonLd(job: JobOpening): string {
     .filter((list) => job[list.key].length)
     .map((list) => `<h3>${escapeHtml(list.title)}</h3><ul>${job[list.key].map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`);
   const remote = job.workMode === "remote";
+  const country = countryOf(job.location);
+  const { salaryMin: min, salaryMax: max } = job;
   const data = {
     "@context": "https://schema.org",
     "@type": "JobPosting",
@@ -132,9 +134,17 @@ export function jobPostingJsonLd(job: JobOpening): string {
     url: jobUrl(job.slug),
     directApply: true,
     hiringOrganization: { "@type": "Organization", name: "Wispa Digital", sameAs: siteUrl },
+    baseSalary:
+      min === null && max === null
+        ? undefined
+        : {
+            "@type": "MonetaryAmount",
+            currency: job.salaryCurrency,
+            value: { "@type": "QuantitativeValue", ...(min === max ? { value: min } : { minValue: min ?? undefined, maxValue: max ?? undefined }), unitText: job.salaryPeriod.toUpperCase() },
+          },
     ...(remote
-      ? { jobLocationType: "TELECOMMUTE", applicantLocationRequirements: { "@type": "Country", name: job.location } }
-      : { jobLocation: { "@type": "Place", address: { "@type": "PostalAddress", addressLocality: job.location, addressCountry: "GB" } } }),
+      ? { jobLocationType: "TELECOMMUTE", applicantLocationRequirements: { "@type": "Country", name: country ? new Intl.DisplayNames("en", { type: "region" }).of(country) : job.location } }
+      : { jobLocation: { "@type": "Place", address: { "@type": "PostalAddress", addressLocality: job.location, addressCountry: country } } }),
   };
   return JSON.stringify(data).replace(/</g, "\\u003c");
 }

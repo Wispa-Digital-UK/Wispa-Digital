@@ -7,27 +7,34 @@ import { StatCard } from "@/components/admin/dashboard/StatCard";
 import { DeadlineList } from "@/components/admin/hiring/DeadlineList";
 import { DepartmentBreakdown } from "@/components/admin/hiring/DepartmentBreakdown";
 import { HiringAttention } from "@/components/admin/hiring/HiringAttention";
+import { HiringNumbers } from "@/components/admin/hiring/HiringNumbers";
 import { ScreeningSummary } from "@/components/admin/screening/ScreeningSummary";
 import { SectionTabs } from "@/components/admin/shell/SectionTabs";
 import { LinkButton } from "@/components/ui/LinkButton";
-import { APPLICATION_WAITING_DAYS, DEADLINE_SOON_DAYS, OVERVIEW_LIST_SIZE } from "@/config/hiring";
+import { DEADLINE_SOON_DAYS, OVERVIEW_LIST_SIZE } from "@/config/hiring";
 import { todayIn } from "@/lib/dates";
 import { hiringAttention } from "@/lib/hiring";
 import { applicantsHref, hiringPaths, jobsHref } from "@/lib/hiring-links";
 import { can } from "@/lib/permissions";
 import { requirePermission } from "@/lib/session";
 import { plural } from "@/lib/text";
+import { firstParam } from "@/lib/utils";
+import { idSchema } from "@/lib/validations/common";
 import { listRecentApplications } from "@/services/applicants";
+import { listJobOptions } from "@/services/careers";
+import { countLookAlikes } from "@/services/duplicates";
 import { getScreeningOverview, listScreeningProgress } from "@/services/filtered-candidates";
-import { getApplicantOverview, getDepartmentHiring, getJobOverview, listUpcomingDeadlines } from "@/services/hiring";
+import { getApplicantOverview, getDepartmentHiring, getJobNumbers, getJobOverview, listUpcomingDeadlines } from "@/services/hiring";
+import { countInterviews } from "@/services/interviews";
 import type { StatCardProps } from "@/types/admin";
 
 export const metadata: Metadata = { title: "Hiring" };
 
-export default async function HiringOverviewPage() {
-  const actor = await requirePermission("jobs:view");
+export default async function HiringOverviewPage({ searchParams }: PageProps<"/admin/hiring">) {
+  const [actor, params] = await Promise.all([requirePermission("jobs:view"), searchParams]);
+  const picked = idSchema.safeParse(firstParam(params.job));
   const canApplicants = can(actor, "applicants:view");
-  const [jobs, applicants, departments, deadlines, recent, screening, screeningJobs] = await Promise.all([
+  const [jobs, applicants, departments, deadlines, recent, screening, screeningJobs, interviews, duplicates, numbers, jobOptions] = await Promise.all([
     getJobOverview(actor),
     canApplicants ? getApplicantOverview(actor) : null,
     canApplicants ? getDepartmentHiring(actor) : null,
@@ -35,6 +42,10 @@ export default async function HiringOverviewPage() {
     canApplicants ? listRecentApplications(actor, OVERVIEW_LIST_SIZE) : null,
     canApplicants ? getScreeningOverview(actor) : null,
     canApplicants ? listScreeningProgress(actor) : null,
+    can(actor, "interviews:view") ? countInterviews(actor, {}) : null,
+    canApplicants ? countLookAlikes(actor) : 0,
+    canApplicants ? getJobNumbers(actor, picked.success ? picked.data : null) : null,
+    canApplicants ? listJobOptions(actor) : [],
   ]);
   const today = todayIn();
 
@@ -63,7 +74,7 @@ export default async function HiringOverviewPage() {
           href: applicantsHref({ status: "new" }),
           icon: Inbox,
           tone: "sun",
-          note: applicants.waiting ? `${applicants.waiting} waiting ${APPLICATION_WAITING_DAYS}+ days` : "None waiting long",
+          note: applicants.waiting ? `${applicants.waiting} waiting too long` : "None waiting long",
           attention: applicants.waiting > 0,
         },
         {
@@ -115,7 +126,8 @@ export default async function HiringOverviewPage() {
 
       <div className="mt-6 grid gap-6 motion-safe:animate-rise motion-safe:[animation-delay:80ms] xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-6">
-          <HiringAttention items={hiringAttention(jobs, applicants)} />
+          <HiringAttention items={hiringAttention({ jobs, applicants, toCheck: screening?.check ?? 0, interviews, duplicates })} />
+          {numbers ? <HiringNumbers numbers={numbers} jobs={jobOptions} /> : null}
           {screening && screeningJobs ? <ScreeningSummary overview={screening} jobs={screeningJobs} /> : null}
           {recent ? <RecentApplicants applications={recent} /> : null}
         </div>
@@ -125,9 +137,12 @@ export default async function HiringOverviewPage() {
               counts={{
                 new: applicants.new,
                 shortlisted: applicants.shortlisted,
+                waitlist: applicants.waitlist,
                 interviewing: applicants.interviewing,
                 selected: applicants.selected,
                 rejected: applicants.rejected,
+                talent_pool: applicants.talent_pool,
+                withdrawn: applicants.withdrawn,
                 all: applicants.total,
               }}
             />

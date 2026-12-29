@@ -5,9 +5,10 @@ import { formObject, runAction } from "@/lib/actions";
 import { revalidateEntity } from "@/lib/revalidate";
 import { requireAdmin } from "@/lib/session";
 import { parseId } from "@/lib/validations/actions";
-import { departmentSchema, emailTemplateKeySchema, emailTemplateSchema } from "@/lib/validations/hiring";
+import { departmentSchema, emailTemplateKeySchema, emailTemplateSchema, hiringSettingsSchema } from "@/lib/validations/hiring";
 import { resetEmailTemplate, saveEmailTemplate } from "@/services/candidate-emails";
 import { createDepartment, deleteDepartment, setDepartmentActive, updateDepartment } from "@/services/departments";
+import { saveHiringSettings } from "@/services/hiring-settings";
 import type { ActionResult, ActionState } from "@/types/actions";
 
 export async function createDepartmentAction(_prev: ActionState, formData: FormData): Promise<ActionResult> {
@@ -44,6 +45,15 @@ export async function deleteDepartmentAction(id: string): Promise<ActionResult> 
     const actor = await requireAdmin();
     await deleteDepartment(actor, parseId(id));
     return { ok: true, message: "Department deleted." };
+  });
+}
+
+export async function saveHiringSettingsAction(_prev: ActionState, formData: FormData): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await requireAdmin();
+    await saveHiringSettings(actor, hiringSettingsSchema.parse(formObject(formData)));
+    refresh();
+    return { ok: true, message: "Saved." };
   });
 }
 

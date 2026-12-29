@@ -2,18 +2,19 @@
 
 import { useState } from "react";
 import { SelectField, SwitchField, TextareaField, TextField } from "@/components/admin/fields";
+import { InterviewPlace } from "@/components/admin/hiring/InterviewPlace";
 import { InterviewSlotPicker } from "@/components/admin/hiring/InterviewSlotPicker";
 import { INTERVIEW_DURATIONS, INTERVIEW_TIME_ZONES, meetingProviders } from "@/config/hiring";
 import { useInterviewSlots } from "@/hooks/useInterviewSlots";
 import { durationLabel } from "@/lib/interviews";
 import type { RescheduleFieldsProps } from "@/types/hiring";
-import { MEETING_PROVIDERS, type MeetingProvider } from "@/types/models/hiring";
+import type { MeetingProvider } from "@/types/models/hiring";
 
 /**
  * A new time and, if it changed, a new place; the link field or the address follows the choice of place. On Cal.com
  * the time is one of its free ones, and it keeps or makes the link itself.
  */
-export function RescheduleFields({ day, time, duration, timeZone, provider, meetingUrl, location, emailReady, interviewId, calBooks, today }: RescheduleFieldsProps) {
+export function RescheduleFields({ day, time, duration, timeZone, provider, meetingUrl, location, phone, emailReady, interviewId, calBooks, today }: RescheduleFieldsProps) {
   const [place, setPlace] = useState<MeetingProvider>(provider);
   const [zone, setZone] = useState(timeZone);
   const [picked, setPicked] = useState({ day, time });
@@ -40,15 +41,11 @@ export function RescheduleFields({ day, time, duration, timeZone, provider, meet
         )}
         <SelectField name="timeZone" label="Time zone" defaultValue={timeZone} options={zones.map((option) => ({ value: option, label: option.replace("_", " ") }))} onChange={setZone} />
       </div>
-      <SelectField
-        name="provider"
-        label="Where"
-        defaultValue={provider}
-        options={MEETING_PROVIDERS.map((value) => ({ value, label: meetingProviders[value].label }))}
-        onChange={(value) => setPlace(value as MeetingProvider)}
-      />
+      <InterviewPlace id="move-provider" provider={place} onChange={setPlace} />
       {place === "in_person" ? (
-        <TextareaField name="location" label="Address" defaultValue={location} rows={3} maxLength={300} required />
+        <TextareaField name="location" label="Address" defaultValue={provider === "in_person" ? location : null} rows={3} maxLength={300} required />
+      ) : place === "phone" ? (
+        <TextField name="location" label="Number to call" type="tel" defaultValue={provider === "phone" ? location : phone} maxLength={60} />
       ) : onCal ? (
         <>
           <InterviewSlotPicker

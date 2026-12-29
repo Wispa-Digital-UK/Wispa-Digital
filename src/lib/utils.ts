@@ -20,11 +20,10 @@ export function slugify(value: string): string {
     .slice(0, 120);
 }
 
-const moneyFormatter = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", maximumFractionDigits: 0 });
-
-/** Pounds with no pence, e.g. "£12,500"; a dash when there is no amount. */
-export function formatMoney(value: number | null | undefined): string {
-  return value === null || value === undefined ? "—" : moneyFormatter.format(value);
+/** Whole amounts, e.g. "£12,500" or "Rs 80,000"; a dash when there is no amount. Pounds unless another currency is named. */
+export function formatMoney(value: number | null | undefined, currency = "GBP"): string {
+  if (value === null || value === undefined) return "—";
+  return new Intl.NumberFormat("en-GB", { style: "currency", currency, currencyDisplay: "narrowSymbol", maximumFractionDigits: 0 }).format(value);
 }
 
 export function formatBytes(bytes: number): string {

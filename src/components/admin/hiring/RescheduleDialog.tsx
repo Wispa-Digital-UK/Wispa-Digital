@@ -31,6 +31,7 @@ export function RescheduleDialog({ interview, emailReady, calBooks, today }: Res
         provider={interview.provider}
         meetingUrl={interview.meetingUrl}
         location={interview.location}
+        phone={interview.candidatePhone}
         emailReady={emailReady}
         interviewId={interview.id}
         calBooks={calBooks}

@@ -49,6 +49,9 @@ export const toApplication = (row: ApplicationRow): Application => ({
   email: row.email,
   phone: row.phone,
   portfolioUrl: row.portfolio_url,
+  location: row.location ?? null,
+  linkedinUrl: row.linkedin_url ?? null,
+  githubUrl: row.github_url ?? null,
   coverLetter: row.cover_letter,
   screeningAnswers: row.screening_answers ?? [],
   cvPath: row.cv_path,
@@ -68,6 +71,11 @@ export const toApplication = (row: ApplicationRow): Application => ({
   hiringProgress: row.hiring_progress ?? null,
   hiringProgressAt: row.hiring_progress_at ?? null,
   hiredAt: row.hired_at ?? null,
+  withdrawnAt: row.withdrawn_at ?? null,
+  withdrawnFrom: row.withdrawn_from ?? null,
+  keepUntil: row.keep_until_day ?? null,
+  joinedTo: row.joined_to,
+  copiedFrom: row.copied_from ?? null,
   departmentId: row.department_id ?? null,
   departmentName: row.department_name ?? null,
   departmentColor: (row.department_color as DepartmentColor | null | undefined) ?? null,
@@ -75,6 +83,11 @@ export const toApplication = (row: ApplicationRow): Application => ({
   rejectionEmailId: row.rejection_email_id ?? null,
   rejectionEmailStatus: row.rejection_email_status ?? null,
   rejectionEmailedAt: row.rejection_emailed_at ?? null,
+  score: row.score ?? null,
+  suggestion: row.suggestion ?? null,
+  oldScoring: row.old_scoring ?? false,
+  checking: row.checking ?? false,
+  round: row.interview_round ?? null,
 });
 
 export const toRecordNote = (row: RecordNoteRow): RecordNote => ({

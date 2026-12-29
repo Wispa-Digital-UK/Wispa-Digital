@@ -12,7 +12,7 @@ const MAX_TOASTS = 4;
 /** How long each kind of toast stays: errors and news (a new message, say) longer than a plain "Saved". */
 const DURATION: Record<ToastTone, number> = { success: 4000, info: 4000, error: 7000, message: 9000 };
 
-/** Long enough to reach a button in the toast, by keyboard too. */
+/** Long enough to read and reach a button in the toast, by keyboard too. Never under 10 seconds: Undo is one of them. */
 const WITH_ACTIONS = 12_000;
 
 /**
@@ -28,10 +28,9 @@ export function ToastProvider({ children }: ChildrenProps) {
   const show = useCallback(
     (message: string, tone: ToastTone = "success", extra: ToastExtra = {}) => {
       const id = ++nextId.current;
-      setToasts((current) => [...current.slice(1 - MAX_TOASTS), { id, tone, message, ...extra }]);
-      window.setTimeout(() => dismiss(id), extra.actions?.length ? WITH_ACTIONS : DURATION[tone]);
+      setToasts((current) => [...current.slice(1 - MAX_TOASTS), { id, tone, message, stay: extra.actions?.length ? WITH_ACTIONS : DURATION[tone], ...extra }]);
     },
-    [dismiss],
+    [],
   );
 
   return (

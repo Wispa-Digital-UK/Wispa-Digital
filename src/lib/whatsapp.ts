@@ -1,11 +1,11 @@
-import { DEFAULT_WHATSAPP_COUNTRY, whatsappCountries, whatsappMessages } from "@/config/hiring";
+import { DEFAULT_WHATSAPP_COUNTRY, locationCountries, whatsappMessages } from "@/config/hiring";
 import { fillTemplate, firstName } from "@/lib/hr-email-templates";
 import type { TemplateValues, WhatsAppMessageKey } from "@/types/hiring";
 
 /** The calling code for a number typed without one: the job's country when its location names one. */
 export function whatsappCountryFor(location: string | null | undefined): string {
   if (!location) return DEFAULT_WHATSAPP_COUNTRY;
-  return whatsappCountries.find((country) => country.pattern.test(location))?.code ?? DEFAULT_WHATSAPP_COUNTRY;
+  return locationCountries.find((country) => country.pattern.test(location))?.code ?? DEFAULT_WHATSAPP_COUNTRY;
 }
 
 /**

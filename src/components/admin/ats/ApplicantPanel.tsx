@@ -9,6 +9,7 @@ import { StagePicker } from "@/components/admin/ats/StagePicker";
 import { NoteForm } from "@/components/admin/notes/NoteForm";
 import { NoteList } from "@/components/admin/notes/NoteList";
 import { ActionButton } from "@/components/admin/row-actions";
+import { DecisionBox } from "@/components/admin/scoring/DecisionBox";
 import { CvMatchPanel } from "@/components/admin/screening/CvMatchPanel";
 import { applicantHref } from "@/lib/hiring-links";
 import { initials } from "@/lib/text";
@@ -28,13 +29,13 @@ const primaryAction = cn(
 const ghostAction = cn(action, "bg-ink-950/[0.04] text-ink-800 ring-1 ring-ink-950/10 ring-inset hover:bg-ink-950/[0.08] hover:text-ink-950");
 
 /**
- * Everything about one applicant, for the drawer: quick actions, the CV match with the decision, stage, rating,
+ * Everything about one applicant, for the drawer: quick actions, the suggestion with the decision, the score, stage, rating,
  * contact, cover letter and team notes. `notes` is null while they load; the rest shows straight away.
  */
-export function ApplicantPanel({ application, notes, cvUrl, cvPreviewUrl, match, canEdit, canSchedule, failed, onRetry, actorId, canDeleteAnyNote, closeHref }: ApplicantPanelProps) {
+export function ApplicantPanel({ application, notes, cvUrl, cvPreviewUrl, match, canEdit, canDecide, canSchedule, failed, onRetry, actorId, canDeleteAnyNote, closeHref }: ApplicantPanelProps) {
   const loading = notes === null && !failed;
   return (
-    <ApplicantStageProvider applicationId={application.id} name={application.name} status={application.status} changedAt={application.statusChangedAt} canSchedule={canSchedule}>
+    <ApplicantStageProvider application={application} canSchedule={canSchedule}>
       <div className="relative overflow-hidden px-6 pt-6 pb-5">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_80%_at_100%_0%,rgb(45_212_191/0.16),transparent_70%)]" aria-hidden="true" />
         <div className="relative flex items-center gap-4">
@@ -91,13 +92,17 @@ export function ApplicantPanel({ application, notes, cvUrl, cvPreviewUrl, match,
       </div>
 
       <div className={sectionClass}>
-        <h3 className={headingClass}>CV Match</h3>
+        <DecisionBox application={application} match={match} canEdit={canEdit} canDecide={canDecide} nextHref={match?.next ? `${closeHref}${closeHref.includes("?") ? "&" : "?"}open=${match.next.id}` : null} />
+      </div>
+
+      <div className={sectionClass}>
+        <h3 className={headingClass}>What the CV shows</h3>
         {match ? (
           <CvMatchPanel applicationId={application.id} match={match} canEdit={canEdit} />
         ) : loading ? (
-          <div className="h-20 animate-pulse rounded-xl bg-ink-950/[0.04]" aria-busy="true" aria-label="Loading the CV match" />
+          <div className="h-20 animate-pulse rounded-xl bg-ink-950/[0.04]" aria-busy="true" aria-label="Loading the score" />
         ) : (
-          <p className="text-sm text-ink-500">The CV match couldn’t be loaded.</p>
+          <p className="text-sm text-ink-500">The score couldn’t be loaded.</p>
         )}
       </div>
 

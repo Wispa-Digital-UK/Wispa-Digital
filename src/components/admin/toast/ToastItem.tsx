@@ -1,5 +1,6 @@
 import { AlertCircle, CheckCircle2, Info, MessageSquare, X } from "lucide-react";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import type { ToastItemProps } from "@/types/ui";
 
@@ -16,9 +17,17 @@ const actionClass = "rounded-md text-[13px] font-semibold text-accent-700 hover:
 
 /**
  * One toast: an icon in its tone, an optional title over the message, what can be done about it, and a close button.
- * One with a link opens it when clicked.
+ * One with a link opens it when clicked. It goes by itself, but not while the mouse or the keyboard is on it.
  */
 export function ToastItem({ toast, onDismiss }: ToastItemProps) {
+  const { id, stay } = toast;
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    if (held) return;
+    const timer = window.setTimeout(() => onDismiss(id), stay);
+    return () => window.clearTimeout(timer);
+  }, [held, id, stay, onDismiss]);
+
   const Icon = icons[toast.tone];
   const body = (
     <>
@@ -30,6 +39,11 @@ export function ToastItem({ toast, onDismiss }: ToastItemProps) {
   return (
     <li
       role={toast.tone === "error" ? "alert" : "status"}
+      // A tap on a phone has no way to leave again, so only a mouse holds it.
+      onPointerEnter={(event) => event.pointerType === "mouse" && setHeld(true)}
+      onPointerLeave={() => setHeld(false)}
+      onFocus={() => setHeld(true)}
+      onBlur={() => setHeld(false)}
       className="pointer-events-auto flex w-full animate-drop items-start gap-3 rounded-2xl border border-line bg-card/95 px-4 py-3 text-sm text-ink-900 shadow-lift backdrop-blur-xl"
     >
       <Icon className={cn("mt-0.5 size-4 shrink-0", tones[toast.tone])} aria-hidden="true" />

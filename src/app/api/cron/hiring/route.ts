@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { cronAuthorised } from "@/lib/cron";
 import { env } from "@/lib/env";
 import { runScreening } from "@/services/cv-screening";
+import { remindLate } from "@/services/hiring-reminders";
 import { sendInterviewReminders } from "@/services/interviews";
 
 export const maxDuration = 300;
@@ -10,8 +11,8 @@ export const maxDuration = 300;
 const SCREENING_BUDGET_MS = 180_000;
 
 /**
- * Hiring's background work, every 15 minutes (vercel.json): interview reminders, then the next CVs to screen. One
- * failing doesn't stop the other. Running it twice is harmless: a reminder is claimed once, and screening runs don't
+ * Hiring's background work, every 15 minutes (vercel.json): interview reminders, a word to the team about people who
+ * have waited too long, then the next CVs to screen. One failing doesn't stop the others. Running it twice is harmless: a reminder is claimed once, and screening runs don't
  * overlap.
  */
 export async function GET(request: Request) {
@@ -29,6 +30,7 @@ export async function GET(request: Request) {
     }
   };
   const reminders = await attempt("interview reminders", sendInterviewReminders);
+  const late = await attempt("late reminders", remindLate);
   const screening = await attempt("cv screening", () => runScreening(SCREENING_BUDGET_MS));
-  return NextResponse.json({ ok: failed.length === 0, reminders, screening, failed }, { status: failed.length ? 500 : 200 });
+  return NextResponse.json({ ok: failed.length === 0, reminders, late, screening, failed }, { status: failed.length ? 500 : 200 });
 }

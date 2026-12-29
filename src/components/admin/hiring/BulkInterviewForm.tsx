@@ -4,6 +4,7 @@ import { CalendarCheck } from "lucide-react";
 import { useState } from "react";
 import { scheduleInterviewAction } from "@/app/admin/(shell)/hiring/interviews/actions";
 import { BulkTimeRow } from "@/components/admin/hiring/BulkTimeRow";
+import { InterviewPlace } from "@/components/admin/hiring/InterviewPlace";
 import { InterviewerPicker } from "@/components/admin/hiring/InterviewerPicker";
 import { Button } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -20,10 +21,10 @@ import { useInterviewSlots } from "@/hooks/useInterviewSlots";
 import { useToast } from "@/hooks/useToast";
 import { hiringPaths } from "@/lib/hiring-links";
 import { shareSlots } from "@/lib/interview-slots";
-import { durationLabel } from "@/lib/interviews";
+import { durationLabel, isVideo } from "@/lib/interviews";
 import type { ActionResult } from "@/types/actions";
 import type { BulkBooking, BulkCandidate, BulkInterviewFormProps } from "@/types/hiring";
-import { INTERVIEW_TYPES, MEETING_PROVIDERS, type InterviewType, type MeetingProvider } from "@/types/models/hiring";
+import { INTERVIEW_TYPES, type InterviewType, type MeetingProvider } from "@/types/models/hiring";
 
 /** The first field's problem when there is one: this form has no per-candidate fields to show it on. */
 const reason = (result: ActionResult<string>) => (result.ok ? "" : (Object.values(result.fieldErrors ?? {})[0]?.[0] ?? result.message));
@@ -35,7 +36,7 @@ const reason = (result: ActionResult<string>) => (result.ok ? "" : (Object.value
  */
 export function BulkInterviewForm({ plan, team, emailReady, calBooks, today }: BulkInterviewFormProps) {
   const toast = useToast();
-  const [ticked, setTicked] = useState(() => plan.candidates.filter((candidate) => candidate.status === "interviewing").map((candidate) => candidate.id));
+  const [ticked, setTicked] = useState(() => plan.candidates.filter((candidate) => candidate.status === "interviewing" && !candidate.problem).map((candidate) => candidate.id));
   const [type, setType] = useState<InterviewType>("screening");
   const [title, setTitle] = useState(interviewTypes.screening);
   const [titleEdited, setTitleEdited] = useState(false);
@@ -80,7 +81,7 @@ export function BulkInterviewForm({ plan, team, emailReady, calBooks, today }: B
     if (!title.trim()) return "Give the interview a title.";
     if (!people.length) return "Pick at least one interviewer.";
     if (inPerson && !location.trim()) return "Add the address.";
-    if (!inPerson && !onCal && !/^https:\/\/\S+$/i.test(meetingUrl.trim())) return "Paste the full meeting link, starting with https://";
+    if (isVideo(provider) && !onCal && !/^https:\/\/\S+$/i.test(meetingUrl.trim())) return "Paste the full meeting link, starting with https://";
     if (!day) return "Pick a day.";
     if (found.status === "failed") return found.message ?? "The times couldn’t be loaded. Pick the day again.";
     if (found.status !== "ready") return "Still checking the times. Try again in a moment.";
@@ -111,8 +112,8 @@ export function BulkInterviewForm({ plan, team, emailReady, calBooks, today }: B
         duration: slot.minutes ?? duration,
         timeZone,
         provider,
-        meetingUrl: onCal || inPerson ? "" : meetingUrl,
-        location: inPerson ? location : "",
+        meetingUrl: onCal || !isVideo(provider) ? "" : meetingUrl,
+        location: inPerson ? location : provider === "phone" ? (candidate.phone ?? "") : "",
         instructions,
         emailSubject: subject,
         emailBody: body,
@@ -156,7 +157,7 @@ export function BulkInterviewForm({ plan, team, emailReady, calBooks, today }: B
                   <label className="flex cursor-pointer items-center gap-3 rounded-xl px-3.5 py-3 text-sm ring-1 ring-line ring-inset has-checked:bg-accent-500/[0.06] has-checked:ring-accent-500/40">
                     <Checkbox
                       checked={ticked.includes(candidate.id)}
-                      disabled={isBooked(candidate)}
+                      disabled={isBooked(candidate) || Boolean(candidate.problem)}
                       onChange={(event) => setTicked((current) => (event.target.checked ? [...current, candidate.id] : current.filter((id) => id !== candidate.id)))}
                     />
                     <span className="min-w-0">
@@ -164,6 +165,7 @@ export function BulkInterviewForm({ plan, team, emailReady, calBooks, today }: B
                       <span className="block truncate text-xs text-ink-500">
                         {candidate.jobTitle} · {isBooked(candidate) ? "Booked" : atsStages[candidate.status].label}
                       </span>
+                      {candidate.problem ? <span className="mt-0.5 block text-xs text-warning-700">{candidate.problem} Book them on their own.</span> : null}
                     </span>
                   </label>
                 </li>
@@ -207,17 +209,11 @@ export function BulkInterviewForm({ plan, team, emailReady, calBooks, today }: B
                 aria-describedby="title-desc"
               />
             </FormField>
-            <FormField label="Where" htmlFor="provider" required>
-              <Select id="provider" value={provider} onChange={(event) => setProvider(event.target.value as MeetingProvider)}>
-                {MEETING_PROVIDERS.map((value) => (
-                  <option key={value} value={value}>
-                    {meetingProviders[value].label}
-                  </option>
-                ))}
-              </Select>
-            </FormField>
+            <InterviewPlace provider={provider} onChange={setProvider} />
             {onCal ? (
               <p className="self-end pb-2.5 text-[13px] leading-5 text-ink-500">Cal.com makes a separate meeting link for each candidate and emails them its own invite too.</p>
+            ) : provider === "phone" ? (
+              <p className="self-end pb-2.5 text-[13px] leading-5 text-ink-500">Everyone is called on the number from their own application.</p>
             ) : inPerson ? (
               <FormField label="Address" htmlFor="location" required>
                 <Textarea id="location" rows={2} maxLength={300} value={location} onChange={(event) => setLocation(event.target.value)} />

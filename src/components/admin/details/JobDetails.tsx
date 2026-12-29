@@ -8,6 +8,7 @@ import { employmentTypes, labelFor, workModes } from "@/config/options";
 import { richTextToPlain } from "@/lib/rich-text";
 import { plural } from "@/lib/text";
 import { formatDate } from "@/lib/dates";
+import { salaryLabel } from "@/lib/hiring";
 import { truncate } from "@/lib/utils";
 import type { JobDetailsProps } from "@/types/admin";
 
@@ -24,7 +25,7 @@ export function JobDetails({ job }: JobDetailsProps) {
         <DetailItem label="Location">{job.location}</DetailItem>
         <DetailItem label="Employment type">{labelFor(employmentTypes, job.employmentType)}</DetailItem>
         <DetailItem label="Work mode">{labelFor(workModes, job.workMode)}</DetailItem>
-        <DetailItem label="Salary range">{job.salaryRange}</DetailItem>
+        <DetailItem label="Pay">{salaryLabel(job)}</DetailItem>
         <DetailItem label="Closes">{job.closesAt ? formatDate(job.closesAt) : null}</DetailItem>
         <DetailItem label="Applications">{plural(job.applicationCount, "application")}</DetailItem>
         <DetailItem label="Slug">

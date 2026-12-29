@@ -9,6 +9,7 @@ import { ScreeningSteps } from "@/components/admin/screening/ScreeningSteps";
 import { ShortlistBar } from "@/components/admin/screening/ShortlistBar";
 import { SectionTabs } from "@/components/admin/shell/SectionTabs";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { LinkButton } from "@/components/ui/LinkButton";
 import { Pagination } from "@/components/ui/Pagination";
 import { filteredViews } from "@/config/screening";
 import { filteredHref, hiringPaths } from "@/lib/hiring-links";
@@ -27,7 +28,7 @@ export const metadata: Metadata = { title: "Filtered Candidates" };
 /** "Check now" reads and sends CVs while the page waits. */
 export const maxDuration = 120;
 
-/** Who the CV match recommends, who needs a person to read their CV, and how far the checks are. A view, not a stage. */
+/** Everyone by what their score suggests, and how far the checks are. A view, not a stage. */
 export default async function FilteredCandidatesPage({ searchParams }: PageProps<"/admin/hiring/filtered">) {
   const actor = await requirePermission("applicants:view");
   const params = singleParams(await searchParams);
@@ -51,7 +52,7 @@ export default async function FilteredCandidatesPage({ searchParams }: PageProps
       <AdminPageHeader
         title="Filtered Candidates"
         titleClassName="bg-linear-to-b from-ink-950 to-ink-500 bg-clip-text text-transparent"
-        description="CVs are read and scored for you, best first. Shortlist the ones you like. Nobody is rejected by a score."
+        description="CVs are read and scored for you, best first. Each has a suggestion; you decide. Nobody is moved or rejected by a score."
       />
       <ApplicantWorkspace applications={list.items} actorId={actor.userId} canDeleteAnyNote={actor.role === "admin"}>
         <div className="grid gap-5">
@@ -59,7 +60,7 @@ export default async function FilteredCandidatesPage({ searchParams }: PageProps
             <>
               <ScreeningProgress jobs={progress} health={health} canRun={can(actor, "jobs:edit")} />
               <FilteredFilterBar filters={filters} departments={departments} jobs={jobs} resetHref={filteredHref({ view })} />
-              {canEdit ? <ShortlistBar key={list.items.map((candidate) => `${candidate.id}${candidate.status}`).join()} /> : null}
+              {canEdit ? <ShortlistBar key={list.items.map((candidate) => `${candidate.id}${candidate.status}`).join()} people={list.items} /> : null}
               <section aria-label="Candidates" className="overflow-hidden rounded-3xl bg-card shadow-soft ring-1 ring-line motion-safe:animate-rise">
                 <FilterTabs
                   label="Candidates by screening result"
@@ -77,9 +78,27 @@ export default async function FilteredCandidatesPage({ searchParams }: PageProps
                     ))}
                   </ul>
                 ) : filtered ? (
-                  <EmptyState title="No candidates match" description="Try another tab, or reset the filters." />
+                  <EmptyState
+                    title="No candidates match"
+                    description="Try another tab, or reset the filters."
+                    action={
+                      <LinkButton href={filteredHref({ view })} variant="secondary" size="sm">
+                        Reset filters
+                      </LinkButton>
+                    }
+                  />
                 ) : (
-                  <EmptyState title="Nobody here" description={filteredViews[view].empty} />
+                  <EmptyState
+                    title="Nobody here"
+                    description={filteredViews[view].empty}
+                    action={
+                      view === "all" ? undefined : (
+                        <LinkButton href={filteredHref({ view: "all" })} variant="secondary" size="sm">
+                          See every CV
+                        </LinkButton>
+                      )
+                    }
+                  />
                 )}
                 <Pagination page={list.page} pageSize={list.pageSize} total={list.total} hrefFor={(next) => filteredHref({ ...filters, page: next })} />
               </section>

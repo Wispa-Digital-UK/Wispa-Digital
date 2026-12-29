@@ -72,6 +72,8 @@ export const adminIcons: Record<QuickSearchItem["icon"], LucideIcon> = {
   careers: BriefcaseBusiness,
   applications: UserRoundSearch,
   filtered: ScanSearch,
+  offers: FileSignature,
+  duplicates: UsersRound,
   shortlisted: BookmarkCheck,
   interviews: CalendarClock,
   selected: BadgeCheck,

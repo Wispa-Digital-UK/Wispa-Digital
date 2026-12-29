@@ -1,5 +1,6 @@
-import { ChevronRight, MapPin, Users, Video } from "lucide-react";
+import { ChevronRight, Users } from "lucide-react";
 import Link from "next/link";
+import { InterviewPlaceIcon } from "@/components/admin/hiring/InterviewPlaceIcon";
 import { InterviewStatusBadges } from "@/components/admin/hiring/InterviewStatusBadges";
 import { LocalTime } from "@/components/ui/LocalTime";
 import { interviewTypes, meetingProviders } from "@/config/hiring";
@@ -33,7 +34,7 @@ export function InterviewList({ interviews, empty }: InterviewListProps) {
                 </span>
                 <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-500 [&_svg]:size-3.5">
                   <span className="inline-flex items-center gap-1">
-                    {interview.provider === "in_person" ? <MapPin aria-hidden="true" /> : <Video aria-hidden="true" />}
+                    <InterviewPlaceIcon provider={interview.provider} />
                     {meetingProviders[interview.provider].label}
                   </span>
                   {interview.participants.length ? (
@@ -42,13 +43,13 @@ export function InterviewList({ interviews, empty }: InterviewListProps) {
                       <span className="truncate">{namesList(interview.participants.map((person) => person.name))}</span>
                     </span>
                   ) : null}
-                  {interview.status !== "cancelled" && interview.participants.length ? (
+                  {interview.status !== "cancelled" && interview.status !== "no_show" && interview.participants.length ? (
                     <span>
                       Feedback {submitted}/{interview.participants.length}
                     </span>
                   ) : null}
                 </span>
-                <InterviewStatusBadges status={interview.status} confirmation={interview.confirmation} />
+                <InterviewStatusBadges interview={interview} />
               </span>
               <ChevronRight className="mt-3 size-4 shrink-0 text-ink-400 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
             </Link>

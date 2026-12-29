@@ -1,11 +1,11 @@
-import { RotateCcw } from "lucide-react";
 import type { Metadata } from "next";
-import { reopenApplicantAction, retryCandidateEmailAction } from "@/app/admin/(shell)/hiring/applicants/actions";
+import { retryCandidateEmailAction } from "@/app/admin/(shell)/hiring/applicants/actions";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { StageChip } from "@/components/admin/ats/StageChip";
 import { DataTable, RecordCell, TableActions } from "@/components/admin/data-table";
 import { ApplicantFilterBar } from "@/components/admin/hiring/ApplicantFilterBar";
 import { CandidateEmailDialog } from "@/components/admin/hiring/CandidateEmailDialog";
+import { ReopenDialog } from "@/components/admin/hiring/ReopenDialog";
 import { ActionButton } from "@/components/admin/row-actions";
 import { SectionTabs } from "@/components/admin/shell/SectionTabs";
 import { Badge } from "@/components/ui/Badge";
@@ -121,19 +121,7 @@ export default async function RejectedPage({ searchParams }: PageProps<"/admin/h
                     />
                   )
                 ) : null}
-                {canDecide ? (
-                  <ActionButton
-                    action={reopenApplicantAction.bind(null, candidate.id)}
-                    variant="ghost"
-                    confirm={{
-                      title: `Reopen ${candidate.name}?`,
-                      body: `They go back to ${candidate.rejectedFrom ? "the stage they had reached" : "New"}. The rejection and its reason are cleared (the history keeps them).`,
-                      confirmLabel: "Reopen",
-                    }}
-                  >
-                    <RotateCcw aria-hidden="true" /> Reopen
-                  </ActionButton>
-                ) : null}
+                {canDecide ? <ReopenDialog applicationId={candidate.id} name={candidate.name} cameFrom={candidate.rejectedFrom} /> : null}
               </TableActions>
             )}
           />

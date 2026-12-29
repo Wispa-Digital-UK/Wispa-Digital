@@ -5,7 +5,6 @@ import { MoreOptions } from "@/components/admin/MoreOptions";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { atsStages } from "@/config/ats";
-import { SCREENING_BANDS } from "@/config/screening";
 import { todayIn } from "@/lib/dates";
 import { hiringPaths } from "@/lib/hiring-links";
 import type { FilteredFilterBarProps } from "@/types/screening";
@@ -14,7 +13,7 @@ import { APPLICATION_STATUSES } from "@/types/models/inbox";
 const labelClass = "filter-label";
 const YEARS = [1, 2, 3, 5, 7, 10];
 
-/** Search, job and score for Filtered Candidates, with the rest folded away. Applied as they change; the tab stays. */
+/** Search and job for Filtered Candidates, with the rest folded away. Applied as they change; the tab stays. */
 export function FilteredFilterBar({ filters, departments, jobs, resetHref }: FilteredFilterBarProps) {
   const { view, ...rest } = filters;
   const active = Object.values(rest).some((value) => value !== undefined);
@@ -26,9 +25,9 @@ export function FilteredFilterBar({ filters, departments, jobs, resetHref }: Fil
       label="Filter candidates"
       active={active}
       resetHref={resetHref}
-      className="sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto] [&>details]:order-last [&>details]:col-span-full"
+      className="sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto] [&>details]:order-last [&>details]:col-span-full"
     >
-      {view && view !== "recommended" ? <input type="hidden" name="view" value={view} /> : null}
+      {view && view !== "accept" ? <input type="hidden" name="view" value={view} /> : null}
       <div>
         <label htmlFor="filtered-search" className={labelClass}>
           Search
@@ -47,19 +46,6 @@ export function FilteredFilterBar({ filters, departments, jobs, resetHref }: Fil
           {jobs.map((job) => (
             <option key={job.id} value={job.id}>
               {job.label}
-            </option>
-          ))}
-        </Select>
-      </div>
-      <div>
-        <label htmlFor="filtered-score" className={labelClass}>
-          CV match
-        </label>
-        <Select id="filtered-score" name="score" defaultValue={filters.score ? String(filters.score) : ""}>
-          <option value="">Any score</option>
-          {SCREENING_BANDS.filter((band) => band.from > 0).map((band) => (
-            <option key={band.from} value={band.from}>
-              {band.from}%+ ({band.label})
             </option>
           ))}
         </Select>

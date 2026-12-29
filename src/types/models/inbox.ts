@@ -1,4 +1,5 @@
 import type { ApplicationSource, DepartmentColor, HiringProgress, ScreeningAnswer } from "@/types/models/hiring";
+import type { Suggestion } from "@/types/models/scoring";
 
 export const ENQUIRY_STATUSES = ["new", "in_progress", "replied", "closed", "spam"] as const;
 
@@ -10,7 +11,7 @@ export const ENQUIRY_SOURCES = ["contact_form", "quote"] as const;
 /** Which public form sent an enquiry: the contact page, or the home page's quote request. */
 export type EnquirySource = (typeof ENQUIRY_SOURCES)[number];
 
-export const APPLICATION_STATUSES = ["new", "shortlisted", "interviewing", "selected", "rejected"] as const;
+export const APPLICATION_STATUSES = ["new", "shortlisted", "waitlist", "interviewing", "selected", "rejected", "talent_pool", "withdrawn"] as const;
 
 /** Where an applicant is in hiring; each status is a column on the board. */
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
@@ -78,6 +79,9 @@ export interface ApplicationRow {
   email: string;
   phone: string | null;
   portfolio_url: string | null;
+  location: string | null;
+  linkedin_url: string | null;
+  github_url: string | null;
   cover_letter: string | null;
   cv_path: string | null;
   cv_filename: string | null;
@@ -94,6 +98,11 @@ export interface ApplicationRow {
   hiring_progress: HiringProgress | null;
   hiring_progress_at: Date | null;
   hired_at: Date | null;
+  withdrawn_at: Date | null;
+  withdrawn_from: ApplicationStatus | null;
+  keep_until_day?: string | null;
+  joined_to: string | null;
+  copied_from: string | null;
   rejection_email_id: string | null;
   screening_answers: ScreeningAnswer[];
   status_changed_by_name?: string | null;
@@ -104,6 +113,11 @@ export interface ApplicationRow {
   job_location?: string | null;
   rejection_email_status?: "sent" | "failed" | null;
   rejection_emailed_at?: Date | null;
+  score?: number | null;
+  suggestion?: Suggestion | null;
+  old_scoring?: boolean | null;
+  checking?: boolean;
+  interview_round?: number | null;
 }
 
 export interface Application {
@@ -114,6 +128,10 @@ export interface Application {
   email: string;
   phone: string | null;
   portfolioUrl: string | null;
+  /** These three: null when not given, so the CV's are shown; empty when HR says there is none. */
+  location: string | null;
+  linkedinUrl: string | null;
+  githubUrl: string | null;
   coverLetter: string | null;
   /** What they answered to the job's own questions. */
   screeningAnswers: ScreeningAnswer[];
@@ -137,6 +155,14 @@ export interface Application {
   hiringProgress: HiringProgress | null;
   hiringProgressAt: Date | null;
   hiredAt: Date | null;
+  withdrawnAt: Date | null;
+  withdrawnFrom: ApplicationStatus | null;
+  /** The day (yyyy-mm-dd) until which someone in the Talent Pool agreed that we keep their details; null when nobody asked. */
+  keepUntil: string | null;
+  /** The earlier application this one was made from, for someone taken out of the Talent Pool. */
+  copiedFrom: string | null;
+  /** The application this one was joined to: the same person, for the same job. */
+  joinedTo: string | null;
   departmentId: string | null;
   departmentName: string | null;
   departmentColor: DepartmentColor | null;
@@ -146,6 +172,16 @@ export interface Application {
   rejectionEmailId: string | null;
   rejectionEmailStatus: "sent" | "failed" | null;
   rejectionEmailedAt: Date | null;
+  /** Out of 100; null until their CV is checked. */
+  score: number | null;
+  /** What the check suggests for them now. A person decides. */
+  suggestion: Suggestion | null;
+  /** Scored before their job had a scoring setup. */
+  oldScoring: boolean;
+  /** Their CV is in the queue. */
+  checking: boolean;
+  /** The newest interview round; null before the first. */
+  round: number | null;
 }
 
 /** A file a visitor attached to an enquiry, kept in the private bucket. */

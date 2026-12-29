@@ -5,25 +5,37 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { bulkDeleteAction, bulkSetStatusAction } from "@/app/admin/(shell)/hiring/applicants/actions";
 import { DeleteConfirmationDialog } from "@/components/admin/data-table/DeleteConfirmationDialog";
+import { CompareButton } from "@/components/admin/hiring/CompareButton";
+import { ReasonDialog } from "@/components/admin/hiring/ReasonDialog";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Select } from "@/components/ui/Select";
 import { atsStages } from "@/config/ats";
+import { useBulkMove } from "@/hooks/useBulkMove";
 import { useBulkSelection } from "@/hooks/useBulkSelection";
 import { useToast } from "@/hooks/useToast";
+import { nextStages } from "@/lib/decisions";
 import { plural } from "@/lib/text";
 import type { ApplicantBulkBarProps } from "@/types/hiring";
-import { APPLICATION_STATUSES } from "@/types/models/inbox";
+import { APPLICATION_STATUSES, type ApplicationStatus } from "@/types/models/inbox";
 
 /**
- * Acts on the applicants ticked in the table: move them all to one stage, or delete them. Selecting or rejecting
- * several at once needs the decide permission, like doing it one by one; rejections send no email.
+ * Acts on the applicants ticked in the table: move them all to one stage, compare them, or delete them. Selecting needs
+ * the decide permission, like doing it one by one. Rejecting is done one person at a time, each with a reason.
  */
-export function ApplicantBulkBar({ canDecide, canDelete }: ApplicantBulkBarProps) {
+export function ApplicantBulkBar({ people, canDecide, canDelete }: ApplicantBulkBarProps) {
   const router = useRouter();
   const toast = useToast();
   const { ids, total, setAll } = useBulkSelection("applicants");
-  const [stage, setStage] = useState("");
+  const [stage, setStage] = useState<ApplicationStatus | "">("");
+  const { ask, dialog } = useBulkMove({
+    people,
+    action: bulkSetStatusAction,
+    onDone: () => {
+      setStage("");
+      setAll(false);
+    },
+  });
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -38,13 +50,16 @@ export function ApplicantBulkBar({ canDecide, canDelete }: ApplicantBulkBarProps
       }
       setError(null);
       setConfirming(false);
-      setStage("");
       setAll(false);
       if (result.message) toast(result.message, "success");
       router.refresh();
     });
 
-  const options = APPLICATION_STATUSES.filter((status) => canDecide || (status !== "selected" && status !== "rejected"));
+  // Only stages that everyone ticked can go to next.
+  const ticked = people.filter((person) => ids.includes(person.id));
+  const options = APPLICATION_STATUSES.filter(
+    (status) => status !== "rejected" && (canDecide || (status !== "selected" && status !== "talent_pool")) && ticked.every((person) => nextStages({ status: person.status, hired: false }).includes(status)),
+  );
   if (total === 0) return null;
 
   return (
@@ -59,18 +74,19 @@ export function ApplicantBulkBar({ canDecide, canDelete }: ApplicantBulkBarProps
             <label htmlFor="bulk-stage" className="sr-only">
               Move to stage
             </label>
-            <Select id="bulk-stage" value={stage} onChange={(event) => setStage(event.target.value)} className="h-9 w-44">
-              <option value="">Move to…</option>
+            <Select id="bulk-stage" value={stage && options.includes(stage) ? stage : ""} disabled={!options.length} onChange={(event) => setStage(event.target.value as ApplicationStatus | "")} className="h-9 w-44">
+              <option value="">{options.length ? "Move to…" : "No shared next stage"}</option>
               {options.map((status) => (
                 <option key={status} value={status}>
                   {atsStages[status].label}
                 </option>
               ))}
             </Select>
-            <Button size="sm" variant="secondary" disabled={!stage || pending} onClick={() => run(() => bulkSetStatusAction(ids, stage))}>
+            <Button size="sm" variant="secondary" disabled={!stage || !options.includes(stage) || pending} onClick={() => stage && ask(ids, stage)}>
               Move
             </Button>
           </div>
+          <CompareButton people={ticked} />
           {canDelete ? (
             <Button size="sm" variant="ghost" className="text-danger-600 hover:bg-danger-50" disabled={pending} onClick={() => setConfirming(true)}>
               <Trash2 aria-hidden="true" /> Delete
@@ -86,6 +102,7 @@ export function ApplicantBulkBar({ canDecide, canDelete }: ApplicantBulkBarProps
           {error}
         </p>
       ) : null}
+      <ReasonDialog {...dialog} />
       <DeleteConfirmationDialog
         open={confirming}
         onClose={() => setConfirming(false)}

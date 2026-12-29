@@ -61,7 +61,7 @@ export function InterviewTable({ interviews, title, empty, filters }: InterviewT
           cell: (interview) => (
             <span className="grid gap-0.5">
               <span className="truncate">{namesList(interview.participants.map((person) => person.name)) || "—"}</span>
-              {interview.status !== "cancelled" && interview.participants.length ? (
+              {interview.status !== "cancelled" && interview.status !== "no_show" && interview.participants.length ? (
                 <span className="text-xs text-ink-500">
                   Feedback {interview.participants.filter((person) => person.submitted).length}/{interview.participants.length}
                 </span>
@@ -73,7 +73,7 @@ export function InterviewTable({ interviews, title, empty, filters }: InterviewT
           key: "status",
           header: "Status",
           sortValue: (interview) => interview.status,
-          cell: (interview) => <InterviewStatusBadges status={interview.status} confirmation={interview.confirmation} />,
+          cell: (interview) => <InterviewStatusBadges interview={interview} />,
         },
       ]}
       actions={(interview) => (

@@ -1,3 +1,5 @@
+import type { ApplicationStatus } from "@/types/models/inbox";
+
 export const DEPARTMENT_COLORS = ["cyan", "teal", "sky", "violet", "fuchsia", "amber", "rose", "emerald", "slate"] as const;
 
 /** A department's colour: its chip in the admin and its share in the Overview's breakdown. */
@@ -51,6 +53,15 @@ export interface DepartmentHiring {
 }
 
 /** The jobs half of the Overview. */
+/** Currencies pay can be in. */
+export const SALARY_CURRENCIES = ["GBP", "PKR", "USD", "EUR", "AED"] as const;
+
+export type SalaryCurrency = (typeof SALARY_CURRENCIES)[number];
+
+export const SALARY_PERIODS = ["month", "year"] as const;
+
+export type SalaryPeriod = (typeof SALARY_PERIODS)[number];
+
 export interface JobOverview {
   open: number;
   draft: number;
@@ -63,6 +74,10 @@ export interface JobOverview {
   deadlinePassed: number;
   /** Open for two weeks or more and nobody has applied. */
   quiet: number;
+  /** Open, with every position filled. */
+  filled: number;
+  /** Drafts waiting for their hiring manager’s yes. */
+  toApprove: number;
 }
 
 /** The applicants half of the Overview. */
@@ -70,11 +85,24 @@ export interface ApplicantOverview {
   total: number;
   new: number;
   shortlisted: number;
+  waitlist: number;
   interviewing: number;
   selected: number;
   rejected: number;
-  /** New applications nobody has moved for three days or more. */
+  talent_pool: number;
+  withdrawn: number;
+  /** New applications past the review limit. */
   waiting: number;
+  /** Everyone past their stage’s time limit. */
+  late: number;
+  /** Sent offers that run out soon. */
+  offersEnding: number;
+  /** New, with a score. */
+  ready: number;
+  /** New, with no score and none on its way. */
+  unread: number;
+  /** Shortlisted with nothing booked. */
+  toBook: number;
   thisWeek: number;
   lastWeek: number;
 }
@@ -86,7 +114,7 @@ export const APPLICANT_SORTS = ["match", "match-low"] as const;
 
 export type ApplicantSort = (typeof APPLICANT_SORTS)[number];
 
-export const APPLICATION_SOURCES = ["careers", "referral", "linkedin", "job_board", "agency", "direct", "other"] as const;
+export const APPLICATION_SOURCES = ["careers", "referral", "linkedin", "job_board", "agency", "direct", "email", "other"] as const;
 
 /** Where a candidate came from. Careers page applications start as "careers"; HR can correct it. */
 export type ApplicationSource = (typeof APPLICATION_SOURCES)[number];
@@ -105,13 +133,17 @@ export const HR_EMAIL_TEMPLATE_KEYS = [
   "interview_rescheduled",
   "interview_cancelled",
   "interview_reminder",
+  "waitlist",
+  "talent_pool",
+  "withdrawn",
+  "welcome",
 ] as const;
 
 /** A candidate email with a saved wording that HR can change in Hiring › Settings. */
 export type HrEmailTemplateKey = (typeof HR_EMAIL_TEMPLATE_KEYS)[number];
 
 /** The templates HR picks from when writing to a candidate; interview emails are sent from the interview. */
-export const CANDIDATE_EMAIL_KEYS = ["shortlisted", "rejection", "offer"] as const;
+export const CANDIDATE_EMAIL_KEYS = ["shortlisted", "waitlist", "offer", "welcome", "rejection", "talent_pool", "withdrawn"] as const;
 
 export type CandidateEmailKey = (typeof CANDIDATE_EMAIL_KEYS)[number];
 
@@ -155,33 +187,6 @@ export interface ScreeningCriteria {
   portfolio: string[];
 }
 
-export interface JobScreeningRow {
-  enabled: boolean;
-  weight_required: number;
-  weight_experience: number;
-  weight_preferred: number;
-  weight_portfolio: number;
-  weight_qualifications: number;
-  recommended_score: number;
-  version: number;
-  required_skills: string[];
-  preferred_skills: string[];
-  min_experience_years: number | null;
-  certifications: string[];
-  qualifications: string[];
-  portfolio: string[];
-}
-
-export interface JobScreening {
-  enabled: boolean;
-  weights: ScreeningWeights;
-  /** Candidates scoring this or more are recommended. */
-  recommendedScore: number;
-  criteria: ScreeningCriteria;
-  /** The criteria's version; 0 when nothing is saved yet. */
-  version: number;
-}
-
 /** A job's question as it was worded when someone applied, and what they answered. */
 export interface ScreeningAnswer {
   question: string;
@@ -194,21 +199,25 @@ export const INTERVIEW_TYPES = ["screening", "technical", "cultural", "portfolio
 
 export type InterviewType = (typeof INTERVIEW_TYPES)[number];
 
-export const MEETING_PROVIDERS = ["google_meet", "zoom", "microsoft_teams", "calcom", "manual", "in_person"] as const;
+export const MEETING_PROVIDERS = ["google_meet", "zoom", "microsoft_teams", "calcom", "manual", "phone", "in_person"] as const;
 
-/** Where an interview happens. Every provider is a link HR pastes; none is created through an API. */
+/** Where an interview happens: a video link, a phone call or an address. */
 export type MeetingProvider = (typeof MEETING_PROVIDERS)[number];
 
-export const INTERVIEW_STATUSES = ["scheduled", "rescheduled", "completed", "cancelled"] as const;
+export const INTERVIEW_STATUSES = ["scheduled", "rescheduled", "completed", "no_show", "cancelled"] as const;
 
-/** Scheduled and rescheduled are both still to come; rescheduled says the time moved. */
+/** Scheduled and rescheduled are both still to come; rescheduled says the time moved. No show: the candidate didn’t turn up. */
 export type InterviewStatus = (typeof INTERVIEW_STATUSES)[number];
 
 export const CONFIRMATION_STATUSES = ["pending", "confirmed", "declined"] as const;
 
 export type ConfirmationStatus = (typeof CONFIRMATION_STATUSES)[number];
 
-export const RECOMMENDATIONS = ["strong_hire", "hire", "consider", "no_hire"] as const;
+/** What an interviewer picks from. */
+export const RECOMMENDATION_CHOICES = ["proceed", "hire", "reject"] as const;
+
+/** With the ones from before those three, which earlier feedback keeps. */
+export const RECOMMENDATIONS = [...RECOMMENDATION_CHOICES, "strong_hire", "consider", "no_hire"] as const;
 
 export type Recommendation = (typeof RECOMMENDATIONS)[number];
 
@@ -237,6 +246,7 @@ export interface InterviewRow {
   candidate_instructions: string | null;
   internal_notes: string | null;
   cancel_reason: string | null;
+  round_reason: string | null;
   email_sent_at: Date | null;
   completed_at: Date | null;
   cancelled_at: Date | null;
@@ -245,7 +255,7 @@ export interface InterviewRow {
   candidate_email: string;
   candidate_phone: string | null;
   job_location: string | null;
-  application_status: string;
+  application_status: ApplicationStatus;
   job_title: string;
   department_name: string | null;
   department_color: string | null;
@@ -283,6 +293,8 @@ export interface Interview {
   candidateInstructions: string | null;
   internalNotes: string | null;
   cancelReason: string | null;
+  /** Why this round was booked without the go-ahead from the one before. */
+  roundReason: string | null;
   emailSentAt: Date | null;
   completedAt: Date | null;
   cancelledAt: Date | null;
@@ -292,7 +304,7 @@ export interface Interview {
   candidatePhone: string | null;
   /** The job's location, which says which country a phone number without a code is in. */
   jobLocation: string | null;
-  applicationStatus: string;
+  applicationStatus: ApplicationStatus;
   jobTitle: string;
   departmentName: string | null;
   departmentColor: DepartmentColor | null;
@@ -303,12 +315,20 @@ export interface Interview {
   lastEmailId: string | null;
 }
 
+export const FEEDBACK_RATINGS = ["technical", "communication", "roleFit"] as const;
+
+export type FeedbackRating = (typeof FEEDBACK_RATINGS)[number];
+
 export interface InterviewFeedbackRow {
   id: string;
   interview_id: string;
   interviewer_id: string;
   interviewer_name: string | null;
   rating: number;
+  technical: string | null;
+  communication: string | null;
+  role_fit: string | null;
+  comments: string | null;
   strengths: string | null;
   concerns: string | null;
   recommendation: Recommendation;
@@ -323,7 +343,11 @@ export interface InterviewFeedback {
   interviewId: string;
   interviewerId: string;
   interviewerName: string | null;
+  /** The average of the three ratings, or the one rating earlier feedback gave. */
   rating: number;
+  /** Out of 5, in half points; null on earlier feedback. */
+  ratings: Record<FeedbackRating, number> | null;
+  comments: string | null;
   strengths: string | null;
   concerns: string | null;
   recommendation: Recommendation;
@@ -422,4 +446,68 @@ export interface HrDocument {
 export interface FolderCrumb {
   id: string;
   name: string;
+}
+
+// --- Offers and time limits --------------------------------------------------------
+
+export const OFFER_STATUSES = ["draft", "approved", "sent", "accepted", "declined", "expired"] as const;
+
+/** A draft waits for approval; only an approved offer can be sent. */
+export type OfferStatus = (typeof OFFER_STATUSES)[number];
+
+export interface OfferRow {
+  id: string;
+  application_id: string;
+  status: OfferStatus;
+  salary: number;
+  currency: SalaryCurrency;
+  period: SalaryPeriod;
+  joining_date: string | null;
+  expires_on: string;
+  note: string | null;
+  decline_reason: string | null;
+  created_by_name: string | null;
+  approved_by_name: string | null;
+  approved_at: Date | null;
+  sent_at: Date | null;
+  answered_at: Date | null;
+  created_at: Date;
+  updated_at: Date;
+}
+
+export interface OfferPay {
+  salary: number;
+  currency: SalaryCurrency;
+  period: SalaryPeriod;
+}
+
+export interface Offer {
+  id: string;
+  applicationId: string;
+  status: OfferStatus;
+  /** Null for anyone who may not see salaries: only an admin, HR and the job’s hiring manager do. */
+  pay: OfferPay | null;
+  /** Days, as yyyy-mm-dd. */
+  joiningDate: string | null;
+  expiresOn: string;
+  note: string | null;
+  declineReason: string | null;
+  createdByName: string | null;
+  approvedByName: string | null;
+  approvedAt: Date | null;
+  sentAt: Date | null;
+  answeredAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export const STAGE_LIMITS = ["review", "shortlisted", "waitlist", "interview", "offer", "feedback"] as const;
+
+export type StageLimit = (typeof STAGE_LIMITS)[number];
+
+export interface HiringSettings {
+  /** Days someone may wait at each step before they are shown as late. */
+  limits: Record<StageLimit, number>;
+  /** A draft job needs its hiring manager’s approval before it goes live. */
+  jobApproval: boolean;
 }

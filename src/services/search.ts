@@ -57,7 +57,7 @@ const sources: SearchSource[] = [
     group: "Applicants",
     icon: "applications",
     sql: `select id, name as label, job_title as detail from ${JOB_APPLICATIONS_TABLE}
-          where concat_ws(' ', name, email, job_title) ilike all ($1) order by created_at desc`,
+          where concat_ws(' ', name, email, job_title) ilike all ($1) and joined_to is null order by created_at desc`,
     href: (id) => applicantsHref({ open: id }),
   },
   {

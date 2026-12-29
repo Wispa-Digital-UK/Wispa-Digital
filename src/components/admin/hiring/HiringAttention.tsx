@@ -8,7 +8,7 @@ export function HiringAttention({ items }: HiringAttentionProps) {
   return (
     <section aria-labelledby="hiring-attention" className="panel-card">
       <h2 id="hiring-attention" className="text-lg">
-        Needs attention
+        To do
       </h2>
       {items.length ? (
         <ul className="mt-3 divide-y divide-line">
@@ -30,7 +30,7 @@ export function HiringAttention({ items }: HiringAttentionProps) {
       ) : (
         <p className="mt-4 flex items-center gap-3 rounded-xl bg-paper px-4 py-3.5 text-sm text-ink-600">
           <CircleCheck className="size-5 shrink-0 text-success-600" aria-hidden="true" />
-          Nothing is waiting. New applications and closing deadlines will show up here.
+          Nothing is waiting. New CVs, interviews to book and closing deadlines show up here.
         </p>
       )}
     </section>

@@ -82,6 +82,62 @@ Kind regards,
 {{sender_name}}
 {{company}}`,
   },
+  waitlist: {
+    label: "Still under review",
+    hint: "For someone on the Waitlist: we haven’t forgotten you.",
+    subject: "An update on your {{job_title}} application",
+    body: `Hi {{first_name}},
+
+Thank you for your patience. Your application for the {{job_title}} role is still under review, and we haven’t made a final decision yet.
+
+We’ll write to you as soon as there is news. If anything changes on your side in the meantime, just reply to this email.
+
+Kind regards,
+{{sender_name}}
+{{company}}`,
+  },
+  talent_pool: {
+    label: "Kept on file",
+    hint: "For the Talent Pool. It asks whether you may keep their details: write down their answer on their profile.",
+    subject: "Keeping in touch about future roles at {{company}}",
+    body: `Hi {{first_name}},
+
+Thank you again for applying for the {{job_title}} role. This one wasn’t the right match, but we liked your application and would like to think of you for future roles.
+
+May we keep your details on file for the next 12 months? Please reply to tell us yes or no. You can ask us to delete them at any time.
+
+Kind regards,
+{{sender_name}}
+{{company}}`,
+  },
+  withdrawn: {
+    label: "Withdrawal confirmed",
+    hint: "For someone who pulled out.",
+    subject: "Your {{job_title}} application has been withdrawn",
+    body: `Hi {{first_name}},
+
+Thank you for letting us know. We’ve withdrawn your application for the {{job_title}} role, and there is nothing else you need to do.
+
+Thank you for your interest in {{company}}. We wish you all the best, and you’re welcome to apply again.
+
+Kind regards,
+{{sender_name}}
+{{company}}`,
+  },
+  welcome: {
+    label: "Welcome",
+    hint: "For someone who has been hired.",
+    subject: "Welcome to {{company}}, {{first_name}}",
+    body: `Hi {{first_name}},
+
+Welcome to {{company}}! We’re delighted that you’re joining us for the {{job_title}} role.
+
+We’ll be in touch before your first day with everything you need. If you have any questions until then, just reply to this email.
+
+Kind regards,
+{{sender_name}}
+{{company}}`,
+  },
   interview_invitation: {
     label: "Interview invitation",
     hint: "Sent from the scheduling wizard; you can change it before it goes.",

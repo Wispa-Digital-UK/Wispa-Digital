@@ -9,7 +9,7 @@ export async function getDashboardCounts(_actor: AdminActor): Promise<DashboardC
   const row = await queryOne<DashboardCounts>(`
     select
       (select count(*)::int from contact_enquiries where status = 'new') as "newEnquiries",
-      (select count(*)::int from job_applications where status = 'new') as "newApplications",
+      (select count(*)::int from job_applications where status = 'new' and joined_to is null) as "newApplications",
       (select count(*)::int from blog_posts where status = 'published' and published_at <= now()) as "publishedPosts",
       (select count(*)::int from blog_posts where status = 'published' and published_at > now()) as "scheduledPosts",
       (select count(*)::int from blog_posts where status = 'draft') as "draftPosts",
@@ -33,7 +33,7 @@ export async function getDashboardTrends(_actor: AdminActor): Promise<DashboardT
      )
      select to_char(d.day, 'YYYY-MM-DD') as day,
        (select count(*)::int from contact_enquiries e where e.created_at >= d.day and e.created_at < d.day + 1) as enquiries,
-       (select count(*)::int from job_applications a where a.created_at >= d.day and a.created_at < d.day + 1) as applications,
+       (select count(*)::int from job_applications a where a.joined_to is null and a.created_at >= d.day and a.created_at < d.day + 1) as applications,
        (select count(*)::int from blog_posts p
          where p.status = 'published' and p.published_at >= d.day and p.published_at < d.day + 1 and p.published_at <= now()) as posts,
        (select count(*)::int from activity_log l where l.created_at >= d.day and l.created_at < d.day + 1) as edits
@@ -58,7 +58,7 @@ export const getNavCounts = cache(async (actor: AdminActor): Promise<NavCounts> 
   const row = await queryOne<NavCounts>(
     `select
        case when $1 then (select count(*)::int from contact_enquiries where status = 'new') else 0 end as enquiries,
-       case when $2 then (select count(*)::int from job_applications where status = 'new') else 0 end as applications,
+       case when $2 then (select count(*)::int from job_applications where status = 'new' and joined_to is null) else 0 end as applications,
        case when $3 then (select count(*)::int from leads where stage = 'new') else 0 end as leads,
        case when $4 then (select count(distinct t.project_id)::int from message_threads t where exists (
          select 1 from messages m where m.thread_id = t.id and m.author_type = 'client'

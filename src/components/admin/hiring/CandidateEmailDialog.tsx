@@ -2,7 +2,7 @@
 
 import { Mail } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useEffectEvent, useState, useTransition } from "react";
 import { draftCandidateEmailAction, sendCandidateEmailAction } from "@/app/admin/(shell)/hiring/applicants/actions";
 import { AdminForm } from "@/components/admin/AdminForm";
 import { TextareaField, TextField } from "@/components/admin/fields";
@@ -19,7 +19,7 @@ import type { CandidateDraft, CandidateEmailDialogProps } from "@/types/hiring";
  * until Send is pressed; a rejection also needs its "I have read this" box ticked, and never carries the team's
  * internal reason.
  */
-export function CandidateEmailDialog({ applicationId, name, email, jobTitle, template, label, variant = "secondary", size = "sm", emailReady }: CandidateEmailDialogProps) {
+export function CandidateEmailDialog({ applicationId, name, email, jobTitle, template, label, variant = "secondary", size = "sm", emailReady, startOpen = false }: CandidateEmailDialogProps) {
   const router = useRouter();
   const toast = useToast();
   const [open, setOpen] = useState(false);
@@ -47,6 +47,13 @@ export function CandidateEmailDialog({ applicationId, name, email, jobTitle, tem
       setDraft(result.data);
     });
   };
+
+  const openAtStart = useEffectEvent(start);
+  useEffect(() => {
+    if (!startOpen) return;
+    const timer = setTimeout(openAtStart);
+    return () => clearTimeout(timer);
+  }, [startOpen]);
 
   const rejection = template === "rejection";
   return (

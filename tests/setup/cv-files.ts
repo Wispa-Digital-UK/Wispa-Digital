@@ -1,13 +1,13 @@
 import { crc32 } from "node:zlib";
 
-/** A one-page PDF with these lines as real text. */
-export function pdfOf(lines: string[]): Buffer {
+/** A one-page PDF with these lines as real text, and a page it links to. */
+export function pdfOf(lines: string[], link?: string): Buffer {
   const text = lines.map((line) => `(${line.replace(/[\\()]/g, (char) => `\\${char}`)}) Tj T*`).join("\n");
   const stream = `BT /F1 10 Tf 40 800 Td 14 TL\n${text}\nET`;
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
     "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> " + `${link ? `/Annots [<< /Type /Annot /Subtype /Link /Rect [40 780 200 810] /A << /S /URI /URI (${link}) >> >>] ` : ""}>>`,
     `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
     "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
   ];

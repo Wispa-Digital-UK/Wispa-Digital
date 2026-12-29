@@ -10,8 +10,10 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { FormField } from "@/components/ui/FormField";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { Select } from "@/components/ui/Select";
+import { atsStages } from "@/config/ats";
 import { DEFAULT_TIME_ZONE } from "@/config/time";
 import { todayIn } from "@/lib/dates";
+import { CLOSED_STAGES } from "@/lib/decisions";
 import { canSendEmail } from "@/lib/email";
 import { applicantHref, bulkInterviewHref, hiringPaths, newInterviewHref } from "@/lib/hiring-links";
 import { requirePermission } from "@/lib/session";
@@ -76,11 +78,11 @@ export default async function NewInterviewPage({ searchParams }: PageProps<"/adm
         description={`${plan.jobTitle} · round ${plan.nextRound}`}
         back={{ href: applicantHref(plan.applicationId), label: plan.candidateName }}
       />
-      {plan.status === "rejected" ? (
+      {CLOSED_STAGES.includes(plan.status) ? (
         <div className="rounded-3xl bg-card shadow-soft ring-1 ring-line">
           <EmptyState
-            title={`${plan.candidateName} was turned down`}
-            description="Reopen their application before booking an interview."
+            title={`${plan.candidateName} isn’t in the running`}
+            description={`They are in ${atsStages[plan.status].label}. Move them back before booking an interview.`}
             action={<LinkButton href={applicantHref(plan.applicationId)}>Open their profile</LinkButton>}
           />
         </div>

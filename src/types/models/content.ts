@@ -9,7 +9,7 @@ import type {
 import type { CaseVisual, EmploymentType, ServiceIcon, TechnologyCategory, WorkMode } from "@/types/config";
 import type { CaseSection } from "@/types/case-sections";
 import type { ImageRef, Metric, RichTextDoc, VideoRef } from "@/types/content";
-import type { DepartmentColor, JobStatus } from "@/types/models/hiring";
+import type { DepartmentColor, JobStatus, SalaryCurrency, SalaryPeriod } from "@/types/models/hiring";
 
 /** Tables that support manual ordering and a published flag. */
 export type OrderedTable =
@@ -293,6 +293,8 @@ export interface JobOpeningRow {
   salary_range: string | null;
   salary_min: number | null;
   salary_max: number | null;
+  salary_currency: string;
+  salary_period: string;
   positions_count: number;
   screening_questions: string[];
   screening_enabled: boolean;
@@ -311,6 +313,7 @@ export interface JobOpeningRow {
   updated_at: Date;
   application_count?: number;
   new_application_count?: number;
+  hired_count?: number;
   position?: number;
 }
 
@@ -326,9 +329,11 @@ export interface JobOpening {
   workMode: WorkMode;
   /** The pay as typed for the site, e.g. "£55k–£70k + bonus". Shown instead of the range below when filled in. */
   salaryRange: string | null;
-  /** Whole pounds a year. */
+  /** Whole amounts, in the currency and for the period below. */
   salaryMin: number | null;
   salaryMax: number | null;
+  salaryCurrency: SalaryCurrency;
+  salaryPeriod: SalaryPeriod;
   positionsCount: number;
   /** Asked on the job's application form. */
   screeningQuestions: string[];
@@ -350,6 +355,7 @@ export interface JobOpening {
   sortOrder: number;
   applicationCount: number;
   newApplicationCount: number;
+  hiredCount: number;
   /** Its place in the whole list (0-based), for moving it up or down. */
   position: number;
   /** When it was first published, or created for a job never published. */

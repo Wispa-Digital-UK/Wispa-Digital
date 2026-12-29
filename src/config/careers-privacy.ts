@@ -8,7 +8,7 @@ export const candidatePrivacy = [
   {
     title: "What we collect",
     paragraphs: [
-      "Your name, email, CV and, if you give them, your phone number, portfolio link, cover letter and answers to questions about the role. If we interview you, we also keep the interview details and our notes.",
+      "Your name, email, CV and, if you give them, your phone number, location, LinkedIn, GitHub and portfolio links, cover letter and answers to questions about the role. If we interview you, we also keep the interview details and our notes.",
       "We keep a scrambled form of your internet address for a check that stops the form being misused.",
       "Please leave out anything we don’t need, such as your photo, age, religion, health or marital status. We don’t use these to choose between candidates.",
     ],
@@ -21,7 +21,7 @@ export const candidatePrivacy = [
     title: "How software helps us read CVs",
     paragraphs: [
       "For some roles our own software may compare the words in your CV and answers with the role’s requirements, and give a score. Its result helps our team decide what to read first. The application form tells you when a role may use it.",
-      "It never rejects anyone. A person makes every decision, and can see and overrule the result. Your name and contact details are removed from the text before it is compared, as far as we can detect them. This happens on our own systems: your CV isn’t sent to an artificial intelligence company or used to train software.",
+      "It never rejects anyone. A person makes every decision, and can see and overrule the result. Your name and contact details are removed from the text before it is compared, as far as we can detect them. If the role asks for a GitHub page, having one counts. This happens on our own systems: your CV isn’t sent to an artificial intelligence company or used to train software.",
       `You can ask us to review your application without it, ask how a result was reached, or question it. It won’t count against you. Email ${CONTACT_EMAIL}.`,
     ],
   },

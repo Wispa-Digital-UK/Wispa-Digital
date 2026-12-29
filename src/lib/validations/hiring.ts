@@ -1,7 +1,10 @@
 import { z } from "zod";
+import { stageLimits } from "@/config/hiring";
 import { employmentTypes, values, workModes } from "@/config/options";
-import { DEFAULT_RECOMMENDED_SCORE, DEFAULT_SCREENING_WEIGHTS, MAX_SCREENING_QUESTIONS } from "@/config/screening";
+import { MAX_SCREENING_QUESTIONS } from "@/config/screening";
 import { isTimeZone } from "@/lib/dates";
+import { isVideo } from "@/lib/interviews";
+import { decisionReasonSchema } from "@/lib/validations/scoring";
 import { unknownPlaceholders } from "@/lib/hr-email-templates";
 import { checkbox, idSchema, json, lineList, optionalDate, optionalPounds, optionalText, requiredText, richTextField, slugSchema } from "@/lib/validations/common";
 import {
@@ -11,7 +14,6 @@ import {
   CONFIRMATION_STATUSES,
   DEPARTMENT_COLORS,
   DOCUMENT_VISIBILITIES,
-  HIRING_PROGRESS,
   HR_EMAIL_TEMPLATE_KEYS,
   INTERVIEW_STATUSES,
   INTERVIEW_TYPES,
@@ -19,27 +21,21 @@ import {
   JOB_STATUS_CHANGES,
   JOB_STATUSES,
   MEETING_PROVIDERS,
-  RECOMMENDATIONS,
+  RECOMMENDATION_CHOICES,
+  SALARY_CURRENCIES,
+  SALARY_PERIODS,
+  type StageLimit,
 } from "@/types/models/hiring";
 import { APPLICATION_STATUSES } from "@/types/models/inbox";
 
-/** Whole pounds a year; empty is no figure. */
-const salary = () => optionalPounds(10_000_000).transform((value) => (value === null ? null : Math.round(value)));
+/** A whole amount; empty is no figure. */
+const salary = () => optionalPounds(1_000_000_000).transform((value) => (value === null ? null : Math.round(value)));
+
+/** Someone on the team, or nobody. */
+const person = () => z.preprocess((value) => (value === "" || value === undefined ? null : value), z.uuid("Pick someone from the team").nullable());
 
 /** /careers/apply and /careers/privacy are pages of their own, so no job can live there. */
 const RESERVED_JOB_SLUGS = ["apply", "privacy"];
-
-/** A whole number from 0 to 100; `fallback` when the field isn't sent at all. */
-const percent = (fallback: number) =>
-  z.preprocess(
-    (value) => (value === undefined ? fallback : value === "" ? NaN : value),
-    z.coerce.number({ error: "Enter a number from 0 to 100" }).int("Use a whole number").min(0, "At least 0").max(100, "At most 100"),
-  );
-
-const years = z.preprocess(
-  (value) => (value === "" || value === undefined ? null : value),
-  z.coerce.number({ error: "Enter a number of years" }).int("Use whole years").min(0, "At least 0").max(40, "At most 40").nullable(),
-);
 
 export const jobOpeningSchema = z
   .object({
@@ -55,6 +51,8 @@ export const jobOpeningSchema = z
     ),
     salaryMin: salary(),
     salaryMax: salary(),
+    salaryCurrency: z.enum(SALARY_CURRENCIES).default("GBP"),
+    salaryPeriod: z.enum(SALARY_PERIODS).default("year"),
     salaryRange: optionalText(80),
     summary: requiredText("Summary", 300),
     responsibilities: lineList("Responsibilities", 20, 200),
@@ -63,32 +61,13 @@ export const jobOpeningSchema = z
     benefits: lineList("Benefits", 20, 200),
     body: richTextField(),
     closesAt: optionalDate(),
+    recruiterId: person(),
+    hiringManagerId: person(),
     screeningQuestions: lineList("Questions", MAX_SCREENING_QUESTIONS, 200).refine((list) => new Set(list).size === list.length, "Ask each question once"),
-    screeningEnabled: checkbox(),
-    requiredSkills: lineList("Required skills", 30, 150),
-    preferredSkills: lineList("Preferred skills", 30, 150),
-    minExperienceYears: years,
-    certifications: lineList("Required certifications", 10, 150),
-    qualifications: lineList("Preferred qualifications", 10, 150),
-    portfolioCriteria: lineList("Portfolio and project experience", 10, 200),
-    recommendedScore: percent(DEFAULT_RECOMMENDED_SCORE),
-    weightRequired: percent(DEFAULT_SCREENING_WEIGHTS.required),
-    weightExperience: percent(DEFAULT_SCREENING_WEIGHTS.experience),
-    weightPreferred: percent(DEFAULT_SCREENING_WEIGHTS.preferred),
-    weightPortfolio: percent(DEFAULT_SCREENING_WEIGHTS.portfolio),
-    weightQualifications: percent(DEFAULT_SCREENING_WEIGHTS.qualifications),
   })
   .refine((job) => job.salaryMin === null || job.salaryMax === null || job.salaryMax >= job.salaryMin, {
     path: ["salaryMax"],
     message: "The top of the range can’t be below the bottom",
-  })
-  .refine((job) => job.weightRequired + job.weightExperience + job.weightPreferred + job.weightPortfolio + job.weightQualifications === 100, {
-    path: ["screeningWeights"],
-    message: "The weights have to add up to 100%",
-  })
-  .refine((job) => !job.screeningEnabled || job.requiredSkills.length > 0, {
-    path: ["requiredSkills"],
-    message: "Add at least one required skill, or switch CV screening off",
   });
 
 /** Which button saved the job form: keep its status, keep it a draft, or publish it. */
@@ -135,15 +114,40 @@ export const applicantFiltersSchema = z.object({
   from: dayFilter,
   to: dayFilter,
   rating: z.coerce.number().int().min(1).max(5).optional().catch(undefined),
+  /** Only people who have waited past their stage’s time limit. */
+  late: z.literal("yes").optional().catch(undefined),
   sort: z.enum(APPLICANT_SORTS).optional().catch(undefined),
 });
 
 /** The applicants picked for a bulk action. */
 export const applicantIdsSchema = z.array(idSchema).min(1, "Pick at least one applicant.").max(100, "Pick up to 100 applicants at a time.");
 
-export const rejectionReasonSchema = z.object({ reason: optionalText(1000) });
+export const rejectionReasonSchema = z.object({ reason: decisionReasonSchema });
 
-export const hiringProgressSchema = z.enum(HIRING_PROGRESS);
+/** An offer as HR writes it. The service checks that its last day hasn't passed. */
+export const offerSchema = z.object({
+  salary: salary().refine((value) => value !== null && value > 0, "Enter the salary").transform((value) => value as number),
+  currency: z.enum(SALARY_CURRENCIES),
+  period: z.enum(SALARY_PERIODS),
+  joiningDate: optionalDate(),
+  expiresOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date"),
+  note: optionalText(2000),
+});
+
+export const offerVersionSchema = z.iso.datetime();
+
+export const keepUntilSchema = z.object({ keepUntil: optionalDate() });
+
+export const applyAgainSchema = z.object({ jobId: z.uuid("Pick a job") });
+
+export const declineSchema = z.object({ reason: optionalText(1000) });
+
+const days = (limit: StageLimit) => z.coerce.number({ error: "Enter a number of days" }).int("Use whole days").min(1, "At least 1 day").max(stageLimits[limit].max, `At most ${stageLimits[limit].max} days`);
+
+/** The time limits and the job approval switch, from Settings. */
+export const hiringSettingsSchema = z
+  .object({ review: days("review"), shortlisted: days("shortlisted"), waitlist: days("waitlist"), interview: days("interview"), offer: days("offer"), feedback: days("feedback"), jobApproval: checkbox() })
+  .transform(({ jobApproval, ...limits }) => ({ limits, jobApproval }));
 
 export const applicationSourceSchema = z.enum(APPLICATION_SOURCES);
 
@@ -184,6 +188,12 @@ export const emailTemplateSchema = z
 
 const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Pick a start time");
 
+const checkInvitation = (interview: { send: boolean; emailSubject: string | null; emailBody: string | null }, ctx: z.RefinementCtx) => {
+  if (interview.send && (!interview.emailSubject || !interview.emailBody)) {
+    ctx.addIssue({ code: "custom", path: ["emailBody"], message: "The invitation needs a subject and a message" });
+  }
+};
+
 /** The wizard's interview, before its times are worked out in its zone. Rounds and interviewers are checked by the service. */
 export const interviewSchema = z
   .object({
@@ -206,22 +216,24 @@ export const interviewSchema = z
     location: optionalText(300),
     instructions: optionalText(2000),
     internalNotes: optionalText(4000),
+    /** Why a round is booked without the last one's go-ahead; the service says when it is needed. */
+    roundReason: optionalText(500),
     send: checkbox(),
     emailSubject: optionalText(200),
     emailBody: optionalText(10000),
   })
   .superRefine((interview, ctx) => {
     if (interview.provider === "in_person") {
-      if (!interview.location) ctx.addIssue({ code: "custom", path: ["location"], message: "Add the address for an in-person interview" });
+      if (!interview.location) ctx.addIssue({ code: "custom", path: ["location"], message: "Add the address for an on-site interview" });
+    } else if (!isVideo(interview.provider)) {
+      return checkInvitation(interview, ctx);
     } else if (!interview.meetingUrl) {
       // Cal.com without a link means "book it there": the service makes the link, or says it isn't connected.
       if (interview.provider !== "calcom") ctx.addIssue({ code: "custom", path: ["meetingUrl"], message: "Paste the meeting link" });
     } else if (!/^https:\/\/\S+$/i.test(interview.meetingUrl)) {
       ctx.addIssue({ code: "custom", path: ["meetingUrl"], message: "Use the full link, starting with https://" });
     }
-    if (interview.send && (!interview.emailSubject || !interview.emailBody)) {
-      ctx.addIssue({ code: "custom", path: ["emailBody"], message: "The invitation needs a subject and a message" });
-    }
+    checkInvitation(interview, ctx);
   });
 
 /** Moving an interview: a new time and, if it changed, a new place. */
@@ -243,10 +255,10 @@ export const rescheduleSchema = z
   })
   .superRefine((interview, ctx) => {
     if (interview.provider === "in_person" && !interview.location) {
-      ctx.addIssue({ code: "custom", path: ["location"], message: "Add the address for an in-person interview" });
+      ctx.addIssue({ code: "custom", path: ["location"], message: "Add the address for an on-site interview" });
     }
     const booksOnCal = interview.provider === "calcom" && !interview.meetingUrl;
-    if (interview.provider !== "in_person" && !booksOnCal && !/^https:\/\/\S+$/i.test(interview.meetingUrl ?? "")) {
+    if (isVideo(interview.provider) && !booksOnCal && !/^https:\/\/\S+$/i.test(interview.meetingUrl ?? "")) {
       ctx.addIssue({ code: "custom", path: ["meetingUrl"], message: "Paste the full meeting link, starting with https://" });
     }
   });
@@ -257,11 +269,15 @@ export const interviewNotesSchema = z.object({ notes: optionalText(4000) });
 
 export const confirmationSchema = z.enum(CONFIRMATION_STATUSES);
 
+/** 1 to 5, in half points. */
+const halfPoints = () => z.coerce.number({ error: "Give a rating" }).min(1, "Give a rating").max(5).multipleOf(0.5, "Use half points, such as 4.5");
+
 export const feedbackSchema = z.object({
-  rating: z.coerce.number({ error: "Give a rating" }).int().min(1, "Give a rating").max(5),
-  recommendation: z.enum(RECOMMENDATIONS, { error: "Pick a recommendation" }),
-  strengths: optionalText(4000),
-  concerns: optionalText(4000),
+  technical: halfPoints(),
+  communication: halfPoints(),
+  roleFit: halfPoints(),
+  recommendation: z.enum(RECOMMENDATION_CHOICES, { error: "Pick a recommendation" }),
+  comments: optionalText(8000),
 });
 
 /** Checks the wizard runs before saving: who else is busy then. */

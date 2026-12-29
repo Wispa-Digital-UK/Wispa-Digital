@@ -1,3 +1,4 @@
+import { averageRating } from "@/lib/feedback";
 import type {
   Department,
   DepartmentColor,
@@ -10,8 +11,8 @@ import type {
   InterviewFeedback,
   InterviewFeedbackRow,
   InterviewRow,
-  JobScreening,
-  JobScreeningRow,
+  Offer,
+  OfferRow,
 } from "@/types/models/hiring";
 
 export const DEPARTMENTS_TABLE = "departments";
@@ -21,8 +22,12 @@ export const INTERVIEW_FEEDBACK_TABLE = "interview_feedback";
 export const HR_EMAIL_TEMPLATES_TABLE = "hr_email_templates";
 export const HR_FOLDERS_TABLE = "hr_document_folders";
 export const HR_DOCUMENTS_TABLE = "hr_documents";
+export const OFFERS_TABLE = "offers";
+export const APPLICANT_MATCHES_TABLE = "applicant_matches";
+export const HIRING_SETTINGS_TABLE = "hiring_settings";
 export const JOB_SCREENING_TABLE = "job_screening";
 export const JOB_SCREENING_CRITERIA_TABLE = "job_screening_criteria";
+export const JOB_SCORING_TABLE = "job_scoring";
 
 export const toDepartment = (row: DepartmentRow): Department => ({
   id: row.id,
@@ -34,27 +39,6 @@ export const toDepartment = (row: DepartmentRow): Department => ({
   openJobCount: row.open_job_count ?? 0,
   applicantCount: row.applicant_count ?? 0,
   createdAt: row.created_at,
-});
-
-export const toJobScreening = (row: JobScreeningRow): JobScreening => ({
-  enabled: row.enabled,
-  weights: {
-    required: row.weight_required,
-    experience: row.weight_experience,
-    preferred: row.weight_preferred,
-    portfolio: row.weight_portfolio,
-    qualifications: row.weight_qualifications,
-  },
-  recommendedScore: row.recommended_score,
-  criteria: {
-    requiredSkills: row.required_skills,
-    preferredSkills: row.preferred_skills,
-    minExperienceYears: row.min_experience_years,
-    certifications: row.certifications,
-    qualifications: row.qualifications,
-    portfolio: row.portfolio,
-  },
-  version: row.version,
 });
 
 export const toInterview = (row: InterviewRow): Interview => ({
@@ -77,6 +61,7 @@ export const toInterview = (row: InterviewRow): Interview => ({
   candidateInstructions: row.candidate_instructions,
   internalNotes: row.internal_notes,
   cancelReason: row.cancel_reason,
+  roundReason: row.round_reason,
   emailSentAt: row.email_sent_at,
   completedAt: row.completed_at,
   cancelledAt: row.cancelled_at,
@@ -95,12 +80,35 @@ export const toInterview = (row: InterviewRow): Interview => ({
   lastEmailId: row.last_email_id,
 });
 
+export const toOffer = (row: OfferRow, seesPay: boolean): Offer => ({
+  id: row.id,
+  applicationId: row.application_id,
+  status: row.status,
+  pay: seesPay ? { salary: row.salary, currency: row.currency, period: row.period } : null,
+  joiningDate: row.joining_date,
+  expiresOn: row.expires_on,
+  note: seesPay ? row.note : null,
+  declineReason: row.decline_reason,
+  createdByName: row.created_by_name,
+  approvedByName: row.approved_by_name,
+  approvedAt: row.approved_at,
+  sentAt: row.sent_at,
+  answeredAt: row.answered_at,
+  createdAt: row.created_at,
+  updatedAt: row.updated_at,
+});
+
+const ratingsOf = ({ technical, communication, role_fit: roleFit }: InterviewFeedbackRow): InterviewFeedback["ratings"] =>
+  technical === null || communication === null || roleFit === null ? null : { technical: Number(technical), communication: Number(communication), roleFit: Number(roleFit) };
+
 export const toInterviewFeedback = (row: InterviewFeedbackRow): InterviewFeedback => ({
   id: row.id,
   interviewId: row.interview_id,
   interviewerId: row.interviewer_id,
   interviewerName: row.interviewer_name,
-  rating: row.rating,
+  rating: averageRating(ratingsOf(row)) ?? row.rating,
+  ratings: ratingsOf(row),
+  comments: row.comments,
   strengths: row.strengths,
   concerns: row.concerns,
   recommendation: row.recommendation,

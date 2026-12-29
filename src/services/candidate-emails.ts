@@ -1,4 +1,5 @@
 import "server-only";
+import { atsStages } from "@/config/ats";
 import { hrEmailTemplates } from "@/config/hr-email-templates";
 import { query, queryOne, transaction } from "@/lib/db";
 import { canSendEmail, candidateEmail } from "@/lib/email";
@@ -11,6 +12,7 @@ import { JOB_APPLICATIONS_TABLE } from "@/models/inbox";
 import { USERS_TABLE } from "@/models/system";
 import { logActivity } from "@/services/activity-log";
 import { listCandidateEmailLog, retryCandidateEmail, sendAndLogEmail } from "@/services/emails";
+import { assertOfferReady, markSent } from "@/services/offers";
 import { getBillingSender } from "@/services/site-settings";
 import type { AdminActor } from "@/types/auth";
 import type { CandidateDraft, CandidateRow, TemplateValues } from "@/types/hiring";
@@ -71,7 +73,7 @@ export async function resetEmailTemplate(actor: AdminActor, key: HrEmailTemplate
 
 export async function readCandidate(id: string): Promise<CandidateRow> {
   const row = await queryOne<CandidateRow>(
-    `select a.id, a.name, a.email, a.status, a.job_title, a.hiring_progress, d.name as department_name
+    `select a.id, a.name, a.email, a.phone, a.status, a.job_title, a.hiring_progress, d.name as department_name
      from ${JOB_APPLICATIONS_TABLE} a
      left join ${JOB_OPENINGS_TABLE} j on j.id = a.job_id
      left join ${DEPARTMENTS_TABLE} d on d.id = j.department_id
@@ -95,32 +97,38 @@ export async function candidateValues(candidate: { name: string; job_title: stri
   };
 }
 
-/** Who a template may be sent to and by whom: rejections and offers are decisions; a rejection only to someone rejected. */
+/** Who a template may be sent to and by whom: rejections, offers and welcomes are decisions, and each goes only to someone it is true for. */
 function assertCanSend(actor: AdminActor, key: CandidateEmailKey | undefined, candidate: CandidateRow): void {
-  assertCan(actor, key === "rejection" || key === "offer" ? "applicants:decide" : "applicants:edit");
+  assertCan(actor, key === "rejection" || key === "offer" || key === "welcome" ? "applicants:decide" : "applicants:edit");
   if (key === "rejection" && candidate.status !== "rejected") {
     throw new ConflictError(`Reject ${candidate.name} first; a rejection email only goes to someone who has been turned down.`);
   }
   if (key === "offer" && candidate.status !== "selected") throw new ConflictError(`Select ${candidate.name} first; offers go to selected candidates.`);
+  if (key === "welcome" && candidate.hiring_progress !== "hired") throw new ConflictError(`Mark ${candidate.name} as hired first; the welcome goes to someone who has joined.`);
+  if ((key === "waitlist" || key === "talent_pool" || key === "withdrawn") && candidate.status !== key) {
+    throw new ConflictError(`This email is for someone in ${atsStages[key].label}, and ${candidate.name} isn’t there.`);
+  }
 }
 
 /** A template filled in for one candidate, ready to read and change before it is sent. */
 export async function draftCandidateEmail(actor: AdminActor, applicationId: string, key: CandidateEmailKey): Promise<CandidateDraft> {
   const candidate = await readCandidate(applicationId);
   assertCanSend(actor, key, candidate);
+  if (key === "offer") await assertOfferReady(applicationId, candidate.name);
   const [template, values] = await Promise.all([readEmailTemplate(key), candidateValues(candidate, actor.name)]);
   return { to: candidate.email, name: candidate.name, subject: fillTemplate(template.subject, values), message: fillTemplate(template.body, values) };
 }
 
 /**
  * Sends an email to a candidate exactly as HR left it, in the branded layout, and logs it against the application.
- * A rejection is remembered on the application (the Rejected workspace shows whether it went); an offer that goes moves
- * a selected candidate on to "Offer sent". A failed send stays in the history with a retry.
+ * A rejection is remembered on the application (the Rejected workspace shows whether it went); an offer needs
+ * an approved one behind it, and is marked as sent. A failed send stays in the history with a retry.
  */
 export async function sendCandidateEmail(actor: AdminActor, applicationId: string, input: CandidateEmailInput): Promise<boolean> {
   if (!canSendEmail()) throw new ConflictError("Email isn’t set up yet. Add RESEND_API_KEY and EMAIL_FROM to the environment.");
   const candidate = await readCandidate(applicationId);
   assertCanSend(actor, input.template, candidate);
+  if (input.template === "offer") await assertOfferReady(applicationId, candidate.name);
   const sender = await getBillingSender();
   const result = await sendAndLogEmail(
     actor,
@@ -133,14 +141,7 @@ export async function sendCandidateEmail(actor: AdminActor, applicationId: strin
     if (input.template === "rejection" && result.id) {
       await query(`update ${JOB_APPLICATIONS_TABLE} set rejection_email_id = $2 where id = $1`, [applicationId, result.id], client);
     }
-    if (input.template === "offer" && result.sent) {
-      await query(
-        `update ${JOB_APPLICATIONS_TABLE} set hiring_progress = 'offer_sent', hiring_progress_at = now()
-         where id = $1 and status = 'selected' and hiring_progress in ('selected', 'offer_pending')`,
-        [applicationId],
-        client,
-      );
-    }
+    if (input.template === "offer" && result.sent) await markSent(client, actor, applicationId);
     await logActivity(client, actor, {
       action: "send",
       entityType: ENTITY,

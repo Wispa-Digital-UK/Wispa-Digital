@@ -6,6 +6,7 @@ import { startTransition, useActionState, useEffect, useEffectEvent, useMemo, us
 import { checkConflictsAction, scheduleInterviewAction } from "@/app/admin/(shell)/hiring/interviews/actions";
 import { ConflictNotice } from "@/components/admin/hiring/ConflictNotice";
 import { InterviewerPicker } from "@/components/admin/hiring/InterviewerPicker";
+import { InterviewPlace } from "@/components/admin/hiring/InterviewPlace";
 import { InterviewSlotPicker } from "@/components/admin/hiring/InterviewSlotPicker";
 import { WizardStepper } from "@/components/admin/hiring/WizardStepper";
 import { Button } from "@/components/ui/Button";
@@ -19,13 +20,14 @@ import { DEFAULT_TIME_ZONE } from "@/config/time";
 import { useInterviewSlots } from "@/hooks/useInterviewSlots";
 import { useToast } from "@/hooks/useToast";
 import { formatInZone, zoneLabel } from "@/lib/dates";
+import { roundProblem } from "@/lib/feedback";
 import { interviewHref } from "@/lib/hiring-links";
 import { fillTemplate } from "@/lib/hr-email-templates";
-import { durationLabel, interviewTemplateValues, interviewWindow } from "@/lib/interviews";
+import { durationLabel, interviewTemplateValues, interviewWindow, isVideo, placeText } from "@/lib/interviews";
 import { cn } from "@/lib/utils";
 import type { ActionState } from "@/types/actions";
 import type { InterviewWizardProps } from "@/types/hiring";
-import { INTERVIEW_TYPES, MEETING_PROVIDERS, type InterviewConflict, type InterviewType, type MeetingProvider } from "@/types/models/hiring";
+import { INTERVIEW_TYPES, type InterviewConflict, type InterviewType, type MeetingProvider } from "@/types/models/hiring";
 
 const STEPS = ["Basics", "Interviewers", "Date and time", "Location", "Invitation"] as const;
 
@@ -34,6 +36,7 @@ const fieldStep: Record<string, number> = {
   title: 0,
   type: 0,
   round: 0,
+  roundReason: 0,
   participantIds: 1,
   day: 2,
   time: 2,
@@ -50,8 +53,8 @@ const fieldStep: Record<string, number> = {
 
 /**
  * Books an interview in five steps: what it is, who interviews, when (with a warning when someone is already busy; on
- * Cal.com, one of its times, the booked ones disabled), where (Cal.com, which makes the link, a link HR pastes or an
- * address) and the invitation, filled from the template and editable before it goes.
+ * Cal.com, one of its times, the booked ones disabled), where (video, with a link Cal.com makes or HR pastes, by phone or
+ * on-site) and the invitation, filled from the template and editable before it goes.
  * Every field stays in one form, so nothing is lost moving between steps; Schedule saves once.
  */
 export function InterviewWizard({ plan, team, requestKey, emailReady, calBooks, today }: InterviewWizardProps) {
@@ -65,6 +68,7 @@ export function InterviewWizard({ plan, team, requestKey, emailReady, calBooks, 
   const [title, setTitle] = useState(interviewTypes[plan.nextRound === 1 ? "screening" : "technical"]);
   const [titleEdited, setTitleEdited] = useState(false);
   const [round, setRound] = useState(String(plan.nextRound));
+  const [roundReason, setRoundReason] = useState("");
   const [people, setPeople] = useState<string[]>([]);
   const [day, setDay] = useState("");
   const [time, setTime] = useState("10:00");
@@ -73,6 +77,7 @@ export function InterviewWizard({ plan, team, requestKey, emailReady, calBooks, 
   const [provider, setProvider] = useState<MeetingProvider>(calBooks ? "calcom" : "google_meet");
   const [meetingUrl, setMeetingUrl] = useState("");
   const [location, setLocation] = useState("");
+  const [phone, setPhone] = useState(plan.phone ?? "");
   const [instructions, setInstructions] = useState("");
   const [send, setSend] = useState(emailReady);
   // HR's own wording, once they change the invitation; until then it follows the form.
@@ -91,18 +96,24 @@ export function InterviewWizard({ plan, team, requestKey, emailReady, calBooks, 
   const slot = useMemo(() => (day && time ? interviewWindow(day, time, Number(length), timeZone) : null), [day, time, length, timeZone]);
   const names = useMemo(() => team.filter((person) => people.includes(person.value)).map((person) => person.label), [team, people]);
   const inPerson = provider === "in_person";
+  const byPhone = provider === "phone";
+  const place = (byPhone ? phone : location).trim() || null;
+  const goAhead = roundProblem(
+    Number(round) || 1,
+    plan.said.filter((item) => item.round === Number(round) - 1).map((item) => item.recommendation),
+  );
 
   const draft = useMemo(() => {
     if (!slot) return null;
     const values = {
       ...plan.values,
       ...interviewTemplateValues(
-        { title, round: Number(round) || 1, startsAt: slot.startsAt, endsAt: slot.endsAt, timeZone, provider, meetingUrl: onCal ? "{{meeting_link}}" : meetingUrl || null, location: location || null, instructions: instructions || null },
+        { title, round: Number(round) || 1, startsAt: slot.startsAt, endsAt: slot.endsAt, timeZone, provider, meetingUrl: onCal ? "{{meeting_link}}" : meetingUrl || null, location: place, instructions: instructions || null },
         names,
       ),
     };
     return { subject: fillTemplate(plan.template.subject, values), body: fillTemplate(plan.template.body, values) };
-  }, [slot, plan, title, round, timeZone, provider, onCal, meetingUrl, location, instructions, names]);
+  }, [slot, plan, title, round, timeZone, provider, onCal, meetingUrl, place, instructions, names]);
 
   const subject = edited?.subject ?? draft?.subject ?? "";
   const body = edited?.body ?? draft?.body ?? "";
@@ -149,11 +160,12 @@ export function InterviewWizard({ plan, team, requestKey, emailReady, calBooks, 
     }
     if (index === 0 && !title.trim()) return "Give the interview a title.";
     if (index === 0 && !(Number(round) >= 1)) return "Rounds start at 1.";
+    if (index === 0 && goAhead && !roundReason.trim()) return `${goAhead} Say why you’re booking this round anyway.`;
     if (index === 1 && !people.length) return "Pick at least one interviewer.";
     if (index === 2 && !slot) return "Pick a date and a start time.";
     if (index === 2 && slot && slot.startsAt.getTime() < Date.now()) return "That time has already passed.";
     if (index === 3 && inPerson && !location.trim()) return "Add the address.";
-    if (index === 3 && !inPerson && !/^https:\/\/\S+$/i.test(meetingUrl.trim())) return "Paste the full meeting link, starting with https://";
+    if (index === 3 && isVideo(provider) && !/^https:\/\/\S+$/i.test(meetingUrl.trim())) return "Paste the full meeting link, starting with https://";
     return null;
   };
 
@@ -218,6 +230,26 @@ export function InterviewWizard({ plan, team, requestKey, emailReady, calBooks, 
               aria-describedby="title-desc"
             />
           </FormField>
+          {goAhead ? (
+            <FormField
+              label={`Why book round ${round} anyway?`}
+              htmlFor="roundReason"
+              error={error("roundReason")}
+              hint={`${goAhead} A next round normally waits for “Proceed”. Your reason is kept with the interview.`}
+              className="sm:col-span-2"
+              required
+            >
+              <Textarea
+                id="roundReason"
+                name="roundReason"
+                rows={2}
+                maxLength={500}
+                value={roundReason}
+                onChange={(event) => setRoundReason(event.target.value)}
+                aria-describedby="roundReason-desc"
+              />
+            </FormField>
+          ) : null}
         </div>
 
         <div hidden={step !== 1}>
@@ -273,23 +305,14 @@ export function InterviewWizard({ plan, team, requestKey, emailReady, calBooks, 
         </div>
 
         <div hidden={step !== 3} className="grid gap-5">
-          <fieldset>
-            <legend className="mb-2 text-[13px] font-medium text-ink-800">Where</legend>
-            <div className="grid gap-2 sm:grid-cols-3">
-              {MEETING_PROVIDERS.map((value) => (
-                <label
-                  key={value}
-                  className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3.5 py-3 text-sm ring-1 ring-line ring-inset has-checked:bg-accent-500/[0.06] has-checked:ring-accent-500/40 has-focus-visible:outline-2 has-focus-visible:outline-accent-500"
-                >
-                  <input type="radio" name="provider" value={value} checked={provider === value} onChange={() => setProvider(value)} className="accent-accent-600" />
-                  {meetingProviders[value].label}
-                </label>
-              ))}
-            </div>
-          </fieldset>
+          <InterviewPlace provider={provider} onChange={setProvider} />
           {inPerson ? (
             <FormField label="Address" htmlFor="location" error={error("location")} required>
               <Textarea id="location" name="location" rows={3} maxLength={300} value={location} onChange={(event) => setLocation(event.target.value)} />
+            </FormField>
+          ) : byPhone ? (
+            <FormField label="Number to call" htmlFor="location" error={error("location")} hint="From their application. The invitation says you’ll call them on it.">
+              <Input id="location" name="location" type="tel" maxLength={60} value={phone} onChange={(event) => setPhone(event.target.value)} aria-describedby="location-desc" />
             </FormField>
           ) : onCal ? (
             <p className="rounded-xl bg-ink-950/[0.03] px-4 py-3 text-[13px] leading-5 text-ink-600 ring-1 ring-ink-950/[0.06] ring-inset">
@@ -344,7 +367,7 @@ export function InterviewWizard({ plan, team, requestKey, emailReady, calBooks, 
             <dt className="text-ink-500">When</dt>
             <dd className="text-ink-900">{slot ? `${formatInZone(slot.startsAt, "weekdayLongDate", timeZone)}, ${formatInZone(slot.startsAt, "time", timeZone)} (${zoneLabel(slot.startsAt, timeZone)})` : "—"}</dd>
             <dt className="text-ink-500">Where</dt>
-            <dd className="break-all text-ink-900">{inPerson ? location || "—" : onCal ? "Cal.com: the link is made when you schedule" : meetingUrl || "—"}</dd>
+            <dd className="break-all text-ink-900">{onCal ? "Cal.com: the link is made when you schedule" : (placeText({ provider, location: place, meetingUrl }) || "—")}</dd>
           </dl>
 
           <label className={cn("flex items-start gap-2.5 text-sm", !emailReady && "opacity-60")}>
