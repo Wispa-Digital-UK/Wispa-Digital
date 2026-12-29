@@ -6,7 +6,6 @@ import type { Client, ClientContact, ClientStatus, Lead, LeadPriority, LeadSourc
 import type { ApplicationStatus, Enquiry, EnquiryAttachment, EnquirySource, EnquiryStatus, RecordNote } from "@/types/models/inbox";
 import type { EmailLog } from "@/types/models/email";
 import type { ScreeningAnswer } from "@/types/models/hiring";
-import type { CvsQueued } from "@/types/screening";
 import type { ActivityAction, ActivityEntry, AdminNotification, NotificationType } from "@/types/models/system";
 import type { ProposalFormDefaults } from "@/types/forms";
 import type { PortalPermission } from "@/types/models/projects";
@@ -180,6 +179,9 @@ export interface NewApplication {
   email: string;
   phone: string | null;
   portfolioUrl: string | null;
+  location: string | null;
+  linkedinUrl: string | null;
+  githubUrl: string | null;
   coverLetter: string | null;
   cvPath: string;
   cvFilename: string;
@@ -260,7 +262,6 @@ export type SavedPost = SavedWithSlug<"post", BlogPost>;
 export type SavedJob = SavedWithSlug<"job", JobOpening> & {
   /** Something visitors can see on the site changed. */
   publicChanged: boolean;
-  cvsQueued: CvsQueued;
 };
 
 export type SavedCaseStudy = SavedWithSlug<"caseStudy", CaseStudy>;

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { compareCv } from "@/lib/cv-compare";
 import { DEFAULT_SCREENING_WEIGHTS } from "@/config/screening";
-import { checkedHow, missingFrom, partIsUsed, scoreBand, uncheckedLabel } from "@/lib/cv-match";
+import { checkedHow, missingFrom, partIsUsed, scoreText, suggestionText, uncheckedLabel } from "@/lib/cv-match";
 import { redact } from "@/lib/cv-redact";
 import { readCv } from "@/lib/cv-text";
 import { yearsIn } from "@/lib/cv-years";
@@ -177,23 +177,18 @@ describe("years of experience", () => {
   });
 });
 
-test("bands follow the brief", () => {
-  assert.deepEqual([100, 90, 89, 75, 74, 60, 59, 0].map((score) => scoreBand(score).label), [
-    "Excellent Match",
-    "Excellent Match",
-    "Strong Match",
-    "Strong Match",
-    "Potential Match",
-    "Potential Match",
-    "Lower Match",
-    "Lower Match",
-  ]);
+test("a suggestion is always called one, and a score says how far it could go", () => {
+  assert.equal(suggestionText("accept"), "Suggested: Accept");
+  assert.equal(suggestionText("over_experienced"), "Suggested: Over-experienced");
+  assert.equal(suggestionText("check"), "Please check");
+  assert.equal(scoreText(96), "96 of 100");
+  assert.equal(scoreText(81, 96), "81 to 96 of 100");
 });
 
 test("malformed filters are dropped", () => {
-  const dropped = filteredFiltersSchema.parse({ view: "x", score: "abc", years: "", skill: " " });
-  assert.deepEqual(JSON.parse(JSON.stringify(dropped)), { view: "recommended" });
-  assert.equal(filteredFiltersSchema.parse({ score: "75" }).score, 75);
+  const dropped = filteredFiltersSchema.parse({ view: "recommended", years: "", skill: " " });
+  assert.deepEqual(JSON.parse(JSON.stringify(dropped)), { view: "accept" });
+  assert.equal(filteredFiltersSchema.parse({ view: "over_experienced", years: "3" }).years, 3);
 });
 
 describe("what HR reads about a check", () => {
@@ -206,7 +201,7 @@ describe("what HR reads about a check", () => {
   });
 
   test("the history tells a person's check from an automatic one", () => {
-    const by = (requestedByName: string | null, criteriaVersion: number) => ({ requestedByName, criteriaVersion });
+    const by = (requestedByName: string | null, criteriaVersion: number) => ({ requestedByName, criteriaVersion, scored: null });
     assert.equal(checkedHow(by("Ada", 2), by(null, 1)), "Checked by Ada");
     assert.equal(checkedHow(by(null, 2), by(null, 1)), "Rechecked automatically: the job’s requirements changed");
     assert.equal(checkedHow(by(null, 1)), "Checked automatically");

@@ -16,10 +16,24 @@ export const hiringPaths = {
   selected: "/admin/hiring/selected",
   rejected: "/admin/hiring/rejected",
   documents: "/admin/hiring/documents",
+  compare: "/admin/hiring/compare",
+  reports: "/admin/hiring/reports",
   settings: "/admin/hiring/settings",
 } as const;
 
 export const jobEditHref = (id: string) => `${hiringPaths.jobs}/${id}`;
+
+/** How a job's CVs are scored. */
+export const jobScoringHref = (id: string) => `${jobEditHref(id)}/scoring`;
+
+/** A job's report on one of its tabs. */
+export const reportsHref = (query: { job: string; view?: string }) => listHref(hiringPaths.reports, { ...query, view: query.view === "summary" ? undefined : query.view });
+
+/** The report as an Excel file. */
+export const reportExportHref = (job: string) => listHref(`${hiringPaths.reports}/export`, { job });
+
+/** People of one job side by side. */
+export const compareHref = (ids: string[]) => listHref(hiringPaths.compare, { ids: ids.join(",") });
 
 /** The job list, filtered. */
 export const jobsHref = (filters: JobFilters = {}) => listHref(hiringPaths.jobs, { ...filters });
@@ -28,10 +42,13 @@ export const jobsHref = (filters: JobFilters = {}) => listHref(hiringPaths.jobs,
 export const applicantsHref = (query: ApplicantFilters & { open?: string; page?: number } = {}) => listHref(hiringPaths.applicants, { ...query });
 
 /** Filtered Candidates, on one of its tabs and with its filters. */
-export const filteredHref = (query: FilteredQuery = {}) => listHref(hiringPaths.filtered, { ...query, view: query.view === "recommended" ? undefined : query.view });
+export const filteredHref = (query: FilteredQuery = {}) => listHref(hiringPaths.filtered, { ...query, view: query.view === "accept" ? undefined : query.view });
 
 /** A candidate's full profile. */
 export const applicantHref = (id: string) => `${hiringPaths.applicants}/${id}`;
+
+/** Their profile with the rejection email open, to read and send. */
+export const rejectionEmailHref = (id: string) => `${applicantHref(id)}?email=rejection`;
 
 /** The pipeline board, filtered. */
 export const pipelineHref = (query: ApplicantFilters & { open?: string } = {}) => listHref(hiringPaths.pipeline, { ...query });

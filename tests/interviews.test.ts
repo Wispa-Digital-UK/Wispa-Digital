@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { monthDays, recentMonths, zonedParts, zonedTimeToUtc } from "@/lib/dates";
 import { fillTemplate, firstName, unknownPlaceholders } from "@/lib/hr-email-templates";
-import { addDays, durationLabel, hasStarted, interviewTemplateValues, interviewWindow, namesList, weekStart } from "@/lib/interviews";
+import { addDays, durationLabel, hasStarted, interviewPhase, interviewTemplateValues, interviewWindow, isComingUp, namesList, weekStart } from "@/lib/interviews";
 import { interviewSchema, rescheduleSchema } from "@/lib/validations/hiring";
 import type { InterviewForEmail } from "@/types/hiring";
 
@@ -25,6 +25,23 @@ describe("zonedTimeToUtc", () => {
     assert.equal(zonedTimeToUtc("2027-13-01", "10:00", "Europe/London"), null);
     assert.equal(zonedTimeToUtc("2027-01-14", "25:00", "Europe/London"), null);
     assert.equal(zonedTimeToUtc("2027-01-14", "10:00", "Mars/Olympus"), null);
+  });
+});
+
+describe("coming up", () => {
+  const startsAt = zonedTimeToUtc("2027-01-14", "15:00", "Asia/Karachi")!;
+  const interview = { status: "scheduled" as const, startsAt, endsAt: new Date(startsAt.getTime() + 45 * 60_000) };
+  const at = (time: string, zone: string) => zonedTimeToUtc("2027-01-14", time, zone)!;
+
+  test("an interview is over once its end has passed, whatever zone it is read in", () => {
+    assert.equal(interviewPhase(interview, at("09:59", "Europe/London")), "upcoming");
+    assert.equal(interviewPhase(interview, at("10:00", "Europe/London")), "running");
+    assert.equal(interviewPhase(interview, at("15:46", "Asia/Karachi")), "finished");
+    assert.deepEqual([at("14:00", "Asia/Karachi"), at("15:10", "Asia/Karachi"), at("16:00", "Asia/Karachi")].map((now) => isComingUp(interview, now)), [true, true, false]);
+  });
+
+  test("a cancelled or completed one never comes up", () => {
+    for (const status of ["cancelled", "completed"] as const) assert.equal(isComingUp({ ...interview, status }, at("09:00", "Europe/London")), false);
   });
 });
 

@@ -1,6 +1,7 @@
 import { siteUrl } from "@/config/site";
 import { formatInZone, zonedTimeToUtc, zoneLabel } from "@/lib/dates";
-import type { InterviewForEmail, TemplateValues } from "@/types/hiring";
+import type { InterviewForEmail, InterviewPhase, InterviewStep, TemplateValues } from "@/types/hiring";
+import type { Interview } from "@/types/models/hiring";
 
 /** When an interview starts and ends, from the day and time on its zone's clocks. Null when the day or time is not real. */
 export function interviewWindow(day: string, time: string, minutes: number, zone: string): { startsAt: Date; endsAt: Date } | null {
@@ -58,6 +59,35 @@ export function addDays(day: string, days: number): string {
 export function weekStart(day: string): string {
   const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
   return addDays(day, weekday === 0 ? -6 : 1 - weekday);
+}
+
+/**
+ * Where an interview is by the clock. This is the one rule for "coming up": planned and not over yet. Times are
+ * moments, so the zone they are shown in makes no difference.
+ */
+export function interviewPhase({ status, startsAt, endsAt }: Pick<Interview, "status" | "startsAt" | "endsAt">, now: Date): InterviewPhase {
+  if (status === "cancelled" || status === "completed") return status;
+  if (endsAt.getTime() < now.getTime()) return "finished";
+  return startsAt.getTime() <= now.getTime() ? "running" : "upcoming";
+}
+
+export const isComingUp = (interview: Pick<Interview, "status" | "startsAt" | "endsAt">, now: Date): boolean => ["upcoming", "running"].includes(interviewPhase(interview, now));
+
+/** The same rule for SQL, on `i` (interviews). */
+export const COMING_UP_SQL = "i.status in ('scheduled', 'rescheduled') and i.ends_at >= now()";
+
+/** The interview held last, unless one is still coming up. */
+export function lastHeld<T extends Pick<Interview, "status" | "startsAt" | "endsAt">>(interviews: readonly T[], now: Date): T | null {
+  if (interviews.some((interview) => isComingUp(interview, now))) return null;
+  return interviews.filter((interview) => interview.status !== "cancelled").reduce<T | null>((last, interview) => (last && last.startsAt >= interview.startsAt ? last : interview), null);
+}
+
+/** What someone's interviews need next. One marked as done with nobody on it can't get feedback, so it isn't waited for. */
+export function interviewStep(interviews: readonly Pick<Interview, "status" | "startsAt" | "endsAt" | "feedbackCount" | "participants">[], now: Date): InterviewStep {
+  if (interviews.some((interview) => isComingUp(interview, now))) return "booked";
+  const last = lastHeld(interviews, now);
+  if (!last) return "book";
+  return last.feedbackCount === 0 && (last.status !== "completed" || last.participants.length > 0) ? "feedback" : "decide";
 }
 
 /** True once an interview's start time has come. */

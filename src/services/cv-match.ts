@@ -1,16 +1,24 @@
 import "server-only";
-import { DEFAULT_RECOMMENDED_SCORE, DEFAULT_SCREENING_WEIGHTS } from "@/config/screening";
+import { candidateLinkLabels } from "@/config/hiring";
+import { factLabels } from "@/config/scoring";
+import { DEFAULT_SCREENING_WEIGHTS } from "@/config/screening";
+import { linksOf, linkToKeep } from "@/lib/candidate-links";
+import { scoreFound } from "@/lib/cv-score";
 import { query, queryOne, transaction } from "@/lib/db";
 import { ConflictError, NotFoundError } from "@/lib/errors";
 import { assertCan } from "@/lib/permissions";
-import { JOB_SCREENING_CRITERIA_TABLE, JOB_SCREENING_TABLE } from "@/models/hiring";
+import { JOB_SCORING_TABLE, JOB_SCREENING_CRITERIA_TABLE, JOB_SCREENING_TABLE } from "@/models/hiring";
 import { JOB_APPLICATIONS_TABLE } from "@/models/inbox";
-import { CV_SCREENING_TASKS_TABLE, CV_SCREENINGS_TABLE, toCvScreening } from "@/models/screening";
+import { CURRENT_SCORING_SQL, CV_FACT_CORRECTIONS_TABLE, CV_SCREENING_TASKS_TABLE, CV_SCREENINGS_TABLE, OUTDATED_SQL, toCvScreening } from "@/models/screening";
 import { USERS_TABLE } from "@/models/system";
 import { logActivity } from "@/services/activity-log";
+import { CORRECTIONS_SQL, saveScored } from "@/services/cv-results";
 import { queueApplication } from "@/services/cv-screening-queue";
 import type { AdminActor } from "@/types/auth";
 import type { Queryable } from "@/types/db";
+import { CANDIDATE_LINKS, type CandidateLinks, type GivenLinks } from "@/types/hiring";
+import { CV_FACTS, type CvFact, type CvFacts } from "@/types/models/scoring";
+import type { CurrentResultRow, Scored } from "@/types/scoring";
 import type { ScreeningOverride } from "@/types/models/screening";
 import type { CvMatch, CvMatchRow } from "@/types/screening";
 
@@ -18,25 +26,31 @@ const ENTITY = "job_application";
 /** Checks kept on screen per candidate; older ones stay in the database. */
 const HISTORY = 10;
 
-/** One candidate's CV match: the current result, earlier ones, where a check is, and HR's own say. */
+/** One candidate's score: the current result, earlier ones, where a check is, HR's own say, and who to look at next. */
 export async function getCvMatch(actor: AdminActor, applicationId: string): Promise<CvMatch | null> {
   assertCan(actor, "applicants:view");
   const row = await queryOne<CvMatchRow>(
-    `select a.job_id, s.enabled, a.screening_allowed, s.recommended_score, s.weight_required, s.weight_experience, s.weight_preferred,
+    `select a.job_id, s.enabled, a.screening_allowed, s.weight_required, s.weight_experience, s.weight_preferred,
        s.weight_portfolio, s.weight_qualifications, a.screening_override, u.name as override_by_name, a.screening_override_at,
-       t.status as task_status, t.error as task_error,
-       (select max(c.version) from ${JOB_SCREENING_CRITERIA_TABLE} c where c.job_id = a.job_id) as current_version,
+       t.status as task_status, t.error as task_error, ${CURRENT_SCORING_SQL} is not null as approved, ${OUTDATED_SQL} as outdated,
        (select json_agg(x order by x.created_at desc) from (
-          select r.id, r.score, r.part_required, r.part_experience, r.part_preferred, r.part_portfolio, r.part_qualifications, r.assessments,
-            r.matched_skills, r.experience_years, r.experience_summary, r.summary, r.needs_review, r.review_reasons, r.created_at,
-            c.version as criteria_version, c.min_experience_years, ru.name as requested_by_name
-          from ${CV_SCREENINGS_TABLE} r
-          join ${JOB_SCREENING_CRITERIA_TABLE} c on c.id = r.criteria_id
-          left join ${USERS_TABLE} ru on ru.id = r.requested_by
-          where r.application_id = a.id order by r.created_at desc limit ${HISTORY}
-        ) x) as screenings
+          select e.id, e.score, e.part_required, e.part_experience, e.part_preferred, e.part_portfolio, e.part_qualifications, e.assessments,
+            e.matched_skills, e.experience_years, e.experience_summary, e.summary, e.needs_review, e.review_reasons, e.created_at,
+            c.version as criteria_version, c.min_experience_years, ru.name as requested_by_name,
+            e.scoring_id, v.version as scoring_version, e.total, e.total_high, e.suggestion, e.result, v.setup
+          from ${CV_SCREENINGS_TABLE} e
+          left join ${JOB_SCREENING_CRITERIA_TABLE} c on c.id = e.criteria_id
+          left join ${JOB_SCORING_TABLE} v on v.id = e.scoring_id
+          left join ${USERS_TABLE} ru on ru.id = e.requested_by
+          where e.application_id = a.id order by e.created_at desc limit ${HISTORY}
+        ) x) as screenings,
+       (select json_build_object('id', o.id, 'name', o.name)
+        from ${JOB_APPLICATIONS_TABLE} o left join ${CV_SCREENINGS_TABLE} n on n.application_id = o.id and n.latest
+        where o.job_id = a.job_id and o.status = 'new' and o.id <> a.id
+        order by coalesce(n.total, n.score) desc nulls last, o.created_at limit 1) as next
      from ${JOB_APPLICATIONS_TABLE} a
      left join ${JOB_SCREENING_TABLE} s on s.job_id = a.job_id
+     left join ${CV_SCREENINGS_TABLE} r on r.application_id = a.id and r.latest
      left join ${CV_SCREENING_TASKS_TABLE} t on t.application_id = a.id
      left join ${USERS_TABLE} u on u.id = a.screening_override_by
      where a.id = $1`,
@@ -49,7 +63,7 @@ export async function getCvMatch(actor: AdminActor, applicationId: string): Prom
     jobId: row.job_id,
     enabled: row.enabled ?? false,
     allowed: row.screening_allowed,
-    recommendedScore: row.recommended_score ?? DEFAULT_RECOMMENDED_SCORE,
+    approved: row.approved,
     weights: {
       required: row.weight_required ?? weight.required,
       experience: row.weight_experience ?? weight.experience,
@@ -62,8 +76,103 @@ export async function getCvMatch(actor: AdminActor, applicationId: string): Prom
     overrideAt: row.screening_override_at,
     task: row.task_status ? { status: row.task_status, error: row.task_error } : null,
     screenings,
-    outdated: screenings.length > 0 && row.current_version !== null && screenings[0].criteriaVersion < row.current_version,
+    outdated: screenings.length > 0 && row.outdated === true,
+    next: row.next,
   };
+}
+
+/** Someone's current score with the setup it came from; null for one without, or from before jobs had a setup. */
+const currentResult = (client: Queryable, id: string) =>
+  queryOne<CurrentResultRow>(
+    `select r.job_id, r.scoring_id, v.setup, r.result, r.review_reasons
+     from ${CV_SCREENINGS_TABLE} r join ${JOB_SCORING_TABLE} v on v.id = r.scoring_id
+     where r.application_id = $1 and r.latest and r.result is not null`,
+    [id],
+    client,
+  );
+
+/** Records corrected facts with who corrected them, and saves the score they lead to. */
+async function saveCorrections(client: Queryable, actor: AdminActor, id: string, row: CurrentResultRow, facts: CvFacts, changed: CvFact[], reviewReasons: string[]): Promise<Scored> {
+  await query(
+    `insert into ${CV_FACT_CORRECTIONS_TABLE} (application_id, fact, value, previous, corrected_by, corrected_by_name)
+     select $1, c.fact, nullif(c.value, 'null'::jsonb), c.previous, $3, $4 from jsonb_to_recordset($2::jsonb) as c(fact text, value jsonb, previous jsonb)`,
+    [id, JSON.stringify(changed.map((fact) => ({ fact, value: facts[fact], previous: row.result.facts[fact] }))), actor.userId, actor.name],
+    client,
+  );
+  const kept = await queryOne<{ corrections: Partial<CvFacts> }>(`select ${CORRECTIONS_SQL} as corrections from ${JOB_APPLICATIONS_TABLE} a where a.id = $1`, [id], client);
+  const scored = scoreFound(row.setup, { ...row.result, corrected: true }, kept?.corrections ?? {}, reviewReasons);
+  await saveScored(client, [{ applicationId: id, jobId: row.job_id, scoringId: row.scoring_id, requestedBy: actor.userId, scored }]);
+  // A check going on right now started without this correction, so it starts again.
+  await query(`update ${CV_SCREENING_TASKS_TABLE} set status = 'queued' where application_id = $1 and status = 'checking'`, [id], client);
+  return scored;
+}
+
+/**
+ * Puts right where someone lives and their LinkedIn and GitHub. When that changes whether there is a GitHub page, the
+ * score follows: it is one of the facts a job can give points for.
+ */
+export async function setCandidateLinks(actor: AdminActor, id: string, links: CandidateLinks): Promise<{ rescored: boolean }> {
+  assertCan(actor, "applicants:edit");
+  return transaction(async (client) => {
+    const current = await lockApplicant(client, id);
+    const given = await queryOne<GivenLinks>(
+      `select location, linkedin_url as "linkedinUrl", github_url as "githubUrl", portfolio_url as "portfolioUrl" from ${JOB_APPLICATIONS_TABLE} where id = $1`,
+      [id],
+      client,
+    );
+    if (!given) throw new NotFoundError();
+    const row = await currentResult(client, id);
+    const shown = linksOf(given, row?.result.profile);
+    const changed = CANDIDATE_LINKS.filter((link) => links[link] !== shown[link]);
+    if (changed.length === 0) return { rescored: false };
+    await query(
+      `update ${JOB_APPLICATIONS_TABLE} set location = $2, linkedin_url = $3, github_url = $4 where id = $1`,
+      [
+        id,
+        linkToKeep(given.location, shown.location, links.location),
+        linkToKeep(given.linkedinUrl, shown.linkedin, links.linkedin),
+        linkToKeep(given.githubUrl, shown.github, links.github),
+      ],
+      client,
+    );
+    const hasGithub = links.github !== null;
+    const rescored = Boolean(row?.result.readable && changed.includes("github") && row.result.facts.github !== hasGithub);
+    if (row && rescored) await saveCorrections(client, actor, id, row, { ...row.result.facts, github: hasGithub }, ["github"], row.review_reasons);
+    await logActivity(client, actor, {
+      action: "update",
+      entityType: ENTITY,
+      entityId: id,
+      summary: `Corrected ${current.name}’s ${changed.map((link) => candidateLinkLabels[link]).join(", ")}`,
+    });
+    return { rescored };
+  });
+}
+
+/**
+ * Corrects what the check read about someone's projects, work and study, and works their score out again at once. Only
+ * what changed is recorded, with who changed it; an empty field goes back to what the CV shows. Saving also says that a
+ * person has read the CV. Corrections are kept when the CV is checked again.
+ */
+export async function correctFacts(actor: AdminActor, id: string, facts: CvFacts): Promise<Scored> {
+  assertCan(actor, "applicants:edit");
+  return transaction(async (client) => {
+    const current = await lockApplicant(client, id);
+    const row = await currentResult(client, id);
+    if (!row) throw new ConflictError("This CV has no score to correct yet.");
+    if (!row.result.readable) throw new ConflictError("This CV could not be read, so there is nothing to correct. Ask for a new one.");
+    const changed = CV_FACTS.filter((fact) => facts[fact] !== row.result.facts[fact]);
+    if (changed.length === 0 && row.review_reasons.length === 0) throw new ConflictError("Nothing was changed.");
+    // Someone has read the CV now, so nothing is left to ask a person for.
+    const scored = await saveCorrections(client, actor, id, row, facts, changed, []);
+    await logActivity(client, actor, {
+      action: "update",
+      entityType: ENTITY,
+      entityId: id,
+      summary: changed.length ? `Corrected ${current.name}’s CV facts: ${changed.map((fact) => factLabels[fact].label.toLowerCase()).join(", ")}` : `Read ${current.name}’s CV and confirmed its facts`,
+      metadata: { facts: changed, total: scored.total },
+    });
+    return scored;
+  });
 }
 
 const lockApplicant = async (client: Queryable, id: string) => {
@@ -77,7 +186,7 @@ const lockApplicant = async (client: Queryable, id: string) => {
   return row;
 };
 
-/** Puts someone in Recommended, or keeps them out, whatever their score; null goes back to the score. */
+/** Puts someone on the Accept tab (Recommended), or keeps them off it, whatever their score; null goes back to the score. */
 export async function setScreeningOverride(actor: AdminActor, id: string, override: ScreeningOverride | null): Promise<void> {
   assertCan(actor, "applicants:edit");
   await transaction(async (client) => {
@@ -139,12 +248,12 @@ export async function isCvChecked(actor: AdminActor, id: string): Promise<boolea
   return task === null;
 }
 
-/** Has one CV checked again, against the job's criteria as they are now. The current result stays until the new one is in. */
+/** Has one CV checked again, with the job's setup as it is now. The current result stays until the new one is in. */
 export async function recheckCv(actor: AdminActor, id: string): Promise<void> {
   assertCan(actor, "applicants:edit");
   await transaction(async (client) => {
     const current = await lockApplicant(client, id);
-    if (!current.enabled) throw new ConflictError("CV screening is switched off for this job. Switch it on in the job first.");
+    if (!current.enabled) throw new ConflictError("CV screening is switched off for this job. Switch it on in the job’s scoring setup first.");
     if (!current.screening_allowed) throw new ConflictError(`${current.name} hasn’t been told about the automatic CV check, so their CV isn’t checked.`);
     if (!(await queueApplication(client, id, actor.userId))) throw new ConflictError("This CV is already being checked.");
     await logActivity(client, actor, { action: "update", entityType: ENTITY, entityId: id, summary: `Asked for ${current.name}’s CV to be checked again` });

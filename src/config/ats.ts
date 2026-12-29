@@ -25,6 +25,15 @@ export const atsStages: Record<ApplicationStatus, BoardStage> = {
     glow: "hover:border-teal-400/45 hover:shadow-[0_18px_40px_-22px_var(--color-teal-400)]",
     chip: "bg-accent-50 text-accent-700 ring-accent-200",
   },
+  waitlist: {
+    label: "Waitlist",
+    hint: "Good, if a place is left",
+    dot: "bg-violet-400 shadow-[0_0_10px_var(--color-violet-400)]",
+    tint: "from-violet-400/[0.09]",
+    avatar: "from-violet-300 to-indigo-400 shadow-[0_8px_20px_-10px_var(--color-violet-400)]",
+    glow: "hover:border-violet-400/45 hover:shadow-[0_18px_40px_-22px_var(--color-violet-400)]",
+    chip: "bg-violet-400/10 text-violet-700 ring-violet-400/30 dark:text-violet-300",
+  },
   interviewing: {
     label: "Interviewing",
     hint: "In interviews",

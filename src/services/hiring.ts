@@ -3,8 +3,10 @@ import { APPLICATION_WAITING_DAYS, DEADLINE_SOON_DAYS, OVERVIEW_LIST_SIZE, QUIET
 import { query, queryOne } from "@/lib/db";
 import { assertCan } from "@/lib/permissions";
 import { JOB_COLUMNS, JOB_FROM, JOB_OPENINGS_TABLE, toJobOpening } from "@/models/content";
-import { DEPARTMENTS_TABLE } from "@/models/hiring";
+import { COMING_UP_SQL } from "@/lib/interviews";
+import { DEPARTMENTS_TABLE, INTERVIEWS_TABLE } from "@/models/hiring";
 import { JOB_APPLICATIONS_TABLE } from "@/models/inbox";
+import { CV_SCREENING_TASKS_TABLE, CV_SCREENINGS_TABLE } from "@/models/screening";
 import type { AdminActor } from "@/types/auth";
 import type { JobOpening, JobOpeningRow } from "@/types/models/content";
 import type { ApplicantOverview, DepartmentColor, DepartmentHiring, JobOverview } from "@/types/models/hiring";
@@ -40,13 +42,23 @@ export async function getApplicantOverview(actor: AdminActor): Promise<Applicant
        count(*)::int as total,
        count(*) filter (where status = 'new')::int as new,
        count(*) filter (where status = 'shortlisted')::int as shortlisted,
+       count(*) filter (where status = 'waitlist')::int as waitlist,
        count(*) filter (where status = 'interviewing')::int as interviewing,
        count(*) filter (where status = 'selected')::int as selected,
        count(*) filter (where status = 'rejected')::int as rejected,
+       count(*) filter (where status = 'new' and scored)::int as ready,
+       count(*) filter (where status = 'new' and not scored and not queued)::int as unread,
+       count(*) filter (where status = 'shortlisted' and not booked)::int as "toBook",
        count(*) filter (where status = 'new' and created_at < now() - make_interval(days => $1::int))::int as waiting,
        count(*) filter (where created_at >= now() - interval '7 days')::int as "thisWeek",
        count(*) filter (where created_at >= now() - interval '14 days' and created_at < now() - interval '7 days')::int as "lastWeek"
-     from ${JOB_APPLICATIONS_TABLE}`,
+     from (
+       select a.status, a.created_at,
+         exists (select 1 from ${CV_SCREENINGS_TABLE} r where r.application_id = a.id and r.latest) as scored,
+         exists (select 1 from ${CV_SCREENING_TASKS_TABLE} t where t.application_id = a.id and t.status in ('queued', 'checking')) as queued,
+         exists (select 1 from ${INTERVIEWS_TABLE} i where i.application_id = a.id and ${COMING_UP_SQL}) as booked
+       from ${JOB_APPLICATIONS_TABLE} a
+     ) a`,
     [APPLICATION_WAITING_DAYS],
   );
   if (!row) throw new Error("Applicant overview returned no row");

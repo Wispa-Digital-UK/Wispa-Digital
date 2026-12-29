@@ -1,6 +1,7 @@
 "use client";
 
 import { atsStages } from "@/config/ats";
+import { MOVE_RULE } from "@/config/scoring";
 import { useApplicantStage } from "@/hooks/useApplicantStage";
 import { cn } from "@/lib/utils";
 import type { StagePickerProps } from "@/types/admin";
@@ -39,6 +40,7 @@ export function StagePicker({ applicationId }: StagePickerProps) {
           );
         })}
       </div>
+      <p className="mt-2.5 text-xs leading-5 text-ink-500">{MOVE_RULE}</p>
       {error ? (
         <p role="alert" className="mt-2 text-xs text-danger-600">
           {error}

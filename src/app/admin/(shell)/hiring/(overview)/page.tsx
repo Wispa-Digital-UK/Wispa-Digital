@@ -20,6 +20,7 @@ import { plural } from "@/lib/text";
 import { listRecentApplications } from "@/services/applicants";
 import { getScreeningOverview, listScreeningProgress } from "@/services/filtered-candidates";
 import { getApplicantOverview, getDepartmentHiring, getJobOverview, listUpcomingDeadlines } from "@/services/hiring";
+import { countInterviews } from "@/services/interviews";
 import type { StatCardProps } from "@/types/admin";
 
 export const metadata: Metadata = { title: "Hiring" };
@@ -27,7 +28,7 @@ export const metadata: Metadata = { title: "Hiring" };
 export default async function HiringOverviewPage() {
   const actor = await requirePermission("jobs:view");
   const canApplicants = can(actor, "applicants:view");
-  const [jobs, applicants, departments, deadlines, recent, screening, screeningJobs] = await Promise.all([
+  const [jobs, applicants, departments, deadlines, recent, screening, screeningJobs, interviews] = await Promise.all([
     getJobOverview(actor),
     canApplicants ? getApplicantOverview(actor) : null,
     canApplicants ? getDepartmentHiring(actor) : null,
@@ -35,6 +36,7 @@ export default async function HiringOverviewPage() {
     canApplicants ? listRecentApplications(actor, OVERVIEW_LIST_SIZE) : null,
     canApplicants ? getScreeningOverview(actor) : null,
     canApplicants ? listScreeningProgress(actor) : null,
+    can(actor, "interviews:view") ? countInterviews(actor, {}) : null,
   ]);
   const today = todayIn();
 
@@ -115,7 +117,7 @@ export default async function HiringOverviewPage() {
 
       <div className="mt-6 grid gap-6 motion-safe:animate-rise motion-safe:[animation-delay:80ms] xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-6">
-          <HiringAttention items={hiringAttention(jobs, applicants)} />
+          <HiringAttention items={hiringAttention({ jobs, applicants, toCheck: screening?.check ?? 0, feedbackDue: interviews?.feedback ?? null })} />
           {screening && screeningJobs ? <ScreeningSummary overview={screening} jobs={screeningJobs} /> : null}
           {recent ? <RecentApplicants applications={recent} /> : null}
         </div>
@@ -125,6 +127,7 @@ export default async function HiringOverviewPage() {
               counts={{
                 new: applicants.new,
                 shortlisted: applicants.shortlisted,
+                waitlist: applicants.waitlist,
                 interviewing: applicants.interviewing,
                 selected: applicants.selected,
                 rejected: applicants.rejected,

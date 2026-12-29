@@ -11,8 +11,7 @@ const optionalNumber = (max: number) =>
 
 /** Filtered Candidates' tab and filters from the address bar; anything malformed is dropped. */
 export const filteredFiltersSchema = applicantFiltersSchema.omit({ rating: true, sort: true }).extend({
-  view: z.enum(FILTERED_VIEWS).catch("recommended"),
-  score: optionalNumber(100),
+  view: z.enum(FILTERED_VIEWS).catch("accept"),
   years: optionalNumber(40),
   skill: z
     .string()

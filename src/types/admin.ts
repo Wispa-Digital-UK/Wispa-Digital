@@ -12,6 +12,8 @@ import type { ImageRef, RichTextDoc, VideoRef } from "@/types/content";
 import type { BlogPost, CaseStudy, JobOpening, Service, TeamMember, Technology, Testimonial } from "@/types/models/content";
 import type { Application, ApplicationStatus, Enquiry, EnquiryAttachment, EnquiryStatus, RecordNote } from "@/types/models/inbox";
 import type { ApplicantListItem } from "@/types/hiring";
+import type { Suggestion } from "@/types/models/scoring";
+import type { ReasonAsked } from "@/types/scoring";
 import type { CvMatch } from "@/types/screening";
 import type { RedirectStatus, SchemaData, SeoSchema } from "@/types/models/seo";
 import type { ClientContact, Lead, LeadStage } from "@/types/models/crm";
@@ -539,7 +541,7 @@ export interface TextFieldProps extends FieldBaseProps {
   autoComplete?: string;
   /** The id of a <datalist> of suggestions. */
   list?: string;
-  inputMode?: "numeric" | "decimal" | "text";
+  inputMode?: "numeric" | "decimal" | "url" | "text";
 }
 
 export interface TextareaFieldProps extends FieldBaseProps {
@@ -1241,6 +1243,7 @@ export interface ApplicantRecord {
   cvPreviewUrl: string | null;
   match: CvMatch | null;
   canEdit: boolean;
+  canDecide: boolean;
   canSchedule: boolean;
 }
 
@@ -1278,6 +1281,7 @@ export interface ApplicantPanelProps extends ApplicantViewer {
   /** Null while it loads. */
   match: CvMatch | null;
   canEdit: boolean;
+  canDecide: boolean;
   canSchedule: boolean;
   /** The notes and CV link couldn't be loaded. */
   failed: boolean;
@@ -1288,6 +1292,7 @@ export interface ApplicantPanelProps extends ApplicantViewer {
 /** An applicant's stage as shown, and how to move them. */
 export interface ApplicantStage {
   status: ApplicationStatus;
+  suggestion: Suggestion | null;
   /** A move is being saved. */
   pending: boolean;
   /** Why the last move wasn't saved. */
@@ -1296,10 +1301,15 @@ export interface ApplicantStage {
   move: (to: ApplicationStatus, from?: ApplicationStatus) => void;
 }
 
+/** A move waiting for its reason. */
+export type AskedMove = ReasonAsked & { from?: ApplicationStatus };
+
 export interface ApplicantStageProviderProps extends ChildrenProps {
   applicationId: string;
   name: string;
   status: ApplicationStatus;
+  /** What the score suggests, so a move against it asks why. */
+  suggestion?: Suggestion | null;
   /** When the stage last changed, which tells a newer read from an older one. */
   changedAt: Date | null;
   canSchedule?: boolean;
@@ -1317,7 +1327,7 @@ export interface LastMoveProps {
 
 export interface ScheduleLinkProps {
   applicationId: string;
-  /** An interview is already coming up. */
+  /** An interview is coming up, or one that is over still waits for feedback. */
   booked: boolean;
 }
 
@@ -1365,6 +1375,9 @@ export interface ApplicantsTableProps {
 }
 
 /** Hands the drag's applicant id between a card and the column it's dropped on. */
+/** A card dropped where a reason is needed. */
+export type AskedBoardMove = ReasonAsked & { id: string };
+
 export interface AtsDrag {
   id: string;
   from: ApplicationStatus;

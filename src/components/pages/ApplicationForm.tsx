@@ -7,6 +7,7 @@ import { Check } from "@/components/icons";
 import { Button } from "@/components/site/Button";
 import { GENERAL_APPLICATION } from "@/config/options";
 import { readAnswers } from "@/lib/application-answers";
+import { linkPatterns } from "@/lib/candidate-links";
 import { CONTACT_EMAIL } from "@/lib/contact";
 import { candidatePrivacyPath } from "@/lib/content-paths";
 import { cvProblem, uploadCv } from "@/lib/cv-upload";
@@ -87,7 +88,7 @@ export default function ApplicationForm({ roles = [], job, compact = false }: Ap
         setStatus("Sending your application…");
         const result = await submitApplicationAction({ ...fields, answers, screeningNotice: Boolean(role?.screened), cvPath, cvFilename: file.name, cv: undefined });
         if (!result.ok) {
-          setError(result.message);
+          setError(Object.values(result.fieldErrors ?? {})[0]?.[0] ?? result.message);
           return;
         }
         form.reset();
@@ -182,10 +183,21 @@ export default function ApplicationForm({ roles = [], job, compact = false }: Ap
         <ContactField label="Phone / WhatsApp">
           <input className={field} name="phone" type="tel" maxLength={40} autoComplete="tel" placeholder={compact ? "+44 7700 900123" : "With country code, e.g. +44 7700 900123"} />
         </ContactField>
-        <ContactField label={compact ? "Portfolio" : "Portfolio or LinkedIn URL"}>
-          <input className={field} name="portfolioUrl" inputMode="url" maxLength={300} placeholder={compact ? "LinkedIn or site" : "yoursite.com"} autoComplete="url" />
+        <ContactField label="Location">
+          <input className={field} name="location" maxLength={120} placeholder="City, country" />
         </ContactField>
       </div>
+      <div className={pair}>
+        <ContactField label="LinkedIn">
+          <input className={field} name="linkedinUrl" inputMode="url" maxLength={300} pattern={linkPatterns.linkedin} title="The full address, such as linkedin.com/in/name" placeholder="linkedin.com/in/name" />
+        </ContactField>
+        <ContactField label="GitHub">
+          <input className={field} name="githubUrl" inputMode="url" maxLength={300} pattern={linkPatterns.github} title="The full address, such as github.com/name" placeholder="github.com/name" />
+        </ContactField>
+      </div>
+      <ContactField label="Portfolio">
+        <input className={field} name="portfolioUrl" inputMode="url" maxLength={300} placeholder="yoursite.com" autoComplete="url" />
+      </ContactField>
 
       <div className="grid gap-2.5">
         <span className={caption} id="cv-label">

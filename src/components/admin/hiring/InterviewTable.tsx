@@ -73,7 +73,7 @@ export function InterviewTable({ interviews, title, empty, filters }: InterviewT
           key: "status",
           header: "Status",
           sortValue: (interview) => interview.status,
-          cell: (interview) => <InterviewStatusBadges status={interview.status} confirmation={interview.confirmation} />,
+          cell: (interview) => <InterviewStatusBadges interview={interview} />,
         },
       ]}
       actions={(interview) => (

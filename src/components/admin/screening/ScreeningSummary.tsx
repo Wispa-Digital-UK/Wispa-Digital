@@ -1,17 +1,15 @@
 import Link from "next/link";
 import { applicantsHref, filteredHref, hiringPaths } from "@/lib/hiring-links";
-import { STRONG_SCORE } from "@/config/screening";
 import type { ScreeningSummaryProps } from "@/types/screening";
 
 /** The Overview's CV screening card: every count links to the people in it. */
 export function ScreeningSummary({ overview, jobs }: ScreeningSummaryProps) {
   const counts = [
     { label: "Applicants", value: overview.applicants, href: hiringPaths.applicants },
-    { label: "Pending screening", value: overview.waiting, href: filteredHref({ view: "progress" }) },
-    { label: "In progress", value: overview.running, href: filteredHref({ view: "progress" }) },
-    { label: "CVs analysed", value: overview.analysed, href: filteredHref({ view: "all" }) },
-    { label: "Strong matches", value: overview.strong, href: filteredHref({ view: "all", score: STRONG_SCORE }) },
-    { label: "Needs review", value: overview.review, href: filteredHref({ view: "review" }) },
+    { label: "CVs checked", value: overview.analysed, href: filteredHref({ view: "all" }) },
+    { label: "Waiting or being checked", value: overview.waiting + overview.running, href: filteredHref({ view: "all" }) },
+    { label: "Suggested: Accept", value: overview.accept, href: filteredHref() },
+    { label: "Please check", value: overview.check, href: filteredHref({ view: "check" }) },
     { label: "Shortlisted", value: overview.shortlisted, href: applicantsHref({ status: "shortlisted" }) },
     { label: "Upcoming interviews", value: overview.upcomingInterviews, href: hiringPaths.interviews },
   ];
@@ -39,17 +37,17 @@ export function ScreeningSummary({ overview, jobs }: ScreeningSummaryProps) {
         <ul className="mt-5 grid gap-2.5">
           {jobs.slice(0, 5).map((job) => (
             <li key={job.jobId} className="flex items-baseline justify-between gap-4 text-[13px]">
-              <Link href={filteredHref({ job: job.jobId })} className="truncate text-ink-800 hover:text-accent-700">
+              <Link href={filteredHref({ job: job.jobId, view: "all" })} className="truncate text-ink-800 hover:text-accent-700">
                 {job.title}
               </Link>
               <span className="shrink-0 text-ink-500 tabular-nums">
-                {job.analysed.toLocaleString("en-GB")} of {job.total.toLocaleString("en-GB")} CVs analysed
+                {job.analysed.toLocaleString("en-GB")} of {job.total.toLocaleString("en-GB")} CVs checked
               </span>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="mt-4 text-[13px] text-ink-500">No job screens CVs yet. Switch it on in a job once its skills are listed.</p>
+        <p className="mt-4 text-[13px] text-ink-500">No job checks CVs yet. Open a job and approve its scoring setup to start.</p>
       )}
     </section>
   );

@@ -4,6 +4,7 @@ import type { ActionResult, FormAction } from "@/types/actions";
 import type { SelectOption } from "@/types/common";
 import type { JobOpening } from "@/types/models/content";
 import type {
+  ApplicantOverview,
   ApplicationSource,
   CandidateEmailKey,
   ConfirmationStatus,
@@ -20,13 +21,14 @@ import type {
   InterviewConflict,
   InterviewFeedback,
   InterviewStatus,
+  JobOverview,
   JobStatus,
   JobStatusChange,
   MeetingProvider,
-  JobScreening,
   ScreeningAnswer,
-  ScreeningWeights,
 } from "@/types/models/hiring";
+import type { DecisionKind, Suggestion } from "@/types/models/scoring";
+import type { ScoringLinkCardProps } from "@/types/scoring";
 import type { Application, ApplicationRow, ApplicationStatus } from "@/types/models/inbox";
 import type { EntityOption } from "@/types/services";
 import type { BadgeTone, ButtonSize, ButtonVariant } from "@/types/ui";
@@ -78,6 +80,9 @@ export interface JobStatusResult {
   slug: string;
   status: JobStatus;
 }
+
+/** The parts of a job its pay is written from. */
+export type JobPay = Pick<JobOpening, "salaryRange" | "salaryMin" | "salaryMax" | "salaryCurrency" | "salaryPeriod">;
 
 /** How close a job's application deadline is. */
 export interface JobDeadline {
@@ -186,23 +191,14 @@ export interface JobOpeningFormProps {
   departments: SelectOption[];
   /** Locations already used, offered as suggestions. */
   locations: string[];
-  screening: JobScreening;
+  /** How its CVs are scored, for the card that opens the setup; null for a job not saved yet. */
+  scoring: ScoringLinkCardProps["scoring"];
   canPublish: boolean;
 }
 
-/** A part of a CV match as HR reads it, and the form field its weight is typed in. */
+/** A part of an old CV match as HR reads it. */
 export interface ScreeningPartConfig {
   label: string;
-  field: string;
-}
-
-export interface ScreeningWeightsProps {
-  initial: ScreeningWeights;
-}
-
-export interface JobScreeningFieldsProps {
-  screening: JobScreening;
-  questions?: string[];
 }
 
 export interface ScreeningAnswersProps {
@@ -289,17 +285,21 @@ export type ApplicantFilters = Partial<ApplicantFiltersInput>;
 
 /** An applicant with their CV match, for the table. */
 export interface ApplicantListItem extends Application {
-  score: number | null;
   /** Their CV is in the queue. */
   checking: boolean;
 }
 
 export interface ApplicantListRow extends ApplicationRow {
-  score: number | null;
   checking: boolean;
 }
 
-/** What goes with moving someone: why, when rejecting, and the stage they have to be in still. */
+/** How a stage is changed: why, and whether someone chose it or something else led to it. */
+export interface StageChange {
+  reason?: string | null;
+  kind?: DecisionKind;
+}
+
+/** What goes with moving someone: why, when it needs a reason, and the stage they have to be in still. */
 export interface StageMove {
   reason?: string | null;
   from?: ApplicationStatus;
@@ -413,6 +413,8 @@ export interface CurrentApplication {
   status: ApplicationStatus;
   rejected_from: ApplicationStatus | null;
   rejection_reason: string | null;
+  suggestion: Suggestion | null;
+  total: number | null;
 }
 
 /** An applicant as their emails read them. */
@@ -554,7 +556,31 @@ export interface BulkCheckboxProps {
   disabled?: boolean;
 }
 
+/** What the Overview's "To do" list is made from. */
+export interface HiringTodo {
+  jobs: JobOverview | null;
+  applicants: ApplicantOverview | null;
+  /** CVs on the Please check tab. */
+  toCheck: number;
+  /** Null for someone who can't see interviews. */
+  feedbackDue: number | null;
+}
+
+/** Someone in a list with tick boxes. */
+export type BulkPerson = Pick<Application, "id" | "name" | "status" | "suggestion" | "jobId" | "score" | "oldScoring">;
+
+export interface BulkMoveOptions {
+  people: BulkPerson[];
+  action: (ids: string[], to: ApplicationStatus, reason?: string) => Promise<ActionResult>;
+  onDone: () => void;
+}
+
+export interface CompareButtonProps {
+  people: BulkPerson[];
+}
+
 export interface ApplicantBulkBarProps {
+  people: BulkPerson[];
   canDecide: boolean;
   canDelete: boolean;
 }
@@ -572,13 +598,8 @@ export interface CandidateEmailDialogProps {
   size?: ButtonSize;
   /** False when Resend isn't set up: the button explains instead of opening. */
   emailReady: boolean;
-}
-
-export interface RejectDialogProps {
-  applicationId: string;
-  name: string;
-  variant?: ButtonVariant;
-  size?: ButtonSize;
+  /** Opens by itself, for a link that came to write this email. */
+  startOpen?: boolean;
 }
 
 export interface HiringProgressSelectProps {
@@ -598,6 +619,28 @@ export interface SourceSelectProps {
   disabled?: boolean;
 }
 
+/** What an application keeps of these: null shows the CV's, empty means HR says there is none. */
+export interface GivenLinks {
+  location: string | null;
+  linkedinUrl: string | null;
+  githubUrl: string | null;
+  portfolioUrl: string | null;
+}
+
+export const CANDIDATE_LINKS = ["location", "linkedin", "github"] as const;
+
+/** Where someone lives and their pages, as shown. */
+export type CandidateLinks = Record<(typeof CANDIDATE_LINKS)[number], string | null>;
+
+export interface CandidateLinksDialogProps {
+  applicationId: string;
+  links: CandidateLinks;
+}
+
+export interface CandidateLinksListProps extends CandidateLinksDialogProps {
+  canEdit: boolean;
+}
+
 export interface RejectionReasonDialogProps {
   applicationId: string;
   reason: string | null;
@@ -609,14 +652,31 @@ export interface DocumentLinkButtonProps {
   mode: "download" | "preview";
 }
 
+/** Coming up, happening now, over but not marked as done, or settled. */
+export type InterviewPhase = "upcoming" | "running" | "finished" | "completed" | "cancelled";
+
 export interface InterviewStatusBadgesProps {
-  status: InterviewStatus;
-  confirmation: ConfirmationStatus;
+  interview: Pick<Interview, "status" | "confirmation" | "startsAt" | "endsAt">;
 }
 
 export interface InterviewListProps {
   interviews: Interview[];
   empty: string;
+}
+
+/**
+ * What an applicant's interviews need next: one is coming up, one is over and has no feedback, all are over with
+ * feedback, or there is none.
+ */
+export type InterviewStep = "booked" | "feedback" | "decide" | "book";
+
+export interface ApplicantInterviewsProps {
+  applicationId: string;
+  status: ApplicationStatus;
+  interviews: Interview[];
+  /** The viewer: only the people on an interview can leave feedback on it. */
+  actorId: string;
+  canSchedule: boolean;
 }
 
 export interface FeedbackListProps {

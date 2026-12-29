@@ -1,5 +1,5 @@
 import { LocalTime } from "@/components/ui/LocalTime";
-import { checkedHow } from "@/lib/cv-match";
+import { checkedHow, scoreText } from "@/lib/cv-match";
 import type { MatchHistoryProps } from "@/types/screening";
 
 /** Every check of this CV, newest first, and who or what asked for it. */
@@ -14,7 +14,7 @@ export function MatchHistory({ screenings }: MatchHistoryProps) {
               <LocalTime value={item.createdAt} /> · {checkedHow(item, screenings[index + 1])}
             </span>
             <span className="tabular-nums">
-              {item.score === null ? "No score" : `${item.score}%`}
+              {item.scored ? scoreText(item.scored.total, item.scored.high) : item.score === null ? "No score" : `Old scoring: ${item.score}%`}
               {index === 0 ? " (current)" : ""}
             </span>
           </li>

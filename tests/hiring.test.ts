@@ -1,22 +1,30 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
+import { jobPostingJsonLd } from "@/lib/careers";
 import { todayIn } from "@/lib/dates";
 import { copySlug, deadlinePassed, deadlineStatus, hiringAttention, jobStatusChangesFor, nextJobStatus, salaryLabel } from "@/lib/hiring";
 import { jobFiltersSchema, jobIntentSchema, jobOpeningSchema } from "@/lib/validations/hiring";
-import type { ApplicantOverview, JobOverview } from "@/types/models/hiring";
+import type { HiringTodo } from "@/types/hiring";
+import type { JobOpening } from "@/types/models/content";
+import type { ApplicantOverview, JobOverview, SalaryCurrency, SalaryPeriod } from "@/types/models/hiring";
 
 const quietJobs: JobOverview = { open: 0, draft: 0, paused: 0, closed: 0, openPositions: 0, closingSoon: 0, deadlinePassed: 0, quiet: 0 };
 const quietApplicants: ApplicantOverview = {
   total: 0,
   new: 0,
   shortlisted: 0,
+  waitlist: 0,
   interviewing: 0,
   selected: 0,
   rejected: 0,
   waiting: 0,
+  ready: 0,
+  unread: 0,
+  toBook: 0,
   thisWeek: 0,
   lastWeek: 0,
 };
+const quiet: HiringTodo = { jobs: quietJobs, applicants: quietApplicants, toCheck: 0, feedbackDue: 0 };
 
 describe("job status changes", () => {
   test("each status offers only the changes that apply to it", () => {
@@ -54,18 +62,29 @@ describe("copySlug", () => {
 });
 
 describe("salaryLabel", () => {
-  const pay = (salaryRange: string | null, salaryMin: number | null, salaryMax: number | null) => salaryLabel({ salaryRange, salaryMin, salaryMax });
+  const pay = (salaryRange: string | null, salaryMin: number | null, salaryMax: number | null, salaryCurrency: SalaryCurrency = "GBP", salaryPeriod: SalaryPeriod = "year") =>
+    salaryLabel({ salaryRange, salaryMin, salaryMax, salaryCurrency, salaryPeriod });
 
   test("typed text wins over the figures", () => {
     assert.equal(pay("Competitive", 30000, 40000), "Competitive");
   });
 
   test("figures make a range, a floor or a ceiling", () => {
-    assert.equal(pay(null, 30000, 40000), "£30,000–£40,000");
-    assert.equal(pay(null, 35000, 35000), "£35,000");
-    assert.equal(pay(null, 30000, null), "From £30,000");
-    assert.equal(pay(null, null, 40000), "Up to £40,000");
+    assert.equal(pay(null, 30000, 40000), "£30,000–£40,000 per year");
+    assert.equal(pay(null, 35000, 35000), "£35,000 per year");
+    assert.equal(pay(null, 30000, null), "From £30,000 per year");
+    assert.equal(pay(null, null, 40000), "Up to £40,000 per year");
     assert.equal(pay(null, null, null), null);
+  });
+
+  test("a trainee in Karachi isn't paid in pounds a year", () => {
+    assert.match(pay(null, 60000, 80000, "PKR", "month")!, /^(PKR|Rs)\s?60,000–(PKR|Rs)\s?80,000 per month$/);
+  });
+
+  test("job listings read the same currency and period", () => {
+    const job = { title: "AI Trainee", slug: "ai-trainee", summary: "Learn.", responsibilities: [], requirements: [], niceToHave: [], benefits: [], postedAt: new Date(), location: "Karachi", workMode: "on-site", employmentType: "internship" };
+    const posting = JSON.parse(jobPostingJsonLd({ ...job, salaryMin: 60000, salaryMax: 80000, salaryCurrency: "PKR", salaryPeriod: "month" } as unknown as JobOpening));
+    assert.deepEqual(posting.baseSalary, { "@type": "MonetaryAmount", currency: "PKR", value: { "@type": "QuantitativeValue", minValue: 60000, maxValue: 80000, unitText: "MONTH" } });
   });
 });
 
@@ -98,38 +117,32 @@ describe("deadlines", () => {
   });
 });
 
-describe("hiringAttention", () => {
-  test("lists nothing when nothing is waiting", () => {
-    assert.deepEqual(hiringAttention(quietJobs, quietApplicants), []);
+describe("the To do list", () => {
+  const keys = (todo: Partial<HiringTodo>) => hiringAttention({ ...quiet, ...todo }).map((item) => [item.key, item.count]);
+
+  test("lists nothing when nothing is waiting", () => assert.deepEqual(keys({}), []));
+
+  test("candidates first, then interviews, then jobs", () => {
+    const applicants = { ...quietApplicants, ready: 5, unread: 1, toBook: 2 };
+    assert.deepEqual(keys({ applicants, jobs: { ...quietJobs, draft: 1 }, toCheck: 3, feedbackDue: 4 }), [["ready", 5], ["check", 3], ["unread", 1], ["book", 2], ["feedback", 4], ["draft", 1]]);
   });
 
-  test("splits new applications into long-waiting and fresh, most pressing first", () => {
-    const items = hiringAttention({ ...quietJobs, draft: 1 }, { ...quietApplicants, new: 5, waiting: 2 });
+  test("each line opens the list it counts", () => {
+    const items = hiringAttention({ ...quiet, applicants: { ...quietApplicants, ready: 1, toBook: 1 }, toCheck: 1, feedbackDue: 1 });
     assert.deepEqual(
-      items.map((item) => [item.key, item.count]),
-      [
-        ["waiting", 2],
-        ["new", 3],
-        ["draft", 1],
-      ],
+      items.map((item) => item.href),
+      ["/admin/hiring/filtered?view=all&status=new", "/admin/hiring/filtered?view=check", "/admin/hiring/shortlisted", "/admin/hiring/interviews?view=feedback"],
     );
-    assert.equal(items[0].href, "/admin/hiring/applicants?status=new");
-    assert.equal(items[2].label, "draft waiting to be published");
   });
 
   test("words each line for its count", () => {
-    const [one] = hiringAttention({ ...quietJobs, paused: 1 }, null);
-    const [two] = hiringAttention({ ...quietJobs, paused: 2 }, null);
-    assert.equal(one.label, "paused job");
-    assert.equal(two.label, "paused jobs");
+    const label = (toCheck: number) => hiringAttention({ ...quiet, toCheck })[0].label;
+    assert.deepEqual([label(1), label(2)], ["CV with facts to check", "CVs with facts to check"]);
   });
 
   test("leaves out what the person can't see", () => {
-    const items = hiringAttention(null, { ...quietApplicants, new: 1 });
-    assert.deepEqual(
-      items.map((item) => item.key),
-      ["new"],
-    );
+    assert.deepEqual(keys({ jobs: null, feedbackDue: null, applicants: { ...quietApplicants, ready: 1 } }), [["ready", 1]]);
+    assert.deepEqual(keys({ applicants: null, toCheck: 9, feedbackDue: 1 }), [["feedback", 1]]);
   });
 });
 

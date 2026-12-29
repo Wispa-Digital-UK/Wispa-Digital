@@ -1,9 +1,10 @@
-import { APPLICATION_WAITING_DAYS, DEADLINE_SOON_DAYS, jobStatusChanges, QUIET_JOB_DAYS } from "@/config/hiring";
-import { applicantsHref, jobsHref } from "@/lib/hiring-links";
+import { DEADLINE_SOON_DAYS, jobStatusChanges, locationCountries, QUIET_JOB_DAYS, salaryPeriods } from "@/config/hiring";
+import { COMPARE } from "@/config/scoring";
+import { namesList } from "@/lib/interviews";
+import { applicantsHref, filteredHref, hiringPaths, interviewsHref, jobsHref } from "@/lib/hiring-links";
 import { formatMoney } from "@/lib/utils";
-import type { HiringAttentionItem, JobDeadline } from "@/types/hiring";
-import type { JobOpening } from "@/types/models/content";
-import { JOB_STATUS_CHANGES, type ApplicantOverview, type JobOverview, type JobStatus, type JobStatusChange } from "@/types/models/hiring";
+import type { BulkPerson, HiringAttentionItem, HiringTodo, JobDeadline, JobPay } from "@/types/hiring";
+import { JOB_STATUS_CHANGES, type JobStatus, type JobStatusChange } from "@/types/models/hiring";
 
 /** Where a status change takes a job, or null when it doesn't apply to the job's status. */
 export function nextJobStatus(status: JobStatus, change: JobStatusChange): JobStatus | null {
@@ -24,14 +25,29 @@ export function copySlug(slug: string, taken: ReadonlySet<string>, max = 120): s
   }
 }
 
-/** The pay the site shows: the typed text when there is one, otherwise the range in pounds; null for neither. */
-export function salaryLabel({ salaryRange, salaryMin: min, salaryMax: max }: Pick<JobOpening, "salaryRange" | "salaryMin" | "salaryMax">): string | null {
+/** Why these people can't be compared side by side, or null when they can: the comparison is made from the job's scoring setup. */
+export function compareProblem(people: readonly Pick<BulkPerson, "name" | "jobId" | "score" | "oldScoring">[]): string | null {
+  const jobs = new Set(people.map((person) => person.jobId));
+  if (people.length < COMPARE.from || people.length > COMPARE.to || jobs.size > 1 || jobs.has(null)) return `Pick ${COMPARE.from} to ${COMPARE.to} people from one job to compare.`;
+  const old = people.filter((person) => person.oldScoring).map((person) => person.name);
+  if (old.length) return `${namesList(old)} ${old.length === 1 ? "has" : "have"} an old score. Approve this job’s scoring setup to compare.`;
+  const unscored = people.filter((person) => person.score === null).map((person) => person.name);
+  return unscored.length ? `${namesList(unscored)} ${unscored.length === 1 ? "has" : "have"} no score yet.` : null;
+}
+
+/** The pay the site shows: the typed text when there is one, otherwise the range with its period; null for neither. */
+export function salaryLabel({ salaryRange, salaryMin: min, salaryMax: max, salaryCurrency, salaryPeriod }: JobPay): string | null {
   if (salaryRange) return salaryRange;
-  if (min !== null && max !== null) return min === max ? formatMoney(min) : `${formatMoney(min)}–${formatMoney(max)}`;
-  if (min !== null) return `From ${formatMoney(min)}`;
-  if (max !== null) return `Up to ${formatMoney(max)}`;
+  const money = (amount: number) => formatMoney(amount, salaryCurrency);
+  const period = salaryPeriods[salaryPeriod];
+  if (min !== null && max !== null) return `${min === max ? money(min) : `${money(min)}–${money(max)}`} ${period}`;
+  if (min !== null) return `From ${money(min)} ${period}`;
+  if (max !== null) return `Up to ${money(max)} ${period}`;
   return null;
 }
+
+/** The country a place is in, as two letters; undefined when its name doesn’t say. */
+export const countryOf = (location: string): string | undefined => locationCountries.find((place) => place.pattern.test(location))?.country;
 
 /** Whole days from `today` to `day` (both yyyy-mm-dd); negative once it has passed. */
 export const daysUntil = (day: string, today: string) => Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
@@ -52,23 +68,28 @@ export const deadlinePassed = (closesAt: string | null, today: string) => Boolea
 const phrase = (count: number, one: string, many: string) => (count === 1 ? one : many);
 
 /**
- * The Overview’s "Needs attention" list: one line per kind of waiting work, the most pressing first, each with how
- * many and where to deal with it. Parts the person can’t see are passed as null and left out.
+ * The Overview’s "To do" list: one line per kind of waiting work, the most pressing first, each with how many and
+ * where to deal with it. Parts the person can’t see are passed as null and left out.
  */
-export function hiringAttention(jobs: JobOverview | null, applicants: ApplicantOverview | null): HiringAttentionItem[] {
+export function hiringAttention({ jobs, applicants, toCheck, feedbackDue }: HiringTodo): HiringAttentionItem[] {
   const items: HiringAttentionItem[] = [];
   if (applicants) {
-    const fresh = applicants.new - applicants.waiting;
+    const { ready, unread, toBook, waiting } = applicants;
     items.push(
       {
-        key: "waiting",
-        tone: "danger",
-        count: applicants.waiting,
-        label: phrase(applicants.waiting, "new application", "new applications") + ` waiting ${APPLICATION_WAITING_DAYS}+ days`,
-        href: applicantsHref({ status: "new" }),
+        key: "ready",
+        tone: waiting ? "danger" : "accent",
+        count: ready,
+        label: phrase(ready, "CV ready to review", "CVs ready to review"),
+        href: filteredHref({ view: "all", status: "new" }),
       },
-      { key: "new", tone: "accent", count: fresh, label: phrase(fresh, "new application to review", "new applications to review"), href: applicantsHref({ status: "new" }) },
+      { key: "check", tone: "warning", count: toCheck, label: phrase(toCheck, "CV with facts to check", "CVs with facts to check"), href: filteredHref({ view: "check" }) },
+      { key: "unread", tone: "accent", count: unread, label: phrase(unread, "new application without a score to read", "new applications without a score to read"), href: applicantsHref({ status: "new" }) },
+      { key: "book", tone: "warning", count: toBook, label: phrase(toBook, "interview to book", "interviews to book"), href: hiringPaths.shortlisted },
     );
+  }
+  if (feedbackDue !== null) {
+    items.push({ key: "feedback", tone: "warning", count: feedbackDue, label: phrase(feedbackDue, "interview waiting for feedback", "interviews waiting for feedback"), href: interviewsHref({ view: "feedback" }) });
   }
   if (jobs) {
     items.push(

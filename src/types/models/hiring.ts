@@ -51,6 +51,15 @@ export interface DepartmentHiring {
 }
 
 /** The jobs half of the Overview. */
+/** Currencies pay can be in. */
+export const SALARY_CURRENCIES = ["GBP", "PKR", "USD", "EUR", "AED"] as const;
+
+export type SalaryCurrency = (typeof SALARY_CURRENCIES)[number];
+
+export const SALARY_PERIODS = ["month", "year"] as const;
+
+export type SalaryPeriod = (typeof SALARY_PERIODS)[number];
+
 export interface JobOverview {
   open: number;
   draft: number;
@@ -70,11 +79,18 @@ export interface ApplicantOverview {
   total: number;
   new: number;
   shortlisted: number;
+  waitlist: number;
   interviewing: number;
   selected: number;
   rejected: number;
   /** New applications nobody has moved for three days or more. */
   waiting: number;
+  /** New, with a score. */
+  ready: number;
+  /** New, with no score and none on its way. */
+  unread: number;
+  /** Shortlisted with no interview coming up. */
+  toBook: number;
   thisWeek: number;
   lastWeek: number;
 }
@@ -86,7 +102,7 @@ export const APPLICANT_SORTS = ["match", "match-low"] as const;
 
 export type ApplicantSort = (typeof APPLICANT_SORTS)[number];
 
-export const APPLICATION_SOURCES = ["careers", "referral", "linkedin", "job_board", "agency", "direct", "other"] as const;
+export const APPLICATION_SOURCES = ["careers", "referral", "linkedin", "job_board", "agency", "direct", "email", "other"] as const;
 
 /** Where a candidate came from. Careers page applications start as "careers"; HR can correct it. */
 export type ApplicationSource = (typeof APPLICATION_SOURCES)[number];
@@ -153,33 +169,6 @@ export interface ScreeningCriteria {
   certifications: string[];
   qualifications: string[];
   portfolio: string[];
-}
-
-export interface JobScreeningRow {
-  enabled: boolean;
-  weight_required: number;
-  weight_experience: number;
-  weight_preferred: number;
-  weight_portfolio: number;
-  weight_qualifications: number;
-  recommended_score: number;
-  version: number;
-  required_skills: string[];
-  preferred_skills: string[];
-  min_experience_years: number | null;
-  certifications: string[];
-  qualifications: string[];
-  portfolio: string[];
-}
-
-export interface JobScreening {
-  enabled: boolean;
-  weights: ScreeningWeights;
-  /** Candidates scoring this or more are recommended. */
-  recommendedScore: number;
-  criteria: ScreeningCriteria;
-  /** The criteria's version; 0 when nothing is saved yet. */
-  version: number;
 }
 
 /** A job's question as it was worded when someone applied, and what they answered. */

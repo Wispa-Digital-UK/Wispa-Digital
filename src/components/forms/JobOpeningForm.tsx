@@ -6,13 +6,15 @@ import { EditorLayout } from "@/components/admin/EditorLayout";
 import { FormSection } from "@/components/admin/FormSection";
 import { RichTextField } from "@/components/admin/RichTextField";
 import { SelectField, SlugField, TextareaField, TextField } from "@/components/admin/fields";
-import { JobScreeningFields } from "@/components/admin/hiring/JobScreeningFields";
+import { ScoringLinkCard } from "@/components/admin/scoring/ScoringLinkCard";
 import { JobStatusBadge } from "@/components/admin/hiring/JobStatusBadge";
 import { SaveDraftButton } from "@/components/admin/hiring/SaveDraftButton";
 import { jobLists } from "@/config/careers";
-import { jobStatuses } from "@/config/hiring";
+import { jobStatuses, salaryCurrencies, salaryPeriods } from "@/config/hiring";
 import { employmentTypes, workModes } from "@/config/options";
+import { MAX_SCREENING_QUESTIONS } from "@/config/screening";
 import { formatDate } from "@/lib/dates";
+import { labelOptions } from "@/lib/form-fields";
 import { hiringPaths } from "@/lib/hiring-links";
 import { emptyDoc } from "@/lib/rich-text";
 import type { JobOpeningFormProps } from "@/types/hiring";
@@ -20,12 +22,12 @@ import type { JobOpeningFormProps } from "@/types/hiring";
 const LOCATIONS_LIST = "job-location-suggestions";
 
 /**
- * The job editor: the role, its description, lists and CV screening in the main column; status, deadline and pay
- * beside them.
+ * The job editor: the role, its description, lists and application questions in the main column; status, scoring,
+ * deadline and pay beside them.
  * A draft is saved with "Save draft" and goes on the Careers page with "Publish"; any other job just saves, and its
  * status changes from the buttons at the top of its page.
  */
-export function JobOpeningForm({ action, initial, departments, locations, screening, canPublish }: JobOpeningFormProps) {
+export function JobOpeningForm({ action, initial, departments, locations, scoring, canPublish }: JobOpeningFormProps) {
   const status = initial?.status ?? "draft";
   const offersPublish = status === "draft" && canPublish;
   const submitLabel = offersPublish ? (initial ? "Publish" : "Publish job") : status === "draft" ? "Save draft" : "Save changes";
@@ -102,7 +104,15 @@ export function JobOpeningForm({ action, initial, departments, locations, screen
               </div>
             </FormSection>
 
-            <JobScreeningFields screening={screening} questions={initial?.screeningQuestions} />
+            <FormSection title="Application questions" description="Optional. Asked on this job’s application form, on the site. Applicants have to answer each one.">
+              <TextareaField
+                name="screeningQuestions"
+                label="Questions"
+                rows={4}
+                defaultValue={initial?.screeningQuestions.join("\n")}
+                hint={`One per line, up to ${MAX_SCREENING_QUESTIONS}, e.g. How many Shopify stores have you launched?`}
+              />
+            </FormSection>
           </>
         }
         aside={
@@ -139,8 +149,12 @@ export function JobOpeningForm({ action, initial, departments, locations, screen
               />
             </FormSection>
 
-            <FormSection title="Pay" description="Optional, in whole pounds a year.">
+            <ScoringLinkCard jobId={initial?.id ?? null} scoring={scoring} />
+
+            <FormSection title="Pay" description="Optional, in whole numbers.">
               <div className="grid grid-cols-2 gap-3">
+                <SelectField name="salaryCurrency" label="Currency" options={labelOptions(salaryCurrencies)} defaultValue={initial?.salaryCurrency ?? "GBP"} />
+                <SelectField name="salaryPeriod" label="Paid" options={labelOptions(salaryPeriods)} defaultValue={initial?.salaryPeriod ?? "year"} />
                 <TextField name="salaryMin" label="From" inputMode="numeric" defaultValue={initial?.salaryMin} placeholder="45000" />
                 <TextField name="salaryMax" label="To" inputMode="numeric" defaultValue={initial?.salaryMax} placeholder="60000" />
               </div>

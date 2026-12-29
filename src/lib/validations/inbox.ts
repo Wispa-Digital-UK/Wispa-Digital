@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ATTACHMENT_MAX_BYTES, ATTACHMENT_MIME_TYPES, CV_MAX_BYTES, CV_MIME_TYPES, MAX_ATTACHMENTS } from "@/config/options";
 import { MAX_ANSWER_LENGTH, MAX_SCREENING_QUESTIONS } from "@/config/screening";
 import { APPLICATION_STATUSES, ENQUIRY_STATUSES } from "@/types/models/inbox";
+import { isPageOn } from "@/lib/candidate-links";
 import { idSchema, optionalText, requiredText } from "@/lib/validations/common";
 
 /** The enquiry form asking where to upload one of its attachments. */
@@ -54,6 +55,12 @@ export const cvUploadSchema = z.object({
 /** Where an uploaded CV lives: cv/<uuid>/<file name>, as the upload ticket issued it. */
 export const cvPathSchema = z.string().regex(/^cv\/[0-9a-f-]{36}\/[\w.-]{1,120}$/, "Upload your CV again.");
 
+const linkedinSchema = optionalText(300).refine((link) => !link || isPageOn("linkedin", link), "Enter the full LinkedIn address, such as linkedin.com/in/name.");
+const githubSchema = optionalText(300).refine((link) => !link || isPageOn("github", link), "Enter the full GitHub address, such as github.com/name.");
+
+/** HR putting an applicant's location and links right. */
+export const candidateLinksSchema = z.object({ location: optionalText(120), linkedin: linkedinSchema, github: githubSchema });
+
 /** The public job application. `confirm_email` is a honeypot, as on the contact form. */
 export const applicationSchema = z.object({
   jobId: z.preprocess((value) => (value === "" ? null : value), idSchema.nullable()),
@@ -61,6 +68,9 @@ export const applicationSchema = z.object({
   email: z.email("Enter a valid email address").max(200),
   phone: optionalText(40),
   portfolioUrl: optionalText(300),
+  location: optionalText(120),
+  linkedinUrl: linkedinSchema,
+  githubUrl: githubSchema,
   coverLetter: optionalText(5000),
   cvPath: cvPathSchema,
   cvFilename: z.string().trim().min(1).max(200),

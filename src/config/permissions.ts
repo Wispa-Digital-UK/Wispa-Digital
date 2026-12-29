@@ -18,7 +18,7 @@ export const permissionModules: Record<PermissionModule, PermissionModuleConfig>
   team: { label: "Team", group: "Content", actions: ["view", "create", "edit", "delete", "publish"] },
   media: { label: "Media library", group: "Content", actions: CRUD },
   jobs: { label: "Job openings and departments", group: "People", actions: ["view", "create", "edit", "delete", "publish"] },
-  applicants: { label: "Applicants (decide: select, reject, offers)", group: "People", actions: ["view", "edit", "delete", "decide"] },
+  applicants: { label: "Applicants (decide: select, reject, offers)", group: "People", actions: ["view", "edit", "delete", "decide", "export"] },
   interviews: { label: "Interviews (interviewers always see their own)", group: "People", actions: CRUD },
   hrdocs: { label: "HR documents", group: "People", actions: CRUD },
   enquiries: { label: "Enquiries", group: "Inbox", actions: CRUD_EXPORT },

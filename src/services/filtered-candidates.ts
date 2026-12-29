@@ -1,18 +1,19 @@
 import "server-only";
 import { ADMIN_PAGE_SIZE } from "@/config/admin-nav";
-import { STRONG_SCORE } from "@/config/screening";
 import { query, queryOne, transaction } from "@/lib/db";
 import { NotFoundError } from "@/lib/errors";
 import { assertCan } from "@/lib/permissions";
 import { JOB_OPENINGS_TABLE } from "@/models/content";
-import { INTERVIEWS_TABLE, JOB_SCREENING_CRITERIA_TABLE, JOB_SCREENING_TABLE } from "@/models/hiring";
+import { COMING_UP_SQL } from "@/lib/interviews";
+import { INTERVIEWS_TABLE, JOB_SCREENING_TABLE } from "@/models/hiring";
 import { JOB_APPLICATIONS_TABLE } from "@/models/inbox";
-import { CV_SCREENING_TASKS_TABLE, CV_SCREENING_WORKER_TABLE, CV_SCREENINGS_TABLE, toFilteredCandidate } from "@/models/screening";
+import { CURRENT_SCORING_SQL, CV_SCREENING_TASKS_TABLE, CV_SCREENING_WORKER_TABLE, CV_SCREENINGS_TABLE, OUTDATED_SQL, SUGGESTION_SQL, toFilteredCandidate } from "@/models/screening";
 import { logActivity } from "@/services/activity-log";
 import { applicantWhere, selectApplication } from "@/services/applicants";
 import { queueOutdated } from "@/services/cv-screening-queue";
 import { searchPatterns } from "@/services/search";
 import type { AdminActor } from "@/types/auth";
+import { SUGGESTIONS, type Suggestion } from "@/types/models/scoring";
 import type { FilteredView } from "@/types/models/screening";
 import type { FilteredCandidateRow, FilteredCounts, FilteredFilters, FilteredList, JobScreeningProgress, ScreeningHealth, ScreeningOverview } from "@/types/screening";
 
@@ -23,48 +24,42 @@ const FROM = `${JOB_APPLICATIONS_TABLE} a
   left join ${CV_SCREENING_TASKS_TABLE} t on t.application_id = a.id
   left join ${JOB_SCREENING_TABLE} s on s.job_id = a.job_id`;
 
-const NEEDS_REVIEW = `(a.status not in ('selected', 'rejected') and a.screening_override is null
-  and (t.status in ('review', 'failed') or (t.application_id is null and r.needs_review)))`;
+/** Everyone with one suggestion who isn't rejected yet. HR's own say puts people on the Accept tab or keeps them off it. */
+const suggested = (suggestion: Suggestion): string =>
+  suggestion === "accept"
+    ? `(a.status <> 'rejected' and (a.screening_override = 'include' or (a.screening_override is null and (${SUGGESTION_SQL}) = 'accept')))`
+    : `(a.status <> 'rejected' and a.screening_override is distinct from 'include' and (${SUGGESTION_SQL}) = '${suggestion}')`;
 
 /** What puts someone on each tab. It is worked out from their result every time; it isn't a stage they are moved to. */
-const VIEW_SQL: Record<FilteredView, string> = {
-  recommended: `(a.status <> 'rejected' and (a.screening_override = 'include'
-    or (a.screening_override is null and not r.needs_review and r.score >= s.recommended_score)))`,
-  review: NEEDS_REVIEW,
-  progress: `t.status in ('queued', 'checking')`,
+const VIEW_SQL = {
+  ...Object.fromEntries(SUGGESTIONS.map((suggestion) => [suggestion, suggested(suggestion)])),
   all: `(r.id is not null or t.application_id is not null or a.screening_override is not null)`,
-};
+} as Record<FilteredView, string>;
 
-const ORDER_SQL: Record<FilteredView, string> = {
-  // The stage doesn't count: shortlisting someone never moves them down.
-  recommended: "r.score desc nulls last, a.created_at",
-  review: "a.created_at",
-  progress: "t.created_at, a.created_at",
-  all: "r.score desc nulls last, a.created_at",
-};
+/** Best first, then whoever applied first. The stage doesn't count: shortlisting someone never moves them down. */
+const ORDER_SQL = "coalesce(r.total, r.score) desc nulls last, a.created_at";
 
 /** One page of a tab, best score first, and how many are on each tab under the same filters. */
 export async function listFilteredCandidates(actor: AdminActor, filters: FilteredFilters, page: number): Promise<FilteredList> {
   assertCan(actor, "applicants:view");
-  const view = filters.view ?? "recommended";
+  const view = filters.view ?? "accept";
   const params: unknown[] = [];
   let where = applicantWhere(filters, params) || "where true";
   const add = (sql: (n: number) => string, value: unknown) => {
     params.push(value);
     where += ` and ${sql(params.length)}`;
   };
-  if (filters.score !== undefined) add((n) => `r.score >= $${n}`, filters.score);
   if (filters.years !== undefined) add((n) => `r.experience_years >= $${n}`, filters.years);
   if (filters.skill) add((n) => `exists (select 1 from unnest(r.matched_skills) skill where skill ilike all ($${n}))`, searchPatterns(filters.skill));
 
   const [rows, counts] = await Promise.all([
     query<FilteredCandidateRow>(
       `with page as (
-         select a.id, row_number() over (order by ${ORDER_SQL[view]}, a.id) as place
+         select a.id, row_number() over (order by ${ORDER_SQL}, a.id) as place
          from ${FROM} ${where} and ${VIEW_SQL[view]}
          order by place limit ${ADMIN_PAGE_SIZE} offset ${(page - 1) * ADMIN_PAGE_SIZE}
        )
-       select base.*, r.score, r.matched_skills, r.assessments, r.experience_years, r.summary as match_summary, r.needs_review, r.review_reasons,
+       select base.*, r.facts_to_check, case when r.result is not null then array(select jsonb_array_elements_text(r.result -> 'missing')) end as missing_skills, r.matched_skills, r.assessments, r.experience_years, r.summary as match_summary, r.needs_review, r.review_reasons,
          r.created_at as analysed_at, t.status as task_status, t.error as task_error
        from (${selectApplication} where a.id in (select id from page)) base
        join page on page.id = base.id
@@ -93,17 +88,16 @@ export async function listScreeningProgress(actor: AdminActor): Promise<JobScree
        count(r.id)::int as analysed,
        count(*) filter (where t.status = 'queued')::int as waiting,
        count(*) filter (where t.status = 'checking')::int as running,
-       count(*) filter (where ${NEEDS_REVIEW})::int as review,
+       count(*) filter (where ${VIEW_SQL.check})::int as review,
+       bool_or(${CURRENT_SCORING_SQL.replace("a.job_id", "j.id")} is not null) as approved,
        count(*) filter (where a.status not in ('selected', 'rejected') and (t.application_id is null or t.status = 'failed')
-         and (t.status = 'failed' or c.version < v.version))::int as outdated,
+         and (t.status = 'failed' or (r.id is not null and ${OUTDATED_SQL})))::int as outdated,
        count(a.id) filter (where not a.screening_allowed)::int as "notAllowed"
      from ${JOB_SCREENING_TABLE} s
      join ${JOB_OPENINGS_TABLE} j on j.id = s.job_id
      left join ${JOB_APPLICATIONS_TABLE} a on a.job_id = j.id
      left join ${CV_SCREENINGS_TABLE} r on r.application_id = a.id and r.latest
      left join ${CV_SCREENING_TASKS_TABLE} t on t.application_id = a.id
-     left join ${JOB_SCREENING_CRITERIA_TABLE} c on c.id = r.criteria_id
-     left join lateral (select max(x.version) as version from ${JOB_SCREENING_CRITERIA_TABLE} x where x.job_id = j.id) v on true
      group by j.id, s.enabled
      having s.enabled or count(r.id) > 0 or count(t.application_id) > 0
      order by count(*) filter (where t.status in ('queued', 'checking')) desc, count(a.id) desc, j.title`,
@@ -118,10 +112,10 @@ export async function getScreeningOverview(actor: AdminActor): Promise<Screening
        count(*) filter (where t.status = 'queued')::int as waiting,
        count(*) filter (where t.status = 'checking')::int as running,
        count(r.id)::int as analysed,
-       count(*) filter (where r.score >= ${STRONG_SCORE} and not r.needs_review and a.status <> 'rejected')::int as strong,
-       count(*) filter (where ${NEEDS_REVIEW})::int as review,
+       count(*) filter (where ${VIEW_SQL.accept})::int as accept,
+       count(*) filter (where ${VIEW_SQL.check})::int as check,
        count(*) filter (where a.status = 'shortlisted')::int as shortlisted,
-       (select count(*)::int from ${INTERVIEWS_TABLE} i where i.status in ('scheduled', 'rescheduled') and i.starts_at > now()) as "upcomingInterviews"
+       (select count(*)::int from ${INTERVIEWS_TABLE} i where ${COMING_UP_SQL}) as "upcomingInterviews"
      from ${FROM}`,
   );
   if (!row) throw new Error("Screening overview returned no row");
@@ -135,7 +129,7 @@ export async function getScreeningHealth(actor: AdminActor): Promise<ScreeningHe
   return { lastRunAt: row?.last_run_at ?? null, problem: row?.problem ?? null };
 }
 
-/** Has a job's CVs checked again where the criteria changed since, or the check failed. Returns how many. */
+/** Has a job's CVs checked again where the setup changed since, or the check failed. Returns how many. */
 export async function recheckJob(actor: AdminActor, jobId: string): Promise<number> {
   assertCan(actor, "jobs:edit");
   return transaction(async (client) => {

@@ -29,7 +29,10 @@ describe("shortlisting from a card", () => {
     mock.module("next/navigation", { namedExports: { useRouter: () => ({ refresh }) } });
     mock.module("@/hooks/useToast", { namedExports: { useToast: () => (message: string, tone?: string, extra?: ToastExtra) => toasts.push({ message, tone, extra }) } });
     mock.module("@/app/admin/(shell)/hiring/applicants/actions", {
-      namedExports: { setApplicationStatusAction: (id: string, to: string, from?: string) => new Promise<ActionResult>((done) => saves.push({ id, to, from, done })) },
+      namedExports: {
+        setApplicationStatusAction: (id: string, to: string, from?: string) => new Promise<ActionResult>((done) => saves.push({ id, to, from, done })),
+        undoStageAction: (id: string) => new Promise<ActionResult>((done) => saves.push({ id, to: "undo", done })),
+      },
     });
     const { createRoot } = await import("react-dom/client");
     const { ApplicantStageProvider } = await import("@/components/admin/ats/ApplicantStageProvider");
@@ -94,16 +97,16 @@ describe("shortlisting from a card", () => {
     assert.deepEqual(toasts.map(({ message, tone }) => [message, tone]), [["No.", "error"]]);
   });
 
-  test("the message offers Undo, which goes back to New only if they are still shortlisted, and the interview form", async () => {
+  test("the message offers Undo, which takes the move back, and the interview form", async () => {
     await click("Ada");
     await answer(0, { ok: true });
     const [{ message, extra }] = toasts;
-    assert.equal(message, "Ada shortlisted");
+    assert.equal(message, "Ada moved to Shortlisted");
     const [undo, schedule] = extra?.actions ?? [];
     assert.deepEqual(schedule, { label: "Schedule interview", href: "/admin/hiring/interviews/new?application=ada" });
     assert.ok("onSelect" in undo);
     await act(async () => undo.onSelect());
-    assert.deepEqual([saves[1].id, saves[1].to, saves[1].from], ["ada", "new", "shortlisted"]);
+    assert.deepEqual([saves[1].id, saves[1].to], ["ada", "undo"]);
     await answer(1, { ok: true });
     assert.match(card("Ada").textContent ?? "", /^New/);
     assert.equal(button("Ada").disabled, false);

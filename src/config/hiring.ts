@@ -12,6 +12,8 @@ import type {
   JobStatusChange,
   MeetingProvider,
   Recommendation,
+  SalaryCurrency,
+  SalaryPeriod,
 } from "@/types/models/hiring";
 import type { UploadRules } from "@/types/services";
 import type { BadgeTone } from "@/types/ui";
@@ -77,6 +79,17 @@ export const QUIET_JOB_DAYS = 14;
 /** How many recent applicants and upcoming deadlines the Overview lists. */
 export const OVERVIEW_LIST_SIZE = 5;
 
+/** What pay is typed in. */
+export const salaryCurrencies: Record<SalaryCurrency, string> = {
+  GBP: "British pounds (£)",
+  PKR: "Pakistani rupees (Rs)",
+  USD: "US dollars ($)",
+  EUR: "Euros (€)",
+  AED: "UAE dirhams (AED)",
+};
+
+export const salaryPeriods: Record<SalaryPeriod, string> = { month: "per month", year: "per year" };
+
 // --- Recruitment -----------------------------------------------------------------
 
 /** Where candidates come from, as HR reads it. */
@@ -87,6 +100,7 @@ export const applicationSources: Record<ApplicationSource, string> = {
   job_board: "Job board",
   agency: "Agency",
   direct: "Direct approach",
+  email: "Email",
   other: "Other",
 };
 
@@ -149,7 +163,7 @@ export const interviewViews: Record<InterviewView, { label: string; empty: strin
   upcoming: { label: "Upcoming", empty: "No interviews coming up. Schedule one from a shortlisted candidate." },
   today: { label: "Today", empty: "No interviews today." },
   awaiting: { label: "Awaiting confirmation", empty: "Every upcoming interview is confirmed." },
-  feedback: { label: "Feedback pending", empty: "All feedback is in." },
+  feedback: { label: "Feedback pending", empty: "All feedback is in, and every finished interview is marked as done." },
   completed: { label: "Completed", empty: "No completed interviews yet." },
   cancelled: { label: "Cancelled", empty: "No cancelled interviews." },
 };
@@ -207,10 +221,10 @@ export const HR_DOCUMENT_ACCEPT = ".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.w
 /** The country code for a number typed without one, when the job's location doesn't name a country below. */
 export const DEFAULT_WHATSAPP_COUNTRY = "44";
 
-/** Locations that name a country, and its calling code. The first match wins. */
-export const whatsappCountries: readonly { pattern: RegExp; code: string }[] = [
-  { pattern: /pakistan|karachi|lahore|islamabad|rawalpindi|faisalabad|peshawar|multan/i, code: "92" },
-  { pattern: /united kingdom|\buk\b|england|scotland|wales|london|manchester|birmingham/i, code: "44" },
+/** Places that name a country, with its calling code and its two letters. The first match wins. */
+export const locationCountries: readonly { pattern: RegExp; code: string; country: string }[] = [
+  { pattern: /pakistan|karachi|lahore|islamabad|rawalpindi|faisalabad|peshawar|multan/i, code: "92", country: "PK" },
+  { pattern: /united kingdom|\buk\b|england|scotland|wales|london|manchester|birmingham|coventry/i, code: "44", country: "GB" },
 ];
 
 /**
@@ -224,3 +238,5 @@ export const whatsappMessages: Record<WhatsAppMessageKey, string> = {
   interview:
     "Hi {{first_name}}, this is {{sender_name}} from {{company}}.\n\nYour {{interview_title}} for {{job_title}} is on {{interview_date}}, {{interview_time}} ({{time_zone}}).\nWhere: {{meeting_link}}",
 };
+
+export const candidateLinkLabels = { location: "location", linkedin: "LinkedIn link", github: "GitHub link" } as const;

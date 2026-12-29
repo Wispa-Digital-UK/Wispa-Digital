@@ -54,7 +54,7 @@ export default async function HiringPipelinePage({ searchParams }: PageProps<"/a
           />}
       />
       <ApplicantWorkspace applications={shown} actorId={actor.userId} canDeleteAnyNote={actor.role === "admin"}>
-        <div className="grid gap-5">
+        <div className="grid grid-cols-1 gap-5">
           <ApplicantFilterBar action={hiringPaths.pipeline} filters={filters} departments={departments} jobs={jobs} resetHref={hiringPaths.pipeline} />
           {counts.all === 0 ? (
             <div className="rounded-3xl bg-card shadow-soft ring-1 ring-line">

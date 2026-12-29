@@ -70,7 +70,7 @@ export default async function ApplicantsPage({ searchParams }: PageProps<"/admin
           </div>
           <ApplicantFilterBar action={hiringPaths.applicants} filters={filters} departments={departments} jobs={jobs} resetHref={applicantsHref(status ? { status } : {})} />
           {/* Fresh for each list, so nobody ticked before a filter is still picked once they are out of sight. */}
-          <ApplicantBulkBar key={list.items.map((application) => application.id).join()} canDecide={can(actor, "applicants:decide")} canDelete={canDelete} />
+          <ApplicantBulkBar key={list.items.map((application) => application.id).join()} people={list.items} canDecide={can(actor, "applicants:decide")} canDelete={canDelete} />
           <section aria-label="Applicants" className="overflow-hidden rounded-3xl bg-card shadow-soft ring-1 ring-line motion-safe:animate-rise motion-safe:[animation-delay:80ms]">
             <ApplicantsTable
               applications={list.items}

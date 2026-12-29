@@ -4,8 +4,10 @@ import { useRouter } from "next/navigation";
 import { useOptimistic, useRef, useState, useTransition } from "react";
 import { setApplicationStatusAction } from "@/app/admin/(shell)/hiring/applicants/actions";
 import { StageColumn } from "@/components/admin/ats/StageColumn";
+import { ReasonDialog } from "@/components/admin/hiring/ReasonDialog";
 import { moveOnBoard } from "@/lib/ats";
-import type { AtsBoardProps, AtsDrag } from "@/types/admin";
+import { askWhy, needsReason } from "@/lib/decisions";
+import type { AskedBoardMove, AtsBoardProps, AtsDrag } from "@/types/admin";
 import { APPLICATION_STATUSES, type ApplicationStatus } from "@/types/models/inbox";
 
 /**
@@ -16,7 +18,8 @@ import { APPLICATION_STATUSES, type ApplicationStatus } from "@/types/models/inb
 export function AtsBoard({ board, counts, openHref, received, stageHref }: AtsBoardProps) {
   const router = useRouter();
   const [state, move] = useOptimistic({ board, counts }, moveOnBoard);
-  const [, startTransition] = useTransition();
+  const [saving, startTransition] = useTransition();
+  const [asked, setAsked] = useState<AskedBoardMove | null>(null);
   const [over, setOver] = useState<ApplicationStatus | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -32,13 +35,23 @@ export function AtsBoard({ board, counts, openHref, received, stageHref }: AtsBo
     const current = drag.current;
     endDrag();
     if (!current || current.from === to) return;
+    const card = state.board[current.from].find((item) => item.id === current.id);
+    const suggestion = card?.suggestion ?? null;
+    setError(null);
+    if (needsReason(suggestion, current.from, to)) setAsked({ ...askWhy([{ name: card?.name ?? "them", status: current.from, suggestion }], to), id: current.id });
+    else save(current.id, to);
+  };
+
+  const save = (id: string, to: ApplicationStatus, reason?: string) =>
     startTransition(async () => {
-      move({ id: current.id, to });
-      const result = await setApplicationStatusAction(current.id, to);
-      setError(result.ok ? null : result.message);
+      move({ id, to });
+      const result = await setApplicationStatusAction(id, to, undefined, reason).catch(() => ({ ok: false as const, message: "That wasn’t saved. Check your connection and try again." }));
+      startTransition(() => {
+        setError(result.ok ? null : result.message);
+        if (result.ok) setAsked(null);
+      });
       router.refresh();
     });
-  };
 
   return (
     <div>
@@ -74,6 +87,7 @@ export function AtsBoard({ board, counts, openHref, received, stageHref }: AtsBo
           />
         ))}
       </div>
+      <ReasonDialog asked={asked} pending={saving} error={error} onCancel={() => setAsked(null)} onConfirm={(reason) => asked && save(asked.id, asked.to, reason)} />
     </div>
   );
 }

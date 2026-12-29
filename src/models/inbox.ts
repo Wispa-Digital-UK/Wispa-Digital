@@ -49,6 +49,9 @@ export const toApplication = (row: ApplicationRow): Application => ({
   email: row.email,
   phone: row.phone,
   portfolioUrl: row.portfolio_url,
+  location: row.location ?? null,
+  linkedinUrl: row.linkedin_url ?? null,
+  githubUrl: row.github_url ?? null,
   coverLetter: row.cover_letter,
   screeningAnswers: row.screening_answers ?? [],
   cvPath: row.cv_path,
@@ -75,6 +78,9 @@ export const toApplication = (row: ApplicationRow): Application => ({
   rejectionEmailId: row.rejection_email_id ?? null,
   rejectionEmailStatus: row.rejection_email_status ?? null,
   rejectionEmailedAt: row.rejection_emailed_at ?? null,
+  score: row.score ?? null,
+  suggestion: row.suggestion ?? null,
+  oldScoring: row.old_scoring ?? false,
 });
 
 export const toRecordNote = (row: RecordNoteRow): RecordNote => ({

@@ -9,7 +9,7 @@ import { canSendEmail } from "@/lib/email";
 import { ConflictError, NotFoundError, PermissionError } from "@/lib/errors";
 import { interviewHref } from "@/lib/hiring-links";
 import { workdaySlots, withBookings } from "@/lib/interview-slots";
-import { addDays, interviewResponseLink, interviewTemplateValues, interviewWindow, weekStart } from "@/lib/interviews";
+import { addDays, COMING_UP_SQL, interviewResponseLink, interviewTemplateValues, interviewWindow, isComingUp, weekStart } from "@/lib/interviews";
 import { assertCan, can } from "@/lib/permissions";
 import { JOB_OPENINGS_TABLE } from "@/models/content";
 import { EMAIL_LOG_TABLE } from "@/models/email";
@@ -19,7 +19,7 @@ import { MEETINGS_TABLE } from "@/models/projects";
 import { ADMINS_TABLE, USERS_TABLE } from "@/models/system";
 import { logActivity } from "@/services/activity-log";
 import { bookCalInterview, cancelCalInterview, listCalInterviewTimes, moveCalInterview, releaseCalBookings } from "@/services/cal-interviews";
-import { markInterviewing } from "@/services/applicants";
+import { assertCanInterview, markInterviewing } from "@/services/applicants";
 import { candidateValues, readCandidate, readEmailTemplate, sendTemplateEmail } from "@/services/candidate-emails";
 import { listCandidateEmailLog } from "@/services/emails";
 import { notify } from "@/services/notifications";
@@ -40,6 +40,7 @@ import type {
   InterviewFeedback,
   InterviewFeedbackRow,
   InterviewRow,
+  InterviewStatus,
   InterviewView,
   MeetingProvider,
 } from "@/types/models/hiring";
@@ -76,13 +77,14 @@ const newToken = () => randomBytes(24).toString("base64url");
 /** What each tab lists, on `i` (interviews). `me` is the parameter holding the viewer, for "my feedback is due". */
 function viewWhere(view: InterviewView, me: string | null): string {
   const todayClause = `(i.starts_at at time zone '${DEFAULT_TIME_ZONE}')::date = (now() at time zone '${DEFAULT_TIME_ZONE}')::date`;
-  const feedbackDue = `i.status <> 'cancelled' and i.starts_at <= now() and exists (
+  const feedbackDue = `i.status <> 'cancelled' and i.starts_at <= now() and (exists (
     select 1 from ${INTERVIEW_PARTICIPANTS_TABLE} p where p.interview_id = i.id ${me ? `and p.user_id = ${me}` : ""}
-      and not exists (select 1 from ${INTERVIEW_FEEDBACK_TABLE} f where f.interview_id = i.id and f.interviewer_id = p.user_id))`;
+      and not exists (select 1 from ${INTERVIEW_FEEDBACK_TABLE} f where f.interview_id = i.id and f.interviewer_id = p.user_id))
+    ${me ? "" : `or (${UPCOMING} and i.ends_at < now())`})`;
   const clauses: Record<InterviewView, string> = {
-    upcoming: `${UPCOMING} and i.ends_at >= now()`,
+    upcoming: COMING_UP_SQL,
     today: `i.status <> 'cancelled' and ${todayClause}`,
-    awaiting: `${UPCOMING} and i.ends_at >= now() and i.confirmation_status = 'pending'`,
+    awaiting: `${COMING_UP_SQL} and i.confirmation_status = 'pending'`,
     feedback: feedbackDue,
     completed: `i.status = 'completed'`,
     cancelled: `i.status = 'cancelled'`,
@@ -188,7 +190,8 @@ export async function listInterviewFeedback(actor: AdminActor, interviewId: stri
 }
 
 /**
- * Applicants in the Interviewing stage with no interview still booked: the ones waiting for HR to book a round.
+ * Applicants in the Interviewing stage with no interview still booked: the ones waiting for HR to book a round. Someone
+ * whose interview is over and has no feedback isn't one of them; they are under Feedback due (interviewStep has the same rule).
  * Longest wait first. Moving someone to Interviewing doesn't book anything, so this is where they show up.
  */
 export async function listAwaitingInterview(actor: AdminActor, filters: Partial<InterviewFiltersInput>): Promise<AwaitingInterview[]> {
@@ -203,7 +206,11 @@ export async function listAwaitingInterview(actor: AdminActor, filters: Partial<
      left join ${JOB_OPENINGS_TABLE} j on j.id = a.job_id
      left join ${DEPARTMENTS_TABLE} d on d.id = j.department_id
      where a.status = 'interviewing' ${department}
-       and not exists (select 1 from ${INTERVIEWS_TABLE} i where i.application_id = a.id and ${UPCOMING})
+       and not exists (select 1 from ${INTERVIEWS_TABLE} i where i.application_id = a.id and ${COMING_UP_SQL})
+       and not exists (select 1 from ${INTERVIEWS_TABLE} last where last.application_id = a.id and last.status <> 'cancelled'
+         and (last.status <> 'completed' or exists (select 1 from ${INTERVIEW_PARTICIPANTS_TABLE} p where p.interview_id = last.id))
+         and not exists (select 1 from ${INTERVIEW_FEEDBACK_TABLE} f where f.interview_id = last.id)
+         and not exists (select 1 from ${INTERVIEWS_TABLE} later where later.application_id = a.id and later.status <> 'cancelled' and later.starts_at > last.starts_at))
      order by waiting_since
      limit 50`,
     params,
@@ -246,7 +253,7 @@ export async function getBulkInterviewPlan(actor: AdminActor): Promise<BulkInter
          (select least(coalesce(max(i.round_number), 0) + 1, 50)::int from ${INTERVIEWS_TABLE} i where i.application_id = a.id and i.status <> 'cancelled') as next_round
        from ${JOB_APPLICATIONS_TABLE} a
        where a.status in ('interviewing', 'shortlisted')
-         and not exists (select 1 from ${INTERVIEWS_TABLE} i where i.application_id = a.id and ${UPCOMING})
+         and not exists (select 1 from ${INTERVIEWS_TABLE} i where i.application_id = a.id and ${COMING_UP_SQL})
        order by a.status = 'interviewing' desc, coalesce(a.status_changed_at, a.created_at)
        limit 100`,
     ),
@@ -422,13 +429,13 @@ async function emailCandidate(actor: AdminActor | null, interviewId: string, key
 export async function resendInterviewEmail(actor: AdminActor, id: string): Promise<boolean> {
   assertCan(actor, "interviews:edit");
   if (!canSendEmail()) throw new ConflictError("Email isn’t set up yet. Add RESEND_API_KEY and EMAIL_FROM to the environment.");
-  const row = await queryOne<{ status: string; title: string; candidate: string; application_id: string }>(
-    `select i.status, i.title, a.name as candidate, i.application_id from ${INTERVIEWS_TABLE} i
+  const row = await queryOne<{ status: InterviewStatus; starts_at: Date; ends_at: Date; title: string; candidate: string; application_id: string }>(
+    `select i.status, i.starts_at, i.ends_at, i.title, a.name as candidate, i.application_id from ${INTERVIEWS_TABLE} i
      join ${JOB_APPLICATIONS_TABLE} a on a.id = i.application_id where i.id = $1`,
     [id],
   );
   if (!row) throw new NotFoundError();
-  if (row.status !== "scheduled" && row.status !== "rescheduled") throw new ConflictError("Only an upcoming interview’s invitation can be sent again.");
+  if (!isComingUp({ status: row.status, startsAt: row.starts_at, endsAt: row.ends_at }, new Date())) throw new ConflictError("Only an upcoming interview’s invitation can be sent again.");
   const sent = await emailCandidate(actor, id, row.status === "rescheduled" ? "interview_rescheduled" : "interview_invitation");
   await transaction((client) =>
     logActivity(client, actor, {
@@ -483,6 +490,7 @@ export async function scheduleInterview(actor: AdminActor, applicationId: string
     if (repeat) return { id: repeat.id, emailed: null };
     const candidate = await readCandidate(applicationId);
     if (candidate.status === "rejected") throw new ConflictError(turnedDown(candidate.name));
+    await assertCanInterview(applicationId);
     cal = await bookCalInterview({ ...input, startsAt: window.startsAt }, { name: candidate.name, email: candidate.email });
   }
 
@@ -573,7 +581,7 @@ async function lockInterview(client: Queryable, id: string): Promise<LockedInter
   return row;
 }
 
-const isUpcoming = (status: string) => status === "scheduled" || status === "rescheduled";
+const isUpcoming = (status: InterviewStatus) => status === "scheduled" || status === "rescheduled";
 
 /** The Cal.com booking an interview still holds: one that is over, or was cancelled, has nothing left to free. */
 const heldBooking = (interview: LockedInterview) =>
@@ -777,7 +785,7 @@ export async function setInterviewConfirmation(actor: AdminActor, id: string, st
   assertCan(actor, "interviews:edit");
   await transaction(async (client) => {
     const current = await lockInterview(client, id);
-    if (!isUpcoming(current.status)) throw new ConflictError("Only an upcoming interview can be confirmed.");
+    if (!isComingUp({ status: current.status, startsAt: current.starts_at, endsAt: current.ends_at }, new Date())) throw new ConflictError("Only an upcoming interview can be confirmed.");
     await query(
       `update ${INTERVIEWS_TABLE} set confirmation_status = $2, confirmed_at = case when $2 = 'pending' then null else now() end where id = $1`,
       [id, status],
@@ -918,7 +926,7 @@ export async function getPublicInterview(token: string): Promise<PublicInterview
 export async function respondToInterview(token: string, answer: "confirmed" | "declined"): Promise<void> {
   if (!TOKEN_SHAPE.test(token)) throw new NotFoundError();
   await transaction(async (client) => {
-    const row = await queryOne<{ id: string; title: string; status: string; starts_at: Date; application_id: string; name: string; email: string; participant_ids: string[] }>(
+    const row = await queryOne<{ id: string; title: string; status: InterviewStatus; starts_at: Date; application_id: string; name: string; email: string; participant_ids: string[] }>(
       `select i.id, i.title, i.status, i.starts_at, i.application_id, a.name, a.email,
          coalesce((select array_agg(p.user_id) from ${INTERVIEW_PARTICIPANTS_TABLE} p where p.interview_id = i.id), '{}') as participant_ids
        from ${INTERVIEWS_TABLE} i join ${JOB_APPLICATIONS_TABLE} a on a.id = i.application_id

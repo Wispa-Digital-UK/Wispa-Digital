@@ -16,6 +16,7 @@ export const adminSectionTabs: Record<AdminSection, SectionTab[]> = {
     { label: "Selected", href: "/admin/hiring/selected", icon: "selected", permission: "applicants:view", more: true },
     { label: "Rejected", href: "/admin/hiring/rejected", icon: "rejected", permission: "applicants:view", more: true },
     { label: "Documents", href: "/admin/hiring/documents", icon: "documents", permission: "hrdocs:view", more: true },
+    { label: "Reports", href: "/admin/hiring/reports", icon: "analytics", permission: "applicants:view", more: true },
     { label: "Settings", href: "/admin/hiring/settings", icon: "settings", permission: "jobs:edit", more: true },
   ],
   marketing: [

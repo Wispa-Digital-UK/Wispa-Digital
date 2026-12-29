@@ -24,7 +24,7 @@ const ENGLISH = /\b(?:the|and|of|in|to|with|for|a|as|on|at)\b/gi;
 const average = (values: number[]) => (values.length ? values.reduce((total, value) => total + value, 0) / values.length : null);
 
 /** The CV's words around a match, on one line. */
-function quote(source: string, start: number, end: number): string {
+export function quote(source: string, start: number, end: number): string {
   let from = source.lastIndexOf("\n", start - 1) + 1;
   let to = source.indexOf("\n", end);
   if (to < 0) to = source.length;
@@ -38,7 +38,7 @@ function quote(source: string, start: number, end: number): string {
 }
 
 /** Whether the words around a match take it back ("no experience with X") or play it down ("basic X"). */
-function strengthAt(source: string, start: number, end: number): CvHit["strength"] {
+export function strengthAt(source: string, start: number, end: number): CvHit["strength"] {
   const before = source.slice(Math.max(0, start - 80), start).split(/[,;.•|\n]/).at(-1) ?? "";
   const after = source.slice(end, end + 30).split(/[,;.•|\n]/)[0];
   if (NEGATIVE.test(before)) return "denied";
@@ -129,6 +129,16 @@ function summaryOf(assessments: ScreeningAssessment[], years: number | null): st
   return [shown ? `The CV mentions ${shown}.` : "The job lists no skills to look for.", years === null ? "Its years of work aren’t clear." : `It shows about ${plural(years, "year")} of work.`].join(" ");
 }
 
+/** Why a CV should be read by a person whatever its score. `source` is everything the check read, the CV included. */
+export function readingProblems(cv: string, source: string): string[] {
+  const words = cv.match(/\p{L}+/gu)?.length ?? 0;
+  return [
+    CV_WORDS.test(cv) ? null : "The file doesn’t look like a CV.",
+    (cv.match(ENGLISH)?.length ?? 0) < words * 0.03 ? "The CV doesn’t seem to be in English, or is only a list of words, so the check may have missed things." : null,
+    AIMED_AT_SCREENING.test(source) ? "The CV contains text aimed at automated screening. Read it yourself before trusting the score." : null,
+  ].filter((reason) => reason !== null);
+}
+
 /** Compares one CV with a job. `today` is yyyy-mm-dd, for jobs that run to the present. */
 export function compareCv(criteria: ScreeningCriteria, material: CvMaterial, today: string): CvAssessment {
   const source = [material.cv, material.answers, material.coverLetter, material.portfolio].filter(Boolean).join("\n\n").normalize("NFKC");
@@ -147,11 +157,8 @@ export function compareCv(criteria: ScreeningCriteria, material: CvMaterial, tod
   const found = yearsIn(material.cv.normalize("NFKC"), today);
   const years = found?.years ?? null;
 
-  const words = material.cv.match(/\p{L}+/gu)?.length ?? 0;
   const reviewReasons = [
-    CV_WORDS.test(material.cv) ? null : "The file doesn’t look like a CV.",
-    (material.cv.match(ENGLISH)?.length ?? 0) < words * 0.03 ? "The CV doesn’t seem to be in English, or is only a list of words, so the check may have missed things." : null,
-    AIMED_AT_SCREENING.test(source) ? "The CV contains text aimed at automated screening. Read it yourself before trusting the score." : null,
+    ...readingProblems(material.cv, source),
     wanted !== null && years === null ? "The CV doesn’t make clear how many years of experience they have, so it isn’t counted in the score." : null,
   ].filter((reason) => reason !== null);
 

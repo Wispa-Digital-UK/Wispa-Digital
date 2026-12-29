@@ -1,0 +1,726 @@
+{
+  "note": "Dummy people from HR's screening workbook. For tests only: never put them in a database that is in use.",
+  "candidates": [
+    {
+      "id": "APP-001",
+      "name": "Dummy Candidate 01",
+      "email": "candidate01@example.com",
+      "phone": "+92-000-0000001",
+      "location": "Islamabad",
+      "linkedin": "linkedin.example.com/dummy-01",
+      "github": "github.example.com/dummy-01",
+      "readable": true,
+      "sections": [
+        [
+          "Summary",
+          "AI graduate with hands-on LLM projects."
+        ],
+        [
+          "Projects",
+          "Built a RAG assistant in Python with LangChain, OpenAI, embeddings, Chroma and semantic search. Built AI agents with LLM tools and prompt engineering. Served by FastAPI, Docker and AWS deployment."
+        ],
+        [
+          "Experience",
+          "AI Intern. Trained machine learning and deep learning models with Pandas and Scikit-learn. Wrote REST APIs with PostgreSQL."
+        ],
+        [
+          "Skills",
+          "Python, OOP, data structures, Git, JavaScript, NLP, NumPy"
+        ],
+        [
+          "Education",
+          "BS Computer Science, Dummy University A."
+        ]
+      ],
+      "facts": {
+        "projects": 5,
+        "work": 4.0,
+        "github": true,
+        "finalYear": true,
+        "extra": true,
+        "degree": "relevant",
+        "student": false,
+        "years": 0.5,
+        "internship": 0.5
+      },
+      "categories": {
+        "programming": 20.0,
+        "ai-ml": 15.0,
+        "genai": 20.0,
+        "rag": 15.0,
+        "backend": 10.0,
+        "evidence": 15.0,
+        "education": 5.0
+      },
+      "total": 100.0,
+      "suggestion": "accept"
+    },
+    {
+      "id": "APP-002",
+      "name": "Dummy Candidate 02",
+      "email": "candidate02@example.com",
+      "phone": "+92-000-0000002",
+      "location": "Lahore",
+      "linkedin": "linkedin.example.com/dummy-02",
+      "github": "github.example.com/dummy-02",
+      "readable": true,
+      "sections": [
+        [
+          "Summary",
+          "Software engineer moving into AI."
+        ],
+        [
+          "Projects",
+          "Built a document chatbot in Python with LangGraph, Gemini, RAG, embeddings, FAISS and hybrid search. Wrote prompts for each LLM step. Served by FastAPI and Docker."
+        ],
+        [
+          "Experience",
+          "ML Intern. Used Pandas, Scikit-learn and PyTorch. Built REST APIs."
+        ],
+        [
+          "Skills",
+          "Python, OOP, DSA, GitHub, SQL, Java, computer vision, machine learning, cloud"
+        ],
+        [
+          "Education",
+          "BS Software Engineering, Dummy University B."
+        ]
+      ],
+      "facts": {
+        "projects": 4,
+        "work": 4.0,
+        "github": true,
+        "finalYear": true,
+        "extra": false,
+        "degree": "relevant",
+        "student": false,
+        "years": 0.0,
+        "internship": 0.6
+      },
+      "categories": {
+        "programming": 20.0,
+        "ai-ml": 15.0,
+        "genai": 20.0,
+        "rag": 15.0,
+        "backend": 8.0,
+        "evidence": 13.0,
+        "education": 5.0
+      },
+      "total": 96.0,
+      "suggestion": "accept"
+    },
+    {
+      "id": "APP-003",
+      "name": "Dummy Candidate 03",
+      "email": "candidate03@example.com",
+      "phone": "+92-000-0000003",
+      "location": "Rawalpindi",
+      "linkedin": "linkedin.example.com/dummy-03",
+      "github": "github.example.com/dummy-03",
+      "readable": true,
+      "sections": [
+        [
+          "Summary",
+          "Final-year AI student."
+        ],
+        [
+          "Projects",
+          "Built a study chatbot in Python using LangChain, Llama and LLM prompts. Added RAG with embeddings and Pinecone retrieval. Deployed with Flask."
+        ],
+        [
+          "Experience",
+          "Data Science Intern. Built machine learning models with NumPy and Scikit-learn."
+        ],
+        [
+          "Skills",
+          "Python, OOP, algorithms, Git, SQL, JSON, TensorFlow, NLP, Docker"
+        ],
+        [
+          "Education",
+          "BS Artificial Intelligence, Dummy University C."
+        ]
+      ],
+      "facts": {
+        "projects": 4,
+        "work": 4.0,
+        "github": true,
+        "finalYear": true,
+        "extra": true,
+        "degree": "relevant",
+        "student": true,
+        "years": 0.0,
+        "internship": 0.3
+      },
+      "categories": {
+        "programming": 18.0,
+        "ai-ml": 15.0,
+        "genai": 20.0,
+        "rag": 15.0,
+        "backend": 8.0,
+        "evidence": 15.0,
+        "education": 5.0
+      },
+      "total": 96.0,
+      "suggestion": "accept"
+    },
+    {
+      "id": "APP-004",
+      "name": "Dummy Candidate 04",
+      "email": "candidate04@example.com",
+      "phone": "+92-000-0000004",
+      "location": "Peshawar",
+      "linkedin": "linkedin.example.com/dummy-04",
+      "github": "github.example.com/dummy-04",
+      "readable": true,
+      "sections": [
+        [
+          "Summary",
+          "Python developer learning generative AI."
+        ],
+        [
+          "Projects",
+          "Built a chatbot in Python with OpenAI and prompts for a dummy shop. Built an image classifier with PyTorch."
+        ],
+        [
+          "Experience",
+          "Python Intern. Wrote REST APIs in FastAPI with MySQL."
+        ],
+        [
+          "Skills",
+          "Python, OOP, DSA, Git, JavaScript, machine learning, Pandas, Scikit-learn, computer vision, LLM, LangChain, RAG, embeddings, Chroma, Docker"
+        ],
+        [
+          "Education",
+          "BS Computer Science, Dummy University D."
+        ]
+      ],
+      "facts": {
+        "projects": 3,
+        "work": 4.0,
+        "github": true,
+        "finalYear": true,
+        "extra": false,
+        "degree": "relevant",
+        "student": false,
+        "years": 0.4,
+        "internship": 0.4
+      },
+      "categories": {
+        "programming": 20.0,
+        "ai-ml": 15.0,
+        "genai": 16.4,
+        "rag": 7.2,
+        "backend": 6.0,
+        "evidence": 11.5,
+        "education": 5.0
+      },
+      "total": 81.1,
+      "suggestion": "waitlist"
+    },
+    {
+      "id": "APP-005",
+      "name": "Dummy Candidate 05",
+      "email": "candidate05@example.com",
+      "phone": "+92-000-0000005",
+      "location": "Islamabad",
+      "linkedin": "linkedin.example.com/dummy-05",
+      "github": "github.example.com/dummy-05",
+      "readable": true,
+      "sections": [
+        [
+          "Summary",
+          "Data science graduate."
+        ],
+        [
+          "Projects",
+          "Built sales forecasting in Python with machine learning, Pandas and Scikit-learn. Built an LLM report writer with Gemini and prompts."
+        ],
+        [
+          "Experience",
+          "Data Intern. Built SQL dashboards and an NLP classifier."
+        ],
+        [
+          "Skills",
+          "Python, algorithms, GitHub, JSON, TensorFlow, LangChain, RAG, embeddings, FAISS, retrieval, Flask, Azure"
+        ],
+        [
+          "Education",
+          "BS Data Science, Dummy University E."
+        ]
+      ],
+      "facts": {
+        "projects": 4,
+        "work": 3.0,
+        "github": true,
+        "finalYear": true,
+        "extra": true,
+        "degree": "relevant",
+        "student": false,
+        "years": 0.0,
+        "internship": 0.5
+      },
+      "categories": {
+        "programming": 16.0,
+        "ai-ml": 15.0,
+        "genai": 14.0,
+        "rag": 9.0,
+        "backend": 6.0,
+        "evidence": 14.0,
+        "education": 5.0
+      },
+      "total": 79.0,
+      "suggestion": "waitlist"
+    },
+    {
+      "id": "APP-006",
+      "name": "Dummy Candidate 06",
+      "email": "candidate06@example.com",
+      "phone": "+92-000-0000006",
+      "location": "Karachi",
+      "linkedin": "linkedin.example.com/dummy-06",
+      "github": "github.example.com/dummy-06",
+      "readable": true,
+      "sections": [
+        [
+          "Summary",
+          "Web developer with AI side projects."
+        ],
+        [
+          "Projects",
+          "Built an LLM chatbot in Python with LangChain, OpenAI and prompt engineering. Built RAG search with Qdrant."
+        ],
+        [
+          "Experience",
+          "Junior Developer. Built Django sites with PostgreSQL and REST APIs."
+        ],
+        [
+          "Skills",
+          "Python, OOP, Git, JavaScript, Pandas, machine learning, Docker"
+        ],
+        [
+          "Education",
+          "BS Information Technology, Dummy University F."
+        ]
+      ],
+      "facts": {
+        "projects": 3,
+        "work": 3.0,
+        "github": true,
+        "finalYear": true,
+        "extra": false,
+        "degree": "relevant",
+        "student": false,
+        "years": 1.0,
+        "internship": 0.0
+      },
+      "categories": {
+        "programming": 18.0,
+        "ai-ml": 7.0,
+        "genai": 20.0,
+        "rag": 9.0,
+        "backend": 6.0,
+        "evidence": 10.5,
+        "education": 5.0
+      },
+      "total": 75.5,
+      "suggestion": "waitlist"
+    },
+    {
+      "id": "APP-007",
+      "name": "Dummy Candidate 07",
+      "email": "candidate07@example.com",
+      "phone": "+92-000-0000007",
+      "location": "Islamabad",
+      "linkedin": "linkedin.example.com/dummy-07",
+      "github": "github.example.com/dummy-07",
+      "readable": true,
+      "sections": [
+        [
+          "Summary",
+          "Software engineer with five years of work."
+        ],
+        [
+          "Projects",
+          "Built AI agents in Python with LangGraph, Anthropic and LLM prompts. Built RAG with embeddings, pgvector and hybrid search."
+        ],
+        [
+          "Experience",
+          "Senior Engineer. Built FastAPI services and REST APIs with PostgreSQL, Docker, AWS and MLOps."
+        ],
+        [
+          "Skills",
+          "Python, OOP, DSA, Git, TypeScript, machine learning, Pandas, Scikit-learn, PyTorch, NLP"
+        ],
+        [
+          "Education",
+          "BS Computer Science, Dummy University G."
+        ]
+      ],
+      "facts": {
+        "projects": 4,
+        "work": 4.0,
+        "github": true,
+        "finalYear": false,
+        "extra": true,
+        "degree": "relevant",
+        "student": false,
+        "years": 5.0,
+        "internship": 0.0
+      },
+      "categories": {
+        "programming": 20.0,
+        "ai-ml": 15.0,
+        "genai": 20.0,
+        "rag": 15.0,
+        "backend": 10.0,
+        "evidence": 14.0,
+        "education": 3.0
+      },
+      "total": 97.0,
+      "suggestion": "over_experienced"
+    },
+    {
+      "id": "APP-008",
+      "name": "Dummy Candidate 08",
+      "email": "candidate08@example.com",
+      "phone": "+92-000-0000008",
+      "location": "Multan",
+      "linkedin": "linkedin.example.com/dummy-08",
+      "github": "github.example.com/dummy-08",
+      "readable": true,
+      "sections": [
+        [
+          "Summary",
+          "Fresh graduate with ML basics."
+        ],
+        [
+          "Projects",
+          "Built house price prediction in Python with machine learning, Pandas and Scikit-learn. Built a digit classifier with TensorFlow."
+        ],
+        [
+          "Experience",
+          "Web Intern. Built Flask pages with MySQL."
+        ],
+        [
+          "Skills",
+          "Python, OOP, data structures, GitHub, Java, prompt engineering, LLM"
+        ],
+        [
+          "Education",
+          "BS Computer Science, Dummy University H."
+        ]
+      ],
+      "facts": {
+        "projects": 2,
+        "work": 2.0,
+        "github": true,
+        "finalYear": true,
+        "extra": false,
+        "degree": "relevant",
+        "student": false,
+        "years": 0.2,
+        "internship": 0.3
+      },
+      "categories": {
+        "programming": 17.0,
+        "ai-ml": 13.0,
+        "genai": 4.2,
+        "rag": 0.0,
+        "backend": 4.0,
+        "evidence": 8.0,
+        "education": 5.0
+      },
+      "total": 51.2,
+      "suggestion": "reject"
+    },
+    {
+      "id": "APP-009",
+      "name": "Dummy Candidate 09",
+      "email": "candidate09@example.com",
+      "phone": "+92-000-0000009",
+      "location": "Faisalabad",
+      "linkedin": "linkedin.example.com/dummy-09",
+      "github": null,
+      "readable": true,
+      "sections": [
+        [
+          "Summary",
+          "Electrical engineer interested in AI."
+        ],
+        [
+          "Projects",
+          "Built a sensor alert system in Python with a neural networks model."
+        ],
+        [
+          "Experience",
+          "Site Engineer. Handled equipment checks."
+        ],
+        [
+          "Skills",
+          "Python, C++, NumPy, MATLAB, machine learning"
+        ],
+        [
+          "Education",
+          "BS Electrical Engineering, Dummy University J."
+        ]
+      ],
+      "facts": {
+        "projects": 1,
+        "work": 0.0,
+        "github": false,
+        "finalYear": true,
+        "extra": false,
+        "degree": "related",
+        "student": false,
+        "years": 1.0,
+        "internship": 0.2
+      },
+      "categories": {
+        "programming": 8.0,
+        "ai-ml": 10.0,
+        "genai": 0.0,
+        "rag": 0.0,
+        "backend": 0.0,
+        "evidence": 2.5,
+        "education": 4.0
+      },
+      "total": 24.5,
+      "suggestion": "reject"
+    },
+    {
+      "id": "APP-010",
+      "name": "Dummy Candidate 10",
+      "email": "candidate10@example.com",
+      "phone": "+92-000-0000010",
+      "location": "Lahore",
+      "linkedin": "linkedin.example.com/dummy-10",
+      "github": "github.example.com/dummy-10",
+      "readable": true,
+      "sections": [
+        [
+          "Summary",
+          "Full stack web developer."
+        ],
+        [
+          "Projects",
+          "Built online store and booking websites."
+        ],
+        [
+          "Experience",
+          "Web Developer. Built Laravel sites with MySQL and REST APIs."
+        ],
+        [
+          "Skills",
+          "PHP, JavaScript, OOP, Git, Docker"
+        ],
+        [
+          "Education",
+          "BS Software Engineering, Dummy University K."
+        ]
+      ],
+      "facts": {
+        "projects": 0,
+        "work": 0.0,
+        "github": true,
+        "finalYear": false,
+        "extra": false,
+        "degree": "relevant",
+        "student": false,
+        "years": 2.0,
+        "internship": 0.0
+      },
+      "categories": {
+        "programming": 12.0,
+        "ai-ml": 0.0,
+        "genai": 0.0,
+        "rag": 0.0,
+        "backend": 2.0,
+        "evidence": 2.0,
+        "education": 5.0
+      },
+      "total": 21.0,
+      "suggestion": "reject"
+    },
+    {
+      "id": "APP-011",
+      "name": "Dummy Candidate 11",
+      "email": "candidate11@example.com",
+      "phone": "+92-000-0000011",
+      "location": "Islamabad",
+      "linkedin": "linkedin.example.com/dummy-11",
+      "github": null,
+      "readable": true,
+      "sections": [
+        [
+          "Summary",
+          "Digital marketer."
+        ],
+        [
+          "Projects",
+          "Ran SEO, keyword research and content marketing for a dummy travel site."
+        ],
+        [
+          "Experience",
+          "Marketing Executive. Managed Google Ads and Facebook Ads with GA4 reports."
+        ],
+        [
+          "Skills",
+          "SEO, Google Ads, Meta Ads, Canva, WordPress, Mailchimp"
+        ],
+        [
+          "Education",
+          "BBA Marketing, Dummy University L."
+        ]
+      ],
+      "facts": {
+        "projects": 0,
+        "work": 0.0,
+        "github": false,
+        "finalYear": false,
+        "extra": false,
+        "degree": "other",
+        "student": false,
+        "years": 1.0,
+        "internship": 0.3
+      },
+      "categories": {
+        "programming": 0.0,
+        "ai-ml": 0.0,
+        "genai": 0.0,
+        "rag": 0.0,
+        "backend": 0.0,
+        "evidence": 0.0,
+        "education": 2.0
+      },
+      "total": 2.0,
+      "suggestion": "reject"
+    },
+    {
+      "id": "APP-012",
+      "name": "Dummy Candidate 12",
+      "email": "candidate12@example.com",
+      "phone": "+92-000-0000012",
+      "location": "Not found",
+      "linkedin": "linkedin.example.com/dummy-12",
+      "github": null,
+      "readable": false,
+      "sections": [
+        [
+          "Summary",
+          "Text could not be read."
+        ],
+        [
+          "Projects",
+          "Text could not be read."
+        ],
+        [
+          "Experience",
+          "Text could not be read."
+        ],
+        [
+          "Skills",
+          "Text could not be read."
+        ],
+        [
+          "Education",
+          "Text could not be read."
+        ]
+      ],
+      "facts": {
+        "projects": 0,
+        "work": 0.0,
+        "github": false,
+        "finalYear": false,
+        "extra": false,
+        "degree": "other",
+        "student": false,
+        "years": 0.0,
+        "internship": 0.0
+      },
+      "categories": {
+        "programming": 0.0,
+        "ai-ml": 0.0,
+        "genai": 0.0,
+        "rag": 0.0,
+        "backend": 0.0,
+        "evidence": 0.0,
+        "education": 0.0
+      },
+      "total": 0.0,
+      "suggestion": "reject"
+    }
+  ],
+  "evaluationHeaders": [
+    "Rank",
+    "Candidate Name",
+    "Recommendation",
+    "Total Score (/100)",
+    "Programming & SE (/20)",
+    "AI/ML Fundamentals (/15)",
+    "GenAI & LLMs (/20)",
+    "RAG & Vector DB (/15)",
+    "Backend / Deployment (/10)",
+    "Practical Evidence (/15)",
+    "Education & Eligibility (/5)",
+    "Relevant Academic Projects / Internships / GitHub / AI Work",
+    "Key Strengths vs JD",
+    "Key JD Gaps (not found in CV)",
+    "Concerns / Flags",
+    "Recruiter Suggestion",
+    "Education (Degree)",
+    "University / Institute",
+    "Degree Relevance",
+    "Grad Year",
+    "Study Status",
+    "Est. Prof. Experience (yrs)",
+    "Est. Internship (yrs)",
+    "Location",
+    "Email",
+    "Phone",
+    "LinkedIn",
+    "GitHub",
+    "JD Skills Matched",
+    "Resume File(s)"
+  ],
+  "matrixHeaders": [
+    "Rank",
+    "Candidate Name",
+    "Recommendation",
+    "Total Score",
+    "Python",
+    "OOP",
+    "DSA",
+    "Git/GitHub",
+    "REST API/JSON",
+    "SQL/DB",
+    "ML",
+    "NumPy/Pandas",
+    "Scikit-learn",
+    "Deep Learning",
+    "LLM/GenAI",
+    "LLM APIs",
+    "Prompt Eng.",
+    "LangChain/LangGraph/LlamaIndex",
+    "Agents/Chatbots",
+    "RAG",
+    "Embeddings",
+    "Vector DB",
+    "Semantic Search/Retrieval",
+    "FastAPI/Flask",
+    "Docker",
+    "Cloud",
+    "Deploy/MLOps/Eval",
+    "JD Skills Matched (of 23)"
+  ],
+  "rubricHeaders": [
+    "Category",
+    "Max Points",
+    "What was checked in each CV (mapped to the JD)"
+  ],
+  "duplicateHeaders": [
+    "Candidate Name",
+    "Email",
+    "File Kept (highest score)",
+    "Duplicate / Other Files Submitted"
+  ]
+}

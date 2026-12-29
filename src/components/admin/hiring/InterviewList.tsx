@@ -48,7 +48,7 @@ export function InterviewList({ interviews, empty }: InterviewListProps) {
                     </span>
                   ) : null}
                 </span>
-                <InterviewStatusBadges status={interview.status} confirmation={interview.confirmation} />
+                <InterviewStatusBadges interview={interview} />
               </span>
               <ChevronRight className="mt-3 size-4 shrink-0 text-ink-400 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
             </Link>

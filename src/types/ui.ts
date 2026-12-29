@@ -177,6 +177,8 @@ export interface Toast extends ToastExtra {
   id: number;
   tone: ToastTone;
   message: string;
+  /** Milliseconds it stays, counted while nobody points at it. */
+  stay: number;
 }
 
 /** Shows a short message in the corner; errors and news stay a little longer. */

@@ -2,9 +2,9 @@ import { LinkButton } from "@/components/ui/LinkButton";
 import { hiringPaths } from "@/lib/hiring-links";
 
 const STEPS = [
-  { title: "Open a job", text: "List its must-have skills and switch on CV screening." },
-  { title: "People apply", text: "Each CV is read and scored by itself, best first." },
-  { title: "You choose", text: "Look at the best ones here and press Shortlist." },
+  { title: "Open a job", text: "Under Scoring setup, share 100 points between its skills, then approve it." },
+  { title: "People apply", text: "Each CV is read and scored by itself, with a suggestion." },
+  { title: "You choose", text: "Shortlist, waitlist or reject. Nobody is moved by a score." },
 ];
 
 /** How screening works, shown until the first job uses it. */

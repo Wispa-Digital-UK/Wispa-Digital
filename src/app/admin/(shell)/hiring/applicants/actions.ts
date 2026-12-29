@@ -14,7 +14,8 @@ import {
   hiringProgressSchema,
   rejectionReasonSchema,
 } from "@/lib/validations/hiring";
-import { applicationNoteSchema, applicationRatingSchema, applicationStatusSchema } from "@/lib/validations/inbox";
+import { applicationNoteSchema, applicationRatingSchema, applicationStatusSchema, candidateLinksSchema } from "@/lib/validations/inbox";
+import { decisionReasonSchema } from "@/lib/validations/scoring";
 import { plural } from "@/lib/text";
 import {
   addApplicationNote,
@@ -32,8 +33,9 @@ import {
   setApplicationStatus,
   setHiringProgress,
   setRejectionReason,
+  undoLastMove,
 } from "@/services/applicants";
-import { getCvMatch } from "@/services/cv-match";
+import { getCvMatch, setCandidateLinks } from "@/services/cv-match";
 import { draftCandidateEmail, retryApplicantEmail, sendCandidateEmail } from "@/services/candidate-emails";
 import type { ActionResult, ActionState } from "@/types/actions";
 import type { ApplicantRecord } from "@/types/admin";
@@ -58,7 +60,7 @@ export async function loadApplicantAction(id: string): Promise<ApplicantRecord |
     getApplicationCvUrl(actor, application).catch(() => null),
     getApplicationCvPreviewUrl(actor, application).catch(() => null),
   ]);
-  return { application, notes, cvUrl, cvPreviewUrl, match, canEdit: can(actor, "applicants:edit"), canSchedule: can(actor, "interviews:create") };
+  return { application, notes, cvUrl, cvPreviewUrl, match, canEdit: can(actor, "applicants:edit"), canDecide: can(actor, "applicants:decide"), canSchedule: can(actor, "interviews:create") };
 }
 
 /** A fresh CV link for the profile's download button; links expire, so each click asks for one. */
@@ -71,31 +73,32 @@ export async function applicantCvLinkAction(id: string): Promise<ActionResult<st
   });
 }
 
-/** With `from`, only someone still in that stage is moved. */
-export async function setApplicationStatusAction(id: string, status: unknown, from?: unknown): Promise<ActionResult> {
+/** With `from`, only someone still in that stage is moved. No email goes, whatever the stage. */
+export async function setApplicationStatusAction(id: string, status: unknown, from?: unknown, reason?: unknown): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await requireAdmin();
-    await setApplicationStatus(actor, parseId(id), applicationStatusSchema.parse(status), { from: applicationStatusSchema.optional().parse(from) });
+    await setApplicationStatus(actor, parseId(id), applicationStatusSchema.parse(status), {
+      from: applicationStatusSchema.optional().parse(from),
+      reason: decisionReasonSchema.optional().parse(reason),
+    });
     return { ok: true };
   });
 }
 
-/** Turns an applicant down, with an internal reason that never reaches them. No email goes. */
-export async function rejectApplicantAction(id: string, _state: ActionState, formData: FormData): Promise<ActionResult> {
+/** Takes back the move just made. `to` is the stage the button offered. */
+export async function undoStageAction(id: string, to: unknown): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await requireAdmin();
-    const { reason } = rejectionReasonSchema.parse(formObject(formData));
-    await setApplicationStatus(actor, parseId(id), "rejected", { reason });
-    refresh();
-    return { ok: true, message: "Moved to Rejected. No email was sent." };
+    await undoLastMove(actor, parseId(id), applicationStatusSchema.parse(to));
+    return { ok: true };
   });
 }
 
-export async function bulkSetStatusAction(ids: unknown, status: unknown): Promise<ActionResult> {
+export async function bulkSetStatusAction(ids: unknown, status: unknown, reason?: unknown): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await requireAdmin();
     const to = applicationStatusSchema.parse(status);
-    const moved = await bulkSetApplicationStatus(actor, applicantIdsSchema.parse(ids), to);
+    const moved = await bulkSetApplicationStatus(actor, applicantIdsSchema.parse(ids), to, { reason: decisionReasonSchema.optional().parse(reason) });
     return { ok: true, message: moved ? `Moved ${plural(moved, "applicant")} to ${atsStages[to].label}.` : `They were already in ${atsStages[to].label}.` };
   });
 }
@@ -123,6 +126,16 @@ export async function setRejectionReasonAction(id: string, _state: ActionState, 
     await setRejectionReason(actor, parseId(id), reason);
     refresh();
     return { ok: true, message: "Reason saved. Only the team sees it." };
+  });
+}
+
+/** Puts their location and links right; a score that counts a GitHub link follows at once. */
+export async function setCandidateLinksAction(id: string, _state: ActionState, formData: FormData): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await requireAdmin();
+    const { rescored } = await setCandidateLinks(actor, parseId(id), candidateLinksSchema.parse(formObject(formData)));
+    refresh();
+    return { ok: true, message: rescored ? "Saved. The score is updated too." : "Saved." };
   });
 }
 

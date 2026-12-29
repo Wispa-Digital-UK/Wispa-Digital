@@ -30,7 +30,7 @@ import { DEFAULT_TIME_ZONE } from "@/config/time";
 import { formatInZone, todayIn, zoneLabel } from "@/lib/dates";
 import { canSendEmail } from "@/lib/email";
 import { applicantHref, hiringPaths, interviewsHref } from "@/lib/hiring-links";
-import { durationLabel, hasStarted, interviewTemplateValues, minutesBetween } from "@/lib/interviews";
+import { durationLabel, hasStarted, interviewTemplateValues, isComingUp, minutesBetween } from "@/lib/interviews";
 import { can } from "@/lib/permissions";
 import { requireAdmin } from "@/lib/session";
 import { idSchema } from "@/lib/validations/common";
@@ -58,7 +58,9 @@ export default async function InterviewPage({ params }: PageProps<"/admin/hiring
   const everyone = can(actor, "interviews:view");
   const canEdit = can(actor, "interviews:edit");
   const upcoming = interview.status === "scheduled" || interview.status === "rescheduled";
-  const offerWhatsApp = canEdit && upcoming && Boolean(interview.candidatePhone);
+  // Once it is over there is nothing left to invite them to or confirm.
+  const comingUp = isComingUp(interview, new Date());
+  const offerWhatsApp = canEdit && comingUp && Boolean(interview.candidatePhone);
   const [feedback, emails, documents, respondLink, sender] = await Promise.all([
     listInterviewFeedback(actor, id),
     everyone ? listInterviewEmails(actor, id) : Promise.resolve([]),
@@ -83,7 +85,7 @@ export default async function InterviewPage({ params }: PageProps<"/admin/hiring
         back={{ href: interviewsHref(), label: everyone ? "Interviews" : "My interviews" }}
         description={
           <span className="flex flex-wrap items-center gap-2">
-            <InterviewStatusBadges status={interview.status} confirmation={interview.confirmation} />
+            <InterviewStatusBadges interview={interview} />
             <span>
               Round {interview.round} · {interviewTypes[interview.type]} · {interview.jobTitle}
             </span>
@@ -98,7 +100,7 @@ export default async function InterviewPage({ params }: PageProps<"/admin/hiring
                   <CheckCircle2 aria-hidden="true" /> Mark as done
                 </ActionButton>
               ) : null}
-              {upcoming && emailReady ? (
+              {comingUp && emailReady ? (
                 <ActionButton action={resendInterviewEmailAction.bind(null, id)}>
                   <Send aria-hidden="true" /> {interview.emailSentAt ? "Send invitation again" : "Send invitation"}
                 </ActionButton>
@@ -239,7 +241,7 @@ export default async function InterviewPage({ params }: PageProps<"/admin/hiring
               <Badge tone={confirmationStatuses[interview.confirmation].tone} className="justify-self-start">
                 {confirmationStatuses[interview.confirmation].label}
               </Badge>
-              {canEdit && upcoming ? (
+              {canEdit && comingUp ? (
                 <div className="flex flex-wrap gap-1.5">
                   {CONFIRMATION_STATUSES.filter((status) => status !== interview.confirmation).map((status) => (
                     <ActionButton key={status} action={setInterviewConfirmationAction.bind(null, id, status)} variant="ghost">
@@ -248,7 +250,7 @@ export default async function InterviewPage({ params }: PageProps<"/admin/hiring
                   ))}
                 </div>
               ) : null}
-              <p className="text-xs text-ink-500">They answer from the link in their invitation; mark it here if they replied another way.</p>
+              {comingUp ? <p className="text-xs text-ink-500">They answer from the link in their invitation; mark it here if they replied another way.</p> : null}
             </CardBody>
           </Card>
 

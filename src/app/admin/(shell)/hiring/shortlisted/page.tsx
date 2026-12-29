@@ -6,7 +6,8 @@ import { DataTable, RecordCell, TableActions } from "@/components/admin/data-tab
 import { CandidateEmailDialog } from "@/components/admin/hiring/CandidateEmailDialog";
 import { ApplicantFilterBar } from "@/components/admin/hiring/ApplicantFilterBar";
 import { DepartmentChip } from "@/components/admin/hiring/DepartmentChip";
-import { RejectDialog } from "@/components/admin/hiring/RejectDialog";
+import { ApplicantStageProvider } from "@/components/admin/ats/ApplicantStageProvider";
+import { RejectButton } from "@/components/admin/hiring/RejectButton";
 import { SectionTabs } from "@/components/admin/shell/SectionTabs";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -125,7 +126,11 @@ export default async function ShortlistedPage({ searchParams }: PageProps<"/admi
                     emailReady={emailReady}
                   />
                 ) : null}
-                {canDecide ? <RejectDialog applicationId={candidate.id} name={candidate.name} /> : null}
+                {canDecide ? (
+                  <ApplicantStageProvider applicationId={candidate.id} name={candidate.name} status={candidate.status} suggestion={candidate.suggestion} changedAt={candidate.statusChangedAt}>
+                    <RejectButton />
+                  </ApplicantStageProvider>
+                ) : null}
               </TableActions>
             )}
           />

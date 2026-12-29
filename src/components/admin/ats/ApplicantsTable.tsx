@@ -5,11 +5,10 @@ import { ApplicantDetails } from "@/components/admin/details";
 import { StageChip } from "@/components/admin/ats/StageChip";
 import { BulkCheckbox } from "@/components/admin/hiring/BulkCheckbox";
 import { DepartmentChip } from "@/components/admin/hiring/DepartmentChip";
-import { scoreBand } from "@/lib/cv-match";
+import { SuggestionBadge } from "@/components/admin/scoring/SuggestionBadge";
 import { applicantHref } from "@/lib/hiring-links";
 import { initials } from "@/lib/text";
 import { formatShortDate } from "@/lib/dates";
-import { cn } from "@/lib/utils";
 import type { ApplicantsTableProps, DataTableColumn } from "@/types/admin";
 import type { ApplicantListItem } from "@/types/hiring";
 
@@ -57,16 +56,24 @@ export function ApplicantsTable({ applications, openHref, matchSort, title, serv
     },
     {
       key: "match",
-      header: "CV match",
+      header: "Score",
       hideBelow: "md",
       cellClassName: "whitespace-nowrap",
       serverSort: matchSort,
-      cell: ({ score, checking }) =>
-        score === null ? (
-          <span className="text-xs text-ink-500">{checking ? "Waiting" : "Not checked"}</span>
-        ) : (
-          <span className={cn("font-semibold tabular-nums", scoreBand(score).className)}>{score}%</span>
-        ),
+      cell: ({ score, checking, suggestion, oldScoring }) => (
+        <span className="grid justify-items-start gap-1">
+          {score === null ? (
+            suggestion ? null : <span className="text-xs text-ink-500">{checking ? "Waiting" : "Not checked"}</span>
+          ) : (
+            <span className="font-semibold text-ink-950 tabular-nums">
+              {score}
+              {oldScoring ? "%" : <span className="sr-only"> of 100</span>}
+            </span>
+          )}
+          <SuggestionBadge suggestion={suggestion} />
+          {oldScoring && !suggestion ? <span className="text-xs text-ink-500">Old scoring</span> : null}
+        </span>
+      ),
     },
     {
       key: "review",
