@@ -3,10 +3,9 @@ import { taskPriorityLabels, taskPriorityTags, taskStages } from "@/config/proje
 import { checklistCount } from "@/lib/projects";
 import { initials } from "@/lib/text";
 import { formatDate } from "@/lib/dates";
+import { boardTagClasses as tag } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import type { TaskCardProps } from "@/types/admin";
-
-const tag = "inline-flex h-6 items-center gap-1 rounded-md px-1.25 font-medium ring-1 ring-inset [&_svg]:size-3";
 
 /** One task on the board: title, labels and what's due, with an overdue one edged in red. Clicking opens it. */
 export function TaskCard({ task, dragging, onOpen }: TaskCardProps) {

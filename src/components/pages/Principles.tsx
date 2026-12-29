@@ -5,6 +5,7 @@ import { Accent } from "@/components/site/Accent";
 import { SectionHead } from "@/components/site/SectionHead";
 import { useMotion } from "@/hooks/useMotion";
 import { reducedMotion } from "@/lib/device";
+import { itemNumberClasses } from "@/lib/site-classes";
 import type { SectionProps } from "@/types/page-builder";
 
 /** About and careers: the working principles as large numbered rows. */
@@ -43,7 +44,7 @@ export default function Principles({ n, content }: SectionProps<"principles">) {
                 data-principle-bar
                 aria-hidden="true"
               />
-              <span className="text-[13px] leading-none font-semibold tracking-[0.1em] text-accent">{String(i + 1).padStart(2, "0")}</span>
+              <span className={itemNumberClasses}>{String(i + 1).padStart(2, "0")}</span>
               <h3 className="font-display text-[clamp(28px,2.8vw,46px)] leading-[1.05] font-bold tracking-[-0.04em]">{item.title}</h3>
               <p className="max-w-[30em] text-fg-2">{item.text}</p>
             </li>

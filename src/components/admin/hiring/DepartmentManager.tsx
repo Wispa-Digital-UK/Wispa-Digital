@@ -4,12 +4,13 @@ import { TextField } from "@/components/admin/fields";
 import { DepartmentColorPicker } from "@/components/admin/hiring/DepartmentColorPicker";
 import { DepartmentRow } from "@/components/admin/hiring/DepartmentRow";
 import { FormDialog } from "@/components/admin/projects/FormDialog";
+import { panelClasses } from "@/lib/ui-classes";
 import type { DepartmentManagerProps } from "@/types/hiring";
 
 /** The department list on Hiring settings, with a button to add one. */
 export function DepartmentManager({ departments, canEdit, canDelete }: DepartmentManagerProps) {
   return (
-    <section aria-labelledby="departments" className="rounded-panel bg-card p-6 shadow-soft ring-1 ring-line ring-inset">
+    <section aria-labelledby="departments" className={panelClasses}>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 id="departments" className="text-lg">

@@ -1,4 +1,5 @@
 import { padNumber } from "@/lib/case-sections";
+import { itemNumberClasses } from "@/lib/site-classes";
 import { cn } from "@/lib/utils";
 import type { CaseNumberedListProps } from "@/types/site";
 
@@ -27,7 +28,7 @@ export function CaseNumberedList({ items, size = "md", columns, label, className
           )}
           data-reveal
         >
-          <span className="text-[13px] leading-none font-semibold tracking-[0.1em] text-accent">{padNumber(index + 1)}</span>
+          <span className={itemNumberClasses}>{padNumber(index + 1)}</span>
           <span
             className={cn(
               "transition-transform duration-500 ease-out-expo group-hover:translate-x-1.5",

@@ -14,6 +14,7 @@ import { FormField } from "@/components/ui/FormField";
 import { Select } from "@/components/ui/Select";
 import { schemaTypes } from "@/config/options";
 import { blankSchemaData } from "@/lib/json-ld";
+import { flushCardClasses } from "@/lib/ui-classes";
 import type { SchemaFormProps } from "@/types/admin";
 import type { SchemaData, SchemaType } from "@/types/models/seo";
 
@@ -90,7 +91,7 @@ export function SchemaForm({ action, initial, targets, site }: SchemaFormProps) 
           </FormSection>
         </div>
         <aside className="min-w-0 xl:sticky xl:top-24 xl:self-start">
-          <section aria-labelledby="schema-output" className="overflow-hidden rounded-3xl bg-card shadow-soft ring-1 ring-line">
+          <section aria-labelledby="schema-output" className={flushCardClasses}>
             <h2 id="schema-output" className="flex items-center gap-2 border-b border-line px-5 py-4 text-sm font-semibold text-ink-950">
               <Braces className="size-4 text-accent-600" aria-hidden="true" /> JSON-LD output
             </h2>

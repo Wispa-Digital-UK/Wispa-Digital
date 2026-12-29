@@ -3,6 +3,7 @@ import Link from "next/link";
 import { DEFAULT_TIME_ZONE } from "@/config/time";
 import { formatInZone, todayIn } from "@/lib/dates";
 import { interviewHref } from "@/lib/hiring-links";
+import { flushCardClasses } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import type { InterviewCalendarProps } from "@/types/hiring";
 
@@ -22,7 +23,7 @@ export function InterviewCalendar({ week, previousHref, nextHref, todayHref }: I
   const first = week.days[0]?.day ?? week.start;
   const last = week.days.at(-1)?.day ?? week.start;
   return (
-    <section aria-label="Interview calendar" className="overflow-hidden rounded-3xl bg-card shadow-soft ring-1 ring-line">
+    <section aria-label="Interview calendar" className={flushCardClasses}>
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
         <h2 className="text-[15px] font-semibold text-ink-950">
           {formatInZone(`${first}T12:00:00Z`, "shortDate", "UTC")} – {formatInZone(`${last}T12:00:00Z`, "date", "UTC")}

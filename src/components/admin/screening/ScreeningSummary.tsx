@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { applicantsHref, filteredHref, hiringPaths } from "@/lib/hiring-links";
 import { STRONG_SCORE } from "@/config/screening";
+import { panelClasses } from "@/lib/ui-classes";
 import type { ScreeningSummaryProps } from "@/types/screening";
 
 /** The Overview's CV screening card: every count links to the people in it. */
@@ -16,7 +17,7 @@ export function ScreeningSummary({ overview, jobs }: ScreeningSummaryProps) {
     { label: "Upcoming interviews", value: overview.upcomingInterviews, href: hiringPaths.interviews },
   ];
   return (
-    <section aria-labelledby="hiring-screening" className="rounded-panel bg-card p-6 shadow-soft ring-1 ring-line ring-inset">
+    <section aria-labelledby="hiring-screening" className={panelClasses}>
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="hiring-screening" className="text-lg">
           CV screening

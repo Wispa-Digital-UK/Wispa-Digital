@@ -2,6 +2,7 @@ import { ArrowRight, UserRound } from "lucide-react";
 import Link from "next/link";
 import { ApplicantCard } from "@/components/admin/ats/ApplicantCard";
 import { atsStages } from "@/config/ats";
+import { boardColumnOverClasses, boardCountClasses, boardListClasses } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import type { StageColumnProps } from "@/types/admin";
 
@@ -39,7 +40,7 @@ export function StageColumn({
       }}
       className={cn(
         "relative isolate flex max-h-[calc(100dvh-15rem)] min-h-[440px] flex-col overflow-hidden rounded-2xl border border-ink-950/[0.07] bg-ink-950/[0.02] transition-[border-color,background-color,box-shadow] duration-200",
-        over && "border-teal-400/60 bg-teal-400/[0.05] shadow-[0_0_0_4px_rgb(45_212_191/0.12)]",
+        over && boardColumnOverClasses,
       )}
     >
       <div className={cn("pointer-events-none absolute inset-x-0 top-0 -z-10 h-32 bg-linear-to-b to-transparent", stage.tint)} aria-hidden="true" />
@@ -52,11 +53,11 @@ export function StageColumn({
           </h2>
           <p className="mt-1 truncate text-[11px] text-ink-500">{stage.hint}</p>
         </div>
-        <span className="grid h-6 min-w-6 place-items-center rounded-lg bg-ink-950/[0.06] px-1.5 text-xs font-semibold text-ink-800 tabular-nums ring-1 ring-ink-950/[0.06] ring-inset">
+        <span className={boardCountClasses}>
           {total}
         </span>
       </header>
-      <ul className="flex flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain px-2.5 pb-2.5">
+      <ul className={boardListClasses}>
         {items.map((application) => (
           <li
             key={application.id}

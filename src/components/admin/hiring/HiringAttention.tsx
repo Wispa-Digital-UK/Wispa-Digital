@@ -1,12 +1,13 @@
 import { ArrowRight, CircleCheck } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
+import { panelClasses } from "@/lib/ui-classes";
 import type { HiringAttentionProps } from "@/types/hiring";
 
 /** The Overview's to-do list: each kind of waiting work with how many, linking to where it gets done. */
 export function HiringAttention({ items }: HiringAttentionProps) {
   return (
-    <section aria-labelledby="hiring-attention" className="rounded-panel bg-card p-6 shadow-soft ring-1 ring-line ring-inset">
+    <section aria-labelledby="hiring-attention" className={panelClasses}>
       <h2 id="hiring-attention" className="text-lg">
         Needs attention
       </h2>

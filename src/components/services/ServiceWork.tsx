@@ -4,6 +4,7 @@ import { EmptyState } from "@/components/site/EmptyState";
 import { RevealSection } from "@/components/site/RevealSection";
 import { SectionHead } from "@/components/site/SectionHead";
 import { TextLink } from "@/components/site/TextLink";
+import { cardGridClasses } from "@/lib/site-classes";
 import type { ServiceWorkProps } from "@/types/site";
 
 /** Service page: the case studies tagged with this service, or an honest empty state. */
@@ -34,7 +35,7 @@ export function ServiceWork({ n, service, cases }: ServiceWorkProps) {
           ) : null}
         </SectionHead>
         {cases.length ? (
-          <div className="grid grid-cols-2 gap-[clamp(16px,2vw,28px)] max-sm:grid-cols-1">
+          <div className={cardGridClasses}>
             {cases.map((item) => (
               <CaseCard key={item.id} item={item} />
             ))}

@@ -2,6 +2,7 @@ import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { atsStages } from "@/config/ats";
 import { applicantsHref, hiringPaths } from "@/lib/hiring-links";
+import { cardLinkClasses, panelClasses } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import type { PipelineCardProps } from "@/types/admin";
 import { APPLICATION_STATUSES } from "@/types/models/inbox";
@@ -10,12 +11,12 @@ import { APPLICATION_STATUSES } from "@/types/models/inbox";
 export function PipelineCard({ counts }: PipelineCardProps) {
   const total = counts.all;
   return (
-    <section aria-labelledby="pipeline" className="rounded-panel bg-card p-6 shadow-soft ring-1 ring-line ring-inset">
+    <section aria-labelledby="pipeline" className={panelClasses}>
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="pipeline" className="text-lg">
           Hiring pipeline
         </h2>
-        <Link href={hiringPaths.applicants} className="inline-flex items-center gap-1 text-[13px] font-medium text-accent-700 hover:underline">
+        <Link href={hiringPaths.applicants} className={cardLinkClasses}>
           Board <ArrowRight className="size-3.5" aria-hidden="true" />
         </Link>
       </div>

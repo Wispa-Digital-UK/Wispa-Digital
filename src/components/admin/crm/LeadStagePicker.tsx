@@ -5,6 +5,7 @@ import { useOptimistic, useTransition } from "react";
 import { setLeadStageAction } from "@/app/admin/(shell)/leads/actions";
 import { leadStages } from "@/config/crm";
 import { useToast } from "@/hooks/useToast";
+import { pillActiveClasses, pillIdleClasses } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import type { LeadStagePickerProps } from "@/types/admin";
 import { LEAD_STAGES } from "@/types/models/crm";
@@ -28,7 +29,7 @@ export function LeadStagePicker({ leadId, stage, disabled }: LeadStagePickerProp
               key={value}
               className={cn(
                 "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium ring-1 transition-colors duration-150 ring-inset has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent-500 has-disabled:cursor-default",
-                active ? "bg-teal-400 text-on-accent ring-transparent shadow-[0_0_16px_rgb(45_212_191/0.35)]" : "text-ink-600 ring-ink-950/10 hover:bg-ink-950/[0.05] hover:text-ink-950",
+                active ? pillActiveClasses : pillIdleClasses,
               )}
             >
               <input

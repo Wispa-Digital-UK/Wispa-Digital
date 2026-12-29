@@ -2,10 +2,9 @@ import { BellRing, Building2, CalendarDays, Mail, MessageSquareText } from "luci
 import Link from "next/link";
 import { leadPriorityLabels, leadStages } from "@/config/crm";
 import { initials } from "@/lib/text";
+import { boardTagClasses as tag } from "@/lib/ui-classes";
 import { cn, formatMoney } from "@/lib/utils";
 import type { LeadCardProps } from "@/types/admin";
-
-const tag = "inline-flex h-6 items-center gap-1 rounded-md px-1.25 font-medium ring-1 ring-inset [&_svg]:size-3";
 
 const quickButton =
   "grid size-7 place-items-center rounded-md text-ink-600 transition-colors duration-150 hover:bg-ink-950/[0.06] hover:text-ink-950 [&_svg]:size-3.5";

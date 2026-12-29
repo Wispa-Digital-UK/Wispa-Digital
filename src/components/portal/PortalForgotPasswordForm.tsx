@@ -5,7 +5,7 @@ import { startTransition, useActionState } from "react";
 import { portalForgotPasswordAction } from "@/app/portal/actions";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/Input";
-import { authFieldIcon, authFieldInput, authLabelTone, authSubmitClasses, authSubmitDiscClasses } from "@/lib/ui-classes";
+import { authFieldIcon, authFieldInput, authLabelTone, authSubmitClasses, authSubmitDiscClasses, formAlertClasses } from "@/lib/ui-classes";
 import type { ActionState } from "@/types/actions";
 
 /** Asks the team for a new password. Once sent, the form gives way to the same answer for every address. */
@@ -34,7 +34,7 @@ export function PortalForgotPasswordForm() {
       }}
     >
       {state && !state.ok ? (
-        <div className="flex gap-2.5 rounded-2xl border border-danger-600/20 bg-danger-50 px-4 py-3 text-sm text-danger-700" role="alert">
+        <div className={formAlertClasses} role="alert">
           <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           {state.message}
         </div>

@@ -5,12 +5,11 @@ import { Badge } from "@/components/ui/Badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { projectAlerts, projectTabHref } from "@/lib/projects";
 import { formatDate } from "@/lib/dates";
+import { cardLinkClasses as linkClasses } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import type { ProjectOverviewProps } from "@/types/admin";
 import { ProgressBar } from "./ProgressBar";
 import { LocalTime } from "@/components/ui/LocalTime";
-
-const linkClasses = "inline-flex items-center gap-1 text-[13px] font-medium text-accent-700 hover:underline";
 
 /** The workspace's first tab: four figures, what needs attention, milestones, the next meetings and the latest changes. */
 export function ProjectOverview({ project, summary, milestones, meetings, activity }: ProjectOverviewProps) {

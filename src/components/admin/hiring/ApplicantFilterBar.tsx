@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { atsStages } from "@/config/ats";
 import { todayIn } from "@/lib/dates";
+import { searchIconClasses } from "@/lib/ui-classes";
 import type { ApplicantFilterBarProps } from "@/types/hiring";
 import { APPLICATION_STATUSES } from "@/types/models/inbox";
 
@@ -32,7 +33,7 @@ export function ApplicantFilterBar({ action, filters, departments, jobs, showSta
           Search
         </label>
         <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-400" aria-hidden="true" />
+          <Search className={searchIconClasses} aria-hidden="true" />
           <Input id="applicant-search" name="q" type="search" maxLength={100} defaultValue={filters.q} placeholder="Name or email" className="pl-9" />
         </div>
       </div>

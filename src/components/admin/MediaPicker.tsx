@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { thumbnailOf } from "@/lib/media-kinds";
+import { searchIconClasses } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import type { MediaPickerProps } from "@/types/admin";
 import type { MediaItem } from "@/types/models/system";
@@ -105,7 +106,7 @@ export function MediaPicker({ open, onClose, onSelect, multiple = false, title, 
         />
 
         <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-400" aria-hidden="true" />
+          <Search className={searchIconClasses} aria-hidden="true" />
           <Input
             type="search"
             placeholder="Search by file name or alt text"

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Card, CardHeader } from "@/components/ui/card";
 import { LocalTime } from "@/components/ui/LocalTime";
 import { minutesBetween } from "@/lib/projects";
-import { buttonClasses } from "@/lib/ui-classes";
+import { buttonClasses, iconTileClasses } from "@/lib/ui-classes";
 import { externalHref } from "@/lib/url";
 import { cn } from "@/lib/utils";
 import type { NextMeetingCardProps } from "@/types/portal";
@@ -17,7 +17,7 @@ export function NextMeetingCard({ meeting, showProject = false }: NextMeetingCar
       {meeting ? (
         <div className="space-y-4 px-5 py-4">
           <div className="flex items-start gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-500/10 text-accent-600" aria-hidden="true">
+            <span className={iconTileClasses} aria-hidden="true">
               <Video className="size-4.5" />
             </span>
             <div className="min-w-0 flex-1">

@@ -3,6 +3,7 @@ import { FilterForm } from "@/components/admin/FilterForm";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { hiringPaths } from "@/lib/hiring-links";
+import { searchIconClasses } from "@/lib/ui-classes";
 import type { DocumentSearchBarProps } from "@/types/hiring";
 
 /** Searches every folder you can see, by name, candidate, job or tag, as you type. */
@@ -20,7 +21,7 @@ export function DocumentSearchBar({ q, tag, tags, resetHref }: DocumentSearchBar
         <label htmlFor="document-search" className="sr-only">
           Search
         </label>
-        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-400" aria-hidden="true" />
+        <Search className={searchIconClasses} aria-hidden="true" />
         <Input id="document-search" name="q" type="search" maxLength={100} defaultValue={q} placeholder="File, candidate, job or tag" className="pl-9" />
       </div>
       <div>

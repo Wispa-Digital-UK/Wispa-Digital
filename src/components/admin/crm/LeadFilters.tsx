@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { leadPriorityLabels, leadSourceLabels } from "@/config/crm";
-import { buttonClasses } from "@/lib/ui-classes";
+import { buttonClasses, searchIconClasses } from "@/lib/ui-classes";
 import type { LeadFiltersProps } from "@/types/admin";
 import { LEAD_PRIORITIES, LEAD_SOURCES } from "@/types/models/crm";
 
@@ -21,7 +21,7 @@ export function LeadFilters({ filters, view, team, resetHref }: LeadFiltersProps
           Search
         </label>
         <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-400" aria-hidden="true" />
+          <Search className={searchIconClasses} aria-hidden="true" />
           <Input id="lead-search" name="search" type="search" defaultValue={filters.search} placeholder="Name, email or company" className="pl-9" />
         </div>
       </div>

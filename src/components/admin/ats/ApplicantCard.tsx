@@ -2,10 +2,9 @@ import { CalendarDays, FileText, MessageSquareText, Star } from "lucide-react";
 import Link from "next/link";
 import { atsStages } from "@/config/ats";
 import { initials } from "@/lib/text";
+import { boardTagClasses as tag } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import type { ApplicantCardProps } from "@/types/admin";
-
-const tag = "inline-flex h-6 items-center gap-1 rounded-md px-1.25 font-medium ring-1 ring-inset [&_svg]:size-3";
 
 /** One applicant on the board: who, for which role, when, and their rating, notes and CV at a glance. Clicking opens the drawer. */
 export function ApplicantCard({ application, href, received, dragging }: ApplicantCardProps) {

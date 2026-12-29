@@ -2,6 +2,7 @@ import Link from "next/link";
 import { departmentColors } from "@/config/hiring";
 import { jobsHref } from "@/lib/hiring-links";
 import { plural } from "@/lib/text";
+import { panelClasses } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import type { DepartmentBreakdownProps } from "@/types/hiring";
 
@@ -9,7 +10,7 @@ import type { DepartmentBreakdownProps } from "@/types/hiring";
 export function DepartmentBreakdown({ rows }: DepartmentBreakdownProps) {
   const most = Math.max(1, ...rows.map((row) => row.applicants));
   return (
-    <section aria-labelledby="hiring-departments" className="rounded-panel bg-card p-6 shadow-soft ring-1 ring-line ring-inset">
+    <section aria-labelledby="hiring-departments" className={panelClasses}>
       <h2 id="hiring-departments" className="text-lg">
         By department
       </h2>

@@ -5,7 +5,7 @@ import { startTransition, useActionState } from "react";
 import { acceptInviteAction } from "@/app/login/invite/actions";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/Input";
-import { authFieldIcon as fieldIcon, authFieldInput as fieldInput, authLabelTone as labelTone, authSubmitClasses, authSubmitDiscClasses } from "@/lib/ui-classes";
+import { authFieldIcon as fieldIcon, authFieldInput as fieldInput, authLabelTone as labelTone, authSubmitClasses, authSubmitDiscClasses, formAlertClasses } from "@/lib/ui-classes";
 import type { ActionState } from "@/types/actions";
 import type { AcceptInviteFormProps } from "@/types/auth";
 
@@ -26,7 +26,7 @@ export function AcceptInviteForm({ token, email, action = acceptInviteAction }: 
       }}
     >
       {state && !state.ok ? (
-        <div className="flex gap-2.5 rounded-2xl border border-danger-600/20 bg-danger-50 px-4 py-3 text-sm text-danger-700" role="alert">
+        <div className={formAlertClasses} role="alert">
           <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           {errors.token?.[0] ?? state.message}
         </div>

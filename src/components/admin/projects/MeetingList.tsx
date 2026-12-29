@@ -4,6 +4,7 @@ import { ActionButton } from "@/components/admin/row-actions";
 import { Badge } from "@/components/ui/Badge";
 import { meetingStatusLabels, meetingStatusTones } from "@/config/projects";
 import { minutesBetween } from "@/lib/projects";
+import { iconTileClasses } from "@/lib/ui-classes";
 import { externalHref } from "@/lib/url";
 import type { MeetingListProps } from "@/types/admin";
 import { FormDialog } from "./FormDialog";
@@ -19,7 +20,7 @@ export function MeetingList({ meetings, canEdit }: MeetingListProps) {
         const href = meeting.meetingUrl ? externalHref(meeting.meetingUrl) : null;
         return (
           <li key={meeting.id} className="flex flex-wrap items-start gap-x-4 gap-y-2 py-3.5 first:pt-0 last:pb-0">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-500/10 text-accent-600" aria-hidden="true">
+            <span className={iconTileClasses} aria-hidden="true">
               <CalendarClock className="size-4.5" />
             </span>
             <div className="min-w-48 flex-1">

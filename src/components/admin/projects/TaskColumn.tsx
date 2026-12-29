@@ -1,5 +1,6 @@
 import { Inbox } from "lucide-react";
 import { taskStages } from "@/config/projects";
+import { boardColumnOverClasses, boardCountClasses, boardListClasses } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import type { TaskColumnProps } from "@/types/admin";
 import { TaskCard } from "./TaskCard";
@@ -26,7 +27,7 @@ export function TaskColumn({ status, items, over, draggingId, draggable, quickAd
       }}
       className={cn(
         "relative isolate flex max-h-[calc(100dvh-16rem)] min-h-[380px] flex-col overflow-hidden rounded-2xl border border-ink-950/[0.07] bg-ink-950/[0.02] transition-[border-color,background-color,box-shadow] duration-200",
-        over && "border-teal-400/60 bg-teal-400/[0.05] shadow-[0_0_0_4px_rgb(45_212_191/0.12)]",
+        over && boardColumnOverClasses,
       )}
     >
       <div className={cn("pointer-events-none absolute inset-x-0 top-0 -z-10 h-32 bg-linear-to-b to-transparent", config.tint)} aria-hidden="true" />
@@ -39,11 +40,11 @@ export function TaskColumn({ status, items, over, draggingId, draggable, quickAd
           </h3>
           <p className={cn("mt-1 truncate text-[11px]", overdue ? "font-medium text-danger-600" : "text-ink-500")}>{overdue ? `${overdue} overdue` : config.hint}</p>
         </div>
-        <span className="grid h-6 min-w-6 place-items-center rounded-lg bg-ink-950/[0.06] px-1.5 text-xs font-semibold text-ink-800 tabular-nums ring-1 ring-ink-950/[0.06] ring-inset">
+        <span className={boardCountClasses}>
           {items.length}
         </span>
       </header>
-      <ul className="flex flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain px-2.5 pb-2.5">
+      <ul className={boardListClasses}>
         {items.map((task) => (
           <li
             key={task.id}

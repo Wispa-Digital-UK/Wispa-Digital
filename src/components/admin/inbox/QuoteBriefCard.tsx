@@ -1,6 +1,7 @@
 import { ArrowUpRight, ReceiptText } from "lucide-react";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
+import { cardLinkClasses } from "@/lib/ui-classes";
 import { cn, truncate } from "@/lib/utils";
 import type { QuoteBriefCardProps } from "@/types/admin";
 import { AttachmentList } from "./AttachmentList";
@@ -36,7 +37,7 @@ export function QuoteBriefCard({ enquiry, context, attachments = [] }: QuoteBrie
         {beside ? (
           <Link
             href={`/admin/enquiries/${enquiry.id}`}
-            className="inline-flex items-center gap-1 text-[13px] font-medium text-accent-700 hover:underline"
+            className={cardLinkClasses}
           >
             Open <ArrowUpRight className="size-3.5" aria-hidden="true" />
           </Link>

@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/Badge";
 import { documentVisibilities } from "@/config/hiring";
 import { documentsHref } from "@/lib/hiring-links";
 import { plural } from "@/lib/text";
+import { iconTileClasses } from "@/lib/ui-classes";
 import type { FolderCardProps } from "@/types/hiring";
 
 /** One folder: open it, or edit, move and delete it with the right access. */
@@ -16,7 +17,7 @@ export function FolderCard({ folder, access, folders, departments, jobs }: Folde
   return (
     <li className="group relative flex flex-col rounded-2xl bg-card p-4 shadow-soft ring-1 ring-line transition-[box-shadow,translate] duration-200 hover:-translate-y-0.5">
       <div className="flex items-start gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-500/10 text-accent-600" aria-hidden="true">
+        <span className={iconTileClasses} aria-hidden="true">
           <Folder className="size-5" />
         </span>
         <div className="min-w-0 flex-1">

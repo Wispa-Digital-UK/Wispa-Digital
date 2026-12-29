@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { activeModules, defaultGrants, permissionActionLabels, permissionModules, roleLabels, roleSummaries } from "@/config/permissions";
 import { useToast } from "@/hooks/useToast";
+import { pillActiveClasses, pillIdleClasses } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import type { PermissionMatrixProps } from "@/types/admin";
 import { PERMISSION_ACTIONS, type EditableRole, type Permission } from "@/types/auth";
@@ -81,7 +82,7 @@ export function PermissionMatrix({ matrix, canEdit }: PermissionMatrixProps) {
             onClick={() => setRole(name)}
             className={cn(
               "inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-[13px] font-medium ring-1 transition-colors duration-150 ring-inset",
-              role === name ? "bg-teal-400 text-on-accent ring-transparent shadow-[0_0_16px_rgb(45_212_191/0.35)]" : "text-ink-600 ring-ink-950/10 hover:bg-ink-950/[0.05] hover:text-ink-950",
+              role === name ? pillActiveClasses : pillIdleClasses,
             )}
           >
             {roleLabels[name]}

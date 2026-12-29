@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
 import { DESCRIPTION_RANGE, TITLE_RANGE } from "@/config/seo";
 import { entryDescription, entryTitle, lengthStatus } from "@/lib/seo-score";
+import { searchIconClasses } from "@/lib/ui-classes";
 import type { SeoListingsProps } from "@/types/admin";
 
 /** The bulk editor's list: filter by name or address, or show only listings that need work. */
@@ -30,7 +31,7 @@ export function SeoListings({ entries, titleTemplate }: SeoListingsProps) {
       <div className="flex flex-wrap items-center gap-3 border-b border-line px-5 py-3">
         <label className="relative min-w-52 flex-1">
           <span className="sr-only">Search pages and posts</span>
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-400" aria-hidden="true" />
+          <Search className={searchIconClasses} aria-hidden="true" />
           <Input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name or address" className="h-9 pl-9" />
         </label>
         <label className="inline-flex items-center gap-2 text-[13px] text-ink-700">

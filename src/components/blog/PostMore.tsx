@@ -3,6 +3,7 @@ import { RevealSection } from "@/components/site/RevealSection";
 import { SectionHead } from "@/components/site/SectionHead";
 import { TextLink } from "@/components/site/TextLink";
 import { postCategory } from "@/lib/blog";
+import { cardGridClasses } from "@/lib/site-classes";
 import type { PostMoreProps } from "@/types/site";
 import { PostCard } from "./PostCard";
 
@@ -23,7 +24,7 @@ export function PostMore({ n, posts, departments }: PostMoreProps) {
           </div>
         </SectionHead>
         {posts.length ? (
-          <div className="grid grid-cols-2 gap-[clamp(16px,2vw,28px)] max-sm:grid-cols-1">
+          <div className={cardGridClasses}>
             {posts.map((p) => (
               <PostCard key={p.id} post={p} category={postCategory(p, departments)} />
             ))}

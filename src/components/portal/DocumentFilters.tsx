@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
+import { searchIconClasses } from "@/lib/ui-classes";
 import type { DocumentFiltersProps } from "@/types/portal";
 
 /** Search the files by name and narrow them to one project. The page updates as they type, keeping the kind of file open. */
@@ -51,7 +52,7 @@ export function DocumentFilters({ q, project, category, projects }: DocumentFilt
         {pending ? (
           <Loader2 className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 animate-spin text-ink-400" aria-hidden="true" />
         ) : (
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-400" aria-hidden="true" />
+          <Search className={searchIconClasses} aria-hidden="true" />
         )}
         <Input
           type="search"

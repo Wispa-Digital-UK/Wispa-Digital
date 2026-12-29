@@ -135,3 +135,45 @@ export const sectionTabClass = (active: boolean) =>
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-400",
     active ? "bg-linear-to-r from-teal-400 to-cyan-400 font-semibold text-on-accent shadow-[0_0_16px_rgb(45_212_191/0.3)]" : "text-ink-500 hover:bg-ink-50 hover:text-ink-900",
   );
+
+
+
+/** The magnifier inside a search box; its input takes `pl-9` to clear it. */
+export const searchIconClasses = "pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-400";
+
+/** A dashboard panel: a padded card with a hairline ring. */
+export const panelClasses = "rounded-panel bg-card p-6 shadow-soft ring-1 ring-line ring-inset";
+
+/** A card whose header and rows run edge to edge, so its corners clip them. */
+export const flushCardClasses = "overflow-hidden rounded-3xl bg-card shadow-soft ring-1 ring-line";
+
+/** The current tab in a segmented control. */
+export const segmentActiveClasses = "bg-card text-ink-950 shadow-[0_1px_2px_rgb(10_15_29/0.08),0_0_0_1px_rgb(10_15_29/0.04)]";
+
+/** A choice in a row of pills: the picked one glows teal, the rest stay outlined. */
+export const pillActiveClasses = "bg-teal-400 text-on-accent ring-transparent shadow-[0_0_16px_rgb(45_212_191/0.35)]";
+export const pillIdleClasses = "text-ink-600 ring-ink-950/10 hover:bg-ink-950/[0.05] hover:text-ink-950";
+
+/** Small accent link with an arrow, beside a card's heading. */
+export const cardLinkClasses = "inline-flex items-center gap-1 text-[13px] font-medium text-accent-700 hover:underline";
+
+/** Accent tile behind the icon that leads a list item. */
+export const iconTileClasses = "grid size-10 shrink-0 place-items-center rounded-xl bg-accent-500/10 text-accent-600";
+
+/** The error message at the top of a sign-in form. */
+export const formAlertClasses = "flex gap-2.5 rounded-2xl border border-danger-600/20 bg-danger-50 px-4 py-3 text-sm text-danger-700";
+
+/* Drag-and-drop boards: applicants, leads and tasks. */
+
+/** A column while a card is held over it. */
+export const boardColumnOverClasses = "border-teal-400/60 bg-teal-400/[0.05] shadow-[0_0_0_4px_rgb(45_212_191/0.12)]";
+
+/** The number of cards, in a column's header. */
+export const boardCountClasses =
+  "grid h-6 min-w-6 place-items-center rounded-lg bg-ink-950/[0.06] px-1.5 text-xs font-semibold text-ink-800 tabular-nums ring-1 ring-ink-950/[0.06] ring-inset";
+
+/** A column's scrolling list of cards. */
+export const boardListClasses = "flex flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain px-2.5 pb-2.5";
+
+/** A small tag on a card; the card adds its colour. */
+export const boardTagClasses = "inline-flex h-6 items-center gap-1 rounded-md px-1.25 font-medium ring-1 ring-inset [&_svg]:size-3";

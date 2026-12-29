@@ -2,6 +2,7 @@ import { Accent } from "@/components/site/Accent";
 import { RevealSection } from "@/components/site/RevealSection";
 import { SectionHead } from "@/components/site/SectionHead";
 import { caseFeatureLayout, caseIndexEntries } from "@/lib/case-pages";
+import { cardGridClasses } from "@/lib/site-classes";
 import type { CaseIndexViewProps } from "@/types/site";
 import { CaseCard } from "./CaseCard";
 import { CaseFeature } from "./CaseFeature";
@@ -33,7 +34,7 @@ export function CaseIndexView({ n, content, cases }: CaseIndexViewProps) {
           ) : null}
         </SectionHead>
 
-        <div className="grid grid-cols-2 gap-[clamp(16px,2vw,28px)] max-sm:grid-cols-1">
+        <div className={cardGridClasses}>
           {content.cases.map((item, index) => (
             <CaseFeature key={index} item={item} study={featured[index]} layout={caseFeatureLayout(index, content.cases.length)} />
           ))}

@@ -11,6 +11,7 @@ import { TextLink } from "@/components/site/TextLink";
 import { useFilterReveal } from "@/hooks/useFilterReveal";
 import { postCategory } from "@/lib/blog";
 import { isTaggedWith } from "@/lib/service-pages";
+import { cardGridClasses } from "@/lib/site-classes";
 import type { BlogIndexGridProps } from "@/types/site";
 import { PostCard } from "./PostCard";
 
@@ -63,7 +64,7 @@ export function BlogIndexGrid({ n, content, posts, departments }: BlogIndexGridP
         {options.length > 2 ? <FilterPills label="Filter articles by department" options={options} value={filter} onChange={setFilter} /> : null}
         <p className="sr-only" aria-live="polite">{`Showing ${shown.length} article${shown.length === 1 ? "" : "s"}`}</p>
 
-        <div ref={grid} className="grid grid-cols-2 gap-[clamp(16px,2vw,28px)] max-sm:grid-cols-1">
+        <div ref={grid} className={cardGridClasses}>
           {shown.map((post, i) => (
             <PostCard key={post.id} post={post} category={postCategory(post, departments)} feature={i === 0} />
           ))}

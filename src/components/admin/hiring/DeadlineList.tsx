@@ -2,12 +2,13 @@ import Link from "next/link";
 import { DepartmentChip } from "@/components/admin/hiring/DepartmentChip";
 import { JobDeadline } from "@/components/admin/hiring/JobDeadline";
 import { jobEditHref } from "@/lib/hiring-links";
+import { panelClasses } from "@/lib/ui-classes";
 import type { DeadlineListProps } from "@/types/hiring";
 
 /** Open jobs with a deadline coming up, soonest first. Past it, a job drops off the Careers page on its own. */
 export function DeadlineList({ jobs, today }: DeadlineListProps) {
   return (
-    <section aria-labelledby="hiring-deadlines" className="rounded-panel bg-card p-6 shadow-soft ring-1 ring-line ring-inset">
+    <section aria-labelledby="hiring-deadlines" className={panelClasses}>
       <h2 id="hiring-deadlines" className="text-lg">
         Upcoming deadlines
       </h2>
