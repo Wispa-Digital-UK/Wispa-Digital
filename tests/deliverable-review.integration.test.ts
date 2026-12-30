@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { after, before, describe, test } from "node:test";
+import { testSettings } from "../scripts/lib/test-project";
 import type { AdminActor, PortalActor } from "@/types/auth";
 
 /*
@@ -13,7 +13,7 @@ const enabled = process.env.REVIEW_TESTS === "1";
 const TEST_CLIENT = "Sudais testing";
 const PROJECT = "QA-TEST deliverable review";
 
-describe("deliverable review with a file", { skip: !enabled && "set REVIEW_TESTS=1 to run against the real database and bucket" }, () => {
+describe("deliverable review with a file", { skip: !enabled && "set REVIEW_TESTS=1 to run against the test project in .env.test.local" }, () => {
   const started = new Date();
   const leftovers: string[] = [];
   let db: typeof import("@/lib/db");
@@ -27,10 +27,7 @@ describe("deliverable review with a file", { skip: !enabled && "set REVIEW_TESTS
   let deliverableId = "";
 
   before(async () => {
-    for (const line of readFileSync(".env.local", "utf8").split(/\r?\n/)) {
-      const match = /^([A-Z_]+)=(.*)$/.exec(line);
-      if (match && !(match[1] in process.env)) process.env[match[1]] = match[2].replace(/^"|"$/g, "");
-    }
+    Object.assign(process.env, testSettings());
     // No emails from a test: without a key the services skip sending.
     delete process.env.RESEND_API_KEY;
     db = await import("@/lib/db");

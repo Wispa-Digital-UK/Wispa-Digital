@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { after, before, describe, test } from "node:test";
+import { testSettings } from "../scripts/lib/test-project";
 import type { EmailPreferences } from "@/types/models/portal";
 import type { PortalActor } from "@/types/auth";
 
@@ -12,7 +12,7 @@ import type { PortalActor } from "@/types/auth";
 const enabled = process.env.PREFS_TESTS === "1";
 const TEST_CLIENT = "Sudais testing";
 
-describe("email preferences", { skip: !enabled && "set PREFS_TESTS=1 to run against the real database" }, () => {
+describe("email preferences", { skip: !enabled && "set PREFS_TESTS=1 to run against the test project in .env.test.local" }, () => {
   const started = new Date();
   let db: typeof import("@/lib/db") | undefined;
   let account: typeof import("@/services/portal-account");
@@ -21,10 +21,7 @@ describe("email preferences", { skip: !enabled && "set PREFS_TESTS=1 to run agai
   let before_: EmailPreferences | undefined;
 
   before(async () => {
-    for (const line of readFileSync(".env.local", "utf8").split(/\r?\n/)) {
-      const match = /^([A-Z_]+)=(.*)$/.exec(line);
-      if (match && !(match[1] in process.env)) process.env[match[1]] = match[2].replace(/^"|"$/g, "");
-    }
+    Object.assign(process.env, testSettings());
     delete process.env.RESEND_API_KEY;
     db = await import("@/lib/db");
     account = await import("@/services/portal-account");

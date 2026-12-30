@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
 import { after, before, describe, test } from "node:test";
+import { testSettings } from "../scripts/lib/test-project";
 
 /*
- * Uploads to the real private bucket through the same steps the admin and portal take: a one-time URL from the
- * server, the browser's PUT, then a signed download link. Runs only with STORAGE_TESTS=1 and the Supabase keys in
- * .env.local; every file goes under portal/qa-test-…/ and is deleted at the end.
+ * Uploads to the test project's private bucket through the same steps the admin and portal take: a one-time URL from the
+ * server, the browser's PUT, then a signed download link. Runs only with STORAGE_TESTS=1 and the test project in
+ * .env.test.local; every file goes under portal/qa-test-…/ and is deleted at the end.
  */
 const enabled = process.env.STORAGE_TESTS === "1";
 
@@ -17,17 +17,14 @@ const files = {
   "QA-TEST.zip": "application/zip",
 } as const;
 
-describe("private file storage", { skip: !enabled && "set STORAGE_TESTS=1 to run against the real bucket" }, () => {
+describe("private file storage", { skip: !enabled && "set STORAGE_TESTS=1 to run against the test project in .env.test.local" }, () => {
   const created: string[] = [];
   const client = `qa-test-${randomUUID()}`;
   let storage: typeof import("@/lib/storage");
   let upload: typeof import("@/lib/signed-upload");
 
   before(async () => {
-    for (const line of readFileSync(".env.local", "utf8").split(/\r?\n/)) {
-      const match = /^([A-Z_]+)=(.*)$/.exec(line);
-      if (match && !(match[1] in process.env)) process.env[match[1]] = match[2].replace(/^"|"$/g, "");
-    }
+    Object.assign(process.env, testSettings());
     storage = await import("@/lib/storage");
     upload = await import("@/lib/signed-upload");
   });
