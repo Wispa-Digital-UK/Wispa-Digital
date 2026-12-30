@@ -331,4 +331,21 @@ describe("archiving instead of deleting", { skip: !local && "set TEST_DATABASE_U
     await assert.rejects(adminUsers.removeAdmin(admin, interviewer.userId), /Suspend the account/);
     assert.equal((await interviews.listInterviewFeedback(hr, past)).length, 1);
   });
+
+  test("feedback stays, with the name and its own date, when the interviewer's account is deleted from the database", async () => {
+    const id = await apply("Waqas", { status: "interviewing" });
+    const past = await interview(id, "-1 days", "completed");
+    const leaver = await user("Zara", "editor", []);
+    await db.query(
+      "insert into interview_feedback (interview_id, interviewer_id, rating, recommendation, strengths, updated_at) values ($1, $2, 4, 'hire', 'Clear answers', '2026-12-01T00:00:00Z')",
+      [past, leaver.userId],
+    );
+    await db.query("delete from users where id = $1", [leaver.userId]);
+    for (const [entry] of [await interviews.listInterviewFeedback(hr, past), await interviews.listApplicantFeedback(hr, id)]) {
+      assert.equal(entry.interviewerName, "Zara");
+      assert.equal(entry.interviewerId, null);
+      assert.equal(entry.strengths, "Clear answers");
+      assert.deepEqual(entry.updatedAt, new Date("2026-12-01T00:00:00Z"));
+    }
+  });
 });

@@ -182,7 +182,7 @@ export async function getInterview(actor: AdminActor, id: string): Promise<Inter
 export async function listInterviewFeedback(actor: AdminActor, interviewId: string): Promise<InterviewFeedback[]> {
   const all = seesAll(actor);
   const rows = await query<InterviewFeedbackRow>(
-    `select f.*, u.name as interviewer_name from ${INTERVIEW_FEEDBACK_TABLE} f
+    `select f.*, coalesce(u.name, f.interviewer_name) as interviewer_name from ${INTERVIEW_FEEDBACK_TABLE} f
      left join ${USERS_TABLE} u on u.id = f.interviewer_id
      where f.interview_id = $1 ${all ? "" : "and f.interviewer_id = $2"}
      order by f.submitted_at`,
@@ -303,7 +303,7 @@ export async function listApplicantInterviews(actor: AdminActor, applicationId: 
 export async function listApplicantFeedback(actor: AdminActor, applicationId: string): Promise<InterviewFeedback[]> {
   assertCan(actor, "interviews:view");
   const rows = await query<InterviewFeedbackRow>(
-    `select f.*, u.name as interviewer_name, i.title as interview_title, i.round_number
+    `select f.*, coalesce(u.name, f.interviewer_name) as interviewer_name, i.title as interview_title, i.round_number
      from ${INTERVIEW_FEEDBACK_TABLE} f
      join ${INTERVIEWS_TABLE} i on i.id = f.interview_id
      left join ${USERS_TABLE} u on u.id = f.interviewer_id
