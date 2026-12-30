@@ -5,6 +5,7 @@ import { useRef, useState, useSyncExternalStore, useTransition, type FormEvent }
 import { submitApplicationAction } from "@/app/(website)/careers/apply/actions";
 import { Check } from "@/components/icons";
 import { Button } from "@/components/site/Button";
+import { SuccessPopup } from "@/components/site/SuccessPopup";
 import { GENERAL_APPLICATION } from "@/config/options";
 import { readAnswers } from "@/lib/application-answers";
 import { linkPatterns } from "@/lib/candidate-links";
@@ -32,17 +33,14 @@ const requiredMark = (
   </span>
 );
 
-/**
- * The job application: tell us about yourself and attach a CV. On the apply page the visitor picks a role (or applies
- * generally); on a job's own page the role is set and the picker is left out.
- */
+
 export default function ApplicationForm({ roles = [], job, compact = false }: ApplicationFormProps) {
   const fromUrl = useSyncExternalStore(noSubscribe, jobFromUrl, () => null);
   const [picked, setPicked] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
-  const [sent, setSent] = useState(false);
+  const [thanks, setThanks] = useState("");
   const [sending, startSending] = useTransition();
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -93,7 +91,7 @@ export default function ApplicationForm({ roles = [], job, compact = false }: Ap
         }
         form.reset();
         setFile(null);
-        setSent(true);
+        setThanks(`Thank you! Your application${role ? ` for ${role.title}` : ""} has been received.`);
       } catch (failure) {
         setError(failure instanceof Error ? failure.message : "Something went wrong. Please try again.");
       } finally {
@@ -101,23 +99,6 @@ export default function ApplicationForm({ roles = [], job, compact = false }: Ap
       }
     });
   };
-
-  if (sent) {
-    return (
-      <div className={cn(panel, padding, "grid justify-items-start gap-4")} role="status">
-        <span className="grid size-14 place-items-center rounded-full bg-accent text-accent-ink [&_svg]:size-6" aria-hidden="true">
-          <Check />
-        </span>
-        <p className={cn(caption, "mt-2")}>Application sent</p>
-        <h2 className={heading}>
-          {job ? `Thank you! Your application for ${job.title} has been received.` : "Thank you. We’ve got it."}
-        </h2>
-        <p className="max-w-[34em] text-fg-2">
-          Our team reads every application. If there&rsquo;s a fit, we&rsquo;ll be in touch within two weeks to arrange a first conversation.
-        </p>
-      </div>
-    );
-  }
 
   return (
     <form className={cn(panel, padding, "grid", compact ? "gap-5" : "gap-7")} onSubmit={submit} aria-labelledby="apply-form-h">
@@ -297,6 +278,13 @@ export default function ApplicationForm({ roles = [], job, compact = false }: Ap
           </p>
         </div>
       </div>
+      {thanks ? (
+        <SuccessPopup
+          title={thanks}
+          message="Our team reads every application. If there’s a fit, we’ll be in touch within two weeks to arrange a first conversation."
+          onDone={() => setThanks("")}
+        />
+      ) : null}
     </form>
   );
 }

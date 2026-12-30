@@ -1,6 +1,7 @@
 export { Arrow } from "./Arrow";
 export { Check } from "./Check";
 export { Chevron } from "./Chevron";
+export { Close } from "./Close";
 export { LinkedIn } from "./LinkedIn";
 export { Pause } from "./Pause";
 export { Play } from "./Play";

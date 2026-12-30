@@ -34,6 +34,12 @@ export interface ButtonInnerProps extends SiteButtonStyle {
   label: string;
 }
 
+export interface SuccessPopupProps {
+  title: string;
+  message: string;
+  onDone: () => void;
+}
+
 export interface RollProps {
   text: string;
 }
