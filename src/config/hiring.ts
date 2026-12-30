@@ -1,4 +1,4 @@
-import type { InterviewMode, DepartmentColorClasses, HiringProgressConfig, JobStatusChangeConfig, JobStatusConfig, MeetingProviderConfig, WhatsAppMessageKey } from "@/types/hiring";
+import type { InterviewMode, RemovalReason, DepartmentColorClasses, HiringProgressConfig, JobStatusChangeConfig, JobStatusConfig, MeetingProviderConfig, WhatsAppMessageKey } from "@/types/hiring";
 import type {
   ApplicationSource,
   ConfirmationStatus,
@@ -259,6 +259,12 @@ export const PREVIEWABLE_TYPES: readonly string[] = ["application/pdf", "image/p
 
 /** What the HR file picker offers; the rules are checked again before and after upload. */
 export const HR_DOCUMENT_ACCEPT = ".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.webp";
+
+/** Why someone can be removed for good. `log` is what the activity log says. */
+export const removalReasons: Record<RemovalReason, { label: string; log: string }> = {
+  asked: { label: "They asked us to remove their details", log: "they asked us to" },
+  mistake: { label: "It’s a mistake, such as a test entry", log: "a mistake or test entry" },
+};
 
 // --- WhatsApp ----------------------------------------------------------------------
 

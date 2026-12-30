@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { query, queryOne } from "@/lib/db";
 import { can } from "@/lib/permissions";
+import { listedSql } from "@/models/archive";
 import type { AdminActor } from "@/types/auth";
 import type { DashboardCounts, DashboardTrends, NavCounts, PriorityCounts } from "@/types/services";
 
@@ -9,7 +10,7 @@ export async function getDashboardCounts(_actor: AdminActor): Promise<DashboardC
   const row = await queryOne<DashboardCounts>(`
     select
       (select count(*)::int from contact_enquiries where status = 'new') as "newEnquiries",
-      (select count(*)::int from job_applications where status = 'new' and joined_to is null) as "newApplications",
+      (select count(*)::int from job_applications a where a.status = 'new' and ${listedSql("a")}) as "newApplications",
       (select count(*)::int from blog_posts where status = 'published' and published_at <= now()) as "publishedPosts",
       (select count(*)::int from blog_posts where status = 'published' and published_at > now()) as "scheduledPosts",
       (select count(*)::int from blog_posts where status = 'draft') as "draftPosts",
@@ -58,7 +59,7 @@ export const getNavCounts = cache(async (actor: AdminActor): Promise<NavCounts> 
   const row = await queryOne<NavCounts>(
     `select
        case when $1 then (select count(*)::int from contact_enquiries where status = 'new') else 0 end as enquiries,
-       case when $2 then (select count(*)::int from job_applications where status = 'new' and joined_to is null) else 0 end as applications,
+       case when $2 then (select count(*)::int from job_applications a where a.status = 'new' and ${listedSql("a")}) else 0 end as applications,
        case when $3 then (select count(*)::int from leads where stage = 'new') else 0 end as leads,
        case when $4 then (select count(distinct t.project_id)::int from message_threads t where exists (
          select 1 from messages m where m.thread_id = t.id and m.author_type = 'client'

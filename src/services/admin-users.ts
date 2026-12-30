@@ -9,6 +9,7 @@ import { hashInviteToken as hashToken, INVITE_DAYS, newInviteToken } from "@/lib
 import { ConflictError, isCheckViolation, NotFoundError } from "@/lib/errors";
 import { assertCan, permissionsFor } from "@/lib/permissions";
 import { cacheTags } from "@/lib/revalidate";
+import { INTERVIEW_FEEDBACK_TABLE, INTERVIEW_PARTICIPANTS_TABLE } from "@/models/hiring";
 import { ADMIN_INVITES_TABLE, ADMINS_TABLE, ROLE_PERMISSIONS_TABLE, USERS_TABLE, toAdminUser } from "@/models/system";
 import { releaseOrphanAccount } from "@/services/accounts";
 import { logActivity } from "@/services/activity-log";
@@ -292,6 +293,12 @@ export async function removeAdmin(actor: AdminActor, userId: string): Promise<vo
     if (current.role === "admin" && current.status === "active" && (await activeAdminCount(client)) <= 1) {
       throw new ConflictError("There must always be at least one active admin.");
     }
+    const interviewed = await queryOne(
+      `select 1 from ${INTERVIEW_FEEDBACK_TABLE} where interviewer_id = $1 union all select 1 from ${INTERVIEW_PARTICIPANTS_TABLE} where user_id = $1 limit 1`,
+      [userId],
+      client,
+    );
+    if (interviewed) throw new ConflictError("They have interviewed candidates, and removing them would lose their feedback. Suspend the account instead: they can’t sign in, and everything stays.");
     // Cascades to sessions, accounts, the invite and the admins row.
     await client.query(`delete from ${USERS_TABLE} where id = $1`, [userId]);
     await logActivity(client, actor, {

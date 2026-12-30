@@ -292,7 +292,7 @@ export default async function InterviewPage({ params }: PageProps<"/admin/hiring
             </CardBody>
           </Card>
 
-          {can(actor, "interviews:delete") ? (
+          {actor.role === "admin" ? (
             <Card>
               <CardBody className="flex items-center justify-between gap-4">
                 <p className="text-xs text-ink-500">Delete only a mistake. A real interview that won’t happen is cancelled instead.</p>

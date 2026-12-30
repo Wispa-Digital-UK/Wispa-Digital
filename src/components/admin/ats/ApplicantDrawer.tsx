@@ -111,6 +111,7 @@ export function ApplicantDrawer({ applications, actorId, canDeleteAnyNote }: App
               canEdit={current?.record?.canEdit ?? false}
               canDecide={current?.record?.canDecide ?? false}
               canSchedule={current?.record?.canSchedule ?? false}
+              canArchive={current?.record?.canArchive ?? false}
               failed={current?.failed ?? false}
               onRetry={retry}
               actorId={actorId}

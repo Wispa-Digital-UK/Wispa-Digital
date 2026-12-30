@@ -102,6 +102,8 @@ export interface ApplicationRow {
   withdrawn_from: ApplicationStatus | null;
   keep_until_day?: string | null;
   joined_to: string | null;
+  archived_at?: Date | null;
+  archived_by_name?: string | null;
   copied_from: string | null;
   rejection_email_id: string | null;
   screening_answers: ScreeningAnswer[];
@@ -163,6 +165,9 @@ export interface Application {
   copiedFrom: string | null;
   /** The application this one was joined to: the same person, for the same job. */
   joinedTo: string | null;
+  /** When they were taken off the lists; null for everyone still on them. */
+  archivedAt: Date | null;
+  archivedByName: string | null;
   departmentId: string | null;
   departmentName: string | null;
   departmentColor: DepartmentColor | null;

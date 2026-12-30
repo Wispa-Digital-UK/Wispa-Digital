@@ -5,22 +5,23 @@ import { UNDO_MINUTES } from "@/config/scoring";
 import { DEFAULT_TIME_ZONE } from "@/config/time";
 import { getPool, query, queryOne, transaction } from "@/lib/db";
 import { ConflictError, NotFoundError, PermissionError } from "@/lib/errors";
+import { assertNotArchived } from "@/lib/archive";
 import { applicantHref, applicantsHref, hiringPaths } from "@/lib/hiring-links";
 import { placeOf } from "@/lib/ats";
 import { COMING_UP_SQL, namesList } from "@/lib/interviews";
 import { CLOSED_STAGES, goesAgainst, goesBack, moveProblem, needsReason } from "@/lib/decisions";
 import { assertCan, can } from "@/lib/permissions";
-import { privateBucket, removeObjects, signedDownloadUrl, signedViewUrl } from "@/lib/storage";
+import { privateBucket, signedDownloadUrl, signedViewUrl } from "@/lib/storage";
 import { plural } from "@/lib/text";
 import { JOB_OPENINGS_TABLE } from "@/models/content";
 import { EMAIL_LOG_TABLE } from "@/models/email";
 import { DEPARTMENTS_TABLE, HR_DOCUMENTS_TABLE, INTERVIEW_FEEDBACK_TABLE, INTERVIEWS_TABLE, OFFERS_TABLE } from "@/models/hiring";
 import { APPLICATION_NOTES_TABLE, JOB_APPLICATIONS_TABLE, toApplication, toRecordNote } from "@/models/inbox";
-import { APPLICATION_DECISIONS_TABLE, BEST_FIRST_SQL, CV_SCREENING_TASKS_TABLE, CV_SCREENINGS_TABLE, secondCheckSql, SUGGESTION_SQL, TOTAL_SQL } from "@/models/screening";
+import { APPLICATION_DECISIONS_TABLE, BEST_FIRST_SQL, CV_SCREENING_TASKS_TABLE, CV_SCREENINGS_TABLE, CV_SKILL_COUNTS_TABLE, secondCheckSql, SUGGESTION_SQL, TOTAL_SQL } from "@/models/screening";
+import { archivedSql, listedSql } from "@/models/archive";
 import { LATE_SQL } from "@/models/waiting";
 import { ACTIVITY_LOG_TABLE, toActivityEntry, USERS_TABLE } from "@/models/system";
 import { logActivity } from "@/services/activity-log";
-import { releaseCalBookings } from "@/services/cal-interviews";
 import { notify } from "@/services/notifications";
 import { searchPatterns } from "@/services/search";
 import type { AdminActor, Permission } from "@/types/auth";
@@ -48,6 +49,7 @@ const DECISIONS: readonly ApplicationStatus[] = ["selected", "rejected", "talent
  */
 export const selectApplication = `
   select a.*, u.name as status_changed_by_name,
+    (select ar.name from ${USERS_TABLE} ar where ar.id = (to_jsonb(a) ->> 'archived_by')::uuid) as archived_by_name,
     (select count(*)::int from ${APPLICATION_NOTES_TABLE} n where n.application_id = a.id) as note_count,
     d.id as department_id, d.name as department_name, d.color as department_color, j.location as job_location,
     re.status as rejection_email_status, coalesce(re.last_attempt_at, re.created_at) as rejection_emailed_at,
@@ -62,9 +64,10 @@ export const selectApplication = `
   left join ${CV_SCREENINGS_TABLE} r on r.application_id = a.id and r.latest
   left join ${CV_SCREENING_TASKS_TABLE} t on t.application_id = a.id`;
 
-/** The filters as where clauses on `a` (applications), without those joined to another, and `j` (their job). Days are calendar days in London. */
+/** The filters as where clauses on `a` (applications), without those joined to another or, unless asked for, archived, and `j` (their job). Days are calendar days in London. */
 export function applicantWhere(filters: ApplicantFilters, params: unknown[], withStatus = true): string {
   const where = ["a.joined_to is null"];
+  if (filters.archived !== "all") where.push(filters.archived === "only" ? archivedSql("a") : `not ${archivedSql("a")}`);
   const add = (sql: (n: number) => string, value: unknown) => {
     params.push(value);
     where.push(sql(params.length));
@@ -76,6 +79,15 @@ export function applicantWhere(filters: ApplicantFilters, params: unknown[], wit
   if (withStatus && filters.status) add((n) => `a.status = $${n}`, filters.status);
   if (filters.from) add((n) => `a.created_at >= ($${n}::date)::timestamp at time zone '${DEFAULT_TIME_ZONE}'`, filters.from);
   if (filters.to) add((n) => `a.created_at < ($${n}::date + 1)::timestamp at time zone '${DEFAULT_TIME_ZONE}'`, filters.to);
+  if (filters.year) add((n) => `extract(year from a.created_at at time zone '${DEFAULT_TIME_ZONE}') = $${n}`, filters.year);
+  if (filters.skill) {
+    // Found for their own job, or by the second check, which looks for the skills of every live job.
+    add(
+      (n) => `(exists (select 1 from ${CV_SCREENINGS_TABLE} f, unnest(f.matched_skills) skill where f.application_id = a.id and f.latest and skill ilike all ($${n}))
+        or exists (select 1 from ${CV_SKILL_COUNTS_TABLE} f, jsonb_object_keys(f.counts) skill where f.application_id = a.id and skill ilike all ($${n})))`,
+      searchPatterns(filters.skill),
+    );
+  }
   if (filters.rating) add((n) => `a.rating >= $${n}`, filters.rating);
   return `where ${where.join(" and ")}`;
 }
@@ -156,7 +168,7 @@ export async function listApplicationBoard(actor: AdminActor, filters: Applicant
 /** The newest applications, for the dashboards. */
 export async function listRecentApplications(actor: AdminActor, limit: number): Promise<Application[]> {
   assertCan(actor, "applicants:view");
-  const rows = await query<ApplicationRow>(`${selectApplication} where a.joined_to is null order by a.created_at desc limit $1`, [limit]);
+  const rows = await query<ApplicationRow>(`${selectApplication} where ${listedSql("a")} order by a.created_at desc limit $1`, [limit]);
   return rows.map(toApplication);
 }
 
@@ -297,6 +309,7 @@ async function applyStage(
   to: ApplicationStatus,
   { reason = null, kind = "move" }: StageChange = {},
 ): Promise<boolean> {
+  assertNotArchived(current);
   if (current.status === to) return false;
   const chosen = kind === "move" || kind === "interview";
   const problem = kind === "undo" ? null : moveProblem(current.name, currentPlace(current), to);
@@ -355,7 +368,7 @@ const currentPlace = (current: CurrentApplication) => placeOf({ status: current.
 
 const lockApplications = (client: Queryable, ids: string[]) =>
   query<CurrentApplication>(
-    `select a.id, a.name, a.job_title, a.status, a.rejected_from, a.withdrawn_from, a.hiring_progress, a.rejection_reason, ${SUGGESTION_SQL} as suggestion, ${TOTAL_SQL} as total
+    `select a.id, a.name, a.job_title, a.status, a.rejected_from, a.withdrawn_from, a.hiring_progress, a.rejection_reason, ${archivedSql("a")} as archived, ${SUGGESTION_SQL} as suggestion, ${TOTAL_SQL} as total
      from ${JOB_APPLICATIONS_TABLE} a
      left join ${CV_SCREENINGS_TABLE} r on r.application_id = a.id and r.latest
      left join ${CV_SCREENING_TASKS_TABLE} t on t.application_id = a.id
@@ -389,13 +402,14 @@ export async function setApplicationStatus(actor: AdminActor, id: string, to: Ap
 
 /** Refuses to book an interview for someone who is out, or that would move them against the suggestion, before anything is booked elsewhere. */
 export async function assertCanInterview(id: string): Promise<void> {
-  const row = await queryOne<Pick<CurrentApplication, "name" | "status" | "suggestion">>(
-    `select a.name, a.status, ${SUGGESTION_SQL} as suggestion from ${JOB_APPLICATIONS_TABLE} a
+  const row = await queryOne<Pick<CurrentApplication, "name" | "status" | "suggestion" | "archived">>(
+    `select a.name, a.status, ${archivedSql("a")} as archived, ${SUGGESTION_SQL} as suggestion from ${JOB_APPLICATIONS_TABLE} a
      left join ${CV_SCREENINGS_TABLE} r on r.application_id = a.id and r.latest
      left join ${CV_SCREENING_TASKS_TABLE} t on t.application_id = a.id where a.id = $1`,
     [id],
   );
   if (!row) throw new NotFoundError();
+  assertNotArchived(row);
   if (CLOSED_STAGES.includes(row.status)) throw new ConflictError(`${row.name} is in ${atsStages[row.status].label}. Move them back before booking an interview.`);
   if (goesAgainst(row.suggestion, row.status, "interviewing")) throw new ConflictError(shortlistFirst(row.name));
 }
@@ -408,6 +422,7 @@ export async function assertCanInterview(id: string): Promise<void> {
 export async function markInterviewing(client: Queryable, actor: AdminActor, id: string): Promise<void> {
   const [current] = await lockApplications(client, [id]);
   if (!current) return;
+  assertNotArchived(current);
   if (current.status === "new" || current.status === "waitlist") {
     await applyStage(client, actor, current, "shortlisted", { kind: "interview" });
     await applyStage(client, actor, { ...current, status: "shortlisted" }, "interviewing", { kind: "interview" });
@@ -584,40 +599,7 @@ export async function deleteApplicationNote(actor: AdminActor, noteId: string): 
   if (!row) throw new NotFoundError();
 }
 
-// --- Deleting ----------------------------------------------------------------------
-
-/**
- * Deletes applications with their notes, interviews and CVs, and any joined to them; their HR documents stay, unlinked.
- * A file another application still uses, such as one made from the Talent Pool, is kept.
- */
-export async function deleteApplications(actor: AdminActor, ids: string[]): Promise<number> {
-  assertCan(actor, "applicants:delete");
-  const { paths, deleted, bookings } = await transaction(async (client) => {
-    const upcoming = await query<{ uid: string }>(
-      `select cal_booking_uid as uid from ${INTERVIEWS_TABLE}
-       where application_id in (select id from ${JOB_APPLICATIONS_TABLE} where id = any($1::uuid[]) or joined_to = any($1::uuid[])) and cal_booking_uid is not null and status in ('scheduled', 'rescheduled') and starts_at > now()`,
-      [ids],
-      client,
-    );
-    const rows = await query<{ id: string; name: string; job_title: string; cv_path: string | null }>(
-      `delete from ${JOB_APPLICATIONS_TABLE} where id = any($1::uuid[]) or joined_to = any($1::uuid[]) returning id, name, job_title, cv_path`,
-      [ids],
-      client,
-    );
-    if (rows.length === 0) throw new NotFoundError();
-    for (const row of rows) {
-      await logActivity(client, actor, { action: "delete", entityType: ENTITY, entityId: row.id, summary: `Deleted application from ${row.name} (${row.job_title})` });
-    }
-    const files = rows.flatMap((row) => (row.cv_path ? [row.cv_path] : []));
-    const kept = await query<{ cv_path: string }>(`select cv_path from ${JOB_APPLICATIONS_TABLE} where cv_path = any($1::text[])`, [files], client);
-    return { paths: files.filter((path) => !kept.some((row) => row.cv_path === path)), deleted: rows.length, bookings: upcoming.map((row) => row.uid) };
-  });
-  if (bookings.length) await releaseCalBookings(bookings);
-  if (paths.length) await removeObjects(privateBucket(), paths).catch((error) => console.error("[applicants] CV cleanup failed", error));
-  return deleted;
-}
-
-export const deleteApplication = (actor: AdminActor, id: string) => deleteApplications(actor, [id]);
+// --- Choices ------------------------------------------------------------------------
 
 /** Applicants as "Name · Job" choices, newest first, for tying an HR file to a candidate. Empty without applicant access. */
 export async function listApplicantOptions(actor: AdminActor): Promise<EntityOption[]> {
@@ -626,4 +608,11 @@ export async function listApplicantOptions(actor: AdminActor): Promise<EntityOpt
     `select id, name, job_title from ${JOB_APPLICATIONS_TABLE} where joined_to is null order by created_at desc limit 500`,
   );
   return rows.map((row) => ({ id: row.id, label: `${row.name} · ${row.job_title}` }));
+}
+
+/** Every year someone applied in, newest first, for the year filter. */
+export async function listApplicationYears(actor: AdminActor): Promise<number[]> {
+  assertCan(actor, "applicants:view");
+  const rows = await query<{ year: number }>(`select distinct extract(year from created_at at time zone '${DEFAULT_TIME_ZONE}')::int as year from ${JOB_APPLICATIONS_TABLE} order by year desc`);
+  return rows.map((row) => row.year);
 }

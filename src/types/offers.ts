@@ -35,6 +35,7 @@ export interface LockedOfferPerson {
   job_id: string | null;
   status: ApplicationStatus;
   hiring_progress: HiringProgress | null;
+  archived: boolean;
   hiring_manager_id: string | null;
   recruiter_id: string | null;
   [column: string]: unknown;

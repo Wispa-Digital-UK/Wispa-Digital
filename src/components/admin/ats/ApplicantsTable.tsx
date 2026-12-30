@@ -1,11 +1,12 @@
-import { FileText, MessageSquareText, Star, UserRound } from "lucide-react";
-import { deleteApplicationAction } from "@/app/admin/(shell)/hiring/applicants/actions";
-import { DataTable, DeleteAction, EditAction, LinkAction, RecordCell, TableActions, ViewAction } from "@/components/admin/data-table";
+import { Archive, ArchiveRestore, FileText, MessageSquareText, Star, UserRound } from "lucide-react";
+import { archiveApplicantsAction, restoreApplicantsAction } from "@/app/admin/(shell)/hiring/applicants/actions";
+import { DataTable, EditAction, LinkAction, RecordCell, RunAction, TableActions, ViewAction } from "@/components/admin/data-table";
 import { ApplicantDetails } from "@/components/admin/details";
 import { StageChip } from "@/components/admin/ats/StageChip";
 import { BulkCheckbox } from "@/components/admin/hiring/BulkCheckbox";
 import { DepartmentChip } from "@/components/admin/hiring/DepartmentChip";
 import { SuggestionBadge } from "@/components/admin/scoring/SuggestionBadge";
+import { Badge } from "@/components/ui/Badge";
 import { stageNote } from "@/lib/ats";
 import { applicantHref } from "@/lib/hiring-links";
 import { initials } from "@/lib/text";
@@ -17,7 +18,7 @@ import type { Application } from "@/types/models/inbox";
  * Applicants as table rows. The name and Manage open the applicant's drawer, Profile their full page; View shows a
  * read-only summary. With `selectable`, each row has a box for the bulk bar.
  */
-export function ApplicantsTable({ applications, openHref, matchSort, title, serverPage, footer, empty, selectable = false, canDelete = true }: ApplicantsTableProps) {
+export function ApplicantsTable({ applications, openHref, matchSort, title, serverPage, footer, empty, selectable = false, canArchive }: ApplicantsTableProps) {
   const columns: DataTableColumn<Application>[] = [
     {
       key: "applicant",
@@ -58,6 +59,7 @@ export function ApplicantsTable({ applications, openHref, matchSort, title, serv
         return (
           <span className="grid justify-items-start gap-1">
             <StageChip status={application.status} />
+            {application.archivedAt ? <Badge tone="neutral">Archived</Badge> : null}
             {note ? <span className="text-xs text-ink-500">{note}</span> : null}
           </span>
         );
@@ -151,13 +153,16 @@ export function ApplicantsTable({ applications, openHref, matchSort, title, serv
           <LinkAction href={applicantHref(application.id)} label={`${application.name}'s profile`} tooltip="Profile">
             <UserRound aria-hidden="true" />
           </LinkAction>
-          {canDelete ? (
-            <DeleteAction
-              action={deleteApplicationAction.bind(null, application.id)}
-              label={`${application.name}'s application`}
-              title={`Delete ${application.name}'s application?`}
-              body="The application, its notes and the CV will be permanently deleted."
-            />
+          {canArchive ? (
+            application.archivedAt ? (
+              <RunAction action={restoreApplicantsAction.bind(null, [application.id])} label={`Restore ${application.name}`} tooltip="Restore">
+                <ArchiveRestore aria-hidden="true" />
+              </RunAction>
+            ) : (
+              <RunAction action={archiveApplicantsAction.bind(null, [application.id])} label={`Archive ${application.name}`} tooltip="Archive">
+                <Archive aria-hidden="true" />
+              </RunAction>
+            )
           ) : null}
         </TableActions>
       )}

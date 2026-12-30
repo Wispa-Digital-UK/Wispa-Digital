@@ -12,6 +12,7 @@ import { interviewHref } from "@/lib/hiring-links";
 import { workdaySlots, withBookings } from "@/lib/interview-slots";
 import { addDays, COMING_UP_SQL, interviewResponseLink, interviewTemplateValues, interviewWindow, isComingUp, isVideo, weekStart } from "@/lib/interviews";
 import { assertCan, can } from "@/lib/permissions";
+import { archivedSql, listedSql } from "@/models/archive";
 import { JOB_OPENINGS_TABLE } from "@/models/content";
 import { EMAIL_LOG_TABLE } from "@/models/email";
 import { DEPARTMENTS_TABLE, INTERVIEW_FEEDBACK_TABLE, INTERVIEW_PARTICIPANTS_TABLE, INTERVIEWS_TABLE, toInterview, toInterviewFeedback } from "@/models/hiring";
@@ -102,9 +103,9 @@ const viewOrder: Record<InterviewView, string> = {
   cancelled: "i.cancelled_at desc nulls last",
 };
 
-/** The filters other than the tab, plus "only mine" for interviewers without Interviews access. */
+/** The filters other than the tab, without archived people, plus "only mine" for interviewers without Interviews access. */
 function filterWhere(actor: AdminActor, filters: Partial<InterviewFiltersInput>, params: unknown[]): string[] {
-  const where: string[] = [];
+  const where = [`not ${archivedSql("a")}`];
   const add = (sql: (n: number) => string, value: unknown) => {
     params.push(value);
     where.push(sql(params.length));
@@ -141,7 +142,7 @@ export async function countInterviews(actor: AdminActor, filters: Partial<Interv
      from ${INTERVIEWS_TABLE} i
      join ${JOB_APPLICATIONS_TABLE} a on a.id = i.application_id
      left join ${JOB_OPENINGS_TABLE} j on j.id = coalesce(i.job_id, a.job_id)
-     ${where.length ? `where ${where.join(" and ")}` : ""}`,
+     where ${where.join(" and ")}`,
     params,
   );
   return row ?? { upcoming: 0, today: 0, awaiting: 0, feedback: 0, completed: 0, cancelled: 0 };
@@ -206,7 +207,7 @@ export async function listAwaitingInterview(actor: AdminActor, filters: Partial<
      from ${JOB_APPLICATIONS_TABLE} a
      left join ${JOB_OPENINGS_TABLE} j on j.id = a.job_id
      left join ${DEPARTMENTS_TABLE} d on d.id = j.department_id
-     where a.status = 'interviewing' and a.joined_to is null ${department}
+     where a.status = 'interviewing' and ${listedSql("a")} ${department}
        and not exists (select 1 from ${INTERVIEWS_TABLE} i where i.application_id = a.id and ${COMING_UP_SQL})
        and not exists (select 1 from ${INTERVIEWS_TABLE} last where last.application_id = a.id and last.status not in ('cancelled', 'no_show')
          and (last.status <> 'completed' or exists (select 1 from ${INTERVIEW_PARTICIPANTS_TABLE} p where p.interview_id = last.id))
@@ -234,9 +235,9 @@ export async function listAwaitingInterview(actor: AdminActor, filters: Partial<
 export async function listSchedulableCandidates(actor: AdminActor): Promise<SelectOption[]> {
   assertCan(actor, "interviews:create");
   const rows = await query<{ id: string; name: string; job_title: string; status: ApplicationStatus }>(
-    `select id, name, job_title, status from ${JOB_APPLICATIONS_TABLE}
-     where status in ('interviewing', 'shortlisted') and joined_to is null
-     order by status = 'interviewing' desc, lower(name)
+    `select a.id, a.name, a.job_title, a.status from ${JOB_APPLICATIONS_TABLE} a
+     where a.status in ('interviewing', 'shortlisted') and ${listedSql("a")}
+     order by a.status = 'interviewing' desc, lower(a.name)
      limit 500`,
   );
   return rows.map((row) => ({ value: row.id, label: `${row.name} · ${row.job_title} · ${atsStages[row.status].label}` }));
@@ -255,7 +256,7 @@ export async function getBulkInterviewPlan(actor: AdminActor): Promise<BulkInter
          (select json_agg(json_build_object('round', i.round_number, 'recommendation', f.recommendation)) from ${INTERVIEW_FEEDBACK_TABLE} f
           join ${INTERVIEWS_TABLE} i on i.id = f.interview_id where i.application_id = a.id and i.status not in ('cancelled', 'no_show')) as said
        from ${JOB_APPLICATIONS_TABLE} a
-       where a.status in ('interviewing', 'shortlisted') and a.joined_to is null
+       where a.status in ('interviewing', 'shortlisted') and ${listedSql("a")}
          and not exists (select 1 from ${INTERVIEWS_TABLE} i where i.application_id = a.id and ${COMING_UP_SQL})
        order by a.status = 'interviewing' desc, coalesce(a.status_changed_at, a.created_at)
        limit 100`,
@@ -844,9 +845,9 @@ export async function setInterviewConfirmation(actor: AdminActor, id: string, st
   });
 }
 
-/** Deletes an interview and its feedback. Kept for mistakes; a real interview that won't happen is cancelled instead. */
+/** Deletes an interview and its feedback. Admins only, for mistakes; a real interview that won't happen is cancelled instead. */
 export async function deleteInterview(actor: AdminActor, id: string): Promise<string> {
-  assertCan(actor, "interviews:delete");
+  if (actor.role !== "admin") throw new PermissionError("Only an admin can delete an interview. Cancel it instead.");
   return transaction(async (client) => {
     const current = await lockInterview(client, id);
     await query(`delete from ${INTERVIEWS_TABLE} where id = $1`, [id], client);

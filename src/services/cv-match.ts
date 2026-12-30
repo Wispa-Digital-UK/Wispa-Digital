@@ -7,6 +7,7 @@ import { scoreFound } from "@/lib/cv-score";
 import { query, queryOne, transaction } from "@/lib/db";
 import { ConflictError, NotFoundError } from "@/lib/errors";
 import { assertCan } from "@/lib/permissions";
+import { listedSql } from "@/models/archive";
 import { JOB_SCORING_TABLE, JOB_SCREENING_CRITERIA_TABLE, JOB_SCREENING_TABLE } from "@/models/hiring";
 import { JOB_APPLICATIONS_TABLE } from "@/models/inbox";
 import { BETTER_JOB_SQL, CURRENT_SCORING_SQL, CV_FACT_CORRECTIONS_TABLE, CV_JOB_MATCHES_TABLE, CV_SCREENING_TASKS_TABLE, CV_SCREENINGS_TABLE, CV_SKILL_COUNTS_TABLE, DISAGREES_SQL, OUTDATED_SQL, secondCheckSql, toCvScreening } from "@/models/screening";
@@ -47,7 +48,7 @@ export async function getCvMatch(actor: AdminActor, applicationId: string): Prom
         ) x) as screenings,
        (select json_build_object('id', o.id, 'name', o.name)
         from ${JOB_APPLICATIONS_TABLE} o left join ${CV_SCREENINGS_TABLE} n on n.application_id = o.id and n.latest
-        where o.job_id = a.job_id and o.status = 'new' and o.id <> a.id and o.joined_to is null
+        where o.job_id = a.job_id and o.status = 'new' and o.id <> a.id and ${listedSql("o")}
         order by coalesce(n.total, n.score) desc nulls last, ${secondCheckSql("o")} desc nulls last, o.created_at limit 1) as next
      from ${JOB_APPLICATIONS_TABLE} a
      left join ${JOB_SCREENING_TABLE} s on s.job_id = a.job_id

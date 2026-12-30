@@ -114,18 +114,21 @@ export async function activityFilterOptions(): Promise<ActivityFilterOptions> {
   return { entityTypes: values(entityTypes), actions: values(actions), actors: values(actors) };
 }
 
+/** What happened to candidates is kept, with who removed one for good: only a removal takes it away. */
+export const KEPT_ENTITIES: readonly string[] = ["job_application", "interview"];
+
 /** Removes one entry. Not itself logged: the log is what's being cleaned up. */
 export async function deleteActivity(actor: AdminActor, id: string): Promise<void> {
   assertCan(actor, "activity:delete");
-  const row = await queryOne<{ id: string }>(`delete from ${ACTIVITY_LOG_TABLE} where id = $1 returning id`, [id]);
+  const row = await queryOne<{ id: string }>(`delete from ${ACTIVITY_LOG_TABLE} where id = $1 and entity_type <> all($2) returning id`, [id, KEPT_ENTITIES]);
   if (!row) throw new NotFoundError();
 }
 
-/** Removes every entry, or only those about one kind of record. Returns how many went. */
+/** Removes every entry, or only those about one kind of record, but never a candidate's history. Returns how many went. */
 export async function clearActivity(actor: AdminActor, entityType: string | null): Promise<number> {
   assertCan(actor, "activity:delete");
   const rows = entityType
-    ? await query<{ id: string }>(`delete from ${ACTIVITY_LOG_TABLE} where entity_type = $1 returning id`, [entityType])
-    : await query<{ id: string }>(`delete from ${ACTIVITY_LOG_TABLE} returning id`);
+    ? await query<{ id: string }>(`delete from ${ACTIVITY_LOG_TABLE} where entity_type = $1 and entity_type <> all($2) returning id`, [entityType, KEPT_ENTITIES])
+    : await query<{ id: string }>(`delete from ${ACTIVITY_LOG_TABLE} where entity_type <> all($1) returning id`, [KEPT_ENTITIES]);
   return rows.length;
 }

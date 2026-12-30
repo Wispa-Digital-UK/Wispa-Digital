@@ -1,7 +1,7 @@
 import { ExternalLink, Mail, Phone } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { addApplicationNoteAction, deleteApplicationAction, deleteApplicationNoteAction, retryCandidateEmailAction } from "@/app/admin/(shell)/hiring/applicants/actions";
+import { addApplicationNoteAction, deleteApplicationNoteAction, retryCandidateEmailAction } from "@/app/admin/(shell)/hiring/applicants/actions";
 import { ActivityTimeline } from "@/components/admin/activity/ActivityTimeline";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { ApplicantStageProvider } from "@/components/admin/ats/ApplicantStageProvider";
@@ -13,6 +13,8 @@ import { StageLabel } from "@/components/admin/ats/StageLabel";
 import { StageOnly } from "@/components/admin/ats/StageOnly";
 import { StagePicker } from "@/components/admin/ats/StagePicker";
 import { EmailHistory } from "@/components/admin/email/EmailHistory";
+import { ArchiveButton } from "@/components/admin/hiring/ArchiveButton";
+import { ArchivedNotice } from "@/components/admin/hiring/ArchivedNotice";
 import { ApplicantInterviews } from "@/components/admin/hiring/ApplicantInterviews";
 import { CandidateEmailDialog } from "@/components/admin/hiring/CandidateEmailDialog";
 import { CandidateLinksList } from "@/components/admin/hiring/CandidateLinksList";
@@ -21,6 +23,7 @@ import { DepartmentChip } from "@/components/admin/hiring/DepartmentChip";
 import { DocumentList } from "@/components/admin/hiring/DocumentList";
 import { FeedbackList } from "@/components/admin/hiring/FeedbackList";
 import { RejectionReasonDialog } from "@/components/admin/hiring/RejectionReasonDialog";
+import { RemoveApplicantDialog } from "@/components/admin/hiring/RemoveApplicantDialog";
 import { ReopenDialog } from "@/components/admin/hiring/ReopenDialog";
 import { SourceSelect } from "@/components/admin/hiring/SourceSelect";
 import { WhatsAppButton } from "@/components/admin/hiring/WhatsAppButton";
@@ -29,7 +32,6 @@ import { NoteList } from "@/components/admin/notes/NoteList";
 import { OfferCard } from "@/components/admin/offers/OfferCard";
 import { SamePersonCard } from "@/components/admin/people/SamePersonCard";
 import { TalentPoolCard } from "@/components/admin/people/TalentPoolCard";
-import { ActionButton } from "@/components/admin/row-actions";
 import { DecisionBox } from "@/components/admin/scoring/DecisionBox";
 import { DecisionList } from "@/components/admin/scoring/DecisionList";
 import { CvMatchPanel } from "@/components/admin/screening/CvMatchPanel";
@@ -90,8 +92,12 @@ export default async function ApplicantProfilePage({ params, searchParams }: Pag
   if (!application) notFound();
   if (application.joinedTo) redirect(applicantHref(application.joinedTo));
 
-  const canEdit = can(actor, "applicants:edit");
-  const canDecide = can(actor, "applicants:decide");
+  // Someone archived is there to read. Restoring them comes before any change.
+  const open = !application.archivedAt;
+  const canEdit = open && can(actor, "applicants:edit");
+  const canDecide = open && can(actor, "applicants:decide");
+  const canArchive = can(actor, "applicants:decide");
+  const isAdmin = actor.role === "admin";
   const emailReady = canSendEmail();
   const status = application.status;
   const step = interviewStep(interviews, new Date());
@@ -100,7 +106,7 @@ export default async function ApplicantProfilePage({ params, searchParams }: Pag
   const opens = firstParam(query.email);
   const stageEmail = status === "rejected" ? undefined : stageEmails[status];
   const poolJobs = status === "talent_pool" && canDecide ? await listJobsFor(actor, id) : [];
-  const canSchedule = can(actor, "interviews:create");
+  const canSchedule = open && can(actor, "interviews:create");
   // Moved to Interviewing with nothing booked: ask for a time over WhatsApp first, else just say hello.
   const whatsapp = application.phone ? (
     <WhatsAppButton
@@ -147,6 +153,12 @@ export default async function ApplicantProfilePage({ params, searchParams }: Pag
           </div>
         }
       />
+
+      {application.archivedAt ? (
+        <div className="mb-5">
+          <ArchivedNotice applicationId={id} archivedAt={application.archivedAt} byName={application.archivedByName} canRestore={canArchive} />
+        </div>
+      ) : null}
 
       {/* On a phone the two columns become one list, with the stage right under the decision: cards further down come and go with it. */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -328,23 +340,26 @@ export default async function ApplicantProfilePage({ params, searchParams }: Pag
             <CardHeader title="Team notes" description={notes.length ? `${notes.length}` : undefined} />
             <CardBody className="grid gap-4">
               <NoteList notes={notes} actorId={actor.userId} canDeleteAny={actor.role === "admin"} deleteAction={deleteApplicationNoteAction} />
+              {!open && !notes.length ? <p className="text-sm text-ink-500">No notes.</p> : null}
               {canEdit ? <NoteForm action={addApplicationNoteAction.bind(null, id)} placeholder="Add a note for the team…" /> : null}
             </CardBody>
           </Card>
 
-          {can(actor, "applicants:delete") ? (
+          {(canArchive && open) || isAdmin ? (
             <Card>
-              <CardBody className="flex items-center justify-between gap-4">
-                <p className="text-xs text-ink-500">Deleting removes the application, its notes and the CV.</p>
-                <ActionButton
-                  action={deleteApplicationAction.bind(null, id)}
-                  variant="ghost"
-                  redirectTo={applicantsHref()}
-                  className="text-danger-600/80 hover:bg-danger-50 hover:text-danger-600"
-                  confirm={{ title: `Delete ${application.name}'s application?`, body: "The application, its notes, interviews and the CV will be permanently deleted." }}
-                >
-                  Delete
-                </ActionButton>
+              <CardBody className="grid gap-4">
+                {canArchive && open ? (
+                  <div className="flex items-center justify-between gap-4">
+                    <p className="text-xs text-ink-500">Archiving takes them off the lists. Everything is kept.</p>
+                    <ArchiveButton applicationId={id} archived={false} />
+                  </div>
+                ) : null}
+                {isAdmin ? (
+                  <div className="flex items-center justify-between gap-4">
+                    <p className="text-xs text-ink-500">Only when they ask us to, or for a mistake.</p>
+                    <RemoveApplicantDialog applicationId={id} name={application.name} others={samePerson.others} documents={documents.length} />
+                  </div>
+                ) : null}
               </CardBody>
             </Card>
           ) : null}

@@ -4,7 +4,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { atsStages } from "@/config/ats";
 import { formObject, runAction } from "@/lib/actions";
-import { applicantHref } from "@/lib/hiring-links";
+import { applicantHref, applicantsHref } from "@/lib/hiring-links";
 import { can } from "@/lib/permissions";
 import { screenSoon } from "@/lib/screen-soon";
 import { requireAdmin } from "@/lib/session";
@@ -17,6 +17,7 @@ import {
   candidateEmailSchema,
   keepUntilSchema,
   rejectionReasonSchema,
+  removalSchema,
 } from "@/lib/validations/hiring";
 import { applicationNoteSchema, applicationRatingSchema, applicationStatusSchema, candidateLinksSchema } from "@/lib/validations/inbox";
 import { decisionReasonSchema } from "@/lib/validations/scoring";
@@ -25,7 +26,6 @@ import {
   addApplicationNote,
   bulkSetApplicationStatus,
   deleteApplicationNote,
-  deleteApplications,
   getApplication,
   getApplicationCvPreviewUrl,
   getApplicationCvUrl,
@@ -38,6 +38,7 @@ import {
   setRejectionReason,
   undoLastMove,
 } from "@/services/applicants";
+import { archiveApplicants, removeApplicant, restoreApplicants } from "@/services/applicant-archive";
 import { getCvMatch, setCandidateLinks } from "@/services/cv-match";
 import { draftCandidateEmail, retryApplicantEmail, sendCandidateEmail } from "@/services/candidate-emails";
 import { applyAgain, setKeepUntil, suggestForJob } from "@/services/talent-pool";
@@ -64,7 +65,18 @@ export async function loadApplicantAction(id: string): Promise<ApplicantRecord |
     getApplicationCvUrl(actor, application).catch(() => null),
     getApplicationCvPreviewUrl(actor, application).catch(() => null),
   ]);
-  return { application, notes, cvUrl, cvPreviewUrl, match, canEdit: can(actor, "applicants:edit"), canDecide: can(actor, "applicants:decide"), canSchedule: can(actor, "interviews:create") };
+  const open = !application.archivedAt;
+  return {
+    application,
+    notes,
+    cvUrl,
+    cvPreviewUrl,
+    match,
+    canEdit: open && can(actor, "applicants:edit"),
+    canDecide: open && can(actor, "applicants:decide"),
+    canSchedule: open && can(actor, "interviews:create"),
+    canArchive: can(actor, "applicants:decide"),
+  };
 }
 
 /** Until when someone in the Talent Pool agreed to be kept; empty clears it. */
@@ -137,11 +149,20 @@ export async function bulkSetStatusAction(ids: unknown, status: unknown, reason?
   });
 }
 
-export async function bulkDeleteAction(ids: unknown): Promise<ActionResult> {
+/** Takes people off the lists. Everything about them is kept. */
+export async function archiveApplicantsAction(ids: unknown): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await requireAdmin();
-    const deleted = await deleteApplications(actor, applicantIdsSchema.parse(ids));
-    return { ok: true, message: `Deleted ${plural(deleted, "application")}.` };
+    const archived = await archiveApplicants(actor, applicantIdsSchema.parse(ids));
+    return { ok: true, message: archived ? `Archived ${plural(archived, "applicant")}. Everything is kept.` : "They were already archived." };
+  });
+}
+
+export async function restoreApplicantsAction(ids: unknown): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await requireAdmin();
+    const restored = await restoreApplicants(actor, applicantIdsSchema.parse(ids));
+    return { ok: true, message: restored ? `Restored ${plural(restored, "applicant")}.` : "They weren’t archived." };
   });
 }
 
@@ -217,11 +238,12 @@ export async function deleteApplicationNoteAction(noteId: string): Promise<Actio
   });
 }
 
-export async function deleteApplicationAction(id: string): Promise<ActionResult> {
+/** Removes one person for good, for an admin who gave a reason and typed the name. Back to the list after. */
+export async function removeApplicantAction(id: string, _state: ActionState, formData: FormData): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await requireAdmin();
-    await deleteApplications(actor, [parseId(id)]);
-    return { ok: true };
+    await removeApplicant(actor, parseId(id), removalSchema.parse(formObject(formData)));
+    redirect(applicantsHref());
   });
 }
 

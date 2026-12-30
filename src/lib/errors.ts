@@ -47,6 +47,11 @@ export function isCheckViolation(error: unknown): boolean {
   return typeof error === "object" && error !== null && (error as PgError).code === "23514";
 }
 
+/** Postgres undefined_column (42703): the database is waiting for an update. */
+export function isUndefinedColumn(error: unknown): boolean {
+  return typeof error === "object" && error !== null && (error as PgError).code === "42703";
+}
+
 /** Rethrows a unique violation as a ConflictError on `field`. */
 export function rethrowUnique(error: unknown, field: string, message: string): never {
   if (isUniqueViolation(error)) throw new ConflictError(message, field);

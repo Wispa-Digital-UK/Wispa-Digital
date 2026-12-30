@@ -3,6 +3,7 @@ import { atsStages } from "@/config/ats";
 import { query, transaction } from "@/lib/db";
 import { applicantHref, applicantsHref, interviewHref } from "@/lib/hiring-links";
 import { plural } from "@/lib/text";
+import { listedSql } from "@/models/archive";
 import { JOB_OPENINGS_TABLE } from "@/models/content";
 import { INTERVIEW_FEEDBACK_TABLE, INTERVIEW_PARTICIPANTS_TABLE, INTERVIEWS_TABLE } from "@/models/hiring";
 import { JOB_APPLICATIONS_TABLE } from "@/models/inbox";
@@ -64,7 +65,7 @@ async function remindStages(client: Queryable): Promise<number> {
 async function remindFeedback(client: Queryable): Promise<number> {
   const rows = await query<LateFeedbackRow>(
     `with late as (
-       select i.id from ${INTERVIEWS_TABLE} i join ${JOB_APPLICATIONS_TABLE} a on a.id = i.application_id and a.status = 'interviewing'
+       select i.id from ${INTERVIEWS_TABLE} i join ${JOB_APPLICATIONS_TABLE} a on a.id = i.application_id and a.status = 'interviewing' and ${listedSql("a")}
        where i.feedback_reminded_at is null and i.status not in ('cancelled', 'no_show')
          and i.ends_at < now() - make_interval(days => ${limitSql("feedback")}::int) and i.ends_at > now() - interval '${FEEDBACK_DAYS_BACK} days'
          and exists (select 1 from ${INTERVIEW_PARTICIPANTS_TABLE} p where p.interview_id = i.id

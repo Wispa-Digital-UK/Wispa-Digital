@@ -5,9 +5,10 @@ import { ConflictError, NotFoundError } from "@/lib/errors";
 import { COMING_UP_SQL } from "@/lib/interviews";
 import { assertCan } from "@/lib/permissions";
 import { downloadObject, privateBucket } from "@/lib/storage";
+import { archivedSql, listedSql } from "@/models/archive";
 import { APPLICANT_MATCHES_TABLE, INTERVIEWS_TABLE, OFFERS_TABLE } from "@/models/hiring";
 import { JOB_APPLICATIONS_TABLE } from "@/models/inbox";
-import { LOOK_ALIKE_SQL, nameKeySql, phoneKeySql, samePersonSql, TO_ASK_SQL } from "@/models/people";
+import { LOOK_ALIKE_SQL, nameKeySql, OTHER_APPLICATIONS_SQL, phoneKeySql, samePersonSql, TO_ASK_SQL } from "@/models/people";
 import { CV_SCREENINGS_TABLE } from "@/models/screening";
 import { logActivity } from "@/services/activity-log";
 import { refreshGroupScores } from "@/services/cv-results";
@@ -45,7 +46,7 @@ export async function rememberCvFile(applicationId: string): Promise<void> {
 export async function joinIfSamePerson(client: Queryable, applicationId: string): Promise<{ id: string; name: string } | null> {
   const head = await queryOne<{ id: string; name: string }>(
     `select b.id, b.name from ${JOB_APPLICATIONS_TABLE} a join ${JOB_APPLICATIONS_TABLE} b
-       on b.id <> a.id and b.job_id is not distinct from a.job_id and b.joined_to is null and b.status in ('new', 'shortlisted', 'waitlist', 'interviewing')
+       on b.id <> a.id and b.job_id is not distinct from a.job_id and ${listedSql("b")} and b.status in ('new', 'shortlisted', 'waitlist', 'interviewing')
        and ${samePersonSql("a", "b")}
      where a.id = $1 order by b.created_at limit 1 for update of b`,
     [applicationId],
@@ -116,11 +117,8 @@ export async function getSamePerson(actor: AdminActor, applicationId: string): P
        where (a.id = $1 or a.joined_to = $1) and a.cv_path is not null order by a.created_at`,
       [applicationId],
     ),
-    query<{ id: string; job_title: string; status: ApplicationStatus; created_at: Date }>(
-      `select b.id, b.job_title, b.status, b.created_at from ${JOB_APPLICATIONS_TABLE} a
-       join ${JOB_APPLICATIONS_TABLE} b on b.id <> a.id and b.joined_to is null
-       left join ${APPLICANT_MATCHES_TABLE} m on m.first_id = least(a.id, b.id) and m.second_id = greatest(a.id, b.id)
-       where a.id = $1 and coalesce(m.same_person, b.job_id is distinct from a.job_id and ${samePersonSql("a", "b")} or b.copied_from = a.id or a.copied_from = b.id)
+    query<{ id: string; job_title: string; status: ApplicationStatus; archived: boolean; created_at: Date }>(
+      `select b.id, b.job_title, b.status, ${archivedSql("b")} as archived, b.created_at ${OTHER_APPLICATIONS_SQL}
        order by b.created_at desc limit 20`,
       [applicationId],
     ),
@@ -128,7 +126,7 @@ export async function getSamePerson(actor: AdminActor, applicationId: string): P
   ]);
   return {
     files: files.map((row): PersonFile => ({ applicationId: row.id, filename: row.cv_filename, createdAt: row.created_at, total: row.total, used: row.used, joined: row.joined })),
-    others: others.map((row): OtherApplication => ({ id: row.id, jobTitle: row.job_title, status: row.status, createdAt: row.created_at })),
+    others: others.map((row): OtherApplication => ({ id: row.id, jobTitle: row.job_title, status: row.status, archived: row.archived, createdAt: row.created_at })),
     toAsk: ask?.total ?? 0,
   };
 }

@@ -1,3 +1,4 @@
+import { REMOVAL_REASONS } from "@/types/hiring";
 import { z } from "zod";
 import { stageLimits } from "@/config/hiring";
 import { employmentTypes, values, workModes } from "@/config/options";
@@ -117,6 +118,18 @@ export const applicantFiltersSchema = z.object({
   /** Only people who have waited past their stage’s time limit. */
   late: z.literal("yes").optional().catch(undefined),
   sort: z.enum(APPLICANT_SORTS).optional().catch(undefined),
+  /** A skill their CV shows, for CVs that were checked. */
+  skill: filterText,
+  /** The year they applied in. */
+  year: z.coerce.number().int().min(2000).max(2100).optional().catch(undefined),
+  /** Archived people are left out unless asked for: only them, or everyone. */
+  archived: z.enum(["only", "all"]).optional().catch(undefined),
+});
+
+/** Removing someone for good. The service checks the name against the application's. */
+export const removalSchema = z.object({
+  reason: z.enum(REMOVAL_REASONS, "Pick why they are removed."),
+  name: requiredText("Their name", 200),
 });
 
 /** The applicants picked for a bulk action. */

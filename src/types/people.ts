@@ -54,6 +54,7 @@ export interface OtherApplication {
   id: string;
   jobTitle: string;
   status: ApplicationStatus;
+  archived: boolean;
   createdAt: Date;
 }
 

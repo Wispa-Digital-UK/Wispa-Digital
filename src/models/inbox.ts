@@ -75,6 +75,8 @@ export const toApplication = (row: ApplicationRow): Application => ({
   withdrawnFrom: row.withdrawn_from ?? null,
   keepUntil: row.keep_until_day ?? null,
   joinedTo: row.joined_to,
+  archivedAt: row.archived_at ?? null,
+  archivedByName: row.archived_by_name ?? null,
   copiedFrom: row.copied_from ?? null,
   departmentId: row.department_id ?? null,
   departmentName: row.department_name ?? null,

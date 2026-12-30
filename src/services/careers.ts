@@ -13,6 +13,7 @@ import { assertCan } from "@/lib/permissions";
 import { cacheTags } from "@/lib/revalidate";
 import { createSignedUpload, objectExists, privateBucket } from "@/lib/storage";
 import { plural } from "@/lib/text";
+import { listedSql } from "@/models/archive";
 import { JOB_COLUMNS, JOB_FROM, JOB_OPENINGS_TABLE, PUBLIC_JOB_SQL, toJobOpening } from "@/models/content";
 import { DEPARTMENTS_TABLE } from "@/models/hiring";
 import { JOB_APPLICATIONS_TABLE } from "@/models/inbox";
@@ -180,8 +181,8 @@ export async function listJobs(actor: AdminActor, filters: JobFilters = {}): Pro
          from ${JOB_OPENINGS_TABLE}
        )
        select ${JOB_COLUMNS}, r.position, r.total,
-         (select count(*)::int from ${JOB_APPLICATIONS_TABLE} a where a.job_id = j.id and a.joined_to is null) as application_count,
-         (select count(*)::int from ${JOB_APPLICATIONS_TABLE} a where a.job_id = j.id and a.status = 'new' and a.joined_to is null) as new_application_count,
+         (select count(*)::int from ${JOB_APPLICATIONS_TABLE} a where a.job_id = j.id and ${listedSql("a")}) as application_count,
+         (select count(*)::int from ${JOB_APPLICATIONS_TABLE} a where a.job_id = j.id and a.status = 'new' and ${listedSql("a")}) as new_application_count,
          (select count(*)::int from ${JOB_APPLICATIONS_TABLE} a where a.job_id = j.id and a.hiring_progress = 'hired') as hired_count
        from ${JOB_FROM} join ranked r on r.id = j.id
        ${listWhere}
@@ -206,18 +207,18 @@ export async function listJobLocations(actor: AdminActor): Promise<string[]> {
   return rows.map((row) => row.location);
 }
 
-/** Every job by title, for the applicant board's job filter. */
+/** Every job by title, closed ones last, for the applicant board's job filter. */
 export async function listJobOptions(actor: AdminActor): Promise<EntityOption[]> {
   assertCan(actor, "applicants:view");
-  const rows = await query<{ id: string; title: string }>(`select id, title from ${JOB_OPENINGS_TABLE} order by title`);
-  return rows.map((row) => ({ id: row.id, label: row.title }));
+  const rows = await query<{ id: string; title: string; status: JobStatus }>(`select id, title, status from ${JOB_OPENINGS_TABLE} order by status = 'closed', title`);
+  return rows.map((row) => ({ id: row.id, label: row.status === "closed" ? `${row.title} (closed)` : row.title }));
 }
 
 async function readJob(id: string, client?: Queryable): Promise<JobOpening | null> {
   const row = await queryOne<JobOpeningRow>(
     `select ${JOB_COLUMNS},
-       (select count(*)::int from ${JOB_APPLICATIONS_TABLE} a where a.job_id = j.id and a.joined_to is null) as application_count,
-       (select count(*)::int from ${JOB_APPLICATIONS_TABLE} a where a.job_id = j.id and a.status = 'new' and a.joined_to is null) as new_application_count,
+       (select count(*)::int from ${JOB_APPLICATIONS_TABLE} a where a.job_id = j.id and ${listedSql("a")}) as application_count,
+       (select count(*)::int from ${JOB_APPLICATIONS_TABLE} a where a.job_id = j.id and a.status = 'new' and ${listedSql("a")}) as new_application_count,
        (select count(*)::int from ${JOB_APPLICATIONS_TABLE} a where a.job_id = j.id and a.hiring_progress = 'hired') as hired_count
      from ${JOB_FROM} where j.id = $1`,
     [id],

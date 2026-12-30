@@ -2,6 +2,7 @@ import "server-only";
 import { DEADLINE_SOON_DAYS, OVERVIEW_LIST_SIZE, QUIET_JOB_DAYS } from "@/config/hiring";
 import { query, queryOne } from "@/lib/db";
 import { assertCan } from "@/lib/permissions";
+import { archivedSql, listedSql } from "@/models/archive";
 import { JOB_COLUMNS, JOB_FROM, JOB_OPENINGS_TABLE, toJobOpening } from "@/models/content";
 import { COMING_UP_SQL } from "@/lib/interviews";
 import { DEPARTMENTS_TABLE, INTERVIEWS_TABLE, OFFERS_TABLE } from "@/models/hiring";
@@ -67,7 +68,7 @@ export async function getApplicantOverview(actor: AdminActor): Promise<Applicant
          exists (select 1 from ${CV_SCREENING_TASKS_TABLE} t where t.application_id = a.id and t.status in ('queued', 'checking')) as queued,
          exists (select 1 from ${INTERVIEWS_TABLE} i where i.application_id = a.id and ${COMING_UP_SQL}) as booked,
          ${LATE_SQL} as late
-       from ${JOB_APPLICATIONS_TABLE} a where a.joined_to is null
+       from ${JOB_APPLICATIONS_TABLE} a where ${listedSql("a")}
      ) a`,
   );
   if (!row) throw new Error("Applicant overview returned no row");
@@ -83,7 +84,7 @@ export async function getJobNumbers(actor: AdminActor, jobId: string | null): Pr
        select j.id, j.positions_count from ${JOB_OPENINGS_TABLE} j where $1::uuid is null or j.id = $1
        order by j.status = 'open' desc, (select count(*) from ${JOB_APPLICATIONS_TABLE} a where a.job_id = j.id) desc limit 1
      ), people as (
-       select a.status, a.hiring_progress, r.total, ${SUGGESTION_SQL} as suggestion, ${DISAGREES_SQL} as disagrees
+       select a.status, a.hiring_progress, ${archivedSql("a")} as archived, r.total, ${SUGGESTION_SQL} as suggestion, ${DISAGREES_SQL} as disagrees
        from job join ${JOB_APPLICATIONS_TABLE} a on a.job_id = job.id and a.joined_to is null
        left join ${CV_SCREENINGS_TABLE} r on r.application_id = a.id and r.latest
        left join ${CV_SCREENING_TASKS_TABLE} t on t.application_id = a.id
@@ -92,9 +93,9 @@ export async function getJobNumbers(actor: AdminActor, jobId: string | null): Pr
        (select count(*)::int from ${JOB_APPLICATIONS_TABLE} a where a.job_id = (select id from job) and a.cv_path is not null) as files,
        count(*)::int as people, ${SUGGESTIONS.map(scored).join(", ")},
        count(*) filter (where disagrees)::int as disagree, count(*) filter (where total is null)::int as unscored, round(avg(total), 1)::float8 as average,
-       count(*) filter (where status = 'new')::int as waiting,
-       count(*) filter (where status = 'interviewing')::int as interviewing,
-       count(*) filter (where hiring_progress in ('offer_pending', 'offer_sent', 'offer_accepted'))::int as "atOffer",
+       count(*) filter (where status = 'new' and not archived)::int as waiting,
+       count(*) filter (where status = 'interviewing' and not archived)::int as interviewing,
+       count(*) filter (where hiring_progress in ('offer_pending', 'offer_sent', 'offer_accepted') and not archived)::int as "atOffer",
        count(*) filter (where hiring_progress = 'hired')::int as hired,
        greatest((select positions_count from job) - count(*) filter (where hiring_progress = 'hired'), 0)::int as left
      from people having (select id from job) is not null`,
@@ -115,7 +116,7 @@ export async function getDepartmentHiring(actor: AdminActor): Promise<Department
        count(a.id) filter (where a.status = 'selected')::int as selected
      from ${DEPARTMENTS_TABLE} d
      join ${JOB_OPENINGS_TABLE} j on j.department_id = d.id
-     left join ${JOB_APPLICATIONS_TABLE} a on a.job_id = j.id and a.joined_to is null
+     left join ${JOB_APPLICATIONS_TABLE} a on a.job_id = j.id and ${listedSql("a")}
      group by d.id
      order by count(a.id) desc, count(distinct j.id) filter (where j.status = 'open') desc, lower(d.name)`,
   );
