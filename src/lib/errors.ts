@@ -52,6 +52,11 @@ export function isUndefinedColumn(error: unknown): boolean {
   return typeof error === "object" && error !== null && (error as PgError).code === "42703";
 }
 
+/** Postgres undefined_table (42P01): the same, for a whole table. */
+export function isUndefinedTable(error: unknown): boolean {
+  return typeof error === "object" && error !== null && (error as PgError).code === "42P01";
+}
+
 /** Rethrows a unique violation as a ConflictError on `field`. */
 export function rethrowUnique(error: unknown, field: string, message: string): never {
   if (isUniqueViolation(error)) throw new ConflictError(message, field);

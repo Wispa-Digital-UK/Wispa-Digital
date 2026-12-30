@@ -1,3 +1,4 @@
+import type { DriveTrace } from "@/types/drive";
 import type { OtherApplication } from "@/types/people";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -635,6 +636,11 @@ export interface RemoveApplicantDialogProps {
   others: Pick<OtherApplication, "id" | "jobTitle">[];
   /** How many HR documents are tied to them. */
   documents: number;
+  /** Their CVs in Google Drive, in every account, and those of their other applications. */
+  copies: DriveTrace[];
+  otherCopies: DriveTrace[];
+  /** Whether there is a Google Drive backup at all: its lists name everyone. */
+  inDrive: boolean;
 }
 
 export interface CandidateEmailDialogProps {

@@ -13,6 +13,7 @@ import { StageLabel } from "@/components/admin/ats/StageLabel";
 import { StageOnly } from "@/components/admin/ats/StageOnly";
 import { StagePicker } from "@/components/admin/ats/StagePicker";
 import { EmailHistory } from "@/components/admin/email/EmailHistory";
+import { DriveCopyLine } from "@/components/admin/drive/DriveCopyLine";
 import { ArchiveButton } from "@/components/admin/hiring/ArchiveButton";
 import { ArchivedNotice } from "@/components/admin/hiring/ArchivedNotice";
 import { ApplicantInterviews } from "@/components/admin/hiring/ApplicantInterviews";
@@ -55,6 +56,8 @@ import { idSchema } from "@/lib/validations/common";
 import { getApplicantHistory, getApplication, listApplicationNotes, listDecisions } from "@/services/applicants";
 import { listApplicantEmails } from "@/services/candidate-emails";
 import { getCvMatch } from "@/services/cv-match";
+import { listCopiesOf } from "@/services/drive-removal";
+import { getCopyNote } from "@/services/drive-status";
 import { getSamePerson } from "@/services/duplicates";
 import { getHiringSettings } from "@/services/hiring-settings";
 import { listApplicantDocuments } from "@/services/hr-documents";
@@ -65,6 +68,9 @@ import { getBillingSender } from "@/services/site-settings";
 
 export const metadata: Metadata = { title: "Applicant" };
 
+/** Removing someone also takes their files out of Google Drive, which can take a while. */
+export const maxDuration = 300;
+
 /**
  * One candidate, everything in one place: the suggestion and the decision first, then interviews and feedback, files,
  * emails, notes and history.
@@ -74,7 +80,7 @@ export default async function ApplicantProfilePage({ params, searchParams }: Pag
   const [{ id }, query] = await Promise.all([params, searchParams]);
   if (!idSchema.safeParse(id).success) notFound();
   const canSeeFeedback = can(actor, "interviews:view");
-  const [application, notes, history, emails, interviews, feedback, documents, sender, match, decisions, samePerson, offers, settings] = await Promise.all([
+  const [application, notes, history, emails, interviews, feedback, documents, sender, match, decisions, samePerson, offers, settings, copyNote, copies] = await Promise.all([
     getApplication(actor, id),
     listApplicationNotes(actor, id),
     getApplicantHistory(actor, id),
@@ -88,10 +94,14 @@ export default async function ApplicantProfilePage({ params, searchParams }: Pag
     getSamePerson(actor, id),
     getOfferPanel(actor, id),
     getHiringSettings(),
+    getCopyNote(actor, id),
+    actor.role === "admin" ? listCopiesOf(actor, [id]) : Promise.resolve([]),
   ]);
   if (!application) notFound();
   if (application.joinedTo) redirect(applicantHref(application.joinedTo));
 
+  // For the removal dialog: their other applications' copies go too when they asked for it.
+  const otherCopies = actor.role === "admin" && samePerson.others.length ? await listCopiesOf(actor, samePerson.others.map((other) => other.id)) : [];
   // Someone archived is there to read. Restoring them comes before any change.
   const open = !application.archivedAt;
   const canEdit = open && can(actor, "applicants:edit");
@@ -270,6 +280,7 @@ export default async function ApplicantProfilePage({ params, searchParams }: Pag
                   </a>
                 ) : null}
               </div>
+              {application.cvPath && copyNote ? <DriveCopyLine copy={copyNote} /> : null}
               <CandidateLinksList applicationId={id} links={linksOf(application, match?.screenings[0]?.scored?.result.profile)} canEdit={canEdit} />
               {application.screeningAnswers.length ? (
                 <div>
@@ -357,7 +368,7 @@ export default async function ApplicantProfilePage({ params, searchParams }: Pag
                 {isAdmin ? (
                   <div className="flex items-center justify-between gap-4">
                     <p className="text-xs text-ink-500">Only when they ask us to, or for a mistake.</p>
-                    <RemoveApplicantDialog applicationId={id} name={application.name} others={samePerson.others} documents={documents.length} />
+                    <RemoveApplicantDialog applicationId={id} name={application.name} others={samePerson.others} documents={documents.length} copies={copies} otherCopies={otherCopies} inDrive={copyNote !== null} />
                   </div>
                 ) : null}
               </CardBody>

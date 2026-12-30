@@ -1,5 +1,6 @@
 import { Trash2 } from "lucide-react";
 import { removeApplicantAction } from "@/app/admin/(shell)/hiring/applicants/actions";
+import { DriveTraceList } from "@/components/admin/drive/DriveTraceList";
 import { SelectField, TextField } from "@/components/admin/fields";
 import { FormDialog } from "@/components/admin/projects/FormDialog";
 import { removalReasons } from "@/config/hiring";
@@ -7,7 +8,7 @@ import { plural } from "@/lib/text";
 import { REMOVAL_REASONS, type RemoveApplicantDialogProps } from "@/types/hiring";
 
 /** Removes one person for good, with why and their name typed. Shows what else of theirs goes, and what doesn't. */
-export function RemoveApplicantDialog({ applicationId, name, others, documents }: RemoveApplicantDialogProps) {
+export function RemoveApplicantDialog({ applicationId, name, others, documents, copies, otherCopies, inDrive }: RemoveApplicantDialogProps) {
   return (
     <FormDialog
       action={removeApplicantAction.bind(null, applicationId)}
@@ -32,6 +33,19 @@ export function RemoveApplicantDialog({ applicationId, name, others, documents }
               <li key={other.id}>{other.jobTitle}</li>
             ))}
           </ul>
+        </div>
+      ) : null}
+      {inDrive ? (
+        <div className="grid gap-2 rounded-xl bg-ink-950/[0.03] px-4 py-3 text-sm text-ink-800">
+          <p>{copies.length ? "These copies in Google Drive are deleted too:" : "None of their CVs are in Google Drive."}</p>
+          {copies.length ? <DriveTraceList traces={copies} /> : null}
+          {otherCopies.length ? (
+            <>
+              <p>And if they asked for it, these from their other applications:</p>
+              <DriveTraceList traces={otherCopies} />
+            </>
+          ) : null}
+          <p className="text-[13px] text-ink-600">The candidate list and the weekly exports are made again without them, and all the older exports are deleted.</p>
         </div>
       ) : null}
       {documents ? (

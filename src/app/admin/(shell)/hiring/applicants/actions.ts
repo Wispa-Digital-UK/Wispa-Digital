@@ -41,6 +41,7 @@ import {
 import { archiveApplicants, removeApplicant, restoreApplicants } from "@/services/applicant-archive";
 import { getCvMatch, setCandidateLinks } from "@/services/cv-match";
 import { draftCandidateEmail, retryApplicantEmail, sendCandidateEmail } from "@/services/candidate-emails";
+import { DRIVE_SECTION, removeFromDriveNow } from "@/services/drive-backup";
 import { applyAgain, setKeepUntil, suggestForJob } from "@/services/talent-pool";
 import type { ActionResult, ActionState } from "@/types/actions";
 import type { ApplicantRecord } from "@/types/admin";
@@ -242,8 +243,9 @@ export async function deleteApplicationNoteAction(noteId: string): Promise<Actio
 export async function removeApplicantAction(id: string, _state: ActionState, formData: FormData): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await requireAdmin();
-    await removeApplicant(actor, parseId(id), removalSchema.parse(formObject(formData)));
-    redirect(applicantsHref());
+    const { inDrive } = await removeApplicant(actor, parseId(id), removalSchema.parse(formObject(formData)));
+    // They are gone from the portal by now, so trouble with Google is shown where what is left is listed.
+    redirect(inDrive && !(await removeFromDriveNow(actor.userId)).done ? DRIVE_SECTION : applicantsHref());
   });
 }
 

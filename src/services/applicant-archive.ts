@@ -13,6 +13,7 @@ import { OTHER_APPLICATIONS_SQL } from "@/models/people";
 import { ACTIVITY_LOG_TABLE, NOTIFICATIONS_TABLE } from "@/models/system";
 import { logActivity } from "@/services/activity-log";
 import { releaseCalBookings } from "@/services/cal-interviews";
+import { askDriveRemoval } from "@/services/drive-removal";
 import type { AdminActor } from "@/types/auth";
 import type { ArchivableRow } from "@/types/hiring";
 import type { RemovalInput } from "@/types/validations";
@@ -71,10 +72,11 @@ export const restoreApplicants = (actor: AdminActor, ids: string[]) => setArchiv
  * Removes one person for good: the CV files, scores, notes, interviews, emails and history. When they asked for it, their
  * applications for other jobs go too; a mistake is only the one. Admins only, with the name typed. If a file can't be
  * removed, nothing is, so it can be tried again. What stays is who did it, when and why, without the person's details.
+ * Returns whether the Google Drive backup has something of theirs, which the caller has removed next.
  */
-export async function removeApplicant(actor: AdminActor, id: string, { reason, name }: RemovalInput): Promise<void> {
+export async function removeApplicant(actor: AdminActor, id: string, { reason, name }: RemovalInput): Promise<{ inDrive: boolean }> {
   if (actor.role !== "admin") throw new PermissionError("Only an admin can remove someone for good.");
-  const bookings = await transaction(async (client) => {
+  const { bookings, inDrive } = await transaction(async (client) => {
     const person = await queryOne<{ name: string; joined_to: string | null }>(`select name, joined_to from ${JOB_APPLICATIONS_TABLE} where id = $1 for update`, [id], client);
     if (!person) throw new NotFoundError();
     if (person.joined_to) throw new ConflictError("This CV is part of another application. Open that one instead.");
@@ -95,6 +97,8 @@ export async function removeApplicant(actor: AdminActor, id: string, { reason, n
     );
     const interviewIds = interviews.map((row) => row.id);
 
+    // Written down before they go, so their copies in Google Drive can still be found.
+    const inDrive = await askDriveRemoval(client, ids);
     // These only point at the application, so they wouldn't go with it.
     await query(`delete from ${EMAIL_LOG_TABLE} where application_id = any($1::uuid[]) or interview_id = any($2::uuid[])`, [ids, interviewIds], client);
     await query(`delete from ${ACTIVITY_LOG_TABLE} where (entity_type = '${ENTITY}' and entity_id = any($1::text[])) or metadata->>'applicationId' = any($1::text[])`, [ids], client);
@@ -114,7 +118,8 @@ export async function removeApplicant(actor: AdminActor, id: string, { reason, n
       console.error("[applicants] a removal stopped: its files couldn't be deleted", error);
       throw new ConflictError("The CV file couldn’t be deleted just now, so nothing was removed. Try again in a minute.");
     });
-    return interviews.flatMap((row) => (row.uid ? [row.uid] : []));
+    return { bookings: interviews.flatMap((row) => (row.uid ? [row.uid] : [])), inDrive };
   });
   if (bookings.length) await releaseCalBookings(bookings);
+  return { inDrive };
 }
