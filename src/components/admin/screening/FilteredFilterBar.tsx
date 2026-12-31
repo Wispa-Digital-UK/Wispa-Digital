@@ -17,7 +17,7 @@ const YEARS = [1, 2, 3, 5, 7, 10];
 export function FilteredFilterBar({ filters, departments, jobs, resetHref }: FilteredFilterBarProps) {
   const { view, ...rest } = filters;
   const active = Object.values(rest).some((value) => value !== undefined);
-  const more = Boolean(filters.department || filters.years || filters.skill || filters.status || filters.from || filters.to);
+  const more = Boolean(filters.department || filters.years || filters.skill || filters.status || filters.disagree || filters.from || filters.to);
   return (
     <FilterForm
       action={hiringPaths.filtered}
@@ -94,6 +94,15 @@ export function FilteredFilterBar({ filters, departments, jobs, resetHref }: Fil
                 {atsStages[status].label}
               </option>
             ))}
+          </Select>
+        </div>
+        <div>
+          <label htmlFor="filtered-disagree" className={labelClass}>
+            Our two checks
+          </label>
+          <Select id="filtered-disagree" name="disagree" defaultValue={filters.disagree ?? ""}>
+            <option value="">Agree or not</option>
+            <option value="yes">Disagree: read these yourself</option>
           </Select>
         </div>
         <AppliedDates from={filters.from} to={filters.to} today={todayIn()} labelClass={labelClass} />

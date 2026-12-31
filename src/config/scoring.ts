@@ -50,7 +50,7 @@ export const skillPlaces: Record<SkillPlace, { label: string; tone: BadgeTone }>
 /** The report's tabs, named as its Excel sheets. */
 export const reportViews: Record<ReportView, { label: string; hint: string }> = {
   summary: { label: "Summary", hint: "This job’s numbers and its best ten." },
-  evaluation: { label: "Candidate Evaluation", hint: "Everyone scored, best first. Equal scores are in the order people applied. Scroll sideways for the rest. Location or a link missing? Open the person’s name to fill it in." },
+  evaluation: { label: "Candidate Evaluation", hint: "Everyone scored, best first. Equal scores: the CV closer to the job text comes first, then who applied first. Scroll sideways for the rest. Location or a link missing? Open the person’s name to fill it in." },
   matrix: { label: "JD Skill Matrix", hint: "Which skills each CV shows. ✗ means not found in the CV, not that they can’t do it." },
   rubric: { label: "Scoring Rubric", hint: "How the points are given, from this job’s scoring setup." },
   duplicates: { label: "Duplicates Log", hint: "People who sent more than one CV." },
@@ -95,6 +95,9 @@ const skill = (name: string, points: number, words: string, flags = ""): Scoring
 
 const category = (key: string, name: string, reportName: string, points: number, skills: ScoringSkill[], from: ScoredFrom = "skills"): ScoringCategory => ({ key, name, reportName, points, from, skills });
 
+/** Where the second check disagrees with the score, for a setup that doesn't say: those from before it had these limits. */
+export const secondCheckLimits = { acceptMatch: 50, rejectMatch: 50 };
+
 /** What a new setup starts from: the limits and rules most jobs keep, and no skills. */
 export const blankSetup: ScoringSetup = {
   categories: [
@@ -119,6 +122,7 @@ export const blankSetup: ScoringSetup = {
   holdFrom: 70,
   maxYears: null,
   listedCredit: 60,
+  ...secondCheckLimits,
 };
 
 /** The ready-made setup for an AI trainee. HR can change every part of it. */

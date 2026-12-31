@@ -1,13 +1,15 @@
 import "server-only";
 import { PREVIEW_CVS } from "@/config/scoring";
+import { CV_READERS } from "@/config/screening";
 import { todayIn } from "@/lib/dates";
 import { query } from "@/lib/db";
 import { ConflictError } from "@/lib/errors";
+import { inParallel } from "@/lib/parallel";
 import { assertCan } from "@/lib/permissions";
 import { setupProblems } from "@/lib/scoring-setup";
 import { JOB_APPLICATIONS_TABLE } from "@/models/inbox";
 import { CORRECTIONS_SQL } from "@/services/cv-results";
-import { checkCv, inParallel, READERS } from "@/services/cv-screening";
+import { checkCv } from "@/services/cv-screening";
 import type { AdminActor } from "@/types/auth";
 import type { ScoringSetup } from "@/types/models/scoring";
 import type { ScoringPreview } from "@/types/scoring";
@@ -31,7 +33,7 @@ export async function previewScoring(actor: AdminActor, jobId: string, setup: Sc
   );
   const today = todayIn();
   const preview: ScoringPreview = { counts: { accept: 0, waitlist: 0, over_experienced: 0, reject: 0, check: 0 }, checked: 0, unread: 0, total: rows[0]?.total ?? 0 };
-  for (const outcome of await inParallel(rows, READERS, (row) => checkCv({ ...row, setup }, today))) {
+  for (const outcome of await inParallel(rows, CV_READERS, (row) => checkCv({ ...row, setup }, today))) {
     if (outcome.kind !== "scored") preview.unread += 1;
     else {
       preview.checked += 1;

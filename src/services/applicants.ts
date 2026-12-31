@@ -16,7 +16,7 @@ import { JOB_OPENINGS_TABLE } from "@/models/content";
 import { EMAIL_LOG_TABLE } from "@/models/email";
 import { DEPARTMENTS_TABLE, HR_DOCUMENTS_TABLE, INTERVIEW_FEEDBACK_TABLE, INTERVIEWS_TABLE, OFFERS_TABLE } from "@/models/hiring";
 import { APPLICATION_NOTES_TABLE, JOB_APPLICATIONS_TABLE, toApplication, toRecordNote } from "@/models/inbox";
-import { APPLICATION_DECISIONS_TABLE, CV_SCREENING_TASKS_TABLE, CV_SCREENINGS_TABLE, SUGGESTION_SQL, TOTAL_SQL } from "@/models/screening";
+import { APPLICATION_DECISIONS_TABLE, BEST_FIRST_SQL, CV_SCREENING_TASKS_TABLE, CV_SCREENINGS_TABLE, secondCheckSql, SUGGESTION_SQL, TOTAL_SQL } from "@/models/screening";
 import { LATE_SQL } from "@/models/waiting";
 import { ACTIVITY_LOG_TABLE, toActivityEntry, USERS_TABLE } from "@/models/system";
 import { logActivity } from "@/services/activity-log";
@@ -87,8 +87,8 @@ const emptyCounts = (): ApplicationCounts =>
 
 /** Best or lowest CV match first; people without a score go last either way. */
 const SORT_SQL: Record<ApplicantSort, string> = {
-  match: "coalesce(r.total, r.score) desc nulls last, a.created_at desc",
-  "match-low": "coalesce(r.total, r.score) asc nulls last, a.created_at desc",
+  match: BEST_FIRST_SQL,
+  "match-low": `coalesce(r.total, r.score) asc nulls last, ${secondCheckSql("a")} asc nulls last, a.created_at desc`,
 };
 
 /** One page of applicants under the filters with their CV match, newest first unless sorted by it. */

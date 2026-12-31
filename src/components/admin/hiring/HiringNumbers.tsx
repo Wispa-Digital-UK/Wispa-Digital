@@ -51,6 +51,11 @@ export function HiringNumbers({ numbers, jobs }: HiringNumbersProps) {
             {[numbers.check ? `${plural(numbers.check, "CV")} to check` : "", numbers.unscored ? `${plural(numbers.unscored, "person", "people")} without a score` : ""].filter(Boolean).join(", ")}.
           </p>
         ) : null}
+        {numbers.disagree ? (
+          <Link href={filteredHref({ job: jobId, view: "all", disagree: "yes" })} className="-mt-3 justify-self-start text-[13px] font-medium text-warning-700 hover:underline">
+            {plural(numbers.disagree, "CV")} to read yourself: our two checks disagree
+          </Link>
+        ) : null}
         <HiringFunnel interviewing={numbers.interviewing} atOffer={numbers.atOffer} hired={numbers.hired} />
       </div>
     </section>

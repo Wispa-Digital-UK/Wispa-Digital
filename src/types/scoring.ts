@@ -158,7 +158,7 @@ export interface SetupProblem {
 
 export type SetupChange =
   | { type: "replace"; setup: ScoringSetup }
-  | { type: "limits"; values: Partial<Pick<ScoringSetup, "acceptFrom" | "holdFrom" | "maxYears" | "listedCredit">> }
+  | { type: "limits"; values: Partial<Pick<ScoringSetup, "acceptFrom" | "holdFrom" | "maxYears" | "listedCredit" | "acceptMatch" | "rejectMatch">> }
   | { type: "evidence"; values: Partial<EvidenceRules> }
   | { type: "education"; values: Partial<EducationRules> }
   | { type: "add-category"; from: ScoringCategory["from"] }

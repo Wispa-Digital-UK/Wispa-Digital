@@ -13,6 +13,8 @@ const optionalNumber = (max: number) =>
 export const filteredFiltersSchema = applicantFiltersSchema.omit({ rating: true, sort: true }).extend({
   view: z.enum(FILTERED_VIEWS).catch("accept"),
   years: optionalNumber(40),
+  /** Only CVs whose two checks disagree. */
+  disagree: z.literal("yes").optional().catch(undefined),
   skill: z
     .string()
     .trim()

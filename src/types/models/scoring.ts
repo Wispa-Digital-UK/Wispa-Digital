@@ -65,6 +65,10 @@ export interface ScoringSetup {
   maxYears: number | null;
   /** Percent of its points a skill earns when it is only listed and `lessIfListed` is on. */
   listedCredit: number;
+  /** A suggested Accept with a second check below this gets a flag. */
+  acceptMatch: number;
+  /** A suggested Reject with a second check from this up gets a flag. */
+  rejectMatch: number;
 }
 
 export const SUGGESTIONS = ["accept", "waitlist", "over_experienced", "reject", "check"] as const;

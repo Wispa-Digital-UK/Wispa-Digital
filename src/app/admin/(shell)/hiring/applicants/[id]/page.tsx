@@ -154,7 +154,7 @@ export default async function ApplicantProfilePage({ params, searchParams }: Pag
           <Card className="max-lg:-order-2">
             <CardBody className="grid gap-6">
               <DecisionBox application={application} match={match} canEdit={canEdit} canDecide={canDecide} nextHref={match?.next ? applicantHref(match.next.id) : null} />
-              {match ? <CvMatchPanel applicationId={id} match={match} canEdit={canEdit} /> : null}
+              {match ? <CvMatchPanel applicationId={id} name={application.name} match={match} canEdit={canEdit} canDecide={canDecide} /> : null}
             </CardBody>
           </Card>
 

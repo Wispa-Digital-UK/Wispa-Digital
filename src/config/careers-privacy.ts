@@ -15,12 +15,12 @@ export const candidatePrivacy = [
   },
   {
     title: "Why we use it",
-    paragraphs: ["To consider you for the role, contact you about it, arrange interviews and make an offer. We rely on our legitimate interest in hiring the right people, and on the steps needed before a contract if we make you an offer."],
+    paragraphs: ["To consider you for the role, or for another open role that may fit you better, contact you about it, arrange interviews and make an offer. We rely on our legitimate interest in hiring the right people, and on the steps needed before a contract if we make you an offer."],
   },
   {
     title: "How software helps us read CVs",
     paragraphs: [
-      "For some roles our own software may compare the words in your CV and answers with the role’s requirements, and give a score. Its result helps our team decide what to read first. The application form tells you when a role may use it.",
+      "For some roles our own software may compare the words in your CV and answers with the role’s requirements, and give a score. It may also compare your CV with our other open roles, so we can see if one fits you better. The result helps our team decide what to read first. The application form tells you when a role may use it.",
       "It never rejects anyone. A person makes every decision, and can see and overrule the result. Your name and contact details are removed from the text before it is compared, as far as we can detect them. If the role asks for a GitHub page, having one counts. This happens on our own systems: your CV isn’t sent to an artificial intelligence company or used to train software.",
       `You can ask us to review your application without it, ask how a result was reached, or question it. It won’t count against you. Email ${CONTACT_EMAIL}.`,
     ],

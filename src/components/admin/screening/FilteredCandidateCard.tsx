@@ -9,6 +9,7 @@ import { ShortlistButton } from "@/components/admin/screening/ShortlistButton";
 import { SkillChips } from "@/components/admin/screening/SkillChips";
 import { SuggestionBadge } from "@/components/admin/scoring/SuggestionBadge";
 import { Badge } from "@/components/ui/Badge";
+import { CHECKS_DISAGREE } from "@/config/screening";
 import { isChecking, uncheckedLabel } from "@/lib/cv-match";
 import { formatShortDate } from "@/lib/dates";
 import { plural } from "@/lib/text";
@@ -50,6 +51,12 @@ export function FilteredCandidateCard({ candidate, openHref, canEdit, canSchedul
           <SkillChips label="Matching" items={candidate.matchedSkills} tone="matched" limit={6} />
           <SkillChips label="Must-haves not found in CV" items={candidate.missing} tone="missing" limit={4} />
           {factsToCheck > 0 ? <p className="text-[13px] text-ink-600">{suggestion === "check" ? `${plural(factsToCheck, "fact")} to check` : `Not final: ${plural(factsToCheck, "fact")} to check`}</p> : null}
+          {candidate.disagrees ? (
+            <p className="flex items-start gap-1.5 text-[13px] leading-5 text-warning-700">
+              <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" /> {CHECKS_DISAGREE}
+            </p>
+          ) : null}
+          {candidate.betterJob ? <p className="text-[13px] text-ink-600">May fit better: {candidate.betterJob.title}</p> : null}
           {task && checking ? (
             <p className="flex items-center gap-1.5 text-[13px] text-ink-500">
               <Loader2 className="size-3.5 motion-safe:animate-spin" aria-hidden="true" /> {task.status === "queued" ? "Waiting to be checked" : "Being checked now"}

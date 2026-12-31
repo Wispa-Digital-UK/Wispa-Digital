@@ -25,7 +25,7 @@ export function ScoringLimits({ setup, change, disabled }: ScoringLimitsProps) {
         />
       </div>
       <MoreOptions label="Advanced">
-        <div className="max-w-xs">
+        <div className="grid gap-4 sm:grid-cols-3">
           <NumberInput
             id="listed-credit"
             label="Credit for a skill that is only listed (%)"
@@ -34,6 +34,24 @@ export function ScoringLimits({ setup, change, disabled }: ScoringLimitsProps) {
             disabled={disabled}
             hint="For skills with “Give less credit” switched on."
             onChange={(value) => set({ listedCredit: value ?? 0 })}
+          />
+          <NumberInput
+            id="accept-match"
+            label="Question an Accept under"
+            value={setup.acceptMatch}
+            max={100}
+            disabled={disabled}
+            hint="Second check, out of 100: how close the CV’s skills are to the job text."
+            onChange={(value) => set({ acceptMatch: value ?? 0 })}
+          />
+          <NumberInput
+            id="reject-match"
+            label="Question a Reject from"
+            value={setup.rejectMatch}
+            max={100}
+            disabled={disabled}
+            hint="Second check, out of 100. HR is asked to read these CVs themselves."
+            onChange={(value) => set({ rejectMatch: value ?? 0 })}
           />
         </div>
       </MoreOptions>

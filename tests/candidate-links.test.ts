@@ -77,7 +77,7 @@ describe("concerns", () => {
 
 test("the report shows corrected links, and strengths only in the top ten", () => {
   const { result, suggestion, total } = scoreCv(aiTraineeSetup, text, text, "", first.facts, "2026-12-29");
-  const person = { id: "1", name: "A", email: "a@example.invalid", phone: null, ...none, location: "Karachi", githubUrl: "github.com/new", cvFilename: "cv.pdf", status: "new" as const, progress: null, createdAt: new Date(0), total, suggestion, result, otherFiles: [] };
+  const person = { id: "1", name: "A", email: "a@example.invalid", phone: null, ...none, location: "Karachi", githubUrl: "github.com/new", cvFilename: "cv.pdf", status: "new" as const, progress: null, secondCheck: null, createdAt: new Date(0), total, suggestion, result, otherFiles: [] };
   const report = buildReport({ job: { title: "AI Trainee", slug: "ai", positions: 1, setup: aiTraineeSetup }, people: [person] }, "today");
   const cell = (label: string) => report.evaluation.rows[0][report.evaluation.columns.findIndex((column) => column.label === label)];
   assert.deepEqual([cell("Location"), cell("GitHub")], ["Karachi", "github.com/new"]);

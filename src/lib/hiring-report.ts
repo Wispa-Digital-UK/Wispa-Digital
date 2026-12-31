@@ -14,8 +14,9 @@ const number = (label: string): ReportColumn => ({ label, kind: "number" });
 
 const isScored = (person: ReportPerson): person is ScoredPerson => person.total !== null && person.suggestion !== null && person.result !== null;
 
-/** Highest score first; equal scores by who applied first. */
-export const ranked = (people: ReportPerson[]): ScoredPerson[] => people.filter(isScored).sort((a, b) => b.total - a.total || a.createdAt.getTime() - b.createdAt.getTime());
+/** Highest score first. Equal scores: the closer second check, then who applied first. */
+export const ranked = (people: ReportPerson[]): ScoredPerson[] =>
+  people.filter(isScored).sort((a, b) => b.total - a.total || (b.secondCheck ?? -1) - (a.secondCheck ?? -1) || a.createdAt.getTime() - b.createdAt.getTime());
 
 /** What the CV shows of projects, work and links, in its own words; just how many projects when HR counted them. */
 function evidenceText({ quotes, facts }: ScoreResult, github: string | null): string {

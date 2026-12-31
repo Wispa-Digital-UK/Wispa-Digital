@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_CATEGORIES, MAX_SKILLS, MAX_WORDS, TOTAL_POINTS } from "@/config/scoring";
+import { MAX_CATEGORIES, MAX_SKILLS, MAX_WORDS, secondCheckLimits, TOTAL_POINTS } from "@/config/scoring";
 import { idSchema, requiredText } from "@/lib/validations/common";
 import { REPORT_VIEWS } from "@/types/reports";
 import { DEGREE_FITS, SCORED_FROM, type CvFacts, type ScoringSetup } from "@/types/models/scoring";
@@ -51,6 +51,8 @@ export const scoringSetupSchema: z.ZodType<ScoringSetup> = z
     holdFrom: points,
     maxYears: yearsOrNone,
     listedCredit: z.number().int("Use a whole number").min(0).max(100),
+    acceptMatch: points.default(secondCheckLimits.acceptMatch),
+    rejectMatch: points.default(secondCheckLimits.rejectMatch),
   })
   .refine(({ categories }) => (["evidence", "education"] as const).every((from) => categories.filter((category) => category.from === from).length <= 1), {
     path: ["categories"],
