@@ -1,6 +1,6 @@
 import { SPACE_FULL } from "@/config/drive";
 import { DEFAULT_TIME_ZONE } from "@/config/time";
-import { driveFileUrl } from "@/lib/drive-names";
+import { driveFileUrl, driveFolderUrl } from "@/lib/drive-names";
 import { JOB_OPENINGS_TABLE } from "@/models/content";
 import { DEPARTMENTS_TABLE } from "@/models/hiring";
 import { JOB_APPLICATIONS_TABLE } from "@/models/inbox";
@@ -43,6 +43,7 @@ export const toDriveAccount = (row: DriveAccountRow): DriveAccount => ({
   spaceUsed: row.space_used,
   percent: percentOf(row.space_used, row.space_limit),
   copies: row.copies ?? 0,
+  folderUrl: row.root_folder ? driveFolderUrl(row.root_folder) : null,
 });
 
 export const toDriveTrace = (row: DriveTraceRow): DriveTrace => ({

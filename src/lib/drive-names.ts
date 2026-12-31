@@ -106,3 +106,6 @@ export function cvFileName(cv: { name: string; cv_filename: string | null; cv_pa
 
 /** The address that opens a file in Drive, for whoever is signed in to its account or was given access. */
 export const driveFileUrl = (driveId: string) => `https://drive.google.com/file/d/${driveId}/view`;
+
+/** The same for a folder. */
+export const driveFolderUrl = (driveId: string) => `https://drive.google.com/drive/folders/${driveId}`;
