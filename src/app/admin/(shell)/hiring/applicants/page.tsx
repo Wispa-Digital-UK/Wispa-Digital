@@ -29,10 +29,12 @@ export default async function ApplicantsPage({ searchParams }: PageProps<"/admin
   const params = singleParams(await searchParams);
   const filters = applicantFiltersSchema.parse(params);
   const page = parsePage(params.page);
+  const sort = filters.sort ?? "match";
 
   const [counts, list, jobs, departments, years] = await Promise.all([
     countApplicationsByStatus(actor, filters),
-    listApplications(actor, filters, page),
+    // The best scores come first, unless another order was picked.
+    listApplications(actor, { ...filters, sort }, page),
     listJobOptions(actor),
     listDepartmentFilterOptions(),
     listApplicationYears(actor),
@@ -79,9 +81,8 @@ export default async function ApplicantsPage({ searchParams }: PageProps<"/admin
               applications={list.items}
               openHref={openHref}
               matchSort={{
-                // Highest first, then lowest first, then back to the newest.
-                href: applicantsHref({ ...filters, sort: filters.sort ? (filters.sort === "match" ? "match-low" : undefined) : "match" }),
-                direction: filters.sort && (filters.sort === "match" ? "descending" : "ascending"),
+                href: applicantsHref({ ...filters, sort: sort === "match" ? "match-low" : undefined }),
+                direction: sort === "newest" ? undefined : sort === "match" ? "descending" : "ascending",
               }}
               selectable
               canArchive={canDecide}

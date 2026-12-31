@@ -665,6 +665,24 @@ export interface CvDownloadButtonProps {
   filename: string | null;
 }
 
+/** What the portal can show of a CV. None: it has to be downloaded. */
+export type CvView = { kind: "pdf"; url: string } | { kind: "text"; text: string } | { kind: "none" };
+
+export interface ViewCvButtonProps {
+  applicationId: string;
+  name: string;
+  filename: string | null;
+  /** Only the icon, for a table row. */
+  compact?: boolean;
+  className?: string;
+}
+
+export interface CvPageProps {
+  /** Null while it loads. */
+  view: CvView | null;
+  name: string;
+}
+
 export interface SourceSelectProps {
   applicationId: string;
   source: ApplicationSource;

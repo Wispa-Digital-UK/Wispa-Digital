@@ -17,10 +17,22 @@ const labelClass = "filter-label";
  * the day the application arrived, in London. With `years` it also finds old CVs, and the rarer filters are folded away.
  */
 export function ApplicantFilterBar({ action, filters, departments, jobs, years, showStatus = false, resetHref }: ApplicantFilterBarProps) {
-  const rarer = Boolean(filters.from || filters.to || filters.rating || filters.late);
+  const rarer = Boolean((years && filters.sort) || filters.from || filters.to || filters.rating || filters.late);
   const active = rarer || Boolean(filters.q || filters.department || filters.job || filters.year || filters.skill || filters.archived || (showStatus && filters.status));
   const more = (
     <>
+      {years ? (
+        <div>
+          <label htmlFor="applicant-sort" className={labelClass}>
+            Show first
+          </label>
+          <Select id="applicant-sort" name="sort" defaultValue={filters.sort === "match" ? "" : (filters.sort ?? "")}>
+            <option value="">Highest score</option>
+            <option value="match-low">Lowest score</option>
+            <option value="newest">Newest</option>
+          </Select>
+        </div>
+      ) : null}
       <div>
         <label htmlFor="applicant-rating" className={labelClass}>
           Rating
@@ -56,7 +68,7 @@ export function ApplicantFilterBar({ action, filters, departments, jobs, years, 
       className={cn("sm:grid-cols-2", years ? "lg:grid-cols-3" : "lg:grid-cols-5")}
     >
       {!showStatus && filters.status ? <input type="hidden" name="status" value={filters.status} /> : null}
-      {filters.sort ? <input type="hidden" name="sort" value={filters.sort} /> : null}
+      {!years && filters.sort ? <input type="hidden" name="sort" value={filters.sort} /> : null}
       <div className="sm:col-span-2 lg:col-span-1">
         <label htmlFor="applicant-search" className={labelClass}>
           Search
@@ -139,7 +151,7 @@ export function ApplicantFilterBar({ action, filters, departments, jobs, years, 
             </Select>
           </div>
           <div className="col-span-full">
-            <MoreOptions label="More filters" open={rarer} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <MoreOptions label="More filters" open={rarer} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
               {more}
             </MoreOptions>
           </div>

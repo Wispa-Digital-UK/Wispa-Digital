@@ -27,6 +27,7 @@ import { RejectionReasonDialog } from "@/components/admin/hiring/RejectionReason
 import { RemoveApplicantDialog } from "@/components/admin/hiring/RemoveApplicantDialog";
 import { ReopenDialog } from "@/components/admin/hiring/ReopenDialog";
 import { SourceSelect } from "@/components/admin/hiring/SourceSelect";
+import { ViewCvButton } from "@/components/admin/hiring/ViewCvButton";
 import { WhatsAppButton } from "@/components/admin/hiring/WhatsAppButton";
 import { NoteForm } from "@/components/admin/notes/NoteForm";
 import { NoteList } from "@/components/admin/notes/NoteList";
@@ -260,7 +261,14 @@ export default async function ApplicantProfilePage({ params, searchParams }: Pag
             <CardHeader title="Application" />
             <CardBody className="grid gap-5">
               <div className="flex flex-wrap gap-2">
-                {application.cvPath ? <CvDownloadButton applicationId={id} filename={application.cvFilename} /> : <Badge tone="neutral">No CV attached</Badge>}
+                {application.cvPath ? (
+                  <>
+                    <ViewCvButton applicationId={id} name={application.name} filename={application.cvFilename} />
+                    <CvDownloadButton applicationId={id} filename={application.cvFilename} />
+                  </>
+                ) : (
+                  <Badge tone="neutral">No CV attached</Badge>
+                )}
                 <a href={`mailto:${application.email}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium text-ink-800 ring-1 ring-ink-950/10 ring-inset hover:bg-ink-950/[0.05] [&_svg]:size-3.5">
                   <Mail aria-hidden="true" /> {application.email}
                 </a>

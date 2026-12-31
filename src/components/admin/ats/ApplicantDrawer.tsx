@@ -106,7 +106,6 @@ export function ApplicantDrawer({ applications, actorId, canDeleteAnyNote }: App
               application={application}
               notes={current?.record?.notes ?? null}
               cvUrl={current?.record?.cvUrl ?? null}
-              cvPreviewUrl={current?.record?.cvPreviewUrl ?? null}
               match={current?.record?.match ?? null}
               canEdit={current?.record?.canEdit ?? false}
               canDecide={current?.record?.canDecide ?? false}

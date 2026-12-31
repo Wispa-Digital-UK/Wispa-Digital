@@ -1246,8 +1246,6 @@ export interface ApplicantRecord {
   application: Application;
   notes: RecordNote[];
   cvUrl: string | null;
-  /** Opens a PDF CV in the browser; null for Word files. */
-  cvPreviewUrl: string | null;
   match: CvMatch | null;
   canEdit: boolean;
   canDecide: boolean;
@@ -1285,7 +1283,6 @@ export interface ApplicantPanelProps extends ApplicantViewer {
   /** Null while the notes and CV link are still loading. */
   notes: RecordNote[] | null;
   cvUrl: string | null;
-  cvPreviewUrl: string | null;
   /** Null while it loads. */
   match: CvMatch | null;
   canEdit: boolean;
