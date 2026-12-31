@@ -1,7 +1,8 @@
 "use client";
 
 import { LayoutList, Settings2 } from "lucide-react";
-import { useState } from "react";
+import { DragNote } from "@/components/admin/DragNote";
+import { useDragOrder } from "@/hooks/useDragOrder";
 import { cn } from "@/lib/utils";
 import type { SectionListProps } from "@/types/editor";
 import { AddSectionMenu } from "./AddSectionMenu";
@@ -10,19 +11,10 @@ import { SectionListItem } from "./SectionListItem";
 /** Left panel: the page's own settings, its sections in order (drag to reorder), and "Add section". */
 export function SectionList<T extends string>(props: SectionListProps<T>) {
   const { settingsLabel, entries, options, starter, selection, invalidIds, onSelect, onToggleHidden, onMove, onAdd } = props;
-  const [dragId, setDragId] = useState<string | null>(null);
-  const [drop, setDrop] = useState<{ id: string; edge: "before" | "after" } | null>(null);
-
-  const finish = () => {
-    if (dragId && drop && dragId !== drop.id) {
-      const from = entries.findIndex((s) => s.id === dragId);
-      let to = entries.findIndex((s) => s.id === drop.id) + (drop.edge === "after" ? 1 : 0);
-      if (from < to) to -= 1;
-      if (from !== to) onMove(dragId, to);
-    }
-    setDragId(null);
-    setDrop(null);
-  };
+  const { listRef, handle, note } = useDragOrder<HTMLOListElement>({
+    onMove: (from, to) => onMove(entries[from].id, to),
+    canMove: (index) => !entries[index]?.locked,
+  });
 
   const pageSelected = selection?.kind === "page";
 
@@ -46,30 +38,23 @@ export function SectionList<T extends string>(props: SectionListProps<T>) {
         <h2 className="text-[11px] font-semibold tracking-wider text-ink-400 uppercase">Sections</h2>
         <span className="text-[11px] text-ink-400 tabular-nums">{entries.length}</span>
       </div>
-      <ol
-        className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-2 pb-2"
-        aria-label="Sections, in page order. Drag to reorder."
-        onDrop={(event) => {
-          event.preventDefault();
-          finish();
-        }}
-      >
-        {entries.map((entry, index) => (
-          <SectionListItem
-            key={entry.id}
-            entry={entry}
-            index={index}
-            selected={selection?.kind === "section" && selection.id === entry.id}
-            invalid={invalidIds.has(entry.id)}
-            dropEdge={dragId && drop?.id === entry.id && dragId !== entry.id ? drop.edge : null}
-            onSelect={() => onSelect({ kind: "section", id: entry.id })}
-            onToggleHidden={() => onToggleHidden(entry.id)}
-            onDragStart={() => setDragId(entry.id)}
-            onDragOver={(edge) => setDrop({ id: entry.id, edge })}
-            onDragEnd={finish}
-          />
-        ))}
-      </ol>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <ol ref={listRef} className="space-y-0.5 px-2 pb-2" aria-label="Sections, in page order">
+          {entries.map((entry, index) => (
+            <SectionListItem
+              key={entry.id}
+              entry={entry}
+              index={index}
+              selected={selection?.kind === "section" && selection.id === entry.id}
+              invalid={invalidIds.has(entry.id)}
+              handle={handle(index, entry.label)}
+              onSelect={() => onSelect({ kind: "section", id: entry.id })}
+              onToggleHidden={() => onToggleHidden(entry.id)}
+            />
+          ))}
+        </ol>
+        <DragNote {...note} />
+      </div>
       {starter ? (
         <div className="p-2">
           <button

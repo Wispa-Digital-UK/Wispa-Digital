@@ -5,6 +5,7 @@ import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { JobCard } from "@/components/admin/hiring/JobCard";
 import { JobFilterBar } from "@/components/admin/hiring/JobFilterBar";
 import { JobStatusTabs } from "@/components/admin/hiring/JobStatusTabs";
+import { SortableList } from "@/components/admin/SortableList";
 import { SectionTabs } from "@/components/admin/shell/SectionTabs";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LinkButton } from "@/components/ui/LinkButton";
@@ -16,6 +17,7 @@ import { singleParams } from "@/lib/url";
 import { jobFiltersSchema } from "@/lib/validations/hiring";
 import { listJobLocations, listJobs } from "@/services/careers";
 import { listDepartments } from "@/services/departments";
+import { moveJobAction } from "./actions";
 import type { JobAccess } from "@/types/hiring";
 import { JOB_STATUSES, type JobStatus } from "@/types/models/hiring";
 
@@ -77,13 +79,12 @@ export default async function JobsPage({ searchParams }: PageProps<"/admin/hirin
 
       <section aria-label="Jobs" className="mt-5 motion-safe:animate-rise motion-safe:[animation-delay:80ms]">
         {jobs.length ? (
-          <ul className="space-y-3">
-            {jobs.map((job) => (
-              <li key={job.id}>
-                <JobCard job={job} today={today} access={access} last={job.position === total - 1} />
-              </li>
-            ))}
-          </ul>
+          <SortableList
+            items={jobs.map((job) => ({ id: job.id, label: job.title, content: <JobCard job={job} today={today} access={access} /> }))}
+            action={moveJobAction}
+            canMove={access.edit && jobs.length > 1}
+            className="space-y-3"
+          />
         ) : (
           <div className="rounded-3xl bg-card shadow-soft ring-1 ring-line">
             {total === 0 ? (

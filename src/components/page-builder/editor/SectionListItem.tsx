@@ -1,49 +1,26 @@
 "use client";
 
-import { CircleAlert, Eye, EyeOff, GripVertical } from "lucide-react";
+import { CircleAlert, Eye, EyeOff } from "lucide-react";
+import { DragHandle } from "@/components/admin/data-table/DragHandle";
 import { cn } from "@/lib/utils";
 import type { SectionListItemProps } from "@/types/editor";
 import { sectionIcons } from "./sectionIcons";
 
 /** One row in the sections list: drag handle, icon, name, visibility. */
-export function SectionListItem({ entry, index, selected, invalid, dropEdge, onSelect, onToggleHidden, onDragStart, onDragOver, onDragEnd }: SectionListItemProps) {
+export function SectionListItem({ entry, index, selected, invalid, handle, onSelect, onToggleHidden }: SectionListItemProps) {
   const { label, hidden, locked } = entry;
   const Icon = sectionIcons[entry.icon];
 
   return (
-    <li
-      draggable={!locked}
-      onDragStart={(event) => {
-        event.dataTransfer.effectAllowed = "move";
-        event.dataTransfer.setData("text/plain", entry.id);
-        onDragStart();
-      }}
-      onDragOver={(event) => {
-        if (locked) return;
-        event.preventDefault();
-        const box = event.currentTarget.getBoundingClientRect();
-        onDragOver(event.clientY < box.top + box.height / 2 ? "before" : "after");
-      }}
-      onDragEnd={onDragEnd}
-      className={cn(
-        "group relative before:pointer-events-none before:absolute before:inset-x-2 before:h-0.5 before:rounded-full before:bg-accent-500 before:opacity-0",
-        dropEdge === "before" && "before:-top-px before:opacity-100",
-        dropEdge === "after" && "before:-bottom-px before:opacity-100",
-      )}
-    >
+    <li className="group">
       <div
         className={cn(
-          "flex h-10 items-center gap-1 rounded-lg pr-1 pl-0.5 transition-colors duration-150",
+          "flex h-10 items-center gap-1 rounded-lg pr-1 pl-0.5 transition-colors duration-150 group-data-dragging:bg-card group-data-dragging:shadow-lift",
           selected ? "bg-accent-50 text-accent-700 ring-1 ring-accent-200" : "text-ink-700 hover:bg-ink-50",
           hidden && !selected && "text-ink-400",
         )}
       >
-        <span
-          className={cn("grid h-full w-5 place-items-center text-ink-300 opacity-0", !locked && "cursor-grab group-hover:opacity-100 active:cursor-grabbing")}
-          aria-hidden="true"
-        >
-          <GripVertical className="size-3.5" />
-        </span>
+        {locked ? <span className="w-5 shrink-0" /> : <DragHandle {...handle} className="size-6 rounded-md" />}
         <button
           type="button"
           onClick={onSelect}

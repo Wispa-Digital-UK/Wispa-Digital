@@ -1,7 +1,8 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ChevronDown, Trash2 } from "lucide-react";
+import { ChevronDown, Trash2 } from "lucide-react";
 import { useId, useState } from "react";
+import { DragHandle } from "@/components/admin/data-table/DragHandle";
 import { IconButton } from "@/components/admin/IconButton";
 import { ContentFieldEditor } from "@/components/forms/ContentFieldEditor";
 import { caseSectionDefinitions, caseSectionHead } from "@/config/case-sections";
@@ -12,7 +13,7 @@ import type { CaseSectionCardProps } from "@/types/admin";
 import type { FieldMap } from "@/types/pages";
 
 /** One chapter in the builder: a header to fold, move or remove it, and its fields drawn from the chapter type's spec. */
-export function CaseSectionCard({ path, section, n, isFirst, isLast, defaultOpen, onChange, onMove, onRemove }: CaseSectionCardProps) {
+export function CaseSectionCard({ path, section, n, handle, defaultOpen, onChange, onRemove }: CaseSectionCardProps) {
   const definition = caseSectionDefinitions[section.type];
   const [open, setOpen] = useState(defaultOpen);
   const error = useAnyError(path);
@@ -34,7 +35,8 @@ export function CaseSectionCard({ path, section, n, isFirst, isLast, defaultOpen
 
   return (
     <div className={cn("rounded-card border bg-card", error ? "border-danger-500/40" : "border-ink-200")}>
-      <div className="flex items-center gap-2 py-2 pr-2 pl-3">
+      <div className="flex items-center gap-2 py-2 pr-2 pl-1.5">
+        <DragHandle {...handle} />
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
@@ -59,17 +61,9 @@ export function CaseSectionCard({ path, section, n, isFirst, isLast, defaultOpen
           </span>
           <ChevronDown className={cn("ml-auto size-4 shrink-0 text-ink-400 transition-transform", open && "rotate-180")} aria-hidden="true" />
         </button>
-        <div className="flex shrink-0">
-          <IconButton label="Move chapter up" disabled={isFirst} onClick={() => onMove(-1)}>
-            <ArrowUp />
-          </IconButton>
-          <IconButton label="Move chapter down" disabled={isLast} onClick={() => onMove(1)}>
-            <ArrowDown />
-          </IconButton>
-          <IconButton label="Remove chapter" onClick={onRemove}>
-            <Trash2 />
-          </IconButton>
-        </div>
+        <IconButton label="Remove chapter" onClick={onRemove} className="shrink-0">
+          <Trash2 />
+        </IconButton>
       </div>
 
       <div id={bodyId} hidden={!open} className="space-y-5 border-t border-ink-100 p-4">

@@ -1,3 +1,4 @@
+import type { DragHandleProps } from "@/types/admin";
 import type { Application, ApplicationStatus } from "@/types/models/inbox";
 import type { CategoryScore, CvFact, CvFacts, CvProfile, DecisionKind, EvidenceRules, EducationRules, JobScoringRow, ScoreResult, ScoringCategory, ScoringSetup, ScoringSkill, Suggestion } from "@/types/models/scoring";
 import type { ScoredCv } from "@/types/models/screening";
@@ -165,7 +166,7 @@ export type SetupChange =
   | { type: "category"; key: string; values: Partial<Omit<ScoringCategory, "key" | "skills">> }
   | { type: "remove-category"; key: string }
   /** Up is -1, down is 1. */
-  | { type: "move-category"; key: string; by: -1 | 1 }
+  | { type: "move-category"; key: string; by: number }
   | { type: "add-skill"; category: string }
   | { type: "skill"; category: string; key: string; values: Partial<Omit<ScoringSkill, "key">> }
   | { type: "remove-skill"; category: string; key: string };
@@ -190,6 +191,7 @@ export interface ScoringCategoryCardProps extends SetupEditorProps {
   category: ScoringCategory;
   setup: ScoringSetup;
   problems: string[];
+  handle: DragHandleProps;
 }
 
 export interface ScoringSkillRowProps extends SetupEditorProps {

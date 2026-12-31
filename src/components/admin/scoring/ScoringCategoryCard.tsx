@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
+import { DragHandle } from "@/components/admin/data-table/DragHandle";
 import { MoreOptions } from "@/components/admin/MoreOptions";
 import { EducationFields } from "@/components/admin/scoring/EducationFields";
 import { EvidenceFields } from "@/components/admin/scoring/EvidenceFields";
@@ -16,18 +17,14 @@ import { pointsInside } from "@/lib/scoring-setup";
 import type { ScoringCategoryCardProps } from "@/types/scoring";
 
 /** One category: its share of the 100 points, and what earns them. */
-export function ScoringCategoryCard({ category, setup, problems, change, disabled }: ScoringCategoryCardProps) {
+export function ScoringCategoryCard({ category, setup, problems, handle, change, disabled }: ScoringCategoryCardProps) {
   const { key, name, from, skills } = category;
   const set = (values: Extract<Parameters<typeof change>[0], { type: "category" }>["values"]) => change({ type: "category", key, values });
-  const at = setup.categories.findIndex((item) => item.key === key);
-  const moves = [
-    { by: -1, label: "Move up", Icon: ArrowUp, end: at === 0 },
-    { by: 1, label: "Move down", Icon: ArrowDown, end: at === setup.categories.length - 1 },
-  ] as const;
   return (
     <Card>
       <CardBody className="grid gap-5">
-        <div className="grid grid-cols-[minmax(0,1fr)_84px] items-start gap-3">
+        <div className="grid grid-cols-[auto_minmax(0,1fr)_84px] items-start gap-3">
+          <DragHandle {...handle} className="mt-7 -mr-1 -ml-2" />
           <FormField label="Category" htmlFor={`${key}-category`}>
             <Input id={`${key}-category`} value={name} maxLength={80} disabled={disabled} placeholder="e.g. Programming" onChange={(event) => set({ name: event.target.value })} />
           </FormField>
@@ -75,26 +72,9 @@ export function ScoringCategoryCard({ category, setup, problems, change, disable
               </FormField>
             ) : null}
           </MoreOptions>
-          <div className="flex flex-wrap items-center gap-1">
-            {/* Not disabled at the ends, so the keyboard stays on the button that was pressed. */}
-            {moves.map(({ by, label, Icon, end }) => (
-              <Button
-                key={by}
-                variant="ghost"
-                size="sm"
-                disabled={disabled}
-                aria-disabled={end}
-                aria-label={`${label}: ${name || "category"}`}
-                className="aria-disabled:cursor-default aria-disabled:opacity-40"
-                onClick={() => (end ? undefined : change({ type: "move-category", key, by }))}
-              >
-                <Icon aria-hidden="true" /> {label}
-              </Button>
-            ))}
-            <Button type="button" variant="ghost" size="sm" disabled={disabled} onClick={() => change({ type: "remove-category", key })}>
-              <Trash2 aria-hidden="true" /> Remove category
-            </Button>
-          </div>
+          <Button type="button" variant="ghost" size="sm" disabled={disabled} onClick={() => change({ type: "remove-category", key })}>
+            <Trash2 aria-hidden="true" /> Remove category
+          </Button>
         </div>
       </CardBody>
     </Card>

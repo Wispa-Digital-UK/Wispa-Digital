@@ -132,8 +132,8 @@ export async function setMilestoneDone(actor: AdminActor, id: string, done: bool
   });
 }
 
-/** Moves a milestone one place up or down. */
-export async function moveMilestone(actor: AdminActor, id: string, direction: "up" | "down"): Promise<void> {
+/** Puts a milestone in the place of another of the same project, as a drag does. */
+export async function moveMilestone(actor: AdminActor, id: string, over: string): Promise<void> {
   assertCan(actor, "projects:edit");
   await transaction(async (client) => {
     const before = await lockMilestone(client, id);
@@ -141,11 +141,13 @@ export async function moveMilestone(actor: AdminActor, id: string, direction: "u
       (row) => row.id,
     );
     const from = ids.indexOf(id);
-    const to = direction === "up" ? from - 1 : from + 1;
-    if (from < 0 || to < 0 || to >= ids.length) return;
-    [ids[from], ids[to]] = [ids[to]!, ids[from]!];
+    const to = ids.indexOf(over);
+    if (to === -1) throw new NotFoundError();
+    if (from === to) return;
+    ids.splice(from, 1);
+    ids.splice(to, 0, id);
     await query(`update ${MILESTONES_TABLE} m set position = o.n - 1 from unnest($1::uuid[]) with ordinality o(id, n) where m.id = o.id`, [ids], client);
-    await logActivity(client, actor, { action: "reorder", entityType: ENTITY, entityId: id, projectId: before.project_id, summary: `Moved milestone “${before.title}” ${direction}` });
+    await logActivity(client, actor, { action: "reorder", entityType: ENTITY, entityId: id, projectId: before.project_id, summary: `Moved milestone “${before.title}” to place ${to + 1}` });
   });
 }
 

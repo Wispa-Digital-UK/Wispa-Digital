@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { ActionResult, FieldErrors } from "@/types/actions";
+import type { DragHandleProps } from "@/types/admin";
 import type { ContentValues } from "@/types/forms";
 import type { PageDocument, PageKey, PageSeo, SectionCollections, SectionIcon, SectionTone } from "@/types/page-builder";
 import type { FieldMap } from "@/types/pages";
@@ -177,12 +178,9 @@ export interface SectionListItemProps {
   index: number;
   selected: boolean;
   invalid: boolean;
-  dropEdge: "before" | "after" | null;
+  handle: DragHandleProps;
   onSelect: () => void;
   onToggleHidden: () => void;
-  onDragStart: () => void;
-  onDragOver: (edge: "before" | "after") => void;
-  onDragEnd: () => void;
 }
 
 export interface AddSectionMenuProps<T extends string> {
@@ -194,13 +192,10 @@ export interface AddSectionMenuProps<T extends string> {
 export interface SectionSettingsProps {
   section: EditorSection;
   definition: { label: string; description: string; fields: FieldMap };
-  isFirst?: boolean;
-  isLast?: boolean;
   tone?: SectionTone;
   onChange: (key: string, value: unknown) => void;
   onTone?: (tone: SectionTone) => void;
   onToggleHidden?: () => void;
-  onMove?: (delta: -1 | 1) => void;
   onRemove?: () => void;
   onRestore?: () => void;
 }

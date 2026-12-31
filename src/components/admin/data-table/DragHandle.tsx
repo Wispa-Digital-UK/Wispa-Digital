@@ -4,8 +4,10 @@ import { GripVertical } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { DragHandleProps } from "@/types/admin";
 
-/** The grip a row is dragged by. With keyboard focus, the up and down arrow keys move the row instead. */
-export function DragHandle({ label, active, locked, describedBy, onPointerDown, onMove }: DragHandleProps) {
+const MOVES: Record<string, number> = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 };
+
+/** The grip a row is dragged by. With keyboard focus, the arrow keys move the row instead. */
+export function DragHandle({ label, active = false, locked, describedBy, onPointerDown, onMove, className }: DragHandleProps) {
   return (
     <button
       type="button"
@@ -15,7 +17,7 @@ export function DragHandle({ label, active, locked, describedBy, onPointerDown, 
       disabled={locked}
       onPointerDown={onPointerDown}
       onKeyDown={(event) => {
-        const delta = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0;
+        const delta = MOVES[event.key] ?? 0;
         if (delta === 0) return;
         // The arrows move the row, not the page.
         event.preventDefault();
@@ -26,6 +28,7 @@ export function DragHandle({ label, active, locked, describedBy, onPointerDown, 
         "hover:bg-accent-50 hover:text-accent-700 active:cursor-grabbing",
         "disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-ink-300",
         active && "bg-accent-500 text-on-accent shadow-glow hover:bg-accent-500 hover:text-on-accent",
+        className,
       )}
     >
       <GripVertical className="size-4" aria-hidden="true" />

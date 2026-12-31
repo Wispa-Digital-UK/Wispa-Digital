@@ -60,13 +60,10 @@ export function PageEditor({ pageKey, initial, links }: PageEditorProps) {
             key={selected.id}
             section={selected}
             definition={sectionDefinition(selected.type)}
-            isFirst={selectedIndex === 0}
-            isLast={selectedIndex === sections.length - 1}
             tone={selected.tone}
             onChange={(key, value) => updateSection(selected.id, (s) => ({ ...s, settings: { ...s.settings, [key]: value } }), `${selected.id}.${key}`)}
             onTone={(tone) => updateSection(selected.id, (s) => ({ ...s, tone }))}
             onToggleHidden={() => editor.toggleHidden(selected.id)}
-            onMove={(delta) => editor.moveSection(selected.id, selectedIndex + delta)}
             onRemove={() => editor.removeSection(selected.id)}
             onRestore={() => updateSection(selected.id, (s) => ({ ...s, settings: sectionDefaults(pageKey, s.type) }))}
           />

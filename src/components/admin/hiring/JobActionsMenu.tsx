@@ -1,9 +1,9 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Copy, ExternalLink, MoreHorizontal, Pencil, Trash2, Users } from "lucide-react";
+import { Copy, ExternalLink, MoreHorizontal, Pencil, Trash2, Users } from "lucide-react";
 import Link from "next/link";
 import { useId, useState } from "react";
-import { duplicateJobAction, moveJobAction, setJobStatusAction } from "@/app/admin/(shell)/hiring/jobs/actions";
+import { duplicateJobAction, setJobStatusAction } from "@/app/admin/(shell)/hiring/jobs/actions";
 import { CloseJobDialog } from "@/components/admin/hiring/CloseJobDialog";
 import { DeleteJobDialog } from "@/components/admin/hiring/DeleteJobDialog";
 import { jobChangeIcons } from "@/components/admin/hiring/job-change-icons";
@@ -23,8 +23,8 @@ const CloseIcon = jobChangeIcons.close;
 
 const divider = <li role="separator" className="mx-2 my-1 h-px bg-line" />;
 
-/** Everything a job's row can do, grouped: open it, change its status, copy or move it, and delete it. */
-export function JobActionsMenu({ job, access, last }: JobActionsMenuProps) {
+/** Everything a job's row can do, grouped: open it, change its status, copy it, and delete it. */
+export function JobActionsMenu({ job, access }: JobActionsMenuProps) {
   const { open, setOpen, root, button } = usePopover();
   const [dialog, setDialog] = useState<"close" | "delete" | null>(null);
   const menuId = useId();
@@ -101,21 +101,11 @@ export function JobActionsMenu({ job, access, last }: JobActionsMenuProps) {
           ),
         )}
 
-        {access.create || access.edit ? divider : null}
+        {access.create ? divider : null}
         {access.create ? (
           <li role="none">
             <JobMenuButton action={() => duplicateJobAction(job.id)} label="Duplicate as draft" icon={Copy} onDone={done} />
           </li>
-        ) : null}
-        {access.edit ? (
-          <>
-            <li role="none">
-              <JobMenuButton action={() => moveJobAction(job.id, job.position - 1)} label="Move up" icon={ArrowUp} disabled={job.position === 0} onDone={done} />
-            </li>
-            <li role="none">
-              <JobMenuButton action={() => moveJobAction(job.id, job.position + 1)} label="Move down" icon={ArrowDown} disabled={last} onDone={done} />
-            </li>
-          </>
         ) : null}
 
         {access.delete ? (

@@ -623,12 +623,10 @@ export interface CaseSectionCardProps {
   section: CaseSectionDraft;
   /** Its number on the page, or null when it continues the chapter above. */
   n: string | null;
-  isFirst: boolean;
-  isLast: boolean;
+  handle: DragHandleProps;
   /** Opened on creation, so a new chapter is ready to fill in. */
   defaultOpen: boolean;
   onChange: (section: CaseSectionDraft) => void;
-  onMove: (delta: number) => void;
   onRemove: () => void;
 }
 
@@ -649,6 +647,8 @@ export interface FlagToggleProps {
   action: (value: boolean) => Promise<ActionResult>;
   /** Accessible name, e.g. "Published: Web development". */
   label: string;
+  /** Says what happened in a toast, for a change that takes the row off the list. */
+  notify?: boolean;
 }
 
 export interface ActionConfirm {
@@ -909,14 +909,57 @@ export interface DragHandleProps {
   /** What the handle moves, e.g. "Web development". */
   label: string;
   /** The row is being dragged. */
-  active: boolean;
-  /** A search or sort is active, so the handle is disabled. */
+  active?: boolean;
+  /** The order can’t change now, e.g. while a search or sort is active. */
   locked: boolean;
   /** Id of the hidden text that explains how to reorder. */
   describedBy: string;
   onPointerDown: (event: PointerEvent<HTMLButtonElement>) => void;
   /** Moves the row one place from the keyboard: -1 up, 1 down. */
   onMove: (delta: number) => void;
+  className?: string;
+}
+
+/** Where an item of a list is drawn, from the list's own corner. */
+export interface DragSlot {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+export interface DragOrderOptions {
+  /** Puts the item at `from` in place `to`. It must change the list at once, not after a wait. */
+  onMove: (from: number, to: number) => void;
+  /** Whether the item at `index` may move. One that may not keeps its place, and others can't pass it. */
+  canMove?: (index: number) => boolean;
+  disabled?: boolean;
+}
+
+export interface DragOrderSession {
+  /** Ends the drag and puts everything back as it was drawn before. */
+  stop: () => void;
+}
+
+export interface DragNoteProps {
+  id: string;
+  announcement: string;
+}
+
+export interface SortableItem {
+  id: string;
+  /** Its name, for screen readers. */
+  label: string;
+  content: ReactNode;
+}
+
+export interface SortableListProps {
+  items: SortableItem[];
+  /** Saves a move: the item takes the place of `over`. */
+  action: (id: string, over: string) => Promise<ActionResult>;
+  canMove: boolean;
+  className?: string;
+  itemClassName?: string;
 }
 
 export interface TablePaginationProps {
@@ -2055,6 +2098,16 @@ export interface TaskListProps {
 export interface MilestoneListProps {
   milestones: Milestone[];
   canEdit: boolean;
+}
+
+export interface MilestoneRowProps {
+  milestone: Milestone;
+  canEdit: boolean;
+}
+
+export interface MilestoneTabsProps {
+  open: { count: number; list: ReactNode };
+  done: { count: number; list: ReactNode };
 }
 
 export interface MilestoneFieldsProps {

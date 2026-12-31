@@ -145,8 +145,6 @@ export interface JobCardProps {
   /** Today in the team's zone (yyyy-mm-dd), for the deadline. */
   today: string;
   access: JobAccess;
-  /** Whether it is last in the whole list, so it can't move further down. */
-  last: boolean;
 }
 
 export interface JobDeadlineProps {
@@ -156,12 +154,11 @@ export interface JobDeadlineProps {
 }
 
 /** The fields the actions menu and the status buttons need. */
-export type JobMenuJob = Pick<JobOpening, "id" | "title" | "slug" | "status" | "position" | "applicationCount">;
+export type JobMenuJob = Pick<JobOpening, "id" | "title" | "slug" | "status" | "applicationCount">;
 
 export interface JobActionsMenuProps {
   job: JobMenuJob;
   access: JobAccess;
-  last: boolean;
 }
 
 /** One item of the job's actions menu that runs a Server Action at once. */
