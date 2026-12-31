@@ -136,6 +136,8 @@ export type ActivityAction =
   | "create"
   | "update"
   | "delete"
+  | "archive"
+  | "restore"
   | "publish"
   | "unpublish"
   | "reorder"

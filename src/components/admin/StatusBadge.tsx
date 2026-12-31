@@ -54,6 +54,8 @@ const tones: Record<string, BadgeTone> = {
   upload: "accent",
   update: "accent",
   delete: "danger",
+  archive: "neutral",
+  restore: "success",
   status: "accent",
   assign: "accent",
   convert: "success",

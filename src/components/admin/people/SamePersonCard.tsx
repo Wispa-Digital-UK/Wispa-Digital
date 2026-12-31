@@ -64,7 +64,10 @@ export function SamePersonCard({ person, canEdit }: SamePersonCardProps) {
                   <Link href={applicantHref(other.id)} className="font-medium text-accent-700 hover:underline">
                     {other.jobTitle}
                   </Link>
-                  <StageChip status={other.status} />
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    {other.archived ? <Badge tone="neutral">Archived</Badge> : null}
+                    <StageChip status={other.status} />
+                  </span>
                 </li>
               ))}
             </ul>

@@ -17,7 +17,7 @@ import { requirePermission } from "@/lib/session";
 import { singleParams } from "@/lib/url";
 import { parsePage } from "@/lib/utils";
 import { applicantFiltersSchema } from "@/lib/validations/hiring";
-import { countApplicationsByStatus, listApplications } from "@/services/applicants";
+import { countApplicationsByStatus, listApplications, listApplicationYears } from "@/services/applicants";
 import { listJobOptions } from "@/services/careers";
 import { listDepartmentFilterOptions } from "@/services/departments";
 import { APPLICATION_STATUSES, type ApplicationStatus } from "@/types/models/inbox";
@@ -30,21 +30,24 @@ export default async function ApplicantsPage({ searchParams }: PageProps<"/admin
   const filters = applicantFiltersSchema.parse(params);
   const page = parsePage(params.page);
 
-  const [counts, list, jobs, departments] = await Promise.all([
+  const [counts, list, jobs, departments, years] = await Promise.all([
     countApplicationsByStatus(actor, filters),
     listApplications(actor, filters, page),
     listJobOptions(actor),
     listDepartmentFilterOptions(),
+    listApplicationYears(actor),
   ]);
 
   const { status, ...rest } = filters;
+  // The board shows the people being worked on, so it leaves out what looks further back.
+  const board = { ...rest, archived: undefined, year: undefined, skill: undefined };
   const openHref = Object.fromEntries(list.items.map((application) => [application.id, applicantsHref({ ...filters, page, open: application.id })]));
   const tabHrefs = {
     all: applicantsHref(rest),
     ...Object.fromEntries(APPLICATION_STATUSES.map((value) => [value, applicantsHref({ ...rest, status: value })])),
   } as Record<ApplicationStatus | "all", string>;
-  const filtered = Boolean(filters.q || filters.department || filters.job || filters.from || filters.to || filters.rating);
-  const canDelete = can(actor, "applicants:delete");
+  const filtered = Boolean(filters.q || filters.department || filters.job || filters.from || filters.to || filters.rating || filters.late || filters.year || filters.skill || filters.archived);
+  const canDecide = can(actor, "applicants:decide");
 
   return (
     <>
@@ -52,13 +55,13 @@ export default async function ApplicantsPage({ searchParams }: PageProps<"/admin
       <AdminPageHeader
         title="Applicants"
         titleClassName="bg-linear-to-b from-ink-950 to-ink-500 bg-clip-text text-transparent"
-        description="Everyone who applied, across every job. Tick applicants to move or delete several at once."
+        description="Everyone who applied, across every job. Tick applicants to move or archive several at once."
         actions={<ViewToggle
             label="Applicant view"
             current="table"
             options={[
               { value: "table", label: "Table", href: applicantsHref(filters), icon: Rows3 },
-              { value: "board", label: "Board", href: pipelineHref(rest), icon: Columns3 },
+              { value: "board", label: "Board", href: pipelineHref(board), icon: Columns3 },
             ]}
           />}
       />
@@ -68,9 +71,9 @@ export default async function ApplicantsPage({ searchParams }: PageProps<"/admin
           <div className="motion-safe:animate-rise">
             <AtsTabs status={status} counts={counts} hrefs={tabHrefs} />
           </div>
-          <ApplicantFilterBar action={hiringPaths.applicants} filters={filters} departments={departments} jobs={jobs} resetHref={applicantsHref(status ? { status } : {})} />
+          <ApplicantFilterBar action={hiringPaths.applicants} filters={filters} departments={departments} jobs={jobs} years={years} resetHref={applicantsHref(status ? { status } : {})} />
           {/* Fresh for each list, so nobody ticked before a filter is still picked once they are out of sight. */}
-          <ApplicantBulkBar key={list.items.map((application) => application.id).join()} people={list.items} canDecide={can(actor, "applicants:decide")} canDelete={canDelete} />
+          <ApplicantBulkBar key={list.items.map((application) => application.id).join()} people={list.items} canDecide={canDecide} archived={filters.archived} />
           <section aria-label="Applicants" className="overflow-hidden rounded-3xl bg-card shadow-soft ring-1 ring-line motion-safe:animate-rise motion-safe:[animation-delay:80ms]">
             <ApplicantsTable
               applications={list.items}
@@ -81,7 +84,7 @@ export default async function ApplicantsPage({ searchParams }: PageProps<"/admin
                 direction: filters.sort && (filters.sort === "match" ? "descending" : "ascending"),
               }}
               selectable
-              canDelete={canDelete}
+              canArchive={canDecide}
               title={
                 status ? (
                   <>

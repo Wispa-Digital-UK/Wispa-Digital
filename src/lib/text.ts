@@ -29,6 +29,12 @@ export function accentWords(text: string): AccentWord[] {
 /** "1 section", "3 sections": a count with its noun. Pass the plural when it isn't just an added s. */
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
+/** The same name, whatever the case and the spaces between its words. */
+export const sameName = (a: string, b: string) => {
+  const plain = (name: string) => name.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
+  return plain(a) === plain(b);
+};
+
 const htmlEntities: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 
 /** Text made safe to place inside HTML. */

@@ -33,6 +33,10 @@ export const schema = z.object({
   PORTAL_MEMBER_LIMIT: z.coerce.number().int().min(1).max(100).default(5),
   // Sent as "Authorization: Bearer <secret>" by the scheduler that runs /api/cron/* (Vercel Cron does this by itself).
   CRON_SECRET: z.string().min(16, "CRON_SECRET must be at least 16 characters").optional(),
+  // Google Drive backup of Hiring (see docs/drive-backup.md). Checked where they are used, so a wrong one stops only the backup.
+  GOOGLE_DRIVE_CLIENT_ID: z.string().optional(),
+  GOOGLE_DRIVE_CLIENT_SECRET: z.string().optional(),
+  DRIVE_TOKEN_KEY: z.string().optional(),
 });
 
 let cached: Env | undefined;
@@ -43,7 +47,9 @@ let cached: Env | undefined;
  */
 export function env(): Env {
   if (!cached) {
-    const result = schema.safeParse(process.env);
+    // A setting left empty counts as not set.
+    const filled = Object.fromEntries(Object.entries(process.env).filter(([, value]) => value !== ""));
+    const result = schema.safeParse(filled);
     if (!result.success) {
       throw new Error(`Invalid environment variables:\n${z.prettifyError(result.error)}`);
     }

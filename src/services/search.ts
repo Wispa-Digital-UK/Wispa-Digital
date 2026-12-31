@@ -2,6 +2,7 @@ import "server-only";
 import { query } from "@/lib/db";
 import { applicantsHref, jobEditHref } from "@/lib/hiring-links";
 import { can } from "@/lib/permissions";
+import { archivedSql } from "@/models/archive";
 import { JOB_FROM } from "@/models/content";
 import { CLIENTS_TABLE, LEADS_TABLE } from "@/models/crm";
 import { CONTACT_ENQUIRIES_TABLE, JOB_APPLICATIONS_TABLE } from "@/models/inbox";
@@ -56,8 +57,8 @@ const sources: SearchSource[] = [
     permission: "applicants:view",
     group: "Applicants",
     icon: "applications",
-    sql: `select id, name as label, job_title as detail from ${JOB_APPLICATIONS_TABLE}
-          where concat_ws(' ', name, email, job_title) ilike all ($1) and joined_to is null order by created_at desc`,
+    sql: `select a.id, a.name as label, a.job_title || case when ${archivedSql("a")} then ' · Archived' else '' end as detail from ${JOB_APPLICATIONS_TABLE} a
+          where concat_ws(' ', a.name, a.email, a.job_title) ilike all ($1) and a.joined_to is null order by ${archivedSql("a")}, a.created_at desc`,
     href: (id) => applicantsHref({ open: id }),
   },
   {

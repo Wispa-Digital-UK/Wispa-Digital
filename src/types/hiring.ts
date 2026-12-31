@@ -1,3 +1,5 @@
+import type { DriveTrace } from "@/types/drive";
+import type { OtherApplication } from "@/types/people";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import type { ActionResult, FormAction } from "@/types/actions";
@@ -414,9 +416,23 @@ export interface CurrentApplication {
   withdrawn_from: ApplicationStatus | null;
   hiring_progress: HiringProgress | null;
   rejection_reason: string | null;
+  archived: boolean;
   suggestion: Suggestion | null;
   total: number | null;
 }
+
+/** An applicant about to be archived or restored, with what has to be finished first. */
+export interface ArchivableRow {
+  id: string;
+  name: string;
+  job_title: string;
+  archived: boolean;
+  has_interview: boolean;
+  has_offer: boolean;
+}
+
+export const REMOVAL_REASONS = ["asked", "mistake"] as const;
+export type RemovalReason = (typeof REMOVAL_REASONS)[number];
 
 /** An applicant as their emails read them. */
 export interface CandidateRow {
@@ -428,6 +444,7 @@ export interface CandidateRow {
   job_title: string;
   department_name: string | null;
   hiring_progress: HiringProgress | null;
+  archived: boolean;
 }
 
 /** What the scheduling wizard starts from: the candidate, the next round and the invitation's wording. */
@@ -545,6 +562,8 @@ export interface ApplicantFilterBarProps {
   filters: ApplicantFilters;
   departments: SelectOption[];
   jobs: EntityOption[];
+  /** The years people applied in. With them the bar looks further back too: by year, by skill and at archived people. */
+  years?: number[];
   /** Adds a stage filter (the Applicants table); elsewhere the stage is the page. */
   showStatus?: boolean;
   resetHref: string;
@@ -593,7 +612,35 @@ export interface CompareButtonProps {
 export interface ApplicantBulkBarProps {
   people: BulkPerson[];
   canDecide: boolean;
-  canDelete: boolean;
+  /** The list shows archived people: "only" offers Restore, "all" offers both. */
+  archived: ApplicantFilters["archived"];
+}
+
+export interface ArchiveButtonProps {
+  applicationId: string;
+  archived: boolean;
+  redirectTo?: string;
+}
+
+export interface ArchivedNoticeProps {
+  applicationId: string;
+  archivedAt: Date;
+  byName: string | null;
+  canRestore: boolean;
+}
+
+export interface RemoveApplicantDialogProps {
+  applicationId: string;
+  name: string;
+  /** Their applications for other jobs. */
+  others: Pick<OtherApplication, "id" | "jobTitle">[];
+  /** How many HR documents are tied to them. */
+  documents: number;
+  /** Their CVs in Google Drive, in every account, and those of their other applications. */
+  copies: DriveTrace[];
+  otherCopies: DriveTrace[];
+  /** Whether there is a Google Drive backup at all: its lists name everyone. */
+  inDrive: boolean;
 }
 
 export interface CandidateEmailDialogProps {

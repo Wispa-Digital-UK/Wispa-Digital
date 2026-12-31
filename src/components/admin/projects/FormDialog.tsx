@@ -16,6 +16,7 @@ export function FormDialog({
   title,
   description,
   submitLabel,
+  submitVariant,
   trigger,
   triggerVariant = "secondary",
   triggerSize = "md",
@@ -36,6 +37,7 @@ export function FormDialog({
           action={action}
           layout="inline"
           submitLabel={submitLabel}
+          submitVariant={submitVariant}
           secondary={
             <Button type="button" variant="ghost" onClick={close}>
               Cancel

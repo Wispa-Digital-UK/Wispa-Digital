@@ -66,6 +66,8 @@ export interface AdminFormProps<T> {
   submitLabel?: string;
   /** Sent as "intent" with the main button, e.g. "publish" beside a "Save draft" button that sends "draft". */
   submitIntent?: string;
+  /** "danger" when saving deletes something. */
+  submitVariant?: ButtonVariant;
   /** Extra buttons next to Save (e.g. "View on site"). */
   secondary?: ReactNode;
   resetOnSuccess?: boolean;
@@ -1250,6 +1252,7 @@ export interface ApplicantRecord {
   canEdit: boolean;
   canDecide: boolean;
   canSchedule: boolean;
+  canArchive: boolean;
 }
 
 /** The drawer's last load: whose it was, and the record (null when the application is gone or the load failed). */
@@ -1288,6 +1291,7 @@ export interface ApplicantPanelProps extends ApplicantViewer {
   canEdit: boolean;
   canDecide: boolean;
   canSchedule: boolean;
+  canArchive: boolean;
   /** The notes and CV link couldn't be loaded. */
   failed: boolean;
   onRetry: () => void;
@@ -1380,7 +1384,7 @@ export interface ApplicantsTableProps {
   empty: ReactNode;
   /** Adds a box per row for the bulk bar. */
   selectable?: boolean;
-  canDelete?: boolean;
+  canArchive: boolean;
 }
 
 /** Hands the drag's applicant id between a card and the column it's dropped on. */
@@ -1942,6 +1946,7 @@ export interface FormDialogProps extends ChildrenProps {
   title: string;
   description?: string;
   submitLabel: string;
+  submitVariant?: ButtonVariant;
   /** What the opening button shows. */
   trigger: ReactNode;
   triggerVariant?: ButtonVariant;

@@ -3,6 +3,7 @@ import { ADMIN_PAGE_SIZE } from "@/config/admin-nav";
 import { query, queryOne, transaction } from "@/lib/db";
 import { NotFoundError } from "@/lib/errors";
 import { assertCan } from "@/lib/permissions";
+import { listedSql } from "@/models/archive";
 import { JOB_OPENINGS_TABLE } from "@/models/content";
 import { COMING_UP_SQL } from "@/lib/interviews";
 import { INTERVIEWS_TABLE, JOB_SCREENING_TABLE } from "@/models/hiring";
@@ -24,8 +25,8 @@ const FROM = `${JOB_APPLICATIONS_TABLE} a
   left join ${CV_SCREENING_TASKS_TABLE} t on t.application_id = a.id
   left join ${JOB_SCREENING_TABLE} s on s.job_id = a.job_id`;
 
-/** Not turned down, kept for later, withdrawn, or joined to another application. */
-const ACTIVE_SQL = "a.joined_to is null and a.status not in ('rejected', 'talent_pool', 'withdrawn')";
+/** Not turned down, kept for later, withdrawn, archived, or joined to another application. */
+const ACTIVE_SQL = `${listedSql("a")} and a.status not in ('rejected', 'talent_pool', 'withdrawn')`;
 
 /** Everyone with one suggestion who isn't rejected yet. HR's own say puts people on the Accept tab or keeps them off it. */
 const suggested = (suggestion: Suggestion): string =>
@@ -44,7 +45,7 @@ export async function listFilteredCandidates(actor: AdminActor, filters: Filtere
   assertCan(actor, "applicants:view");
   const view = filters.view ?? "accept";
   const params: unknown[] = [];
-  let where = applicantWhere(filters, params);
+  let where = applicantWhere({ ...filters, skill: undefined }, params);
   const add = (sql: (n: number) => string, value: unknown) => {
     params.push(value);
     where += ` and ${sql(params.length)}`;
@@ -117,13 +118,13 @@ export async function listScreeningProgress(actor: AdminActor): Promise<JobScree
 export async function getScreeningOverview(actor: AdminActor): Promise<ScreeningOverview> {
   assertCan(actor, "applicants:view");
   const row = await queryOne<ScreeningOverview>(
-    `select count(*) filter (where a.joined_to is null)::int as applicants,
+    `select count(*) filter (where ${listedSql("a")})::int as applicants,
        count(*) filter (where t.status = 'queued')::int as waiting,
        count(*) filter (where t.status = 'checking')::int as running,
        count(r.id)::int as analysed,
        count(*) filter (where ${VIEW_SQL.accept})::int as accept,
        count(*) filter (where ${VIEW_SQL.check})::int as check,
-       count(*) filter (where a.status = 'shortlisted' and a.joined_to is null)::int as shortlisted,
+       count(*) filter (where a.status = 'shortlisted' and ${listedSql("a")})::int as shortlisted,
        (select count(*)::int from ${INTERVIEWS_TABLE} i where ${COMING_UP_SQL}) as "upcomingInterviews"
      from ${FROM}`,
   );

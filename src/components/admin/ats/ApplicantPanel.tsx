@@ -1,14 +1,16 @@
 import Link from "next/link";
-import { Download, ExternalLink, Eye, Mail, Phone, RotateCw, Trash2, UserRound } from "lucide-react";
-import { addApplicationNoteAction, deleteApplicationAction, deleteApplicationNoteAction } from "@/app/admin/(shell)/hiring/applicants/actions";
+import { Download, ExternalLink, Eye, Mail, Phone, RotateCw, UserRound } from "lucide-react";
+import { addApplicationNoteAction, deleteApplicationNoteAction } from "@/app/admin/(shell)/hiring/applicants/actions";
 import { ApplicantStageProvider } from "@/components/admin/ats/ApplicantStageProvider";
 import { LastMove } from "@/components/admin/ats/LastMove";
 import { RatingStars } from "@/components/admin/ats/RatingStars";
 import { ScreeningAnswers } from "@/components/admin/ats/ScreeningAnswers";
+import { StageChip } from "@/components/admin/ats/StageChip";
 import { StagePicker } from "@/components/admin/ats/StagePicker";
+import { ArchiveButton } from "@/components/admin/hiring/ArchiveButton";
+import { ArchivedNotice } from "@/components/admin/hiring/ArchivedNotice";
 import { NoteForm } from "@/components/admin/notes/NoteForm";
 import { NoteList } from "@/components/admin/notes/NoteList";
-import { ActionButton } from "@/components/admin/row-actions";
 import { DecisionBox } from "@/components/admin/scoring/DecisionBox";
 import { CvMatchPanel } from "@/components/admin/screening/CvMatchPanel";
 import { applicantHref } from "@/lib/hiring-links";
@@ -32,7 +34,7 @@ const ghostAction = cn(action, "bg-ink-950/[0.04] text-ink-800 ring-1 ring-ink-9
  * Everything about one applicant, for the drawer: quick actions, the suggestion with the decision, the score, stage, rating,
  * contact, cover letter and team notes. `notes` is null while they load; the rest shows straight away.
  */
-export function ApplicantPanel({ application, notes, cvUrl, cvPreviewUrl, match, canEdit, canDecide, canSchedule, failed, onRetry, actorId, canDeleteAnyNote, closeHref }: ApplicantPanelProps) {
+export function ApplicantPanel({ application, notes, cvUrl, cvPreviewUrl, match, canEdit, canDecide, canSchedule, canArchive, failed, onRetry, actorId, canDeleteAnyNote, closeHref }: ApplicantPanelProps) {
   const loading = notes === null && !failed;
   return (
     <ApplicantStageProvider application={application} canSchedule={canSchedule}>
@@ -91,6 +93,12 @@ export function ApplicantPanel({ application, notes, cvUrl, cvPreviewUrl, match,
         </div>
       </div>
 
+      {application.archivedAt ? (
+        <div className="px-6 pb-5">
+          <ArchivedNotice applicationId={application.id} archivedAt={application.archivedAt} byName={application.archivedByName} canRestore={canArchive} />
+        </div>
+      ) : null}
+
       <div className={sectionClass}>
         <DecisionBox application={application} match={match} canEdit={canEdit} canDecide={canDecide} nextHref={match?.next ? `${closeHref}${closeHref.includes("?") ? "&" : "?"}open=${match.next.id}` : null} />
       </div>
@@ -107,8 +115,14 @@ export function ApplicantPanel({ application, notes, cvUrl, cvPreviewUrl, match,
       </div>
 
       <div className={cn(sectionClass, "grid gap-5")}>
-        <StagePicker applicationId={application.id} />
-        <RatingStars applicationId={application.id} rating={application.rating} />
+        {application.archivedAt ? (
+          <StageChip status={application.status} />
+        ) : (
+          <>
+            <StagePicker applicationId={application.id} />
+            <RatingStars applicationId={application.id} rating={application.rating} />
+          </>
+        )}
         <LastMove application={application} />
       </div>
 
@@ -158,22 +172,15 @@ export function ApplicantPanel({ application, notes, cvUrl, cvPreviewUrl, match,
         ) : (
           <NoteList notes={notes} actorId={actorId} canDeleteAny={canDeleteAnyNote} deleteAction={deleteApplicationNoteAction} />
         )}
-        <NoteForm action={addApplicationNoteAction.bind(null, application.id)} placeholder="Add a note for the team… (interview feedback, next steps)" />
+        {application.archivedAt ? null : <NoteForm action={addApplicationNoteAction.bind(null, application.id)} placeholder="Add a note for the team… (interview feedback, next steps)" />}
       </div>
 
-      <div className={cn(sectionClass, "flex items-center justify-between gap-4")}>
-        <p className="text-xs text-ink-500">Deleting removes the application, its notes and the CV.</p>
-        <ActionButton
-          action={deleteApplicationAction.bind(null, application.id)}
-          variant="ghost"
-          size="sm"
-          redirectTo={closeHref}
-          className="text-danger-600/80 hover:bg-danger-50 hover:text-danger-600"
-          confirm={{ title: `Delete ${application.name}'s application?`, body: "The application, its notes and the CV will be permanently deleted." }}
-        >
-          <Trash2 aria-hidden="true" /> Delete
-        </ActionButton>
-      </div>
+      {canArchive && !application.archivedAt ? (
+        <div className={cn(sectionClass, "flex items-center justify-between gap-4")}>
+          <p className="text-xs text-ink-500">Archiving takes them off the lists. Everything is kept.</p>
+          <ArchiveButton applicationId={application.id} archived={false} redirectTo={closeHref} />
+        </div>
+      ) : null}
     </ApplicantStageProvider>
   );
 }

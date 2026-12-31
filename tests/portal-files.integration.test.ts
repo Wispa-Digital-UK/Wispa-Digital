@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
 import { after, before, describe, test } from "node:test";
 import sharp from "sharp";
+import { testSettings } from "../scripts/lib/test-project";
 import type { AdminActor, PortalActor } from "@/types/auth";
 
 /*
@@ -14,7 +14,7 @@ import type { AdminActor, PortalActor } from "@/types/auth";
 const enabled = process.env.PORTAL_FILE_TESTS === "1";
 const TEST_CLIENT = "Sudais testing";
 
-describe("portal file sharing and profile photos", { skip: !enabled && "set PORTAL_FILE_TESTS=1 to run against the real database and bucket" }, () => {
+describe("portal file sharing and profile photos", { skip: !enabled && "set PORTAL_FILE_TESTS=1 to run against the test project in .env.test.local" }, () => {
   const started = new Date();
   const leftovers: string[] = [];
   let db: typeof import("@/lib/db");
@@ -30,10 +30,7 @@ describe("portal file sharing and profile photos", { skip: !enabled && "set PORT
   const staff: AdminActor = { userId: randomUUID(), email: "qa-test@example.invalid", name: "QA-TEST", role: "admin", permissions: ["projects:view", "clients:view"] };
 
   before(async () => {
-    for (const line of readFileSync(".env.local", "utf8").split(/\r?\n/)) {
-      const match = /^([A-Z_]+)=(.*)$/.exec(line);
-      if (match && !(match[1] in process.env)) process.env[match[1]] = match[2].replace(/^"|"$/g, "");
-    }
+    Object.assign(process.env, testSettings());
     db = await import("@/lib/db");
     storage = await import("@/lib/storage");
     upload = await import("@/lib/signed-upload");

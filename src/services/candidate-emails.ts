@@ -1,4 +1,5 @@
 import "server-only";
+import { assertNotArchived } from "@/lib/archive";
 import { atsStages } from "@/config/ats";
 import { hrEmailTemplates } from "@/config/hr-email-templates";
 import { query, queryOne, transaction } from "@/lib/db";
@@ -6,6 +7,7 @@ import { canSendEmail, candidateEmail } from "@/lib/email";
 import { ConflictError, NotFoundError } from "@/lib/errors";
 import { fillTemplate, firstName } from "@/lib/hr-email-templates";
 import { assertCan } from "@/lib/permissions";
+import { archivedSql } from "@/models/archive";
 import { JOB_OPENINGS_TABLE } from "@/models/content";
 import { DEPARTMENTS_TABLE, HR_EMAIL_TEMPLATES_TABLE } from "@/models/hiring";
 import { JOB_APPLICATIONS_TABLE } from "@/models/inbox";
@@ -73,7 +75,7 @@ export async function resetEmailTemplate(actor: AdminActor, key: HrEmailTemplate
 
 export async function readCandidate(id: string): Promise<CandidateRow> {
   const row = await queryOne<CandidateRow>(
-    `select a.id, a.name, a.email, a.phone, a.status, a.job_title, a.hiring_progress, d.name as department_name
+    `select a.id, a.name, a.email, a.phone, a.status, a.job_title, a.hiring_progress, ${archivedSql("a")} as archived, d.name as department_name
      from ${JOB_APPLICATIONS_TABLE} a
      left join ${JOB_OPENINGS_TABLE} j on j.id = a.job_id
      left join ${DEPARTMENTS_TABLE} d on d.id = j.department_id
@@ -100,6 +102,7 @@ export async function candidateValues(candidate: { name: string; job_title: stri
 /** Who a template may be sent to and by whom: rejections, offers and welcomes are decisions, and each goes only to someone it is true for. */
 function assertCanSend(actor: AdminActor, key: CandidateEmailKey | undefined, candidate: CandidateRow): void {
   assertCan(actor, key === "rejection" || key === "offer" || key === "welcome" ? "applicants:decide" : "applicants:edit");
+  assertNotArchived(candidate);
   if (key === "rejection" && candidate.status !== "rejected") {
     throw new ConflictError(`Reject ${candidate.name} first; a rejection email only goes to someone who has been turned down.`);
   }

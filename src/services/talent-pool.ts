@@ -1,8 +1,10 @@
 import "server-only";
+import { assertNotArchived } from "@/lib/archive";
 import { formatDate, todayIn } from "@/lib/dates";
 import { query, queryOne, transaction } from "@/lib/db";
 import { ConflictError, NotFoundError } from "@/lib/errors";
 import { assertCan } from "@/lib/permissions";
+import { archivedSql } from "@/models/archive";
 import { JOB_OPENINGS_TABLE } from "@/models/content";
 import { JOB_APPLICATIONS_TABLE } from "@/models/inbox";
 import { samePersonSql } from "@/models/people";
@@ -40,11 +42,12 @@ export async function setKeepUntil(actor: AdminActor, id: string, day: string | 
   });
 }
 
-type Applicant = { name: string; status: ApplicationStatus; keep_until: string | null; job_id: string | null };
+type Applicant = { name: string; archived: boolean; status: ApplicationStatus; keep_until: string | null; job_id: string | null };
 
 async function lockApplicant(client: Queryable, id: string): Promise<Applicant> {
-  const row = await queryOne<Applicant>(`select name, status, keep_until::text as keep_until, job_id from ${JOB_APPLICATIONS_TABLE} where id = $1 for update`, [id], client);
+  const row = await queryOne<Applicant>(`select a.name, a.status, ${archivedSql("a")} as archived, a.keep_until::text as keep_until, a.job_id from ${JOB_APPLICATIONS_TABLE} a where a.id = $1 for update`, [id], client);
   if (!row) throw new NotFoundError();
+  assertNotArchived(row);
   return row;
 }
 

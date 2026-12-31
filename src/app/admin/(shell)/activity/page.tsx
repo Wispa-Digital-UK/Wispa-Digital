@@ -18,7 +18,7 @@ import { humanize } from "@/lib/text";
 import { listHref, singleParams } from "@/lib/url";
 import { parsePage } from "@/lib/utils";
 import { activityFiltersSchema } from "@/lib/validations/system";
-import { activityFilterOptions, listActivity } from "@/services/activity-log";
+import { activityFilterOptions, listActivity, KEPT_ENTITIES } from "@/services/activity-log";
 import { clearActivityAction, deleteActivityAction } from "./actions";
 import { LocalTime } from "@/components/ui/LocalTime";
 
@@ -53,7 +53,7 @@ export default async function ActivityPage({ searchParams }: PageProps<"/admin/a
                 <Download aria-hidden="true" /> Export CSV
               </a>
             ) : null}
-            {canDelete && result.total > 0 && (!filtered || onlyType) ? (
+            {canDelete && result.total > 0 && (!filtered || onlyType) && !KEPT_ENTITIES.includes(filters.entityType ?? "") ? (
               <ActionButton
                 action={clearActivityAction.bind(null, filters.entityType ?? null)}
                 variant="danger"
@@ -61,7 +61,7 @@ export default async function ActivityPage({ searchParams }: PageProps<"/admin/a
                 redirectTo="/admin/activity"
                 confirm={{
                   title: filters.entityType ? `Remove all ${scope}?` : "Clear the whole activity log?",
-                  body: `All ${result.total} ${scope} will be removed for good. Changes made from now on are still recorded.`,
+                  body: `${filters.entityType ? `All ${result.total} ${scope}` : "Every entry except candidates’ hiring history"} will be removed for good. Changes made from now on are still recorded.`,
                   confirmLabel: "Remove",
                 }}
               >
@@ -181,13 +181,15 @@ export default async function ActivityPage({ searchParams }: PageProps<"/admin/a
                     </TD>
                     {canDelete ? (
                       <TD className="w-14 text-right">
-                        <DeleteAction
-                          action={deleteActivityAction.bind(null, entry.id)}
-                          label={`the entry “${entry.summary}”`}
-                          title="Remove this entry?"
-                          body={<>“{entry.summary}” will be removed from the activity log for good.</>}
-                          confirmLabel="Remove"
-                        />
+                        {KEPT_ENTITIES.includes(entry.entityType) ? null : (
+                          <DeleteAction
+                            action={deleteActivityAction.bind(null, entry.id)}
+                            label={`the entry “${entry.summary}”`}
+                            title="Remove this entry?"
+                            body={<>“{entry.summary}” will be removed from the activity log for good.</>}
+                            confirmLabel="Remove"
+                          />
+                        )}
                       </TD>
                     ) : null}
                   </TR>

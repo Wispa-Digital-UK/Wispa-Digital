@@ -322,7 +322,8 @@ export type FeedbackRating = (typeof FEEDBACK_RATINGS)[number];
 export interface InterviewFeedbackRow {
   id: string;
   interview_id: string;
-  interviewer_id: string;
+  /** Null once their account is deleted; the name stays. */
+  interviewer_id: string | null;
   interviewer_name: string | null;
   rating: number;
   technical: string | null;
@@ -341,7 +342,7 @@ export interface InterviewFeedbackRow {
 export interface InterviewFeedback {
   id: string;
   interviewId: string;
-  interviewerId: string;
+  interviewerId: string | null;
   interviewerName: string | null;
   /** The average of the three ratings, or the one rating earlier feedback gave. */
   rating: number;

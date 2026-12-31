@@ -1,10 +1,12 @@
 import "server-only";
+import { assertNotArchived } from "@/lib/archive";
 import { hiringProgressSteps } from "@/config/hiring";
 import { formatDate, todayIn } from "@/lib/dates";
 import { query, queryOne, transaction } from "@/lib/db";
 import { ConflictError, NotFoundError, PermissionError } from "@/lib/errors";
 import { applicantHref, hiringPaths } from "@/lib/hiring-links";
 import { assertCan, can } from "@/lib/permissions";
+import { archivedSql, listedSql } from "@/models/archive";
 import { JOB_OPENINGS_TABLE } from "@/models/content";
 import { OFFERS_TABLE, toOffer } from "@/models/hiring";
 import { JOB_APPLICATIONS_TABLE } from "@/models/inbox";
@@ -69,7 +71,7 @@ export async function listOffers(actor: AdminActor): Promise<OfferListItem[]> {
     `select * from (
        select distinct on (o.application_id) ${OFFER_COLUMNS}, a.name, a.job_title, a.hiring_progress, j.hiring_manager_id, m.name as manager_name
        from ${OFFER_FROM}
-       join ${JOB_APPLICATIONS_TABLE} a on a.id = o.application_id and a.status = 'selected' and a.joined_to is null
+       join ${JOB_APPLICATIONS_TABLE} a on a.id = o.application_id and a.status = 'selected' and ${listedSql("a")}
        left join ${JOB_OPENINGS_TABLE} j on j.id = a.job_id
        left join ${USERS_TABLE} m on m.id = j.hiring_manager_id
        where $1 or j.hiring_manager_id = $2
@@ -92,12 +94,13 @@ export async function listOffers(actor: AdminActor): Promise<OfferListItem[]> {
 
 async function lockPerson(client: Queryable, applicationId: string): Promise<LockedOfferPerson> {
   const row = await queryOne<LockedOfferPerson>(
-    `select a.id, a.name, a.job_title, a.job_id, a.status, a.hiring_progress, j.hiring_manager_id, j.recruiter_id
+    `select a.id, a.name, a.job_title, a.job_id, a.status, a.hiring_progress, ${archivedSql("a")} as archived, j.hiring_manager_id, j.recruiter_id
      from ${JOB_APPLICATIONS_TABLE} a left join ${JOB_OPENINGS_TABLE} j on j.id = a.job_id where a.id = $1 for update of a`,
     [applicationId],
     client,
   );
   if (!row) throw new NotFoundError();
+  assertNotArchived(row);
   return row;
 }
 

@@ -17,6 +17,7 @@ export function AdminForm<T>({
   children,
   submitLabel = "Save changes",
   submitIntent,
+  submitVariant,
   secondary,
   resetOnSuccess = false,
   layout = "bar",
@@ -64,7 +65,7 @@ export function AdminForm<T>({
         >
           <AdminFormStatus state={state} />
           {secondary}
-          <Button type="submit" name={submitIntent ? "intent" : undefined} value={submitIntent} disabled={pending}>
+          <Button type="submit" variant={submitVariant} name={submitIntent ? "intent" : undefined} value={submitIntent} disabled={pending}>
             {pending ? "Saving…" : submitLabel}
           </Button>
         </div>

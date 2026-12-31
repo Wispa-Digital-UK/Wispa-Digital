@@ -1,10 +1,9 @@
 "use client";
 
-import { Trash2, X } from "lucide-react";
+import { Archive, ArchiveRestore, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { bulkDeleteAction, bulkSetStatusAction } from "@/app/admin/(shell)/hiring/applicants/actions";
-import { DeleteConfirmationDialog } from "@/components/admin/data-table/DeleteConfirmationDialog";
+import { archiveApplicantsAction, bulkSetStatusAction, restoreApplicantsAction } from "@/app/admin/(shell)/hiring/applicants/actions";
 import { CompareButton } from "@/components/admin/hiring/CompareButton";
 import { ReasonDialog } from "@/components/admin/hiring/ReasonDialog";
 import { Button } from "@/components/ui/Button";
@@ -16,14 +15,15 @@ import { useBulkSelection } from "@/hooks/useBulkSelection";
 import { useToast } from "@/hooks/useToast";
 import { nextStages } from "@/lib/decisions";
 import { plural } from "@/lib/text";
+import { cn } from "@/lib/utils";
 import type { ApplicantBulkBarProps } from "@/types/hiring";
 import { APPLICATION_STATUSES, type ApplicationStatus } from "@/types/models/inbox";
 
 /**
- * Acts on the applicants ticked in the table: move them all to one stage, compare them, or delete them. Selecting needs
+ * Acts on the applicants ticked in the table: move them all to one stage, compare them, or archive them. Selecting needs
  * the decide permission, like doing it one by one. Rejecting is done one person at a time, each with a reason.
  */
-export function ApplicantBulkBar({ people, canDecide, canDelete }: ApplicantBulkBarProps) {
+export function ApplicantBulkBar({ people, canDecide, archived }: ApplicantBulkBarProps) {
   const router = useRouter();
   const toast = useToast();
   const { ids, total, setAll } = useBulkSelection("applicants");
@@ -36,7 +36,6 @@ export function ApplicantBulkBar({ people, canDecide, canDelete }: ApplicantBulk
       setAll(false);
     },
   });
-  const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -49,7 +48,6 @@ export function ApplicantBulkBar({ people, canDecide, canDelete }: ApplicantBulk
         return;
       }
       setError(null);
-      setConfirming(false);
       setAll(false);
       if (result.message) toast(result.message, "success");
       router.refresh();
@@ -70,7 +68,7 @@ export function ApplicantBulkBar({ people, canDecide, canDelete }: ApplicantBulk
       </label>
       {ids.length ? (
         <>
-          <div className="flex items-center gap-2">
+          <div className={cn("flex items-center gap-2", archived === "only" && "hidden")}>
             <label htmlFor="bulk-stage" className="sr-only">
               Move to stage
             </label>
@@ -87,9 +85,14 @@ export function ApplicantBulkBar({ people, canDecide, canDelete }: ApplicantBulk
             </Button>
           </div>
           <CompareButton people={ticked} />
-          {canDelete ? (
-            <Button size="sm" variant="ghost" className="text-danger-600 hover:bg-danger-50" disabled={pending} onClick={() => setConfirming(true)}>
-              <Trash2 aria-hidden="true" /> Delete
+          {canDecide && archived !== "only" ? (
+            <Button size="sm" variant="secondary" disabled={pending} onClick={() => run(() => archiveApplicantsAction(ids))}>
+              <Archive aria-hidden="true" /> Archive
+            </Button>
+          ) : null}
+          {canDecide && archived ? (
+            <Button size="sm" variant="secondary" disabled={pending} onClick={() => run(() => restoreApplicantsAction(ids))}>
+              <ArchiveRestore aria-hidden="true" /> Restore
             </Button>
           ) : null}
           <Button size="sm" variant="ghost" onClick={() => setAll(false)} className="ml-auto">
@@ -103,15 +106,6 @@ export function ApplicantBulkBar({ people, canDecide, canDelete }: ApplicantBulk
         </p>
       ) : null}
       <ReasonDialog {...dialog} />
-      <DeleteConfirmationDialog
-        open={confirming}
-        onClose={() => setConfirming(false)}
-        onConfirm={() => run(() => bulkDeleteAction(ids))}
-        title={`Delete ${plural(ids.length, "application")}?`}
-        body="The applications, their notes and CVs will be permanently deleted."
-        pending={pending}
-        error={error}
-      />
     </div>
   );
 }

@@ -12,6 +12,7 @@ import type { replySchema } from "@/lib/validations/email";
 import type { filteredFiltersSchema } from "@/lib/validations/screening";
 import type {
   applicantFiltersSchema,
+  removalSchema,
   candidateEmailSchema,
   conflictCheckSchema,
   interviewSlotsSchema,
@@ -74,6 +75,7 @@ export type JobOpeningInput = z.infer<typeof jobOpeningSchema>;
 
 export type JobIntent = z.infer<typeof jobIntentSchema>;
 
+export type RemovalInput = z.infer<typeof removalSchema>;
 export type ApplicantFiltersInput = z.infer<typeof applicantFiltersSchema>;
 export type OfferInput = z.infer<typeof offerSchema>;
 export type InterviewInput = z.infer<typeof interviewSchema>;

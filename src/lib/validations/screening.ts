@@ -10,7 +10,7 @@ const optionalNumber = (max: number) =>
     .catch(undefined);
 
 /** Filtered Candidates' tab and filters from the address bar; anything malformed is dropped. */
-export const filteredFiltersSchema = applicantFiltersSchema.omit({ rating: true, sort: true }).extend({
+export const filteredFiltersSchema = applicantFiltersSchema.omit({ rating: true, sort: true, year: true, archived: true }).extend({
   view: z.enum(FILTERED_VIEWS).catch("accept"),
   years: optionalNumber(40),
   /** Only CVs whose two checks disagree. */

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { after, before, describe, mock, test } from "node:test";
+import { testSettings } from "../scripts/lib/test-project";
 import type { AdminActor, PortalActor } from "@/types/auth";
 
 /*
@@ -15,7 +15,7 @@ const enabled = process.env.MILESTONE_TESTS === "1";
 const TEST_CLIENT = "Sudais testing";
 const DETAILS = "QA-TEST details: homepage and inner page designs approved,\nbrand colours and fonts agreed.";
 
-describe("milestone details", { skip: !enabled && "set MILESTONE_TESTS=1 to run against the real database" }, () => {
+describe("milestone details", { skip: !enabled && "set MILESTONE_TESTS=1 to run against the test project in .env.test.local" }, () => {
   const started = new Date();
   let db: typeof import("@/lib/db");
   let milestones: typeof import("@/services/milestones");
@@ -26,10 +26,7 @@ describe("milestone details", { skip: !enabled && "set MILESTONE_TESTS=1 to run 
   let staff: AdminActor;
 
   before(async () => {
-    for (const line of readFileSync(".env.local", "utf8").split(/\r?\n/)) {
-      const match = /^([A-Z_]+)=(.*)$/.exec(line);
-      if (match && !(match[1] in process.env)) process.env[match[1]] = match[2].replace(/^"|"$/g, "");
-    }
+    Object.assign(process.env, testSettings());
     const nextCache = await import("next/cache");
     mock.module("next/cache", { namedExports: { ...nextCache, cacheTag: () => undefined, cacheLife: () => undefined } });
     db = await import("@/lib/db");
