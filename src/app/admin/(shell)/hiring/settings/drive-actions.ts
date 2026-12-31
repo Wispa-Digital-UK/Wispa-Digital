@@ -28,7 +28,7 @@ export async function backUpNowAction(): Promise<ActionResult> {
     if (result.state === "off") throw new ConflictError(result.problem ?? "Connect a Google account first.");
     if (result.more) after(() => runDriveBackup("more", AFTER_MS, actor.userId));
     if (!result.ok) throw new ConflictError(result.problem ?? "The backup didn’t work. It is tried again by itself.");
-    const copied = result.copied ? `${plural(result.copied, "CV")} copied` : "Everything was copied already";
+    const copied = result.copied ? `${plural(result.copied, "file")} copied` : "Everything was copied already";
     return { ok: true, message: result.more ? `${copied}. ${result.waiting} more are being copied now.` : `${copied}.` };
   });
 }
@@ -36,7 +36,7 @@ export async function backUpNowAction(): Promise<ActionResult> {
 export async function makeActiveAction(id: string): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await requireAdmin();
-    return { ok: true, message: `New CVs now go to ${await makeActive(actor, parseId(id))}.` };
+    return { ok: true, message: `New files now go to ${await makeActive(actor, parseId(id))}.` };
   });
 }
 

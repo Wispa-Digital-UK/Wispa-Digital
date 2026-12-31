@@ -4,9 +4,10 @@ import { hasFault } from "@/lib/drive-error";
 import { driveLayout } from "@/lib/drive-names";
 import { inParallel } from "@/lib/parallel";
 import { JOB_OPENINGS_TABLE } from "@/models/content";
-import { DRIVE_ACCOUNTS_TABLE, DRIVE_COPIES_TABLE, DRIVE_FILES_TABLE, DRIVE_FOLDERS_TABLE, folderNameSql } from "@/models/drive";
-import { DEPARTMENTS_TABLE } from "@/models/hiring";
-import type { DriveFolderRow, DriveLayout, DrivePlace, DriveRun, LayoutDepartment, LayoutJob, OpenAccount } from "@/types/drive";
+import { DRIVE_ACCOUNTS_TABLE, DRIVE_FILES_TABLE, DRIVE_FOLDERS_TABLE, folderNameSql } from "@/models/drive";
+import { DEPARTMENTS_TABLE, HR_FOLDERS_TABLE } from "@/models/hiring";
+import { fileTables } from "@/services/drive-setup";
+import type { DriveFolderRow, DriveLayout, DrivePlace, DriveRun, LayoutDepartment, LayoutFolder, LayoutJob, OpenAccount } from "@/types/drive";
 
 /*
  * The folders in Drive. Each is known by Drive's own id, so one that was renamed or moved by hand stays in use. A new name
@@ -16,11 +17,12 @@ import type { DriveFolderRow, DriveLayout, DrivePlace, DriveRun, LayoutDepartmen
 const WIDTH = 6;
 
 export async function loadLayout(place: DrivePlace): Promise<DriveLayout> {
-  const [departments, jobs] = await Promise.all([
+  const [departments, jobs, folders] = await Promise.all([
     query<LayoutDepartment>(`select d.id, d.name, ${folderNameSql("d")} as folder from ${DEPARTMENTS_TABLE} d order by d.created_at, d.id`),
     query<LayoutJob>(`select j.id, j.title as name, ${folderNameSql("j")} as folder, j.department_id as "departmentId" from ${JOB_OPENINGS_TABLE} j order by j.created_at, j.id`),
+    query<LayoutFolder>(`select f.id, f.name, f.parent_id as "parentId", f.visibility = 'admin_only' as "adminOnly" from ${HR_FOLDERS_TABLE} f order by f.created_at, f.id`),
   ]);
-  return driveLayout(departments, jobs, place);
+  return driveLayout(departments, jobs, place, folders);
 }
 
 /** Forgets a folder that is gone from Drive, and everything inside it. New ones are made when they are needed. */
@@ -74,8 +76,8 @@ const outOfDate = (layout: DriveLayout, folder: Pick<DriveFolderRow, "key" | "na
   layout.has(folder.key) && (layout.nameOf(folder.key) !== folder.name || layout.parentOf(folder.key) !== folder.parent_key);
 
 /** Whether a folder in Drive still has a name or place the portal has changed since. */
-export async function foldersOutOfDate(place: DrivePlace): Promise<boolean> {
-  const [layout, folders] = await Promise.all([loadLayout(place), query<DriveFolderRow>(`select f.key, f.name, f.parent_key from ${DRIVE_FOLDERS_TABLE} f join ${DRIVE_ACCOUNTS_TABLE} d on d.id = f.account_id and d.token is not null where f.ready`)]);
+export async function foldersOutOfDate(layout: DriveLayout): Promise<boolean> {
+  const folders = await query<DriveFolderRow>(`select f.key, f.name, f.parent_key from ${DRIVE_FOLDERS_TABLE} f join ${DRIVE_ACCOUNTS_TABLE} d on d.id = f.account_id and d.token is not null where f.ready`);
   return folders.some((folder) => outOfDate(layout, folder));
 }
 
@@ -94,8 +96,8 @@ export async function syncFolders(run: DriveRun): Promise<void> {
 }
 
 /**
- * Looks for what was deleted in Drive by hand. Those folders are forgotten and those CVs count as not copied, so both are
- * made again. A CV that was only moved or renamed is still there. Nothing is trusted to be gone until Drive is asked for it
+ * Looks for what was deleted in Drive by hand. Those folders are forgotten and those files count as not copied, so both are
+ * made again. A file that was only moved or renamed is still there. Nothing is trusted to be gone until Drive is asked for it
  * by name: its list can be a little behind.
  */
 export async function checkAccount(run: DriveRun, account: OpenAccount): Promise<void> {
@@ -110,17 +112,19 @@ export async function checkAccount(run: DriveRun, account: OpenAccount): Promise
   const gone = (await inParallel(folders, WIDTH, async (folder) => ((await isGone(folder.drive_id)) ? folder : null))).filter((folder) => folder !== null);
   for (const folder of gone) await forgetFolder(account, folder.key);
 
-  for (const table of [DRIVE_COPIES_TABLE, DRIVE_FILES_TABLE]) {
+  let copies = 0;
+  for (const table of fileTables(run.documents.on)) {
     const saved = await query<{ id: string; drive_id: string }>(`select id, drive_id from ${table} where account_id = $1 and status = 'saved' and remove_asked_at is null`, [account.id]);
     const missing = (await inParallel(saved, WIDTH, async (row) => ((await isGone(row.drive_id)) ? row.id : null))).filter((id) => id !== null);
     if (!missing.length) continue;
     await query(`update ${table} set status = 'missing' where id = any($1::uuid[])`, [missing]);
-    if (table === DRIVE_COPIES_TABLE) {
-      run.notices.set(`deleted:${account.id}`, {
-        title: "Backup files were deleted in Google Drive",
-        message: `${gone.length ? "A folder" : "A CV"} was deleted in ${account.email}. ${missing.length === 1 ? "1 CV is" : `${missing.length} CVs are`} being copied again.`,
-        everyDays: 0,
-      });
-    }
+    // The Excel files are made again anyway.
+    if (table !== DRIVE_FILES_TABLE) copies += missing.length;
   }
+  if (!copies) return;
+  run.notices.set(`deleted:${account.id}`, {
+    title: "Backup files were deleted in Google Drive",
+    message: `${gone.length ? "A folder" : "A file"} was deleted in ${account.email}. ${copies === 1 ? "1 file is" : `${copies} files are`} being copied again.`,
+    everyDays: 0,
+  });
 }

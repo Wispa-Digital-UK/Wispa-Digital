@@ -2,6 +2,7 @@
 -- from before it is deployed again. Applicants, jobs, departments and CVs all stay, and so does everything in Google
 -- Drive. But the portal forgets the connected accounts, HR's folder names, and which file in Drive belongs to whom:
 -- connecting again later would copy every CV a second time, into new folders.
+-- Run docs/undo-20270109-drive-documents.sql first, if that update has been run.
 begin;
 
 drop table drive_runs, drive_files, drive_copies, drive_folders, drive_accounts;

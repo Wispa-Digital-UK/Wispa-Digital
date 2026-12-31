@@ -2,11 +2,11 @@ import "server-only";
 import { getPool, query, queryOne } from "@/lib/db";
 import { NotFoundError, PermissionError } from "@/lib/errors";
 import { plainProblem } from "@/lib/drive-error";
-import { DRIVE_ACCOUNTS_TABLE, DRIVE_COPIES_TABLE, DRIVE_FILES_TABLE, toDriveTrace } from "@/models/drive";
+import { DRIVE_ACCOUNTS_TABLE, DRIVE_COPIES_TABLE, DRIVE_DOCUMENTS_TABLE, DRIVE_FILES_TABLE, toDriveTrace } from "@/models/drive";
 import { JOB_APPLICATIONS_TABLE } from "@/models/inbox";
 import { logActivity } from "@/services/activity-log";
 import { saveCandidateList, saveExport } from "@/services/drive-files";
-import { driveTablesExist } from "@/services/drive-setup";
+import { documentsTableExists, driveTablesExist, fileTables } from "@/services/drive-setup";
 import type { AdminActor } from "@/types/auth";
 import type { Queryable } from "@/types/db";
 import type { DriveCopyRow, DriveFileRow, DriveRun, DriveTrace, DriveTraceRow } from "@/types/drive";
@@ -46,34 +46,41 @@ export async function askDriveRemoval(client: Queryable, applicationIds: string[
   return hasRemovals(client);
 }
 
-export const hasRemovals = async (client?: Queryable): Promise<boolean> =>
-  (await queryOne(
-    `select 1 from ${DRIVE_COPIES_TABLE} where remove_asked_at is not null union all select 1 from ${DRIVE_FILES_TABLE} where remove_asked_at is not null limit 1`,
-    [],
-    client,
-  )) !== null;
+const anyRow = async (where: string, client?: Queryable): Promise<boolean> =>
+  (await queryOne(`${fileTables(await documentsTableExists(client)).map((table) => `select 1 from ${table} where ${where}`).join(" union all ")} limit 1`, [], client)) !== null;
+
+export const hasRemovals = (client?: Queryable) => anyRow("remove_asked_at is not null", client);
+
+/** What was asked for and hasn't been tried yet. */
+export const hasUntriedRemovals = () => anyRow("remove_asked_at is not null and remove_problem is null");
 
 /** What was asked for and is still in Drive. */
 export async function listLeftToRemove(): Promise<DriveTrace[]> {
-  const rows = await query<DriveTraceRow>(
-    `${traceSql(DRIVE_COPIES_TABLE, "copy", "c.remove_asked_at is not null")} union all ${traceSql(DRIVE_FILES_TABLE, "file", "c.remove_asked_at is not null")} order by kind, email, created_at`,
-  );
+  const asked = "c.remove_asked_at is not null";
+  const parts = [traceSql(DRIVE_COPIES_TABLE, "copy", asked), traceSql(DRIVE_FILES_TABLE, "file", asked), ...((await documentsTableExists()) ? [traceSql(DRIVE_DOCUMENTS_TABLE, "document", asked)] : [])];
+  const rows = await query<DriveTraceRow>(`${parts.join(" union all ")} order by kind, email, created_at`);
   return rows.map(toDriveTrace);
 }
 
-/** Copies of people who aren't in the portal any more, though nobody asked for the copies to go. */
+/** Copies of people and documents that aren't in the portal any more, though nobody asked for the copies to go. */
 export async function listOwnerless(): Promise<DriveTrace[]> {
-  const rows = await query<DriveTraceRow>(`${traceSql(DRIVE_COPIES_TABLE, "copy", "c.application_id is null and c.remove_asked_at is null and c.status = 'saved'")} order by email, created_at limit 200`);
-  return rows.map(toDriveTrace);
+  const left = "c.remove_asked_at is null and c.status = 'saved'";
+  const [cvs, documents] = await Promise.all([
+    query<DriveTraceRow>(`${traceSql(DRIVE_COPIES_TABLE, "copy", `c.application_id is null and ${left}`)} order by email, created_at limit 200`),
+    documentsTableExists().then((there) => (there ? query<DriveTraceRow>(`${traceSql(DRIVE_DOCUMENTS_TABLE, "document", `c.document_id is null and ${left}`)} order by email, created_at limit 200`) : [])),
+  ]);
+  return [...cvs, ...documents].map(toDriveTrace);
 }
 
 /** Does what was asked for. Something that doesn't work keeps its place on the list, with why. */
 export async function finishRemovals(run: DriveRun): Promise<void> {
-  const [copies, files] = await Promise.all([
-    query<Pick<DriveCopyRow, "id" | "account_id" | "drive_id">>(`select id, account_id, drive_id from ${DRIVE_COPIES_TABLE} where remove_asked_at is not null`),
+  const copyRows = (table: string) => query<Pick<DriveCopyRow, "id" | "account_id" | "drive_id">>(`select id, account_id, drive_id from ${table} where remove_asked_at is not null`);
+  const [copies, documents, files] = await Promise.all([
+    copyRows(DRIVE_COPIES_TABLE),
+    run.documents.on ? copyRows(DRIVE_DOCUMENTS_TABLE) : [],
     query<Pick<DriveFileRow, "id" | "account_id" | "drive_id" | "kind">>(`select id, account_id, drive_id, kind from ${DRIVE_FILES_TABLE} where remove_asked_at is not null`),
   ]);
-  if (!copies.length && !files.length) return;
+  if (!copies.length && !documents.length && !files.length) return;
 
   const remove = async (table: string, row: Pick<DriveCopyRow, "id" | "account_id" | "drive_id">) => {
     const account = run.accounts.find((item) => item.id === row.account_id);
@@ -87,6 +94,7 @@ export async function finishRemovals(run: DriveRun): Promise<void> {
     }
   };
   for (const copy of copies) await remove(DRIVE_COPIES_TABLE, copy);
+  for (const copy of documents) await remove(DRIVE_DOCUMENTS_TABLE, copy);
 
   // A new file first, and only then the old ones: if making it fails, there is still a backup.
   const renew = async (kinds: DriveFileRow["kind"][], make: () => Promise<void>) => {
@@ -105,24 +113,24 @@ export async function finishRemovals(run: DriveRun): Promise<void> {
   await renew(["export"], () => saveExport(run));
 
   if (await hasRemovals()) {
-    run.problems.add("Some files of someone who was removed are still in Google Drive. They are listed below.");
-    run.notices.set("left_to_remove", { title: "Some files are still in Google Drive", message: "Someone was removed, but not all of their files could be deleted from Google Drive. Open Hiring settings to see what is left.", everyDays: 1 });
+    run.problems.add("Some files that were removed from the portal are still in Google Drive. They are listed below.");
+    run.notices.set("left_to_remove", { title: "Some files are still in Google Drive", message: "Some files that were removed from the portal couldn’t be deleted from Google Drive. Open Hiring settings to see what is left.", everyDays: 1 });
   }
 }
 
 /** Asks for a copy without an owner to go. */
 export async function removeOwnerless(actor: AdminActor, id: string): Promise<void> {
   onlyAdmin(actor);
-  const row = await queryOne(`update ${DRIVE_COPIES_TABLE} set remove_asked_at = now() where id = $1 and application_id is null returning id`, [id]);
+  const ask = (table: string, owner: string) => queryOne(`update ${table} set remove_asked_at = now() where id = $1 and ${owner} is null returning id`, [id]);
+  const row = (await ask(DRIVE_COPIES_TABLE, "application_id")) ?? ((await documentsTableExists()) ? await ask(DRIVE_DOCUMENTS_TABLE, "document_id") : null);
   if (!row) throw new NotFoundError();
 }
 
 /** An admin says they deleted a file in Drive themselves, so it comes off the list. */
 export async function markRemovedByHand(actor: AdminActor, id: string): Promise<void> {
   onlyAdmin(actor);
-  const row =
-    (await queryOne(`delete from ${DRIVE_COPIES_TABLE} where id = $1 and remove_asked_at is not null returning id`, [id])) ??
-    (await queryOne(`delete from ${DRIVE_FILES_TABLE} where id = $1 and remove_asked_at is not null returning id`, [id]));
+  let row: object | null = null;
+  for (const table of fileTables(await documentsTableExists())) row ??= await queryOne(`delete from ${table} where id = $1 and remove_asked_at is not null returning id`, [id]);
   if (!row) throw new NotFoundError();
   await logActivity(getPool(), actor, { action: "delete", entityType: "drive_backup", summary: "Marked a file as removed from Google Drive by hand" });
 }

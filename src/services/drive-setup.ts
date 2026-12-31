@@ -4,7 +4,7 @@ import { queryOne } from "@/lib/db";
 import { drivePlace } from "@/lib/drive-place";
 import { driveTokenKey } from "@/lib/drive-token";
 import { env } from "@/lib/env";
-import { DRIVE_ACCOUNTS_TABLE } from "@/models/drive";
+import { DRIVE_ACCOUNTS_TABLE, DRIVE_COPIES_TABLE, DRIVE_DOCUMENTS_TABLE, DRIVE_FILES_TABLE } from "@/models/drive";
 import type { Queryable } from "@/types/db";
 import type { DriveReadiness } from "@/types/drive";
 
@@ -13,6 +13,15 @@ export async function driveTablesExist(client?: Queryable): Promise<boolean> {
   const row = await queryOne<{ there: boolean }>(`select to_regclass('public.${DRIVE_ACCOUNTS_TABLE}') is not null as there`, [], client);
   return row?.there ?? false;
 }
+
+/** The same for copies of HR documents, which came later. */
+export async function documentsTableExists(client?: Queryable): Promise<boolean> {
+  const row = await queryOne<{ there: boolean }>(`select to_regclass('public.${DRIVE_DOCUMENTS_TABLE}') is not null as there`, [], client);
+  return row?.there ?? false;
+}
+
+/** Every table that has files in Drive written down. */
+export const fileTables = (documents: boolean): string[] => [DRIVE_COPIES_TABLE, DRIVE_FILES_TABLE, ...(documents ? [DRIVE_DOCUMENTS_TABLE] : [])];
 
 /** Whether backups can run on this server, and if not, why. Asks Google nothing. */
 export async function driveReadiness(): Promise<DriveReadiness> {

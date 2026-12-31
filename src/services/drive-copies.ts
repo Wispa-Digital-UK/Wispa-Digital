@@ -8,15 +8,16 @@ import { uploadType } from "@/lib/file-check";
 import { inParallel } from "@/lib/parallel";
 import { downloadObject, privateBucket } from "@/lib/storage";
 import { plural } from "@/lib/text";
-import { CV_PLACE_COLUMNS, CV_PLACE_FROM, DRIVE_ACCOUNTS_TABLE, DRIVE_COPIES_TABLE, DRIVE_FILES_TABLE, hasCopySql } from "@/models/drive";
+import { CV_PLACE_COLUMNS, CV_PLACE_FROM, DRIVE_ACCOUNTS_TABLE, DRIVE_COPIES_TABLE, hasCopySql } from "@/models/drive";
 import { JOB_APPLICATIONS_TABLE } from "@/models/inbox";
 import { chooseActive, markFull } from "@/services/drive-accounts";
 import { checkAccount, ensureFolder } from "@/services/drive-folders";
-import type { CopyJob, CvPlaceRow, DriveCopyRow, DriveRun, NamedCv, OpenAccount } from "@/types/drive";
+import { fileTables } from "@/services/drive-setup";
+import type { CopyJob, CopySource, CvPlaceRow, DriveCopyRow, DriveRun, NamedCv, OpenAccount } from "@/types/drive";
 
 /*
- * Copying CVs, a few at a time. A copy's id in Drive is chosen and saved before the file is sent, so a run that stops
- * halfway is carried on without a second copy. A CV in Drive is never written over.
+ * Copying files, a few at a time: CVs here, HR documents in drive-documents.ts. A copy's id in Drive is chosen and saved before the file is sent, so a run that stops
+ * halfway is carried on without a second copy. A copy in Drive is never written over.
  */
 
 export const waitingCount = async (): Promise<number> =>
@@ -24,8 +25,8 @@ export const waitingCount = async (): Promise<number> =>
 
 /** Finds out how uploads ended that an earlier run didn't finish: they are there, or they start again. */
 export async function settleUploads(run: DriveRun): Promise<void> {
-  for (const table of [DRIVE_COPIES_TABLE, DRIVE_FILES_TABLE]) {
-    // In an account that was disconnected nobody can look, so the CV is copied to another one.
+  for (const table of fileTables(run.documents.on)) {
+    // In an account that was disconnected nobody can look, so the file is copied to another one.
     await query(`update ${table} c set status = 'missing' from ${DRIVE_ACCOUNTS_TABLE} d where d.id = c.account_id and d.token is null and c.status = 'uploading'`);
     const rows = await query<Pick<DriveCopyRow, "id" | "account_id" | "drive_id">>(`select id, account_id, drive_id from ${table} where status = 'uploading'`);
     await inParallel(rows, COPY_WIDTH, async (row) => {
@@ -62,31 +63,46 @@ async function reserve(account: OpenAccount, cvs: NamedCv[]): Promise<CopyJob[]>
   );
   return rows.flatMap((row) => {
     const cv = cvs.find((item) => item.id === row.application_id);
-    return cv ? [{ ...cv, copyId: row.id, driveId: row.drive_id }] : [];
+    return cv ? [{ id: cv.id, copyId: row.id, driveId: row.drive_id, path: cv.cv_path, folderKey: cv.folderKey, fileName: cv.fileName, mimeType: uploadType({ name: cv.fileName, type: "" }) }] : [];
   });
 }
 
-/** Copies one CV and makes sure all of it arrived. */
-async function copyOne(run: DriveRun, account: OpenAccount, cv: CopyJob): Promise<void> {
-  const forget = () => query(`delete from ${DRIVE_COPIES_TABLE} where id = $1`, [cv.copyId]);
+export const cvSource = (run: DriveRun): CopySource<CvPlaceRow> => ({
+  table: DRIVE_COPIES_TABLE,
+  skipped: run.skipped,
+  onCopied: () => {
+    run.copied += 1;
+  },
+  next: () =>
+    query<CvPlaceRow>(
+      `select ${CV_PLACE_COLUMNS} from ${CV_PLACE_FROM} where a.cv_path is not null and a.id <> all($1::uuid[]) and not ${hasCopySql()}
+       order by a.created_at, a.id limit ${COPY_BATCH}`,
+      [[...run.skipped]],
+    ),
+  reserve: async (account, rows) => reserve(account, await named(account, rows)),
+});
+
+/** Copies one file and makes sure all of it arrived. */
+async function copyOne<Row>(run: DriveRun, account: OpenAccount, source: CopySource<Row>, job: CopyJob): Promise<void> {
+  const forget = () => query(`delete from ${source.table} where id = $1`, [job.copyId]);
   let body: Buffer;
   try {
-    body = await downloadObject(privateBucket(), cv.cv_path);
+    body = await downloadObject(privateBucket(), job.path);
   } catch {
     // Never with a name: the log isn't a place for candidates' details.
-    console.error("[drive] a CV couldn't be read from storage", { application: cv.id });
-    run.skipped.add(cv.id);
+    console.error("[drive] a file couldn't be read from storage", { table: source.table, id: job.id });
+    source.skipped.add(job.id);
     await forget();
     return;
   }
   try {
-    const parent = await ensureFolder(run, account, cv.folderKey);
-    const file = await account.api.upload({ id: cv.driveId, name: cv.fileName, parent }, body, uploadType({ name: cv.fileName, type: "" })).catch((error: unknown) => {
-      if (hasFault(error, "exists")) return account.api.find(cv.driveId);
+    const parent = await ensureFolder(run, account, job.folderKey);
+    const file = await account.api.upload({ id: job.driveId, name: job.fileName, parent }, body, job.mimeType).catch((error: unknown) => {
+      if (hasFault(error, "exists")) return account.api.find(job.driveId);
       throw error;
     });
     if (file?.md5Checksum !== createHash("md5").update(body).digest("hex")) {
-      await account.api.remove(cv.driveId);
+      await account.api.remove(job.driveId);
       throw new DriveError("other", "checksum");
     }
   } catch (error) {
@@ -95,43 +111,39 @@ async function copyOne(run: DriveRun, account: OpenAccount, cv: CopyJob): Promis
     throw error;
   }
   account.used += body.length;
-  run.copied += 1;
-  await query(`update ${DRIVE_COPIES_TABLE} set status = 'saved', saved_at = now(), size_bytes = $2 where id = $1`, [cv.copyId, body.length]);
+  source.onCopied();
+  await query(`update ${source.table} set status = 'saved', saved_at = now(), size_bytes = $2 where id = $1`, [job.copyId, body.length]);
 }
 
 /** Copies what is waiting until there is nothing left or the time is up. `between` runs after each batch. */
-export async function copyWaiting(run: DriveRun, between: () => Promise<void>): Promise<void> {
+export async function copyWaiting<Row>(run: DriveRun, source: CopySource<Row>, between: () => Promise<void>): Promise<void> {
   let account = await chooseActive(run);
   let rechecked = false;
   while (Date.now() < run.deadline) {
-    const rows = await query<CvPlaceRow>(
-      `select ${CV_PLACE_COLUMNS} from ${CV_PLACE_FROM} where a.cv_path is not null and a.id <> all($1::uuid[]) and not ${hasCopySql()}
-       order by a.created_at, a.id limit ${COPY_BATCH}`,
-      [[...run.skipped]],
-    );
+    const rows = await source.next();
     if (!rows.length || account === "later") return;
     if (!account) {
       run.failed = true;
       run.problems.add(NO_SPACE);
-      run.notices.set("no_space", { title: "The hiring backup is waiting", message: "No connected Google account has space for new CVs. Nothing is lost: they wait until you add another account in Hiring settings.", everyDays: 2 });
+      run.notices.set("no_space", { title: "The hiring backup is waiting", message: "No connected Google account has space for new files. Nothing is lost: they wait until you add another account in Hiring settings.", everyDays: 2 });
       return;
     }
     const target = account;
-    const cvs = await reserve(target, await named(target, rows));
+    const jobs = await source.reserve(target, rows);
     // Nothing could be set aside, so asking again would go round in circles.
-    if (!cvs.length) return;
+    if (!jobs.length) return;
     // One after another, so no folder is made twice.
     let trouble: unknown = null;
     try {
-      for (const key of new Set(cvs.map((cv) => cv.folderKey))) await ensureFolder(run, target, key);
+      for (const key of new Set(jobs.map((job) => job.folderKey))) await ensureFolder(run, target, key);
     } catch (error) {
       trouble = error;
-      await query(`delete from ${DRIVE_COPIES_TABLE} where id = any($1::uuid[])`, [cvs.map((cv) => cv.copyId)]);
+      await query(`delete from ${source.table} where id = any($1::uuid[])`, [jobs.map((job) => job.copyId)]);
     }
     if (!trouble) {
-      await inParallel(cvs, COPY_WIDTH, async (cv) => {
-        if (trouble) return void (await query(`delete from ${DRIVE_COPIES_TABLE} where id = $1`, [cv.copyId]));
-        await copyOne(run, target, cv).catch((error: unknown) => {
+      await inParallel(jobs, COPY_WIDTH, async (job) => {
+        if (trouble) return void (await query(`delete from ${source.table} where id = $1`, [job.copyId]));
+        await copyOne(run, target, source, job).catch((error: unknown) => {
           trouble ??= error;
         });
       });
@@ -152,10 +164,14 @@ export async function copyWaiting(run: DriveRun, between: () => Promise<void>): 
   run.more = true;
 }
 
-/** Says how many CVs couldn't be read, without names: the ones waiting show it on their own page. */
+/** Says how many files couldn't be read, without names: a CV that waits shows it on its own page. */
 export function reportSkipped(run: DriveRun): void {
-  if (!run.skipped.size) return;
-  const text = `${plural(run.skipped.size, "CV file")} couldn’t be opened from storage, so ${run.skipped.size === 1 ? "it isn’t" : "they aren’t"} backed up.`;
-  run.problems.add(text);
-  run.notices.set("unreadable", { title: "Some CVs couldn’t be backed up", message: text, everyDays: 7 });
+  const report = (key: string, count: number, what: string, title: string) => {
+    if (!count) return;
+    const text = `${plural(count, what)} couldn’t be opened from storage, so ${count === 1 ? "it isn’t" : "they aren’t"} backed up.`;
+    run.problems.add(text);
+    run.notices.set(key, { title, message: text, everyDays: 7 });
+  };
+  report("unreadable", run.skipped.size, "CV file", "Some CVs couldn’t be backed up");
+  report("unreadable_documents", run.documents.skipped.size, "HR document", "Some HR documents couldn’t be backed up");
 }

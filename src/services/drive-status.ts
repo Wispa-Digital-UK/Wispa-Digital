@@ -4,26 +4,36 @@ import { cleanName, departmentKey, driveFileUrl, driveLayout, folderName, jobKey
 import { ConflictError, isUndefinedColumn, isUniqueViolation, NotFoundError } from "@/lib/errors";
 import { assertCan } from "@/lib/permissions";
 import { JOB_OPENINGS_TABLE } from "@/models/content";
-import { DRIVE_ACCOUNTS_TABLE, DRIVE_COPIES_TABLE, DRIVE_RUNS_TABLE, folderNameSql } from "@/models/drive";
+import { DRIVE_ACCOUNTS_TABLE, DRIVE_COPIES_TABLE, DRIVE_DOCUMENTS_TABLE, DRIVE_RUNS_TABLE, folderNameSql } from "@/models/drive";
 import { DEPARTMENTS_TABLE } from "@/models/hiring";
 import { logActivity } from "@/services/activity-log";
 import { listDriveAccounts } from "@/services/drive-accounts";
 import { waitingCount } from "@/services/drive-copies";
+import { waitingDocuments } from "@/services/drive-documents";
 import { listLeftToRemove, listOwnerless } from "@/services/drive-removal";
-import { driveReadiness, driveTablesExist } from "@/services/drive-setup";
+import { documentsTableExists, driveReadiness, driveTablesExist } from "@/services/drive-setup";
 import { supabaseSpace } from "@/services/hiring-space";
 import type { AdminActor } from "@/types/auth";
 import type { DriveCopyNote, DriveStatus, FolderKind, FolderNameGroup, LayoutDepartment, LayoutJob } from "@/types/drive";
 
 /* What the admin shows about the backup, and HR's folder names. */
 
+async function documentNumbers(): Promise<DriveStatus["documents"]> {
+  if (!(await documentsTableExists())) return null;
+  const [copied, waiting] = await Promise.all([
+    queryOne<{ total: number }>(`select count(*)::int as total from ${DRIVE_DOCUMENTS_TABLE} where status = 'saved' and document_id is not null and remove_asked_at is null`),
+    waitingDocuments(),
+  ]);
+  return { copied: copied?.total ?? 0, waiting };
+}
+
 /** Everything on the settings page. What is about one person's files is for admins only. */
 export async function getDriveStatus(actor: AdminActor): Promise<DriveStatus> {
   assertCan(actor, "jobs:edit");
   const isAdmin = actor.role === "admin";
   const [readiness, space] = await Promise.all([driveReadiness(), supabaseSpace()]);
-  if (!readiness.ok && readiness.reason === "migration") return { readiness, accounts: [], lastGoodAt: null, lastRun: null, copied: 0, waiting: 0, leftToRemove: [], ownerless: [], space };
-  const [accounts, run, waiting, leftToRemove, ownerless] = await Promise.all([
+  if (!readiness.ok && readiness.reason === "migration") return { readiness, accounts: [], lastGoodAt: null, lastRun: null, copied: 0, waiting: 0, leftToRemove: [], ownerless: [], documents: null, space };
+  const [accounts, run, waiting, leftToRemove, ownerless, documents] = await Promise.all([
     listDriveAccounts(),
     queryOne<{ started_at: Date; status: string; problem: string | null; last_good: Date | null }>(
       `select r.started_at, r.status, r.problem, (select max(finished_at) from ${DRIVE_RUNS_TABLE} where status = 'ok' and kind <> 'removal') as last_good
@@ -32,6 +42,7 @@ export async function getDriveStatus(actor: AdminActor): Promise<DriveStatus> {
     waitingCount(),
     isAdmin ? listLeftToRemove() : [],
     isAdmin ? listOwnerless() : [],
+    documentNumbers(),
   ]);
   return {
     readiness,
@@ -42,6 +53,7 @@ export async function getDriveStatus(actor: AdminActor): Promise<DriveStatus> {
     waiting,
     leftToRemove,
     ownerless,
+    documents,
     space,
   };
 }

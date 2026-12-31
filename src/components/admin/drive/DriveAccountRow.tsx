@@ -10,7 +10,7 @@ import type { DriveAccountRowProps } from "@/types/drive";
 
 /** One Google account: what it is for now, its space and its CVs. */
 export function DriveAccountRow({ account, isAdmin }: DriveAccountRowProps) {
-  const { id, email, status, connected, spaceUsed, spaceLimit, percent, copies, folderUrl } = account;
+  const { id, email, status, connected, spaceUsed, spaceLimit, percent, copies, folderUrl, documentsUrl } = account;
   const { label, tone } = accountStatuses[status];
   // One that was added for later has nothing in it yet, so “Old” would be the wrong word.
   const spare = status === "old" && copies === 0;
@@ -32,6 +32,11 @@ export function DriveAccountRow({ account, isAdmin }: DriveAccountRowProps) {
             Open in Google Drive <ExternalLink aria-label={`(${email}, opens in a new tab)`} />
           </a>
         ) : null}
+        {documentsUrl ? (
+          <a href={documentsUrl} target="_blank" rel="noopener noreferrer" className={buttonClasses("secondary", "sm")}>
+            Open HR documents <ExternalLink aria-label={`(${email}, opens in a new tab)`} />
+          </a>
+        ) : null}
         {isAdmin ? (
           <>
             {connected && status !== "active" && (percent ?? 0) < SPACE_FULL ? (
@@ -48,7 +53,7 @@ export function DriveAccountRow({ account, isAdmin }: DriveAccountRowProps) {
                   title: `Disconnect ${email}?`,
                   body: (
                     <p>
-                      New CVs won’t be copied to it any more. Everything in it stays in Google Drive, and you can reconnect it later. To take the app’s access away at Google too, open the account’s settings and look under “Third-party apps”.
+                      New files won’t be copied to it any more. Everything in it stays in Google Drive, and you can reconnect it later. To take the app’s access away at Google too, open the account’s settings and look under “Third-party apps”.
                     </p>
                   ),
                   confirmLabel: "Disconnect",

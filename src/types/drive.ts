@@ -91,6 +91,7 @@ export interface DriveAccountRow {
   connected_at: Date;
   copies?: number;
   root_folder?: string | null;
+  documents_folder?: string | null;
 }
 
 /** An account as the settings page shows it. Never the token. */
@@ -106,6 +107,8 @@ export interface DriveAccount {
   copies: number;
   /** Opens its backup folder in Google Drive. */
   folderUrl: string | null;
+  /** The same for HR documents. Never the admin-only ones. */
+  documentsUrl: string | null;
 }
 
 /** A connected account during a run. */
@@ -138,6 +141,14 @@ export interface LayoutJob extends LayoutDepartment {
   departmentId: string | null;
 }
 
+/** A folder of HR documents. */
+export interface LayoutFolder {
+  id: string;
+  name: string;
+  parentId: string | null;
+  adminOnly: boolean;
+}
+
 /** What each folder is called and where it sits. */
 export interface DriveLayout {
   /** Whether the department or job is still there. */
@@ -146,6 +157,10 @@ export interface DriveLayout {
   parentOf(key: string): string | null;
   /** Its place from the top, as names. */
   pathOf(key: string): string[];
+  /** The ids of the folders of HR documents. */
+  documentFolders: string[];
+  /** Whether a folder of HR documents, or one above it, is admin-only. */
+  isPrivate(folderId: string): boolean;
 }
 
 /** A CV and what says where its copy goes. */
@@ -165,10 +180,53 @@ export interface NamedCv extends CvPlaceRow {
   fileName: string;
 }
 
-/** A CV that is about to be copied. */
-export interface CopyJob extends NamedCv {
+/** A file that is about to be copied. */
+export interface CopyJob {
+  /** The application's or document's. */
+  id: string;
   copyId: string;
   driveId: string;
+  /** In storage. */
+  path: string;
+  folderKey: string;
+  fileName: string;
+  mimeType: string;
+}
+
+/** One kind of file to copy: CVs or HR documents. */
+export interface CopySource<Row> {
+  /** Where its copies are written down. */
+  table: string;
+  /** What couldn't be read this time, so it isn't tried over and over. */
+  skipped: Set<string>;
+  onCopied(): void;
+  /** The next few that have no copy yet. */
+  next(): Promise<Row[]>;
+  /** Writes down which copies are about to be made. Something deleted a moment ago is left out. */
+  reserve(account: OpenAccount, rows: Row[]): Promise<CopyJob[]>;
+}
+
+export interface DocumentPlaceRow {
+  id: string;
+  folder_id: string;
+  storage_path: string;
+  filename: string;
+  mime_type: string;
+  admin_only: boolean;
+}
+
+/** A document's copy, with the document as it is now. Null when it was deleted. */
+export interface DocumentCopyRow {
+  id: string;
+  document_id: string | null;
+  account_id: string;
+  drive_id: string;
+  folder_key: string;
+  file_name: string;
+  source_name: string;
+  folder_id: string | null;
+  filename: string | null;
+  admin_only: boolean | null;
 }
 
 export interface DriveCopyRow {
@@ -194,7 +252,7 @@ export interface DriveFileRow {
 /** A file in Drive that belongs to someone, for an admin to see before or after a removal. */
 export interface DriveTrace {
   id: string;
-  kind: "copy" | "file";
+  kind: "copy" | "document" | "file";
   fileName: string;
   email: string;
   connected: boolean;
@@ -228,6 +286,8 @@ export interface DriveRun {
   notices: Map<string, DriveNotice>;
   /** CVs that couldn't be read this time, so they aren't tried over and over. */
   skipped: Set<string>;
+  /** The same for HR documents. Off until the database has the table for them. */
+  documents: { on: boolean; copied: number; skipped: Set<string> };
 }
 
 export interface DriveNotice {
@@ -266,6 +326,8 @@ export interface DriveStatus {
   /** For admins only: what is still in Drive after a removal, and copies of people who aren't in the portal any more. */
   leftToRemove: DriveTrace[];
   ownerless: DriveTrace[];
+  /** Null until the database has the table for them. */
+  documents: { copied: number; waiting: number } | null;
   space: SupabaseSpace | null;
 }
 
