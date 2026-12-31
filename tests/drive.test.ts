@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { beforeEach, describe, mock, test } from "node:test";
 import { TEST_PROJECT } from "@/config/drive";
 import { driveFault } from "@/lib/drive-error";
-import { cleanName, cvFileName, departmentKey, driveLayout, jobKey, yearKey } from "@/lib/drive-names";
+import { documentFileName, documentPlace, cleanName, cvFileName, departmentKey, driveLayout, jobKey, yearKey } from "@/lib/drive-names";
 import { workbook } from "@/lib/xlsx";
 import { readFirstSheet } from "@/lib/xlsx-read";
 
@@ -141,4 +141,17 @@ test("an Excel file reads back as it was written", () => {
   const rows = [["Name", "Score"], ['A & <b> "q"', "=1+1"], ["", "محمد"]];
   const file = workbook([{ name: "One", widths: [10, 10], rows: rows.map((row) => row.map((value) => ({ value, style: "text" as const }))) }]);
   assert.deepEqual(readFirstSheet(file), rows);
+});
+
+test("HR documents have folders apart from the CVs, and the admin-only ones apart from the rest", () => {
+  const layout = driveLayout([], [], "test", [
+    { id: "a", name: "Records", parentId: null, adminOnly: false },
+    { id: "b", name: "Pay", parentId: "a", adminOnly: true },
+    { id: "c", name: "March", parentId: "b", adminOnly: false },
+  ]);
+  assert.deepEqual(layout.pathOf(documentPlace(layout, "a", false)), ["TEST Wispa HR Documents", "Records"]);
+  assert.deepEqual(layout.pathOf(documentPlace(layout, "a", true)), ["TEST Wispa HR Documents - Admin only", "Records"]);
+  assert.deepEqual(layout.pathOf(documentPlace(layout, "c", false)), ["TEST Wispa HR Documents - Admin only", "Records", "Pay", "March"]);
+  assert.equal(documentFileName("Plan.v2.pdf", new Set(["plan.v2.pdf"])), "Plan.v2 (2).pdf");
+  assert.equal(documentFileName("???.pdf", new Set()), "Document.pdf");
 });

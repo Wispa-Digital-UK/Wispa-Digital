@@ -1,4 +1,5 @@
 import { blankSetup, TOTAL_POINTS } from "@/config/scoring";
+import { moveItem } from "@/lib/array";
 import { toTenth } from "@/lib/cv-score";
 import { plural } from "@/lib/text";
 import type { ScreeningCriteria } from "@/types/models/hiring";
@@ -89,9 +90,7 @@ export function changeSetup(setup: ScoringSetup, change: SetupChange): ScoringSe
       const from = setup.categories.findIndex((category) => category.key === change.key);
       const to = from + change.by;
       if (from < 0 || to < 0 || to >= setup.categories.length) return setup;
-      const categories = [...setup.categories];
-      [categories[from], categories[to]] = [categories[to], categories[from]];
-      return { ...setup, categories };
+      return { ...setup, categories: moveItem(setup.categories, from, change.by) };
     }
     case "add-skill":
       return eachCategory(change.category, (category) => ({ ...category, skills: [...category.skills, newSkill()] }));

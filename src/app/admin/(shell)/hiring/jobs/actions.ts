@@ -7,7 +7,7 @@ import { formObject, runAction } from "@/lib/actions";
 import { jobEditHref } from "@/lib/hiring-links";
 import { revalidateEntity } from "@/lib/revalidate";
 import { requireAdmin } from "@/lib/session";
-import { parseId, parsePosition } from "@/lib/validations/actions";
+import { parseId } from "@/lib/validations/actions";
 import { jobIntentSchema, jobOpeningSchema, jobStatusChangeSchema } from "@/lib/validations/hiring";
 import { screenSoon } from "@/lib/screen-soon";
 import { askJobApproval, approveJob } from "@/services/job-approval";
@@ -86,10 +86,10 @@ export async function deleteJobAction(id: string): Promise<ActionResult> {
   });
 }
 
-export async function moveJobAction(id: string, position: number): Promise<ActionResult> {
+export async function moveJobAction(id: string, over: string): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await requireAdmin();
-    await moveJob(actor, parseId(id), parsePosition(position));
+    await moveJob(actor, parseId(id), parseId(over));
     revalidateEntity("jobs");
     return { ok: true };
   });

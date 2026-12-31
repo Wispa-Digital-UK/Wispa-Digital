@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { DragNote } from "@/components/admin/DragNote";
 import { MAX_CASE_SECTIONS } from "@/config/case-sections";
+import { useDragOrder } from "@/hooks/useDragOrder";
 import { useFieldError } from "@/hooks/useFieldError";
 import { moveItem } from "@/lib/array";
 import { blankCaseSection, padNumber } from "@/lib/case-sections";
@@ -27,6 +29,9 @@ export function CaseSectionsField({ name, label, hint, className, defaultValue }
   const [sections, setSections] = useState(() => defaultValue.map(toDraft));
   const [created, setCreated] = useState<string | null>(null);
   const error = useFieldError(name);
+  const { listRef, handle, note } = useDragOrder<HTMLOListElement>({
+    onMove: (from, to) => setSections((current) => moveItem(current, from, to - from)),
+  });
 
   // A chapter with a heading starts a new number; one without continues the chapter above it.
   let count = 0;
@@ -38,18 +43,16 @@ export function CaseSectionsField({ name, label, hint, className, defaultValue }
       {hint ? <p className="mt-0.5 text-[13px] text-ink-500">{hint}</p> : null}
 
       {sections.length ? (
-        <ol className="mt-3 space-y-3">
+        <ol ref={listRef} className="mt-3 space-y-3">
           {sections.map((section, index) => (
             <li key={section.id}>
               <CaseSectionCard
                 path={`${name}.${index}`}
                 section={section}
                 n={numbers[index]}
-                isFirst={index === 0}
-                isLast={index === sections.length - 1}
+                handle={handle(index, textValue(section.settings.title).replace(/\*/g, "").trim() || `Chapter ${index + 1}`)}
                 defaultOpen={section.id === created}
                 onChange={(next) => setSections((current) => current.map((s, i) => (i === index ? next : s)))}
-                onMove={(delta) => setSections((current) => moveItem(current, index, delta))}
                 onRemove={() => setSections((current) => current.filter((_, i) => i !== index))}
               />
             </li>
@@ -61,6 +64,7 @@ export function CaseSectionsField({ name, label, hint, className, defaultValue }
         </p>
       )}
 
+      <DragNote {...note} />
       <div className="mt-3">
         <CaseSectionAddMenu
           disabled={sections.length >= MAX_CASE_SECTIONS}

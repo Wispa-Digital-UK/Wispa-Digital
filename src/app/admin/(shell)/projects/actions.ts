@@ -173,10 +173,10 @@ export async function setMilestoneDoneAction(id: string, done: boolean): Promise
   });
 }
 
-export async function moveMilestoneAction(id: string, direction: "up" | "down"): Promise<ActionResult> {
+export async function moveMilestoneAction(id: string, over: string): Promise<ActionResult> {
   return runAction(async () => {
     const actor = await requireAdmin();
-    await moveMilestone(actor, parseId(id), direction === "up" ? "up" : "down");
+    await moveMilestone(actor, parseId(id), parseId(over));
     return { ok: true };
   });
 }

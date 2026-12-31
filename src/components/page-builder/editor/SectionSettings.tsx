@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, RotateCcw, Trash2 } from "lucide-react";
+import { RotateCcw, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { IconButton } from "@/components/admin/IconButton";
 import { ContentFieldEditor } from "@/components/forms/ContentFieldEditor";
@@ -16,9 +16,9 @@ const TONES = [
   { value: "light", label: "Light" },
 ] as const satisfies ReadonlyArray<{ value: SectionTone; label: string }>;
 
-/** Right panel for one section: visibility, tone, order, and every field of its content. */
+/** Right panel for one section: visibility, tone, and every field of its content. */
 export function SectionSettings(props: SectionSettingsProps) {
-  const { section, definition, isFirst, isLast, tone, onChange, onTone, onToggleHidden, onMove, onRemove, onRestore } = props;
+  const { section, definition, tone, onChange, onTone, onToggleHidden, onRemove, onRestore } = props;
   const [confirm, setConfirm] = useState<"remove" | "restore" | null>(null);
 
   return (
@@ -27,16 +27,6 @@ export function SectionSettings(props: SectionSettingsProps) {
       description={definition.description}
       actions={
         <>
-          {onMove ? (
-            <>
-              <IconButton label="Move section up" disabled={isFirst} onClick={() => onMove(-1)}>
-                <ArrowUp />
-              </IconButton>
-              <IconButton label="Move section down" disabled={isLast} onClick={() => onMove(1)}>
-                <ArrowDown />
-              </IconButton>
-            </>
-          ) : null}
           {onRestore ? (
             <IconButton label="Restore default content" onClick={() => setConfirm("restore")}>
               <RotateCcw />

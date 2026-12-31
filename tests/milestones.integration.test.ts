@@ -84,6 +84,21 @@ describe("milestone details", { skip: !enabled && "set MILESTONE_TESTS=1 to run 
     assert.equal((await milestones.listMilestones(staff, projectId))[0]?.description, null, "details can be cleared");
   });
 
+  test("a milestone takes the place of the one it is dropped on, past those on the other tab", async () => {
+    for (const title of ["QA-TEST a", "QA-TEST b", "QA-TEST c"]) await milestones.createMilestone(staff, projectId, { title, description: null, dueDate: null, clientVisible: false });
+    const list = async () => (await milestones.listMilestones(staff, projectId)).filter((row) => /QA-TEST [abc]$/.test(row.title));
+    const names = async () => (await list()).map((row) => row.title.at(-1)).join("");
+    const [a, b, c] = await list();
+    await milestones.setMilestoneDone(staff, b!.id, true);
+    await milestones.moveMilestone(staff, a!.id, c!.id);
+    assert.equal(await names(), "bca");
+    await milestones.moveMilestone(staff, a!.id, b!.id);
+    assert.equal(await names(), "abc");
+    await assert.rejects(milestones.moveMilestone(staff, a!.id, projectId), "only a milestone of the same project");
+    await assert.rejects(milestones.moveMilestone({ ...staff, role: "editor", permissions: ["projects:view"] }, a!.id, b!.id), "needs the right to edit projects");
+    for (const row of [a, b, c]) await milestones.deleteMilestone(staff, row!.id);
+  });
+
   test("the client's project page tells the story: the steps in order, what was finished, and the card's counts", async () => {
     await milestones.createMilestone(staff, projectId, { title: "QA-TEST build the shop", description: "QA-TEST product pages and checkout.", dueDate: "2027-01-15", clientVisible: true });
     await milestones.createMilestone(staff, projectId, { title: "QA-TEST team only step", description: null, dueDate: null, clientVisible: false });

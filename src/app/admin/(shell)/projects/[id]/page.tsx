@@ -130,7 +130,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
     const filterHref = (next: Partial<Record<"assignee" | "priority" | "overdue", string>>) => tabHref("board", { view: view === "list" ? "list" : undefined, ...next });
     const filtered = Boolean(filters.assignee || filters.priority || filters.overdue);
     content = (
-      <div className="grid gap-6">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
         {board ? (
           <div>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">

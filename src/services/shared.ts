@@ -21,8 +21,9 @@ export async function nextSortOrder(client: Queryable, table: OrderedTable): Pro
 /**
  * Moves an item to `position` (0-based) in display order, as a drag in the admin list does, then
  * renumbers the list (or the item's scope, e.g. its technology category) 0, 1, 2… so ties can't remain.
+ * A list that shows only some of the items names the one whose place it takes instead.
  */
-export async function moveItem(actor: AdminActor, id: string, position: number, options: MoveOptions): Promise<void> {
+export async function moveItem(actor: AdminActor, id: string, position: number | { over: string }, options: MoveOptions): Promise<void> {
   assertCan(actor, `${options.module ?? "content"}:edit`);
   const { table, entityType, labelColumn, scopeColumn } = options;
 
@@ -45,7 +46,8 @@ export async function moveItem(actor: AdminActor, id: string, position: number, 
     ).map((row) => row.id);
 
     const from = ids.indexOf(id);
-    const to = Math.min(position, ids.length - 1);
+    const to = typeof position === "number" ? Math.min(position, ids.length - 1) : ids.indexOf(position.over);
+    if (to === -1) throw new NotFoundError();
     if (from === -1 || from === to) return;
     ids.splice(from, 1);
     ids.splice(to, 0, id);

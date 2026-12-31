@@ -13,7 +13,8 @@ import type { DriveAbout, DriveAccount, DriveAccountRow, DriveFolderRow, DriveRu
 export async function listDriveAccounts(): Promise<DriveAccount[]> {
   const rows = await query<DriveAccountRow>(
     `select ${ACCOUNT_COLUMNS}, (select count(*)::int from ${DRIVE_COPIES_TABLE} c where c.account_id = d.id and c.status = 'saved') as copies,
-       (select f.drive_id from ${DRIVE_FOLDERS_TABLE} f where f.account_id = d.id and f.key = 'root' and f.ready) as root_folder
+       (select f.drive_id from ${DRIVE_FOLDERS_TABLE} f where f.account_id = d.id and f.key = 'root' and f.ready) as root_folder,
+       (select f.drive_id from ${DRIVE_FOLDERS_TABLE} f where f.account_id = d.id and f.key = 'documents' and f.ready) as documents_folder
      from ${DRIVE_ACCOUNTS_TABLE} d order by d.status = 'active' desc, d.connected_at`,
   );
   return rows.map(toDriveAccount);

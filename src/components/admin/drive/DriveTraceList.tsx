@@ -7,7 +7,7 @@ import type { DriveTraceListProps } from "@/types/drive";
 export function DriveTraceList({ traces, action }: DriveTraceListProps) {
   return (
     <ul className="divide-y divide-line">
-      {traces.map(({ id, fileName, email, url, problem }) => (
+      {traces.map(({ id, kind, fileName, email, url, problem }) => (
         <li key={id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2.5">
           <div className="min-w-0">
             <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex max-w-full items-center gap-1.5 text-sm font-medium break-words text-ink-900 underline-offset-2 hover:text-accent-700 hover:underline">
@@ -33,7 +33,7 @@ export function DriveTraceList({ traces, action }: DriveTraceListProps) {
               action={removeOwnerlessAction.bind(null, id)}
               variant="ghost"
               ariaLabel={`Remove ${fileName} from Google Drive`}
-              confirm={{ title: "Remove this CV from Google Drive?", body: <p>It is deleted for good. This can’t be undone.</p>, confirmLabel: "Remove" }}
+              confirm={{ title: kind === "document" ? "Remove this document from Google Drive?" : "Remove this CV from Google Drive?", body: <p>It is deleted for good. This can’t be undone.</p>, confirmLabel: "Remove" }}
             >
               Remove
             </ActionButton>

@@ -18,7 +18,6 @@ export function CaseStudyEditor({ item, links }: CaseStudyEditorProps) {
   const { sections } = document;
   const liveHref = item.isPublished ? caseStudyPath(item.slug) : null;
   const movable = selected !== null && isChapter(selected);
-  const isChapterAt = (index: number) => sections[index] !== undefined && isChapter(sections[index]);
 
   const addSection = (type: CaseEditorType) => {
     const { section, index } = newCaseSection(type, sections, selectedIndex);
@@ -57,11 +56,8 @@ export function CaseStudyEditor({ item, links }: CaseStudyEditorProps) {
           key={selected.id}
           section={selected}
           definition={caseEditorDefinition(selected.type)}
-          isFirst={!isChapterAt(selectedIndex - 1)}
-          isLast={!isChapterAt(selectedIndex + 1)}
           onChange={(key, value) => updateSection(selected.id, (s) => ({ ...s, settings: { ...s.settings, [key]: value } }), `${selected.id}.${key}`)}
           onToggleHidden={movable ? () => editor.toggleHidden(selected.id) : undefined}
-          onMove={movable ? (delta) => editor.moveSection(selected.id, selectedIndex + delta) : undefined}
           onRemove={selected.type === "hero" ? undefined : () => editor.removeSection(selected.id)}
         />
       ) : selection?.kind === "page" ? (

@@ -50,7 +50,7 @@ export function RemoveApplicantDialog({ applicationId, name, others, documents, 
       ) : null}
       {documents ? (
         <p className="rounded-xl bg-warning-50 px-4 py-3 text-sm text-ink-800 ring-1 ring-warning-500/25 ring-inset">
-          {plural(documents, "file")} in HR documents {documents === 1 ? "is" : "are"} tied to them and won’t be removed here. Delete {documents === 1 ? "it" : "them"} in Documents first, if needed.
+          {plural(documents, "file")} in HR documents {documents === 1 ? "is" : "are"} tied to them and won’t be removed here. Delete {documents === 1 ? "it" : "them"} in Documents first, if needed. A copy in Google Drive stays until you remove it in Hiring settings.
         </p>
       ) : null}
       <TextField name="name" label="Type their name to confirm" required placeholder={name} maxLength={200} autoComplete="off" />

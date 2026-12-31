@@ -471,5 +471,5 @@ export async function deleteJob(actor: AdminActor, id: string): Promise<{ slug: 
 }
 
 /** Moves a job to `position` in the order the Careers page lists open jobs. */
-export const moveJob = (actor: AdminActor, id: string, position: number) =>
-  moveItem(actor, id, position, { table: JOB_OPENINGS_TABLE, entityType: ENTITY, labelColumn: "title", module: "jobs" });
+export const moveJob = (actor: AdminActor, id: string, over: string) =>
+  moveItem(actor, id, { over }, { table: JOB_OPENINGS_TABLE, entityType: ENTITY, labelColumn: "title", module: "jobs" });

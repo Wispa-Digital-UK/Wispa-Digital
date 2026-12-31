@@ -4,9 +4,14 @@ import type { BadgeTone } from "@/types/ui";
 /** The Supabase project kept for tests, the only one test commands may use. Backups from it go to folders of their own. */
 export const TEST_PROJECT = "sbiaszwepyctqzhoxtph";
 
-/** The two folders at the top of the account. The first can be shared with HR; the second has notes and decisions in it. */
+/**
+ * The folders at the top of the account. The first can be shared with HR; the second has notes and decisions in it. HR
+ * documents have two of their own, made with the first document in each.
+ */
 export const DRIVE_ROOT = "Wispa Hiring Backup";
 export const DRIVE_EXPORTS = "Wispa Hiring Exports - Admin only";
+export const DRIVE_DOCUMENTS = "Wispa HR Documents";
+export const DRIVE_PRIVATE = "Wispa HR Documents - Admin only";
 export const TEST_PREFIX = "TEST ";
 
 export const NO_DEPARTMENT = "No department";
@@ -22,12 +27,12 @@ export const SPACE_FULL = 95;
 export const EXPORTS_KEPT = 8;
 export const EXPORT_DAYS = 7;
 
-/** CVs prepared together, and sent at the same time. */
+/** Files prepared together, and sent at the same time. */
 export const COPY_BATCH = 15;
 export const COPY_WIDTH = 3;
 
 /** Said by a run that found every account full. The settings page has its own box for that, with the button. */
-export const NO_SPACE = "No connected Google account has space, so new CVs are waiting. Add another account.";
+export const NO_SPACE = "No connected Google account has space, so new files are waiting. Add another account.";
 
 /** Admins hear about it when no backup has worked for this long. */
 export const STALE_DAYS = 2;

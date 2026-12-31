@@ -1,6 +1,6 @@
 # Google Drive backup of Hiring
 
-Every CV and the candidate list get a second copy in Google Drive, once a day. Supabase stays the main system. The copy
+Every CV, HR document and the candidate list get a second copy in Google Drive, once a day. Supabase stays the main system. The copy
 goes one way: nothing done in Drive changes the portal.
 
 ## What is in Google Drive
@@ -9,6 +9,10 @@ goes one way: nothing done in Drive changes the portal.
 | --- | --- | --- |
 | `Wispa Hiring Backup` | CVs as Department / Job / Year / `Name - CV.pdf`, and `Candidate list.xlsx` | Admins, and HR as **Viewer** |
 | `Wispa Hiring Exports - Admin only` | A full export each week, the last 8: notes, interviews, feedback, scores, decisions, history, offers without the pay | Admins only |
+| `Wispa HR Documents` | The files in Documents, in the same folders as in the portal | Admins, and people who may read all of it |
+| `Wispa HR Documents - Admin only` | The same, for files that are admin-only or in an admin-only folder | Admins only |
+
+The last two are made with the first document in each.
 
 The app never shares anything. An admin shares the first folder in Google Drive, and takes access away there when someone
 leaves the team.
@@ -67,6 +71,9 @@ reconnected. Nothing is lost.
 5. Press **Back up now**. With many CVs it goes on by itself, every 15 minutes, until none is waiting.
 6. In Google Drive, share `Wispa Hiring Backup` with HR as Viewer.
 
+HR documents need one more update, `20270109000000_drive_documents.sql`. It also only adds, and until it has run the backup
+leaves HR documents out. Its undo is `docs/undo-20270109-drive-documents.sql`.
+
 To go back: deploy the version before, then run `docs/undo-20270108-drive-backup.sql`. Read the note at its top first.
 
 ## How it behaves
@@ -77,6 +84,8 @@ To go back: deploy the version before, then run `docs/undo-20270108-drive-backup
 - **No second copies.** A file's Drive id is chosen and saved before it is sent, so trying again can't make another one.
 - **Full account.** A warning at 80%. At 95% new CVs go to the next connected account with space. With none, they wait.
 - **Deleted in Drive.** Found by the daily run and copied again. Renamed or moved in Drive: left as it is.
+- **HR documents.** A copy follows its document when that is renamed, moved or made admin-only, within 15 minutes. A new
+  version replaces the old copy. Deleted in the portal: the copy stays, and admins can remove it in Hiring settings.
 - **Removing someone.** Their copies in every account, the candidate list and all the exports are deleted for good, and a new
   list and export are made without them. What couldn't be deleted is listed in Hiring settings.
 - **Key missing or wrong, Google down, account disconnected.** Only the backup stops. Admins are told in the portal.

@@ -10,6 +10,8 @@ import type { AdminActor } from "@/types/auth";
 const url = process.env.TEST_DATABASE_URL ?? "";
 const local = Boolean(url) && ["localhost", "127.0.0.1"].includes(new URL(url).hostname);
 const NAME = "20270108000000_drive_backup.sql";
+/** Came later and needs the first one. */
+const DOCUMENTS = "20270109000000_drive_documents.sql";
 
 describe("the portal before the Drive update", { skip: !local && "set TEST_DATABASE_URL to a throwaway local database" }, () => {
   let db: typeof import("@/lib/db");
@@ -22,6 +24,7 @@ describe("the portal before the Drive update", { skip: !local && "set TEST_DATAB
     const storage = await import("@/lib/storage");
     mock.module("@/lib/storage", { namedExports: { ...storage, removeObjects: async () => {} } });
     db = await import("@/lib/db");
+    await db.getPool().query(readFileSync("docs/undo-20270109-drive-documents.sql", "utf8"));
     await db.getPool().query(readFileSync(`docs/undo-${NAME.replace(/^(\d{8})\d+_drive_backup/, "$1-drive-backup")}`, "utf8"));
     const { allPermissions } = await import("@/config/permissions");
     const row = await db.queryOne<{ id: string }>("insert into users (name, email) values ('Admin', $1) returning id", [`${crypto.randomUUID()}@example.invalid`]);
@@ -34,9 +37,10 @@ describe("the portal before the Drive update", { skip: !local && "set TEST_DATAB
     const sql = readFileSync(`supabase/migrations/${NAME}`, "utf8");
     await db.getPool().query(sql);
     await db.getPool().query(sql);
-    await db.query("insert into schema_migrations (name) values ($1) on conflict do nothing", [NAME]);
-    assert.equal((await db.queryOne<{ n: number }>("select count(*)::int as n from information_schema.tables where table_name like 'drive\\_%'"))!.n, 5);
-    assert.equal((await db.queryOne<{ n: number }>("select count(*)::int as n from pg_class where relname like 'drive\\_%' and relkind = 'r' and relrowsecurity"))!.n, 5);
+    await db.getPool().query(readFileSync(`supabase/migrations/${DOCUMENTS}`, "utf8"));
+    await db.query("insert into schema_migrations (name) values ($1), ($2) on conflict do nothing", [NAME, DOCUMENTS]);
+    assert.equal((await db.queryOne<{ n: number }>("select count(*)::int as n from information_schema.tables where table_name like 'drive\\_%'"))!.n, 6);
+    assert.equal((await db.queryOne<{ n: number }>("select count(*)::int as n from pg_class where relname like 'drive\\_%' and relkind = 'r' and relrowsecurity"))!.n, 6);
     await db.query("delete from users where id = $1", [admin.userId]);
     await db.getPool().end();
   });

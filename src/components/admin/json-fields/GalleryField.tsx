@@ -1,13 +1,16 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { DragHandle } from "@/components/admin/data-table/DragHandle";
+import { DragNote } from "@/components/admin/DragNote";
 import { IconButton } from "@/components/admin/IconButton";
 import { MediaPicker } from "@/components/admin/MediaPicker";
 import { MediaThumb } from "@/components/admin/MediaThumb";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { useAnyError } from "@/hooks/useAnyError";
+import { useDragOrder } from "@/hooks/useDragOrder";
 import { moveItem } from "@/lib/array";
 import { mediaToImageRef } from "@/models/system";
 import type { GalleryFieldProps } from "@/types/admin";
@@ -17,15 +20,18 @@ export function GalleryField({ name, label, hint, className, defaultValue }: Gal
   const [pickerOpen, setPickerOpen] = useState(false);
   const error = useAnyError(name);
 
-  const move = (index: number, delta: number) => setImages((current) => moveItem(current, index, delta));
+  const { listRef, handle, note } = useDragOrder<HTMLUListElement>({
+    onMove: (from, to) => setImages((current) => moveItem(current, from, to - from)),
+  });
 
   return (
     <fieldset className={className}>
       <legend className="text-[13px] font-medium text-ink-800">{label}</legend>
       {hint ? <p className="mt-0.5 text-[13px] text-ink-500">{hint}</p> : null}
-      <ul className="mt-2 grid gap-3 sm:grid-cols-2">
+      <ul ref={listRef} className="mt-2 grid gap-3 sm:grid-cols-2">
         {images.map((image, index) => (
-          <li key={`${image.src}-${index}`} className="flex gap-2.5 rounded-lg border border-ink-200 bg-card p-2">
+          <li key={`${image.src}-${index}`} className="flex gap-2.5 rounded-lg border border-ink-200 bg-card p-2 data-dragging:shadow-lift">
+            <DragHandle {...handle(index, image.alt || `Image ${index + 1}`)} className="-mr-1 self-center" />
             <MediaThumb src={image.src} alt={image.alt} className="size-16 shrink-0" />
             <div className="min-w-0 flex-1 space-y-1.5">
               <Input
@@ -37,21 +43,14 @@ export function GalleryField({ name, label, hint, className, defaultValue }: Gal
                 }
                 className="h-8 text-[13px]"
               />
-              <div className="flex gap-1">
-                <IconButton label="Move left" disabled={index === 0} onClick={() => move(index, -1)}>
-                  <ArrowUp className="-rotate-90" />
-                </IconButton>
-                <IconButton label="Move right" disabled={index === images.length - 1} onClick={() => move(index, 1)}>
-                  <ArrowDown className="-rotate-90" />
-                </IconButton>
-                <IconButton label="Remove image" onClick={() => setImages((current) => current.filter((_, i) => i !== index))}>
-                  <Trash2 />
-                </IconButton>
-              </div>
+              <IconButton label="Remove image" onClick={() => setImages((current) => current.filter((_, i) => i !== index))}>
+                <Trash2 />
+              </IconButton>
             </div>
           </li>
         ))}
       </ul>
+      <DragNote {...note} />
       <Button variant="secondary" size="sm" className="mt-3" onClick={() => setPickerOpen(true)}>
         <Plus aria-hidden="true" /> Add images
       </Button>

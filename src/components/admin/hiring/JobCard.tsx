@@ -19,9 +19,9 @@ const termClass = "text-[11px] font-medium tracking-wide text-ink-400 uppercase"
  * One job in the list: department, status and title first, then the facts HR scans for (applicants, when it went
  * live, its deadline), then what can be done with it. A draft offers Publish right on the row.
  */
-export function JobCard({ job, today, access, last }: JobCardProps) {
+export function JobCard({ job, today, access }: JobCardProps) {
   const pay = salaryLabel(job);
-  const menuJob = { id: job.id, title: job.title, slug: job.slug, status: job.status, position: job.position, applicationCount: job.applicationCount };
+  const menuJob = { id: job.id, title: job.title, slug: job.slug, status: job.status, applicationCount: job.applicationCount };
   return (
     <article
       aria-labelledby={`job-${job.id}`}
@@ -102,7 +102,7 @@ export function JobCard({ job, today, access, last }: JobCardProps) {
 
         <div className="flex items-center justify-end gap-2">
           {job.status === "draft" && access.publish ? <JobStatusButton job={menuJob} change="publish" /> : null}
-          <JobActionsMenu job={menuJob} access={access} last={last} />
+          <JobActionsMenu job={menuJob} access={access} />
         </div>
       </div>
     </article>

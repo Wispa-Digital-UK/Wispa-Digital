@@ -4,6 +4,7 @@ import { GraduationCap, Hammer, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useReducer, useState, useTransition } from "react";
 import { approveScoringAction, discardScoringAction, saveScoringAction } from "@/app/admin/(shell)/hiring/jobs/[id]/scoring/actions";
+import { DragNote } from "@/components/admin/DragNote";
 import { FormSection } from "@/components/admin/FormSection";
 import { MoreOptions } from "@/components/admin/MoreOptions";
 import { ActionButton } from "@/components/admin/row-actions";
@@ -17,6 +18,7 @@ import { MatchNotice } from "@/components/admin/screening/MatchNotice";
 import { Button } from "@/components/ui/Button";
 import { LocalTime } from "@/components/ui/LocalTime";
 import { MAX_CATEGORIES, TOTAL_POINTS } from "@/config/scoring";
+import { useDragOrder } from "@/hooks/useDragOrder";
 import { useToast } from "@/hooks/useToast";
 import { changeSetup, pointsUsed, sameSetup, setupProblems } from "@/lib/scoring-setup";
 import type { ActionResult } from "@/types/actions";
@@ -37,6 +39,11 @@ export function ScoringSetupForm({ jobId, scoring, others }: ScoringSetupFormPro
   const [asking, setAsking] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [pending, startTransition] = useTransition();
+
+  const { listRef, handle, note } = useDragOrder<HTMLDivElement>({
+    disabled: pending,
+    onMove: (from, to) => change({ type: "move-category", key: setup.categories[from].key, by: to - from }),
+  });
 
   const problems = setupProblems(setup);
   // Said away from its category here, so the category is named.
@@ -104,18 +111,22 @@ export function ScoringSetupForm({ jobId, scoring, others }: ScoringSetupFormPro
           <h2 id="scoring-categories" className="text-lg">
             Categories
           </h2>
-          <p className="mt-1 text-sm text-ink-500">Share 100 points between them, then each one’s points between its skills. Reports show them in this order.</p>
+          <p className="mt-1 text-sm text-ink-500">Share 100 points between them, then each one’s points between its skills. Reports show them in this order: drag one to move it.</p>
         </div>
-        {setup.categories.map((category) => (
-          <ScoringCategoryCard
-            key={`${category.key}-${round}`}
-            category={category}
-            setup={setup}
-            problems={problems.filter((problem) => problem.category === category.key).map((problem) => problem.message)}
-            change={change}
-            disabled={pending}
-          />
-        ))}
+        <div ref={listRef} className="grid gap-4">
+          {setup.categories.map((category, index) => (
+            <ScoringCategoryCard
+              key={`${category.key}-${round}`}
+              category={category}
+              setup={setup}
+              problems={problems.filter((problem) => problem.category === category.key).map((problem) => problem.message)}
+              handle={handle(index, category.name || "Category")}
+              change={change}
+              disabled={pending}
+            />
+          ))}
+        </div>
+        <DragNote {...note} />
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="secondary" size="sm" disabled={pending || full} onClick={() => change({ type: "add-category", from: "skills" })}>
             <Plus aria-hidden="true" /> Add a skills category

@@ -136,6 +136,23 @@ export interface ModalProps extends ChildrenProps {
   eyebrow?: string;
 }
 
+/** A piece of a message: plain text, or a web address when it has somewhere to lead. */
+export interface TextPart {
+  text: string;
+  href?: string;
+}
+
+export interface LinkedTextProps {
+  text: string;
+}
+
+export interface ChatPictureProps {
+  /** The signed-in route that serves the file. */
+  href: string;
+  filename: string;
+  size: number;
+}
+
 export interface PaginationProps {
   page: number;
   pageSize: number;

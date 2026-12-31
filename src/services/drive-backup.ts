@@ -4,21 +4,22 @@ import { getPool, query, queryOne } from "@/lib/db";
 import { BackupStop, hasFault, plainProblem } from "@/lib/drive-error";
 import { hiringPaths } from "@/lib/hiring-links";
 import { wait } from "@/lib/wait";
-import { DRIVE_ACCOUNTS_TABLE, DRIVE_COPIES_TABLE, DRIVE_FILES_TABLE, DRIVE_RUNS_TABLE } from "@/models/drive";
+import { DRIVE_ACCOUNTS_TABLE, DRIVE_RUNS_TABLE } from "@/models/drive";
 import { ADMINS_TABLE } from "@/models/system";
 import { openAccounts } from "@/services/drive-accounts";
-import { copyWaiting, reportSkipped, settleUploads, waitingCount } from "@/services/drive-copies";
+import { copyWaiting, cvSource, reportSkipped, settleUploads, waitingCount } from "@/services/drive-copies";
+import { documentsOutOfPlace, documentSource, dropOldVersions, placeDocuments, waitingDocuments } from "@/services/drive-documents";
 import { saveCandidateList, weeklyExport } from "@/services/drive-files";
 import { checkAccount, foldersOutOfDate, loadLayout, syncFolders } from "@/services/drive-folders";
-import { finishRemovals, hasRemovals } from "@/services/drive-removal";
-import { driveReadiness } from "@/services/drive-setup";
+import { finishRemovals, hasRemovals, hasUntriedRemovals } from "@/services/drive-removal";
+import { documentsTableExists, driveReadiness } from "@/services/drive-setup";
 import { warnAboutSupabase } from "@/services/hiring-space";
 import { notify } from "@/services/notifications";
 import type { DriveNotice, DriveRun, DriveRunKind, DriveRunResult } from "@/types/drive";
 
 /*
- * The backup itself. One run at a time: it signs in to the accounts, sets right what changed, copies the CVs that are
- * waiting and brings the Excel files up to date. It stops in good time and the next run carries on. Nothing here is ever
+ * The backup itself. One run at a time: it signs in to the accounts, sets right what changed, copies the CVs and
+ * HR documents that are waiting and brings the Excel files up to date. It stops in good time and the next run carries on. Nothing here is ever
  * called while someone applies or a page loads, so Google being down can't slow the portal.
  */
 
@@ -64,7 +65,15 @@ async function work(run: DriveRun): Promise<void> {
   await syncFolders(run);
   await settleUploads(run);
   await finishRemovals(run);
-  if (run.kind !== "removal") await copyWaiting(run, () => finishRemovals(run));
+  if (run.kind !== "removal") {
+    // First, as one of them may have become admin-only.
+    if (run.documents.on) await placeDocuments(run);
+    await copyWaiting(run, cvSource(run), () => finishRemovals(run));
+    if (run.documents.on) {
+      await copyWaiting(run, documentSource(run), () => finishRemovals(run));
+      await dropOldVersions();
+    }
+  }
   reportSkipped(run);
   if (full || run.copied) await saveCandidateList(run);
   if (full) await weeklyExport(run);
@@ -84,13 +93,14 @@ export async function runDriveBackup(kind: DriveRunKind, budgetMs: number, userI
     place: readiness.ok ? readiness.place : "live",
     deadline: Date.now() + budgetMs - TAIL_MS,
     accounts: [],
-    layout: { has: () => false, nameOf: () => "", parentOf: () => null, pathOf: () => [] },
+    layout: { has: () => false, nameOf: () => "", parentOf: () => null, pathOf: () => [], documentFolders: [], isPrivate: () => true },
     copied: 0,
     more: false,
     problems: new Set(),
     failed: false,
     notices: new Map(),
     skipped: new Set(),
+    documents: { on: await documentsTableExists(), copied: 0, skipped: new Set() },
   };
   try {
     if (!readiness.ok) throw new BackupStop(readiness.message);
@@ -105,14 +115,15 @@ export async function runDriveBackup(kind: DriveRunKind, budgetMs: number, userI
     if (hasFault(error, "busy")) run.more = true;
   }
 
-  const waiting = await waitingCount();
+  const waiting = (await waitingCount()) + (run.documents.on ? await waitingDocuments() : 0);
+  const copied = run.copied + run.documents.copied;
   if (run.failed) run.notices.set("failed", { title: "The hiring backup didn’t work", message: `${[...run.problems].join(" ")} Nothing is lost: it is tried again by itself.`, everyDays: 1 });
   if (kind === "daily") await warnAboutSupabase(run.notices);
   const problem = run.problems.size ? [...run.problems].join(" ") : null;
   const told = await tellAdmins(run.notices);
-  await query(`update ${DRIVE_RUNS_TABLE} set status = $2, copied = $3, waiting = $4, more = $5, problem = $6, told = $7, finished_at = now() where id = $1`, [id, run.failed ? "failed" : "ok", run.copied, waiting, run.more, problem, told]);
+  await query(`update ${DRIVE_RUNS_TABLE} set status = $2, copied = $3, waiting = $4, more = $5, problem = $6, told = $7, finished_at = now() where id = $1`, [id, run.failed ? "failed" : "ok", copied, waiting, run.more, problem, told]);
   await query(`delete from ${DRIVE_RUNS_TABLE} where started_at < now() - interval '${KEEP_RUNS_DAYS} days'`);
-  return { state: "done", ok: !run.failed, copied: run.copied, waiting, more: run.more, problem };
+  return { state: "done", ok: !run.failed, copied, waiting, more: run.more, problem };
 }
 
 /** Says so when no backup has worked for two days, even if none has started. */
@@ -122,7 +133,7 @@ async function warnWhenStale(): Promise<void> {
        (select id from ${DRIVE_RUNS_TABLE} where status <> 'running' order by started_at desc limit 1) as last_run`,
   );
   if (!row?.stale) return;
-  const told = await tellAdmins(new Map([["stale", { title: `No hiring backup has worked for ${STALE_DAYS} days`, message: "New CVs are safe in the portal, but they have no second copy yet. Open Hiring settings to see why.", everyDays: STALE_DAYS }]]));
+  const told = await tellAdmins(new Map([["stale", { title: `No hiring backup has worked for ${STALE_DAYS} days`, message: "New CVs and documents are safe in the portal, but they have no second copy yet. Open Hiring settings to see why.", everyDays: STALE_DAYS }]]));
   if (!told.length) return;
   if (row.last_run) await query(`update ${DRIVE_RUNS_TABLE} set told = told || $2::text[] where id = $1`, [row.last_run, told]);
   else await query(`insert into ${DRIVE_RUNS_TABLE} (kind, status, finished_at, problem, told) values ('daily', 'failed', now(), 'No backup has run yet.', $1)`, [told]);
@@ -132,15 +143,15 @@ async function warnWhenStale(): Promise<void> {
 export async function continueDriveBackup(budgetMs: number): Promise<DriveRunResult> {
   const readiness = await driveReadiness();
   if (!readiness.ok && (readiness.reason === "migration" || readiness.reason === "place")) return off();
-  const state = await queryOne<{ connected: boolean; more: boolean; asked: boolean }>(
+  const state = await queryOne<{ connected: boolean; more: boolean }>(
     `select exists (select 1 from ${DRIVE_ACCOUNTS_TABLE} where token is not null) as connected,
-       coalesce((select r.more or r.status = 'running' from ${DRIVE_RUNS_TABLE} r order by r.started_at desc limit 1), false) as more,
-       exists (select 1 from ${DRIVE_COPIES_TABLE} where remove_asked_at is not null and remove_problem is null)
-         or exists (select 1 from ${DRIVE_FILES_TABLE} where remove_asked_at is not null and remove_problem is null) as asked`,
+       coalesce((select r.more or r.status = 'running' from ${DRIVE_RUNS_TABLE} r order by r.started_at desc limit 1), false) as more`,
   );
   await warnWhenStale();
   if (!readiness.ok || !state?.connected) return off();
-  if (!state.more && !state.asked && !(await foldersOutOfDate(readiness.place))) return off();
+  const layout = await loadLayout(readiness.place);
+  const due = state.more || (await hasUntriedRemovals()) || (await foldersOutOfDate(layout)) || ((await documentsTableExists()) && (await documentsOutOfPlace(layout)));
+  if (!due) return off();
   return runDriveBackup("more", budgetMs);
 }
 
