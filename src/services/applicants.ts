@@ -11,7 +11,7 @@ import { placeOf } from "@/lib/ats";
 import { COMING_UP_SQL, namesList } from "@/lib/interviews";
 import { CLOSED_STAGES, goesAgainst, goesBack, moveProblem, needsReason } from "@/lib/decisions";
 import { assertCan, can } from "@/lib/permissions";
-import { privateBucket, signedDownloadUrl, signedViewUrl } from "@/lib/storage";
+import { privateBucket, signedDownloadUrl } from "@/lib/storage";
 import { plural } from "@/lib/text";
 import { JOB_OPENINGS_TABLE } from "@/models/content";
 import { EMAIL_LOG_TABLE } from "@/models/email";
@@ -101,6 +101,7 @@ const emptyCounts = (): ApplicationCounts =>
 const SORT_SQL: Record<ApplicantSort, string> = {
   match: BEST_FIRST_SQL,
   "match-low": `coalesce(r.total, r.score) asc nulls last, ${secondCheckSql("a")} asc nulls last, a.created_at desc`,
+  newest: "a.created_at desc",
 };
 
 /** One page of applicants under the filters with their CV match, newest first unless sorted by it. */
@@ -112,7 +113,7 @@ export async function listApplications(actor: AdminActor, filters: ApplicantFilt
   const [rows, count] = await Promise.all([
     query<ApplicationRow>(
       `with page as (
-         select a.id, row_number() over (order by ${filters.sort ? SORT_SQL[filters.sort] : "a.created_at desc"}, a.id) as place
+         select a.id, row_number() over (order by ${SORT_SQL[filters.sort ?? "newest"]}, a.id) as place
          from ${JOB_APPLICATIONS_TABLE} a
          left join ${JOB_OPENINGS_TABLE} j on j.id = a.job_id
          left join ${CV_SCREENINGS_TABLE} r on r.application_id = a.id and r.latest
@@ -271,13 +272,6 @@ export async function listApplicationNotes(actor: AdminActor, applicationId: str
     [applicationId],
   );
   return rows.map(toRecordNote);
-}
-
-/** Signed, 5-minute link that opens a PDF CV in the browser; null for Word files, which only download. */
-export async function getApplicationCvPreviewUrl(actor: AdminActor, application: Pick<Application, "cvPath">): Promise<string | null> {
-  assertCan(actor, "applicants:view");
-  if (!application.cvPath || !/\.pdf$/i.test(application.cvPath)) return null;
-  return signedViewUrl(privateBucket(), application.cvPath);
 }
 
 /** Signed, 10-minute download link for the applicant's CV. */

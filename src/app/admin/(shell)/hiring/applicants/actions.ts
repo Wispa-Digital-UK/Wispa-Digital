@@ -27,7 +27,6 @@ import {
   bulkSetApplicationStatus,
   deleteApplicationNote,
   getApplication,
-  getApplicationCvPreviewUrl,
   getApplicationCvUrl,
   listApplicationNotes,
   noteWhatsAppMessage,
@@ -40,12 +39,13 @@ import {
 } from "@/services/applicants";
 import { archiveApplicants, removeApplicant, restoreApplicants } from "@/services/applicant-archive";
 import { getCvMatch, setCandidateLinks } from "@/services/cv-match";
+import { getCvView } from "@/services/cv-view";
 import { draftCandidateEmail, retryApplicantEmail, sendCandidateEmail } from "@/services/candidate-emails";
 import { DRIVE_SECTION, removeFromDriveNow } from "@/services/drive-backup";
 import { applyAgain, setKeepUntil, suggestForJob } from "@/services/talent-pool";
 import type { ActionResult, ActionState } from "@/types/actions";
 import type { ApplicantRecord } from "@/types/admin";
-import type { CandidateDraft } from "@/types/hiring";
+import type { CandidateDraft, CvView } from "@/types/hiring";
 
 // Applications are private: no public paths to revalidate.
 
@@ -62,16 +62,12 @@ export async function loadApplicantAction(id: string): Promise<ApplicantRecord |
     getCvMatch(actor, applicationId),
   ]);
   if (!application) return null;
-  const [cvUrl, cvPreviewUrl] = await Promise.all([
-    getApplicationCvUrl(actor, application).catch(() => null),
-    getApplicationCvPreviewUrl(actor, application).catch(() => null),
-  ]);
+  const cvUrl = await getApplicationCvUrl(actor, application).catch(() => null);
   const open = !application.archivedAt;
   return {
     application,
     notes,
     cvUrl,
-    cvPreviewUrl,
     match,
     canEdit: open && can(actor, "applicants:edit"),
     canDecide: open && can(actor, "applicants:decide"),
@@ -117,6 +113,16 @@ export async function applicantCvLinkAction(id: string): Promise<ActionResult<st
     const application = await getApplication(actor, parseId(id));
     const url = application ? await getApplicationCvUrl(actor, application) : null;
     return url ? { ok: true, data: url } : { ok: false, message: "This applicant has no CV." };
+  });
+}
+
+/** The CV, to read over the page. */
+export async function viewCvAction(id: string): Promise<ActionResult<CvView>> {
+  return runAction(async () => {
+    const actor = await requireAdmin();
+    const application = await getApplication(actor, parseId(id));
+    const view = application ? await getCvView(actor, application) : null;
+    return view ? { ok: true, data: view } : { ok: false, message: "This applicant has no CV." };
   });
 }
 

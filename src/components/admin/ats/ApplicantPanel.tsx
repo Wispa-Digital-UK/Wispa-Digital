@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Download, ExternalLink, Eye, Mail, Phone, RotateCw, UserRound } from "lucide-react";
+import { Download, ExternalLink, Mail, Phone, RotateCw, UserRound } from "lucide-react";
 import { addApplicationNoteAction, deleteApplicationNoteAction } from "@/app/admin/(shell)/hiring/applicants/actions";
 import { ApplicantStageProvider } from "@/components/admin/ats/ApplicantStageProvider";
 import { LastMove } from "@/components/admin/ats/LastMove";
@@ -9,6 +9,7 @@ import { StageChip } from "@/components/admin/ats/StageChip";
 import { StagePicker } from "@/components/admin/ats/StagePicker";
 import { ArchiveButton } from "@/components/admin/hiring/ArchiveButton";
 import { ArchivedNotice } from "@/components/admin/hiring/ArchivedNotice";
+import { ViewCvButton } from "@/components/admin/hiring/ViewCvButton";
 import { NoteForm } from "@/components/admin/notes/NoteForm";
 import { NoteList } from "@/components/admin/notes/NoteList";
 import { DecisionBox } from "@/components/admin/scoring/DecisionBox";
@@ -34,7 +35,7 @@ const ghostAction = cn(action, "bg-ink-950/[0.04] text-ink-800 ring-1 ring-ink-9
  * Everything about one applicant, for the drawer: quick actions, the suggestion with the decision, the score, stage, rating,
  * contact, cover letter and team notes. `notes` is null while they load; the rest shows straight away.
  */
-export function ApplicantPanel({ application, notes, cvUrl, cvPreviewUrl, match, canEdit, canDecide, canSchedule, canArchive, failed, onRetry, actorId, canDeleteAnyNote, closeHref }: ApplicantPanelProps) {
+export function ApplicantPanel({ application, notes, cvUrl, match, canEdit, canDecide, canSchedule, canArchive, failed, onRetry, actorId, canDeleteAnyNote, closeHref }: ApplicantPanelProps) {
   const loading = notes === null && !failed;
   return (
     <ApplicantStageProvider application={application} canSchedule={canSchedule}>
@@ -69,11 +70,7 @@ export function ApplicantPanel({ application, notes, cvUrl, cvPreviewUrl, match,
           ) : (
             <span className="inline-flex h-9 items-center rounded-lg bg-ink-950/[0.04] px-3 text-xs text-ink-500">No CV attached</span>
           )}
-          {cvPreviewUrl ? (
-            <a href={cvPreviewUrl} target="_blank" rel="noopener noreferrer" className={ghostAction}>
-              <Eye aria-hidden="true" /> View CV
-            </a>
-          ) : null}
+          {application.cvPath ? <ViewCvButton applicationId={application.id} name={application.name} filename={application.cvFilename} className={ghostAction} /> : null}
           <Link href={applicantHref(application.id)} className={ghostAction}>
             <UserRound aria-hidden="true" /> Full profile
           </Link>

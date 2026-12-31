@@ -109,8 +109,8 @@ export interface ApplicantOverview {
 
 // --- Recruitment -----------------------------------------------------------------
 
-/** By CV match, from the highest or the lowest score. */
-export const APPLICANT_SORTS = ["match", "match-low"] as const;
+/** By score, from the highest or the lowest, or by when they applied. */
+export const APPLICANT_SORTS = ["match", "match-low", "newest"] as const;
 
 export type ApplicantSort = (typeof APPLICANT_SORTS)[number];
 

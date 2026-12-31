@@ -83,12 +83,13 @@ describe("hiring order", { skip: !local && "set TEST_DATABASE_URL to a throwaway
   });
 
   test("the applicants table sorts by CV match both ways, no score last, and by newest otherwise", async () => {
-    const all = async (sort?: "match" | "match-low") => {
+    const all = async (sort?: "match" | "match-low" | "newest") => {
       const pages = await Promise.all([1, 2].map((page) => applicants.listApplications(actor, { job, sort }, page)));
       return pages.flatMap((page) => page.items.map((item) => item.name));
     };
     assert.deepEqual(await all("match"), [...best, "Unscored"]);
     assert.deepEqual(await all("match-low"), [...[...best].reverse(), "Unscored"]);
     assert.equal((await all())[0], "Unscored");
+    assert.deepEqual(await all("newest"), await all());
   });
 });

@@ -9,7 +9,7 @@ export function DriveSetupHelp({ redirectUrl, open }: DriveSetupHelpProps) {
   const [clientId, clientSecret, tokenKey] = DRIVE_KEYS;
   return (
     <details open={open} className="rounded-xl border border-line px-4 py-3">
-      <summary className="cursor-pointer text-sm font-medium text-ink-900">How to set it up (once)</summary>
+      <summary className="cursor-pointer text-sm font-medium text-ink-900">How to set it up (once) ( For Developer ) </summary>
       <ol className="mt-4 grid list-decimal gap-3 pl-5 text-sm leading-6 text-ink-700">
         <li>
           Pick a Google account that is used only for this backup, not someone’s own. A company email or a Gmail address both work.

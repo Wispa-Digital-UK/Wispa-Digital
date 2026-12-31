@@ -1,10 +1,11 @@
-import { Archive, ArchiveRestore, FileText, MessageSquareText, Star, UserRound } from "lucide-react";
+import { Archive, ArchiveRestore, MessageSquareText, Star, UserRound } from "lucide-react";
 import { archiveApplicantsAction, restoreApplicantsAction } from "@/app/admin/(shell)/hiring/applicants/actions";
 import { DataTable, EditAction, LinkAction, RecordCell, RunAction, TableActions, ViewAction } from "@/components/admin/data-table";
 import { ApplicantDetails } from "@/components/admin/details";
 import { StageChip } from "@/components/admin/ats/StageChip";
 import { BulkCheckbox } from "@/components/admin/hiring/BulkCheckbox";
 import { DepartmentChip } from "@/components/admin/hiring/DepartmentChip";
+import { ViewCvButton } from "@/components/admin/hiring/ViewCvButton";
 import { SuggestionBadge } from "@/components/admin/scoring/SuggestionBadge";
 import { Badge } from "@/components/ui/Badge";
 import { stageNote } from "@/lib/ats";
@@ -105,7 +106,7 @@ export function ApplicantsTable({ applications, openHref, matchSort, title, serv
               <span className="sr-only">notes</span>
             </span>
           ) : null}
-          {application.cvPath ? <FileText className="size-3.5" aria-label="CV attached" role="img" /> : null}
+          {application.cvPath ? <ViewCvButton applicationId={application.id} name={application.name} filename={application.cvFilename} compact /> : null}
           {!application.rating && !application.noteCount && !application.cvPath ? <span className="text-ink-400">—</span> : null}
         </span>
       ),
