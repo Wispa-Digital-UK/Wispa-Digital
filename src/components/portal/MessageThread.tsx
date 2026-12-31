@@ -1,3 +1,5 @@
+import { ChatPicture } from "@/components/ui/ChatPicture";
+import { LinkedText } from "@/components/ui/LinkedText";
 import { LocalTime } from "@/components/ui/LocalTime";
 import { fileKind } from "@/lib/file-kind";
 import { cn, formatBytes } from "@/lib/utils";
@@ -12,7 +14,7 @@ const RUN_MINUTES = 10;
 /**
  * A conversation, oldest first, like a chat: the day above each day's first message, the signed-in person's messages
  * on the right in teal, everyone else's on the left with their face, the team marked as such, and each with a friendly
- * time ("5 minutes ago", the full date on hover). Images show as small previews; other files as a tile.
+ * time ("5 minutes ago", the full date on hover). Web addresses are links. Pictures show in the chat and open large; other files are a tile.
  */
 export function MessageThread({ threadId, messages }: MessageThreadProps) {
   return (
@@ -53,7 +55,7 @@ export function MessageThread({ threadId, messages }: MessageThreadProps) {
                         : "rounded-bl-md bg-paper text-ink-900 ring-1 ring-line ring-inset",
                   )}
                 >
-                  {message.body}
+                  <LinkedText text={message.body} />
                 </div>
                 {message.attachments.length ? (
                   <ul className={cn("flex max-w-full flex-wrap gap-2", message.mine && "justify-end")}>
@@ -61,21 +63,20 @@ export function MessageThread({ threadId, messages }: MessageThreadProps) {
                       const href = `/portal/messages/${threadId}/attachments/${file.id}`;
                       return (
                         <li key={file.id} className="max-w-full">
-                          <a
-                            href={href}
-                            className="group flex max-w-full items-center gap-2.5 rounded-xl border border-line bg-card p-1.5 pr-3 text-xs font-medium text-ink-700 shadow-soft transition-colors hover:border-accent-400/40 hover:text-ink-950"
-                          >
-                            {fileKind(file.filename) === "image" ? (
-                              // eslint-disable-next-line @next/next/no-img-element -- a private file behind a signed-in route; each load asks for a fresh signed link
-                              <img src={href} alt="" loading="lazy" decoding="async" className="size-14 shrink-0 rounded-lg bg-ink-100 object-cover" />
-                            ) : (
+                          {fileKind(file.filename) === "image" ? (
+                            <ChatPicture href={href} filename={file.filename} size={file.size} />
+                          ) : (
+                            <a
+                              href={href}
+                              className="flex max-w-full items-center gap-2.5 rounded-xl border border-line bg-card p-1.5 pr-3 text-xs font-medium text-ink-700 shadow-soft transition-colors hover:border-accent-400/40 hover:text-ink-950"
+                            >
                               <FileTypeIcon name={file.filename} size="sm" />
-                            )}
-                            <span className="min-w-0">
-                              <span className="block truncate">{file.filename}</span>
-                              <span className="block font-normal text-ink-400">{formatBytes(file.size)}</span>
-                            </span>
-                          </a>
+                              <span className="min-w-0">
+                                <span className="block truncate">{file.filename}</span>
+                                <span className="block font-normal text-ink-400">{formatBytes(file.size)}</span>
+                              </span>
+                            </a>
+                          )}
                         </li>
                       );
                     })}
