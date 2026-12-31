@@ -76,7 +76,7 @@ export async function DriveBackupSection({ actor, outcome }: DriveBackupSectionP
             </ul>
             <div className="mt-2 grid gap-1.5 rounded-xl bg-ink-950/[0.03] px-4 py-3 text-[13px] leading-5 text-ink-600">
               <p>
-                To let HR open the CVs, share the folder “{DRIVE_ROOT}” with them in Google Drive as <strong>Viewer</strong>. The app never shares anything itself. Keep “{DRIVE_EXPORTS}” to admins: it has notes and decisions in it.
+                To let HR open the CVs, share the folder “{DRIVE_ROOT}” with them in Google Drive as <strong>Viewer</strong>. Until then, “Open in Google Drive” only works for someone signed in to that Google account. The app never shares anything itself. Keep “{DRIVE_EXPORTS}” to admins: it has notes and decisions in it.
               </p>
               <p>When someone leaves the team, remove their access to the folder in Google Drive too.</p>
             </div>

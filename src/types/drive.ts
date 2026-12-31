@@ -90,6 +90,7 @@ export interface DriveAccountRow {
   warned: number;
   connected_at: Date;
   copies?: number;
+  root_folder?: string | null;
 }
 
 /** An account as the settings page shows it. Never the token. */
@@ -103,6 +104,8 @@ export interface DriveAccount {
   /** Null when Google gave no limit. */
   percent: number | null;
   copies: number;
+  /** Opens its backup folder in Google Drive. */
+  folderUrl: string | null;
 }
 
 /** A connected account during a run. */

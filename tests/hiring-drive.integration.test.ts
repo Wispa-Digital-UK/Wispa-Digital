@@ -333,6 +333,11 @@ describe("the Google Drive backup", { skip: !local && "set TEST_DATABASE_URL to 
     assert.deepEqual(cvs(a), ["Wispa Hiring Backup/Build team/Web developer/2026/First Person - CV.pdf"]);
     assert.deepEqual(cvs(b), ["Wispa Hiring Backup/Build team/Web developer/2026/Second Person - CV.pdf"]);
     assert.deepEqual([(await account(A)).status, (await account(B)).status], ["full", "active"]);
+    const seen = (await status.getDriveStatus(hr)).accounts;
+    for (const [email, drive] of [[A, a], [B, b]] as const) {
+      const root = google.folder(drive, "Wispa Hiring Backup").id;
+      assert.equal(seen.find((row) => row.email === email)?.folderUrl, `https://drive.google.com/drive/folders/${root}`, "each account opens its own folder");
+    }
     assert.match((await status.getCopyNote(hr, first))!.url!, /^https:\/\/drive\.google\.com\/file\/d\//);
 
     const people = listIn(b).slice(1);
